@@ -1,3 +1,20 @@
+int _asInt(dynamic value) {
+  if (value == null) return 0;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value.toString()) ?? 0;
+}
+
+String _asString(dynamic value) {
+  if (value == null) return '';
+  return value.toString();
+}
+
+String? _asNullableString(dynamic value) {
+  if (value == null) return null;
+  return value.toString();
+}
+
 /// Parent login request model
 class ParentLoginRequest {
   final String parentId;
@@ -69,16 +86,16 @@ class ParentUser {
 
   factory ParentUser.fromJson(Map<String, dynamic> json) {
     return ParentUser(
-      id: json['id'] as int,
-      parentUniqueId: json['parent_unique_id'] as String,
-      fatherName: json['father_name'] as String,
-      motherName: json['mother_name'] as String?,
-      fatherJob: json['father_job'] as String?,
-      motherJob: json['mother_job'] as String?,
-      parentPhone: json['parent_phone'] as String,
-      address: json['address'] as String?,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
+      id: _asInt(json['id']),
+      parentUniqueId: _asString(json['parent_unique_id']),
+      fatherName: _asString(json['father_name']),
+      motherName: _asNullableString(json['mother_name']),
+      fatherJob: _asNullableString(json['father_job']),
+      motherJob: _asNullableString(json['mother_job']),
+      parentPhone: _asString(json['parent_phone']),
+      address: _asNullableString(json['address']),
+      createdAt: _asString(json['created_at']),
+      updatedAt: _asString(json['updated_at']),
     );
   }
 
@@ -134,17 +151,17 @@ class StudentInfo {
 
   factory StudentInfo.fromJson(Map<String, dynamic> json) {
     return StudentInfo(
-      id: json['id'] as int,
-      schoolId: json['school_id'] as String,
-      userId: json['user_id'] as String,
-      parentId: json['parent_id'] as String,
-      studentId: json['student_id'] as String,
-      classId: json['class_id'] as String,
-      academicSessionId: json['academic_session_id'] as String,
-      rollNo: json['roll_no'] as String,
-      session: json['session'] as String?,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      userId: _asString(json['user_id']),
+      parentId: _asString(json['parent_id']),
+      studentId: _asString(json['student_id']),
+      classId: _asString(json['class_id']),
+      academicSessionId: _asString(json['academic_session_id']),
+      rollNo: _asString(json['roll_no']),
+      session: _asNullableString(json['session']),
+      createdAt: _asString(json['created_at']),
+      updatedAt: _asString(json['updated_at']),
       classInfo: ClassInfo.fromJson(json['class'] as Map<String, dynamic>),
       academicSession: AcademicSession.fromJson(
         json['academic_session'] as Map<String, dynamic>,
@@ -173,11 +190,11 @@ class StudentUser {
 
   factory StudentUser.fromJson(Map<String, dynamic> json) {
     return StudentUser(
-      id: json['id'] as int,
-      schoolId: json['school_id'] as String,
-      name: json['name'] as String,
-      email: json['email'] as String,
-      avatar: json['avatar'] as String?,
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      name: _asString(json['name']),
+      email: _asString(json['email']),
+      avatar: _asNullableString(json['avatar']),
     );
   }
 }
@@ -210,16 +227,16 @@ class ClassInfo {
 
   factory ClassInfo.fromJson(Map<String, dynamic> json) {
     return ClassInfo(
-      id: json['id'] as int,
-      schoolId: json['school_id'] as String,
-      name: json['name'] as String,
-      numericValue: json['numeric_value'] as String,
-      code: json['code'] as String?,
-      description: json['description'] as String?,
-      academicYear: json['academic_year'] as String?,
-      capacity: json['capacity'] as String?,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      name: _asString(json['name']),
+      numericValue: _asString(json['numeric_value']),
+      code: _asNullableString(json['code']),
+      description: _asNullableString(json['description']),
+      academicYear: _asNullableString(json['academic_year']),
+      capacity: _asNullableString(json['capacity']),
+      createdAt: _asString(json['created_at']),
+      updatedAt: _asString(json['updated_at']),
     );
   }
 }
@@ -244,12 +261,12 @@ class AcademicSession {
 
   factory AcademicSession.fromJson(Map<String, dynamic> json) {
     return AcademicSession(
-      id: json['id'] as int,
-      schoolId: json['school_id'] as String,
-      title: json['title'] as String,
-      isCurrent: json['is_current'] as String,
-      createdAt: json['created_at'] as String,
-      updatedAt: json['updated_at'] as String,
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      title: _asString(json['title']),
+      isCurrent: _asString(json['is_current']),
+      createdAt: _asString(json['created_at']),
+      updatedAt: _asString(json['updated_at']),
     );
   }
 }
