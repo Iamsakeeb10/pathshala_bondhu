@@ -9,7 +9,7 @@ import '../models/chat_user_model.dart';
 
 /// Service to fetch user information by user ID for chat screens
 class UserLookupService {
-  static const String baseUrl = 'http://pathshalabondhu.top';
+  static const String baseUrl = 'https://pathshalabondhu.top';
   static const String _cacheKeyPrefix = 'user_cache_';
   // static const Duration _cacheDuration = Duration(days: 7); // Cache validity (kept for future use)
 

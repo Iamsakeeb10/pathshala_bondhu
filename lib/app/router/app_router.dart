@@ -7,6 +7,7 @@ import '../../features/auth/presentation/pages/login_screen.dart';
 import '../../features/auth/presentation/pages/onboarding_screen.dart';
 import '../../features/auth/presentation/pages/splash_screen.dart';
 import '../../features/books/ui/books_screen.dart';
+import '../../core/constants/app_features.dart';
 import '../../features/chat/screens/chat_background_selection_screen.dart';
 import '../../features/chat/screens/conversations_screen.dart';
 import '../../features/dashboard/presentation/pages/dashboard_screen.dart';
@@ -359,6 +360,13 @@ class AppRouter {
       final isGoingToLogin = state.matchedLocation == login;
       final isGoingToSplash = state.matchedLocation == splash;
       final isGoingToOnboarding = state.matchedLocation == onboarding;
+
+      // Chat is disabled in v1
+      if (!AppFeatures.chatEnabled &&
+          (state.matchedLocation.startsWith('/conversations') ||
+              state.matchedLocation.startsWith('/chat'))) {
+        return dashboard;
+      }
 
       // Allow splash and onboarding without auth check
       if (isGoingToSplash || isGoingToOnboarding) {

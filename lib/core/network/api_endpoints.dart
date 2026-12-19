@@ -4,9 +4,9 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   // Base URL
-  static const String baseUrl = 'http://pathshalabondhu.top/api/v1';
+  static const String baseUrl = 'https://pathshalabondhu.top/api/v1';
   // Base URL without v1 (for app update only)
-  static const String baseUrlWithoutV1 = 'http://pathshalabondhu.top/api';
+  static const String baseUrlWithoutV1 = 'https://pathshalabondhu.top/api';
 
   // ========== Authentication Endpoints ==========
 

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/constants/app_links.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
@@ -82,7 +85,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
                             ),
                             SizedBox(width: 4.w),
                             Text(
-                              '${loc.translate('last_updated')}: 25 January 2026',
+                              '${loc.translate('last_updated')}: 10 December 2026',
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
@@ -151,6 +154,24 @@ class PrivacyPolicyScreen extends StatelessWidget {
                           loc.translate('policy_changes_desc'),
                         ),
 
+                        SizedBox(height: 16.h),
+                        OutlinedButton.icon(
+                          onPressed: () => launchUrl(
+                            Uri.parse(AppLinks.privacyPolicyUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: const Text('View full privacy policy online'),
+                        ),
+                        SizedBox(height: 8.h),
+                        OutlinedButton.icon(
+                          onPressed: () => launchUrl(
+                            Uri.parse(AppLinks.deleteAccountUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: const Text('Request account & data deletion'),
+                        ),
                         SizedBox(height: 24.h),
                       ],
                     ),

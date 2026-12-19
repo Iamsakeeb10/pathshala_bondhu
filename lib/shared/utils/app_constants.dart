@@ -6,7 +6,7 @@ class AppConstants {
   AppConstants._();
 
   // App Info
-  static const String appName = 'School Management';
+  static const String appName = 'Pathshala Bondhu';
   static const String appVersion = '1.0.0';
 
   // Spacing

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../../core/constants/app_links.dart';
 
 import '../../../../app/providers/language_provider.dart';
 import '../../../../app/theme/providers/theme_provider.dart';
@@ -56,7 +59,7 @@ class SettingsScreen extends StatelessWidget {
                     SizedBox(height: 12.h),
                     _buildAboutCard(context, localizations),
                     SizedBox(height: 24.h),
-                    // _buildDeleteAccountCard(context),
+                    _buildDeleteAccountCard(context),
                     SizedBox(height: 24.h),
                   ],
                 ),
@@ -727,9 +730,10 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 content: Text(
-                  AppLocalizations.of(
-                    context,
-                  )!.translate('are_you_sure_delete'),
+                  'To delete your account and associated data, submit a '
+                  'deletion request on our website. You can also email '
+                  '${AppLinks.supportEmail}. We will verify your identity and '
+                  'process the request.',
                   style: TextStyle(fontSize: 14.sp),
                 ),
                 actions: [
@@ -744,11 +748,15 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () {
+                    onPressed: () async {
                       Navigator.pop(context);
+                      await launchUrl(
+                        Uri.parse(AppLinks.deleteAccountUrl),
+                        mode: LaunchMode.externalApplication,
+                      );
                     },
                     child: Text(
-                      AppLocalizations.of(context)!.translate('delete'),
+                      'Request deletion',
                       style: TextStyle(
                         color: AppColors.error,
                         fontWeight: FontWeight.w600,

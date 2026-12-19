@@ -16,6 +16,7 @@ import '../widgets/chat_shimmer.dart';
 import '../widgets/connection_status_bar.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/message_input_field.dart';
+import '../widgets/report_dialog.dart';
 import '../widgets/typing_indicator.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -318,10 +319,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           }
                                         }
 
-                                        return MessageBubble(
+                                        final bubble = MessageBubble(
                                           message: message,
                                           isMe: isMine,
                                           isLastInGroup: isLastInGroup,
+                                        );
+                                        if (isMine) return bubble;
+                                        // Long-press a received message to report it
+                                        return GestureDetector(
+                                          onLongPress: () => showReportDialog(
+                                            context,
+                                            reportedUserId: widget.otherUserId,
+                                            reportedUserName:
+                                                widget.otherUserName,
+                                            messageText: message.message,
+                                          ),
+                                          child: bubble,
                                         );
                                       },
                                     );
@@ -507,6 +520,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           },
                         ),
                       ],
+                    ),
+                  ),
+
+                  // Report user button (Play UGC policy)
+                  IconButton(
+                    tooltip: 'Report user',
+                    onPressed: () => showReportDialog(
+                      context,
+                      reportedUserId: widget.otherUserId,
+                      reportedUserName: widget.otherUserName,
+                    ),
+                    icon: Icon(
+                      Icons.flag_outlined,
+                      color: Colors.white,
+                      size: 22.sp,
                     ),
                   ),
 

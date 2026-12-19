@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/constants/app_features.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
@@ -159,6 +160,16 @@ class TermsConditionsScreen extends StatelessWidget {
                           loc.translate('governing_law_desc'),
                         ),
                         SizedBox(height: 16.h),
+
+                        if (AppFeatures.chatEnabled) ...[
+                        _buildSection(
+                          context,
+                          Icons.flag_rounded,
+                          loc.translate('chat_conduct'),
+                          loc.translate('chat_conduct_desc'),
+                        ),
+                        SizedBox(height: 16.h),
+                        ],
 
                         _buildSection(
                           context,

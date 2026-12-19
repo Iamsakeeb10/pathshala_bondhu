@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/constants/user_role.dart';
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
+import '../../../../core/constants/app_links.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_button.dart';
@@ -142,6 +144,8 @@ class _LoginScreenState extends State<LoginScreen>
                     _buildLoginForm(localizations),
                     SizedBox(height: 24.h),
                     _buildLoginButton(authProvider, localizations),
+                    SizedBox(height: 16.h),
+                    _buildConsentText(isDark),
                   ],
                 ),
               ),
@@ -437,6 +441,39 @@ class _LoginScreenState extends State<LoginScreen>
         backgroundColor: Colors.transparent,
         textColor: Colors.white,
       ),
+    );
+  }
+
+  Widget _buildConsentText(bool isDark) {
+    final color = isDark ? Colors.white70 : AppColors.textSecondary;
+    Widget link(String text, String url) => InkWell(
+      onTap: () => launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12.sp,
+          color: AppColors.primary,
+          fontWeight: FontWeight.w600,
+          decoration: TextDecoration.underline,
+        ),
+      ),
+    );
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          'By signing in you agree to our ',
+          style: TextStyle(fontSize: 12.sp, color: color),
+        ),
+        link('Terms & Conditions', AppLinks.termsUrl),
+        Text(' and ', style: TextStyle(fontSize: 12.sp, color: color)),
+        link('Privacy Policy', AppLinks.privacyPolicyUrl),
+        Text('.', style: TextStyle(fontSize: 12.sp, color: color)),
+      ],
     );
   }
 }

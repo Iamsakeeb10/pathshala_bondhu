@@ -63,32 +63,6 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (!mounted) return;
 
-    try {
-      final AppUpdateService updateService = AppUpdateService();
-      final updateData = await updateService.checkForUpdate();
-
-      if (mounted &&
-          updateData != null &&
-          updateData['update_available'] == true) {
-        if (updateData['force_update'] == true) {
-          updateService.showUpdateDialog(
-            context: context,
-            updateInfo: updateData,
-            isForceUpdate: true,
-          );
-          return;
-        } else {
-          updateService.showUpdateDialog(
-            context: context,
-            updateInfo: updateData,
-            isForceUpdate: false,
-          );
-        }
-      }
-    } catch (e) {
-      // Error checking for update, continue with normal flow
-    }
-
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();

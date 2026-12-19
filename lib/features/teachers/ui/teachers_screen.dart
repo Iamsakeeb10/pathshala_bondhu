@@ -11,6 +11,7 @@ import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/person_card.dart';
 import '../../../shared/utils/image_url_helper.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../../core/constants/app_features.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../data/models/teacher_model.dart';
 import '../provider/teachers_provider.dart';
@@ -392,9 +393,11 @@ class _TeachersScreenState extends State<TeachersScreen> {
       avatarUrl: ImageUrlHelper.resolveAvatarUrl(teacher.avatar),
       accentColor: AppColors.teacher,
       // Chat action button
-      actionIcon: Icons.chat_bubble_outline_rounded,
+      actionIcon: AppFeatures.chatEnabled
+          ? Icons.chat_bubble_outline_rounded
+          : null,
       actionTooltip: 'Chat with ${teacher.name}',
-      onActionTap: () {
+      onActionTap: !AppFeatures.chatEnabled ? null : () {
         debugPrint('🎯 ========== INITIATING CHAT ==========');
         debugPrint('🎯 Teacher Name: ${teacher.name}');
         debugPrint('🎯 TeacherListModel.id (should be user ID): ${teacher.id}');
@@ -470,6 +473,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
                 ),
               ),
             SizedBox(height: 24.h),
+            if (AppFeatures.chatEnabled)
             ElevatedButton.icon(
               onPressed: () {
                 Navigator.pop(context);

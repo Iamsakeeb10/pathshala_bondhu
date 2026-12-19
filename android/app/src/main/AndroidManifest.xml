@@ -3,19 +3,7 @@
     <!-- ✅ Required permissions -->
     <!-- For all Android versions -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
-    <!-- For image access -->
-    <uses-permission android:name="android.permission.CAMERA" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> <!-- Android 13+ -->
-    
-    <!-- For phone dialer -->
-    <uses-permission android:name="android.permission.CALL_PHONE"/>
 
     <!-- ✅ Package visibility queries (Android 11+) - CONSOLIDATED -->
     <queries>
@@ -37,10 +25,10 @@
             <data android:scheme="http" />
         </intent>
 
-        <!-- For YouTube app specifically -->
+        <!-- For email (support / report) -->
         <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="vnd.youtube" />
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
         </intent>
 
         <!-- For text processing -->
@@ -54,7 +42,7 @@
         android:name="${applicationName}"
         android:label="Pathshala Bondhu"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true"
+        android:usesCleartextTraffic="false"
         android:hardwareAccelerated="true">
 
         <!-- ✅ Main Activity -->

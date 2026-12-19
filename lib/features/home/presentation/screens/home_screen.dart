@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/providers/notification_permission_provider.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/constants/app_features.dart';
 import '../../../../features/chat/providers/conversations_provider.dart';
 import '../../../../features/notifications/providers/notification_provider.dart';
 import '../../../../features/students/provider/student_provider.dart';
@@ -670,6 +671,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
 
         // 💬 Chat Icon
+        if (AppFeatures.chatEnabled)
         Consumer<ConversationsProvider>(
           builder: (context, conversationsProvider, child) {
             return InkWell(

@@ -1,15 +1,11 @@
 // lib/features/chat/providers/chat_background_provider.dart
 import 'dart:io';
 
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../shared/localization/app_localizations.dart';
-import '../../../shared/utils/app_colors.dart';
 
 enum ChatBackgroundType { color, gradient, pattern, custom }
 
@@ -233,11 +229,8 @@ class ChatBackgroundProvider with ChangeNotifier {
   /// Pick image from camera or gallery
   Future<void> pickCustomImage(BuildContext context) async {
     try {
-      final source = await _showImageSourceBottomSheet(context);
-      if (source == null) return;
-
-      final hasPermission = await _requestPermission(source, context);
-      if (!hasPermission) return;
+      // Gallery only: uses the system photo picker (no storage/media permission needed)
+      const source = ImageSource.gallery;
 
       _isLoading = true;
       notifyListeners();
@@ -280,133 +273,6 @@ class ChatBackgroundProvider with ChangeNotifier {
         );
       }
     }
-  }
-
-  Future<ImageSource?> _showImageSourceBottomSheet(BuildContext context) async {
-    final t = AppLocalizations.of(context);
-
-    return showModalBottomSheet<ImageSource>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.camera_alt, color: AppColors.primary),
-                title: Text(t?.translate('take_photo') ?? 'Take Photo'),
-                onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_library,
-                  color: AppColors.primary,
-                ),
-                title: Text(
-                  t?.translate('choose_from_gallery') ?? 'Choose from Gallery',
-                ),
-                onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
-              ),
-              const SizedBox(height: 10),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<bool> _requestPermission(
-    ImageSource source,
-    BuildContext context,
-  ) async {
-    Permission permission;
-    String permissionName;
-
-    if (source == ImageSource.camera) {
-      permission = Permission.camera;
-      permissionName = 'Camera';
-    } else {
-      if (Platform.isIOS) {
-        permission = Permission.photos;
-        permissionName = 'Photos';
-      } else {
-        final isAndroid13OrHigher = await _isAndroid13OrHigher();
-        if (isAndroid13OrHigher) {
-          permission = Permission.photos;
-          permissionName = 'Photos';
-        } else {
-          permission = Permission.storage;
-          permissionName = 'Storage';
-        }
-      }
-    }
-
-    final status = await permission.status;
-
-    if (status.isGranted) return true;
-
-    if (status.isDenied) {
-      final result = await permission.request();
-      if (result.isGranted) return true;
-      if (result.isPermanentlyDenied && context.mounted) {
-        _showPermissionDeniedDialog(context, permissionName);
-      }
-      return false;
-    }
-
-    if (status.isPermanentlyDenied && context.mounted) {
-      _showPermissionDeniedDialog(context, permissionName);
-    }
-
-    return false;
-  }
-
-  Future<bool> _isAndroid13OrHigher() async {
-    if (!Platform.isAndroid) return false;
-    final androidInfo = await DeviceInfoPlugin().androidInfo;
-    return androidInfo.version.sdkInt >= 33;
-  }
-
-  void _showPermissionDeniedDialog(
-    BuildContext context,
-    String permissionName,
-  ) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('$permissionName Permission Required'),
-        content: Text(
-          '$permissionName permission is required to select images. '
-          'Please enable it in app settings.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              openAppSettings();
-            },
-            child: const Text('Open Settings'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<String?> _compressImage(String path) async {

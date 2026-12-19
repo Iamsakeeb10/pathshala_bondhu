@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -49,7 +52,19 @@ import 'features/teachers/provider/teachers_provider.dart';
 import 'firebase_options.dart';
 import 'shared/localization/app_localizations.dart';
 
-void main() async {
+/// Release builds: silence print() so no logs/PII are written to logcat.
+void main() {
+  runZoned(
+    () => _appMain(),
+    zoneSpecification: ZoneSpecification(
+      print: (self, parent, zone, line) {
+        if (kDebugMode) parent.print(zone, line);
+      },
+    ),
+  );
+}
+
+Future<void> _appMain() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Initialize Firebase

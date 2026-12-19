@@ -8,7 +8,11 @@ class ImageUrlHelper {
 
     // If already full URL, return as-is
     if (avatar.startsWith('http')) {
-      return avatar;
+      // Cleartext is disabled; upgrade our own host to HTTPS if the API returns http://
+      return avatar.replaceFirst(
+        'http://pathshalabondhu.top',
+        'https://pathshalabondhu.top',
+      );
     }
 
     // Build full URL: baseUrl + /storage + avatar

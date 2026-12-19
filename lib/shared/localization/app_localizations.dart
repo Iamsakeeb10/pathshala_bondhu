@@ -329,7 +329,7 @@ class AppLocalizations {
           'Your privacy is important to us. This Privacy Policy explains how Pathshala Bondhu collects, uses, and protects your personal information.',
       'information_collection': 'Information Collection',
       'information_collection_desc':
-          'We collect information you provide directly to us, including name, email, phone number, and educational data. We also collect usage data to improve our services.',
+          'We collect the account details provided by your school or you (name, email, phone number, role), student information linked to your account (attendance, results, fees, diary, routines), and device information such as a push-notification token (Firebase Cloud Messaging), app version and Android version. We do not collect location, contacts, SMS or microphone data.',
       'data_usage': 'How We Use Your Data',
       'data_usage_desc':
           'We use your information to provide educational services, communicate important updates, improve our platform, and ensure security of your account.',
@@ -338,16 +338,19 @@ class AppLocalizations {
           'We implement industry-standard security measures to protect your data. Your information is encrypted and stored securely on our servers.',
       'third_party_sharing': 'Third-Party Sharing',
       'third_party_sharing_desc':
-          'We do not sell your personal information. We may share data with service providers who help us operate our platform, but only to the extent necessary.',
+          'We do not sell your personal information. Data is shared only with your school and with service providers needed to run the app (Google Firebase for push notifications and our hosting providers), or when required by law. The app is intended for parents and teachers (18+); student data is provided by the school.',
       'your_rights': 'Your Rights',
       'your_rights_desc':
-          'You have the right to access, update, or delete your personal information. Contact us if you wish to exercise these rights.',
+          'You have the right to access, update, or delete your personal information. You can request account and data deletion from Settings > Delete Account, on our website, or by emailing us.',
       'policy_changes': 'Policy Changes',
       'policy_changes_desc':
           'We may update this policy from time to time. We will notify you of any significant changes via email or app notification.',
 
       // Terms & Conditions
       'terms_conditions_title': 'Terms & Conditions',
+      'chat_conduct': 'Chat Conduct & Reporting',
+      'chat_conduct_desc':
+          'Chat is for school-related communication only. Harassment, abusive, sexual, hateful or illegal content and spam are prohibited. You can report a user or message from the chat screen (flag icon, or long-press a received message). Reported content is reviewed and violating accounts may be restricted or removed.',
       'terms_intro':
           'By using Pathshala Bondhu, you agree to these terms and conditions. Please read them carefully.',
       'acceptance_terms': 'Acceptance of Terms',
@@ -776,6 +779,9 @@ class AppLocalizations {
 
       // Terms & Conditions
       'terms_conditions_title': 'শর্তাবলী',
+      'chat_conduct': 'চ্যাট আচরণবিধি ও রিপোর্ট',
+      'chat_conduct_desc':
+          'চ্যাট শুধুমাত্র স্কুল সংক্রান্ত যোগাযোগের জন্য। হয়রানি, অশালীন, আপত্তিকর, বিদ্বেষমূলক বা অবৈধ বিষয়বস্তু এবং স্প্যাম নিষিদ্ধ। চ্যাট স্ক্রিন থেকে (পতাকা আইকন বা প্রাপ্ত বার্তা চেপে ধরে) আপনি রিপোর্ট করতে পারেন। রিপোর্ট পর্যালোচনা করা হবে এবং লঙ্ঘনকারী অ্যাকাউন্ট সীমিত বা বাতিল হতে পারে।',
       'terms_intro':
           'পাঠশালা বন্ধু ব্যবহার করে, আপনি এই শর্তাবলীতে সম্মত হন। অনুগ্রহ করে সেগুলি সাবধানে পড়ুন।',
       'acceptance_terms': 'শর্তাবলীর গ্রহণযোগ্যতা',

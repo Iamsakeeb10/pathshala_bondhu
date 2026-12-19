@@ -8,6 +8,7 @@ import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/person_card.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../../core/constants/app_features.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../data/models/parent_model.dart';
 import '../provider/parents_provider.dart';
@@ -381,9 +382,11 @@ class _ParentsScreenState extends State<ParentsScreen> {
       chips: chips,
       accentColor: AppColors.student, // Pink color for parents
       // Chat action button
-      actionIcon: Icons.chat_bubble_outline_rounded,
+      actionIcon: AppFeatures.chatEnabled
+          ? Icons.chat_bubble_outline_rounded
+          : null,
       actionTooltip: 'Chat with ${parent.fatherName}',
-      onActionTap: () {
+      onActionTap: !AppFeatures.chatEnabled ? null : () {
         debugPrint('🎯 ========== INITIATING CHAT (PARENT) ==========');
         debugPrint('🎯 Parent Name: ${parent.fatherName}');
         debugPrint('🎯 ParentListModel.id (parent record ID): ${parent.id}');
@@ -581,6 +584,7 @@ class _ParentsScreenState extends State<ParentsScreen> {
             SizedBox(height: 24.h),
 
             // Action Button
+            if (AppFeatures.chatEnabled)
             ElevatedButton.icon(
               onPressed: () {
                 Navigator.pop(context);
