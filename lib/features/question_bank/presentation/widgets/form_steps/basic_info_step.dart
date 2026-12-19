@@ -116,12 +116,16 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
           color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
         ),
         SizedBox(width: 6.w),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white : AppColors.textPrimary,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              color: isDark ? Colors.white : AppColors.textPrimary,
+            ),
           ),
         ),
         if (required)

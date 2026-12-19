@@ -5,9 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
-import '../../../shared/widgets/app_list_row.dart';
 import '../../../shared/widgets/custom_appbar.dart';
-import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/dashboard_widgets.dart';
 import '../provider/teacher_attendance_provider.dart';
 import 'widgets/class_selection_bottom_sheet.dart';
 
@@ -92,46 +91,39 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
             child: ListView(
               padding: EdgeInsets.all(16.w),
               children: [
-                Text(
-                  l10n.translate('class_attendance'),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    color: AppColors.mutedOf(context),
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                GradientButton(
-                  text: l10n.translate('mark_class_attendance'),
+                AppPrimaryActionCard(
                   icon: Icons.fact_check_outlined,
+                  title: l10n.translate('class_attendance'),
+                  subtitle: l10n.translate('class_attendance_hint'),
+                  actionLabel: l10n.translate('mark_class_attendance'),
                   onPressed: _openAttendance,
                 ),
                 SizedBox(height: 20.h),
-                Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceOf(context),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.borderDark
-                          : AppColors.border,
+                Text(
+                  l10n.translate('quick_actions'),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+                SizedBox(height: 8.h),
+                AppActionGrid(
+                  tiles: [
+                    AppActionTile(
+                      icon: Icons.schedule_outlined,
+                      label: l10n.translate('today_routine'),
+                      subtitle: l10n.translate('routine_week_hint'),
+                      onTap: () => context.push('/teacher/routines'),
                     ),
-                  ),
-                  child: Column(
-                    children: [
-                      AppListRow(
-                        icon: Icons.schedule_outlined,
-                        title: l10n.translate('today_routine'),
-                        onTap: () => context.push('/teacher/routines'),
-                      ),
-                      Divider(height: 1, color: AppColors.border),
-                      AppListRow(
-                        icon: Icons.badge_outlined,
-                        title: l10n.translate('my_attendance'),
-                        onTap: () =>
-                            context.push('/teacher-attendance-management'),
-                      ),
-                    ],
-                  ),
+                    AppActionTile(
+                      icon: Icons.badge_outlined,
+                      label: l10n.translate('my_attendance'),
+                      subtitle: l10n.translate('view_records'),
+                      onTap: () =>
+                          context.push('/teacher-attendance-management'),
+                    ),
+                  ],
                 ),
               ],
             ),

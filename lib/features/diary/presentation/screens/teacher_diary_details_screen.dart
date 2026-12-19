@@ -179,7 +179,9 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(height: 16.h),
               Text(
-                AppLocalizations.of(context)!.translate('error_loading_details'),
+                AppLocalizations.of(
+                  context,
+                )!.translate('error_loading_details'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
@@ -246,8 +248,9 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(height: 8.h),
               Text(
-                AppLocalizations.of(context)!
-                    .translate('diary_not_found_message'),
+                AppLocalizations.of(
+                  context,
+                )!.translate('diary_not_found_message'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14.sp,
@@ -313,14 +316,18 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
                 color: AppColors.textSecondary,
               ),
               SizedBox(width: 6.w),
-              Text(
-                _formatDate(_diary!.diaryDate),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color:
-                      Theme.of(context).textTheme.bodySmall?.color ??
-                      AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
+              Flexible(
+                child: Text(
+                  _formatDate(_diary!.diaryDate),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color:
+                        Theme.of(context).textTheme.bodySmall?.color ??
+                        AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -381,14 +388,18 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
                 ),
               ),
               SizedBox(width: 12.w),
-              Text(
-                'Description',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color:
-                      Theme.of(context).textTheme.titleLarge?.color ??
-                      AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  'Description',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                    color:
+                        Theme.of(context).textTheme.titleLarge?.color ??
+                        AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -471,7 +482,8 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           _buildInfoRow(
             icon: Icons.class_outlined,
             label: AppLocalizations.of(context)!.translate('class_label'),
-            value: _diary!.diaryClass?.name ??
+            value:
+                _diary!.diaryClass?.name ??
                 AppLocalizations.of(context)!.translate('not_available'),
             color: AppColors.primary,
           ),
@@ -479,7 +491,8 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           _buildInfoRow(
             icon: Icons.book_outlined,
             label: AppLocalizations.of(context)!.translate('subject'),
-            value: _diary!.subject?.name ??
+            value:
+                _diary!.subject?.name ??
                 AppLocalizations.of(context)!.translate('not_available'),
             color: AppColors.primary,
           ),
@@ -487,16 +500,17 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           _buildInfoRow(
             icon: Icons.school_outlined,
             label: AppLocalizations.of(context)!.translate('academic_session'),
-            value: _diary!.academicSession?.title ??
+            value:
+                _diary!.academicSession?.title ??
                 AppLocalizations.of(context)!.translate('not_available'),
             color: AppColors.primary,
           ),
           SizedBox(height: 16.h),
           _buildInfoRow(
             icon: Icons.event_outlined,
-            label: AppLocalizations.of(context)!.translate(
-              'submission_date_label',
-            ),
+            label: AppLocalizations.of(
+              context,
+            )!.translate('submission_date_label'),
             value: _formatDate(_diary!.submissionDate),
             color: AppColors.primary,
           ),

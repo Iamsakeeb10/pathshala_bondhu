@@ -40,6 +40,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: IndexedStack(index: clampedIndex, children: pages),
       bottomNavigationBar: AppBottomNav(
         selectedIndex: clampedIndex,

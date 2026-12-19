@@ -10,7 +10,7 @@ class AppBottomNavItem {
   const AppBottomNavItem({required this.icon, required this.label});
 }
 
-/// Quiet 4-tab bar with a hairline top border.
+/// Quiet 4-tab bar with a hairline top border and a selected pill.
 class AppBottomNav extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -26,7 +26,7 @@ class AppBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final surface = AppColors.surfaceOf(context);
     final border = isDark ? AppColors.borderDark : AppColors.border;
 
     return Material(
@@ -37,7 +37,7 @@ class AppBottomNav extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: border)),
           ),
-          padding: EdgeInsets.symmetric(vertical: 6.h),
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),
           child: Row(
             children: [
               for (var i = 0; i < items.length; i++)
@@ -69,15 +69,26 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = selected ? AppColors.primary : AppColors.mutedOf(context);
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(12.r),
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 6.h),
+        padding: EdgeInsets.symmetric(vertical: 4.h),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(item.icon, size: 22.sp, color: color),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 2.h),
+              decoration: BoxDecoration(
+                color: selected
+                    ? (isDark ? AppColors.borderDark : AppColors.lightSage)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Icon(item.icon, size: 20.sp, color: color),
+            ),
             SizedBox(height: 4.h),
             Text(
               item.label,

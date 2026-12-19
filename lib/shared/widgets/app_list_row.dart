@@ -1,7 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../app/theme/app_radius.dart';
 import '../utils/app_colors.dart';
+
+/// Rounded list group whose fill and ripple stay inside the border.
+class AppGroupedCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const AppGroupedCard({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: AppColors.borderOf(context)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i != children.length - 1)
+              Divider(height: 1, color: AppColors.borderOf(context)),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 /// Labeled row used on home and settings lists.
 class AppListRow extends StatelessWidget {
@@ -26,7 +55,7 @@ class AppListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: AppColors.surfaceOf(context),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         child: Padding(
@@ -37,9 +66,7 @@ class AppListRow extends StatelessWidget {
                 width: 40.w,
                 height: 40.w,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.borderDark
-                      : AppColors.lightSage,
+                  color: isDark ? AppColors.borderDark : AppColors.lightSage,
                   borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Icon(
@@ -96,7 +123,7 @@ class AppSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 8.h),
+      padding: EdgeInsets.fromLTRB(0, 8.h, 0, 8.h),
       child: Row(
         children: [
           Expanded(
@@ -120,11 +147,7 @@ class AppStatusChip extends StatelessWidget {
   final String label;
   final bool positive;
 
-  const AppStatusChip({
-    super.key,
-    required this.label,
-    required this.positive,
-  });
+  const AppStatusChip({super.key, required this.label, required this.positive});
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +160,8 @@ class AppStatusChip extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,

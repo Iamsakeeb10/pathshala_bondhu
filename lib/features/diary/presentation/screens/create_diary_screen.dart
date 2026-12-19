@@ -212,8 +212,9 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              AppLocalizations.of(context)!
-                  .translate('please_select_class_session_subject'),
+              AppLocalizations.of(
+                context,
+              )!.translate('please_select_class_session_subject'),
             ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
@@ -251,10 +252,12 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
             SnackBar(
               content: Text(
                 _isEditing
-                    ? AppLocalizations.of(context)!
-                        .translate('diary_updated_successfully')
-                    : AppLocalizations.of(context)!
-                        .translate('diary_created_successfully'),
+                    ? AppLocalizations.of(
+                        context,
+                      )!.translate('diary_updated_successfully')
+                    : AppLocalizations.of(
+                        context,
+                      )!.translate('diary_created_successfully'),
               ),
               backgroundColor: AppColors.success,
               behavior: SnackBarBehavior.floating,
@@ -456,7 +459,9 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                             SizedBox(height: 16.h),
                             CustomTextField(
                               label: l10n.translate('description'),
-                              hint: l10n.translate('enter_detailed_description'),
+                              hint: l10n.translate(
+                                'enter_detailed_description',
+                              ),
                               controller: _descriptionController,
                               maxLines: 5,
                               validator: (v) => v?.isEmpty == true
@@ -492,10 +497,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
       _isEditing
           ? l10n.translate('update_diary_info')
           : l10n.translate('create_new_diary'),
-      style: TextStyle(
-        fontSize: 14.sp,
-        color: AppColors.mutedOf(context),
-      ),
+      style: TextStyle(fontSize: 14.sp, color: AppColors.mutedOf(context)),
     );
   }
 
@@ -568,14 +570,18 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                 child: Icon(icon, size: 18.sp, color: AppColors.primary),
               ),
               SizedBox(width: 12.w),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.bold,
-                  color:
-                      Theme.of(context).textTheme.titleLarge?.color ??
-                      AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.bold,
+                    color:
+                        Theme.of(context).textTheme.titleLarge?.color ??
+                        AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -603,15 +609,19 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
           children: [
             Icon(icon, size: 16.sp, color: AppColors.primary),
             SizedBox(width: 6.w),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w600,
-                color:
-                    Theme.of(context).textTheme.titleMedium?.color ??
-                    AppColors.textPrimary,
-                letterSpacing: 0.2,
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                  color:
+                      Theme.of(context).textTheme.titleMedium?.color ??
+                      AppColors.textPrimary,
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
           ],

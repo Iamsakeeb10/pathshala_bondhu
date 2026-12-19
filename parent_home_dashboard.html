@@ -1,0 +1,363 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parent Home Dashboard — CampusLeaf</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#054825',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#25603B',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#4D6452',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#CFE9D2',
+        'light-on-secondary-container': '#054825',
+        'light-tertiary': '#672A36',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFD9DD',
+        'light-on-tertiary-container': '#561D29',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-warning-container': '#FEF3C7',
+        'light-on-warning-container': '#78350F',
+        'light-background': '#F3F7F1',
+        'light-on-background': '#191C19',
+        'light-surface': '#F3F7F1',
+        'light-surface-dim': '#D8DBD5',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EBF1E8',
+        'light-surface-container': '#E4ECE0',
+        'light-surface-container-high': '#DCE5DA',
+        'light-surface-container-highest': '#D1DCD0',
+        'light-on-surface': '#191C19',
+        'light-surface-variant': '#DCE5DA',
+        'light-on-surface-variant': '#404941',
+        'light-outline': '#717971',
+        'light-outline-variant': '#DCE5DA',
+        'light-inverse-surface': '#2E312E',
+        'light-inverse-on-surface': '#EFF1EC',
+        'light-inverse-primary': '#97D5A6',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="px-page-margin pt-gutter-xl pb-gutter-md flex items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs min-w-0">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">
+          Enjoy the weekend
+        </h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+          Sat, Dec 19 · Parent Portal
+        </p>
+      </div>
+
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notifications, 2 unread" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface shadow-[0_1px_2px_rgba(5,72,37,0.04)] hover:bg-light-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary transition-colors duration-state-change ease-state-change shrink-0">
+        <span class="material-symbols-outlined text-[20px]">notifications</span>
+        <!-- COMPONENT: badge-dot -->
+        <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-hidden="true" class="absolute top-2 right-2.5 inline-block w-2 h-2 rounded-full bg-light-error ring-2 ring-light-surface-container-lowest"></span>
+      </button>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-page-margin flex flex-col gap-section">
+
+      <!-- Active Student Switcher Card -->
+      <!-- COMPONENT: card-interactive-2 -->
+      <section aria-label="Selected student">
+        <div role="button" tabindex="0" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="flex items-center justify-between gap-gutter-md p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container cursor-pointer transition-colors duration-state-change">
+          <div class="flex items-center gap-gutter-md min-w-0">
+            <div class="w-11 h-11 rounded-full bg-light-secondary-container flex items-center justify-center text-light-on-secondary-container font-headline text-title-md shrink-0">
+              A
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+                Aarav Rahman
+              </h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                Class Five · Roll 55
+              </p>
+            </div>
+          </div>
+          <div class="w-8 h-8 rounded-full bg-light-surface-container-low flex items-center justify-center text-light-on-surface-variant shrink-0">
+            <span class="material-symbols-outlined text-[18px]">unfold_more</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Today Summary Metrics -->
+      <section aria-labelledby="today-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-baseline justify-between">
+          <h2 id="today-heading" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+            Today
+          </h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+            December summary
+          </span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md items-stretch">
+          <!-- Metric 1: Attendance -->
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)]">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <div class="w-9 h-9 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container">
+                <span class="material-symbols-outlined text-[18px]">event_available</span>
+              </div>
+            </header>
+            <div class="flex flex-col gap-0.5">
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                100%
+              </p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                Attendance
+              </p>
+            </div>
+          </article>
+
+          <!-- Metric 2: Unpaid Fees -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)]">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <div class="w-9 h-9 rounded-md bg-light-warning-container flex items-center justify-center text-light-on-warning-container">
+                <span class="material-symbols-outlined text-[18px]">payments</span>
+              </div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-warning-container">
+                Due
+              </span>
+            </header>
+            <div class="flex flex-col gap-0.5">
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                2
+              </p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                Fees due
+              </p>
+            </div>
+          </article>
+
+          <!-- Metric 3: Latest Result -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full flex flex-col justify-between gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)]">
+            <header class="flex items-center justify-between gap-gutter-xs">
+              <div class="w-9 h-9 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container">
+                <span class="material-symbols-outlined text-[18px]">workspace_premium</span>
+              </div>
+            </header>
+            <div class="flex flex-col gap-0.5">
+              <p data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">
+                94%
+              </p>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+                Latest result
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- School Records Grid -->
+      <section aria-labelledby="records-heading" class="flex flex-col gap-gutter-md">
+        <div class="flex items-baseline justify-between">
+          <h2 id="records-heading" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">
+            School records
+          </h2>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">
+            Quick access
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-stretch">
+          <!-- Diary -->
+          <!-- COMPONENT: card-interactive -->
+          <a href="#diary" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <div class="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container shrink-0">
+              <span class="material-symbols-outlined text-[20px]">menu_book</span>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Diary</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">2 new notes</p>
+            </div>
+          </a>
+
+          <!-- Attendance -->
+          <a href="#attendance" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <div class="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container shrink-0">
+              <span class="material-symbols-outlined text-[20px]">event_available</span>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Attendance</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tabular-nums">18 / 18 days</p>
+            </div>
+          </a>
+
+          <!-- Fees -->
+          <a href="#fees" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <div class="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container shrink-0">
+              <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Fees</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">2 months due</p>
+            </div>
+          </a>
+
+          <!-- Result -->
+          <a href="#result" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <div class="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container shrink-0">
+              <span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Result</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Term 1 ready</p>
+            </div>
+          </a>
+
+          <!-- Class Routine -->
+          <a href="#class-routine" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <div class="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container shrink-0">
+              <span class="material-symbols-outlined text-[20px]">calendar_view_week</span>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Class routine</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">6 periods/day</p>
+            </div>
+          </a>
+
+          <!-- Exam Routine -->
+          <a href="#exam-routine" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="h-full flex items-center gap-gutter-md p-gutter-md rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-[0_1px_3px_rgba(5,72,37,0.04)] hover:border-light-primary-container hover:bg-light-surface-container-low/40 transition-colors duration-state-change">
+            <div class="w-10 h-10 rounded-md bg-light-surface-container-low flex items-center justify-center text-light-primary-container shrink-0">
+              <span class="material-symbols-outlined text-[20px]">assignment</span>
+            </div>
+            <div class="flex flex-col gap-0.5 min-w-0">
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Exam routine</h3>
+              <p data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Starts Jan 4</p>
+            </div>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-0 left-0 right-0 z-20 max-w-[390px] mx-auto bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-sm py-gutter-sm">
+      <ul class="grid grid-cols-4 items-center">
+        <li>
+          <a href="#home" aria-current="page" class="flex flex-col items-center justify-center gap-1 py-1 text-light-primary">
+            <span class="inline-flex items-center justify-center px-3 py-0.5 rounded-full bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">home</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+          </a>
+        </li>
+        <li>
+          <a href="#children" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="inline-flex items-center justify-center px-3 py-0.5 rounded-full">
+              <span class="material-symbols-outlined text-[20px]">face</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">My children</span>
+          </a>
+        </li>
+        <li>
+          <a href="#notices" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="inline-flex items-center justify-center px-3 py-0.5 rounded-full">
+              <span class="material-symbols-outlined text-[20px]">notifications</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Notices</span>
+          </a>
+        </li>
+        <li>
+          <a href="#profile" class="flex flex-col items-center justify-center gap-1 py-1 text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">
+            <span class="inline-flex items-center justify-center px-3 py-0.5 rounded-full">
+              <span class="material-symbols-outlined text-[20px]">person</span>
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Profile</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+</body></html>

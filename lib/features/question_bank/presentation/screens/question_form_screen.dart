@@ -179,9 +179,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       context: context,
       type: AlertType.success,
       title: isEdit ? _t('qb_updated') : _t('qb_created'),
-      message: isEdit
-          ? _t('qb_updated')
-          : _t('qb_created'),
+      message: isEdit ? _t('qb_updated') : _t('qb_created'),
       confirmText: isEdit ? 'Done' : _t('qb_view_question'),
       cancelText: !isEdit ? _t('qb_create_another') : null,
       onConfirm: () {
@@ -207,9 +205,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.all(16.w),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.r),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
       ),
     );
   }
@@ -221,7 +217,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     if (formProvider.questionText.isNotEmpty ||
         formProvider.selectedType != null) {
       bool? shouldPop = false;
-      
+
       await ModernAlert.show(
         context: context,
         type: AlertType.warning,
@@ -473,12 +469,16 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                               color: AppColors.primary,
                             ),
                             SizedBox(width: 6.w),
-                            Text(
-                              _t('qb_previous'),
-                              style: TextStyle(
-                                fontSize: 15.sp,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
+                            Flexible(
+                              child: Text(
+                                _t('qb_previous'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                ),
                               ),
                             ),
                           ],

@@ -371,34 +371,40 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                   children: [
                     _buildStatusBadge(isPublished, diary.status),
                     SizedBox(width: 10.w),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 6.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.class_outlined,
-                            size: 14.sp,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 5.w),
-                          Text(
-                            diary.diaryClass?.name ??
-                                localizations.translate('unknown'),
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
+                    Flexible(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 10.w,
+                          vertical: 6.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.class_outlined,
+                              size: 14.sp,
                               color: AppColors.primary,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 5.w),
+                            Flexible(
+                              child: Text(
+                                diary.diaryClass?.name ??
+                                    localizations.translate('unknown'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -454,14 +460,18 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                           AppColors.textSecondary,
                     ),
                     SizedBox(width: 8.w),
-                    Text(
-                      _formatDate(diary.diaryDate),
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color:
-                            Theme.of(context).textTheme.bodySmall?.color ??
-                            AppColors.textSecondary,
-                        fontWeight: FontWeight.w500,
+                    Flexible(
+                      child: Text(
+                        _formatDate(diary.diaryDate),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color:
+                              Theme.of(context).textTheme.bodySmall?.color ??
+                              AppColors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     if (diary.academicSession != null) ...[

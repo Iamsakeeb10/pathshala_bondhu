@@ -404,6 +404,7 @@ class AppRouter {
 
     // Error page
     errorBuilder: (context, state) => Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

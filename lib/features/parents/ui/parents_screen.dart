@@ -269,27 +269,31 @@ class _ParentsScreenState extends State<ParentsScreen> {
           ? Icons.chat_bubble_outline_rounded
           : null,
       actionTooltip: 'Chat with ${parent.fatherName}',
-      onActionTap: !AppFeatures.chatEnabled ? null : () {
-        debugPrint('🎯 ========== INITIATING CHAT (PARENT) ==========');
-        debugPrint('🎯 Parent Name: ${parent.fatherName}');
-        debugPrint('🎯 ParentListModel.id (parent record ID): ${parent.id}');
-        debugPrint(
-          '🎯 ParentListModel.userId (user ID from API): ${parent.userId}',
-        );
-        debugPrint('🎯 Currently using for chat: ${parent.id}');
-        debugPrint('🎯 Should use: ${parent.userId ?? parent.id}');
-        debugPrint('🎯 ===============================================');
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ChatScreen(
-              otherUserId: parent.userId ?? parent.id,
-              otherUserName: parent.fatherName,
-              otherUserAvatar: null,
-            ),
-          ),
-        );
-      },
+      onActionTap: !AppFeatures.chatEnabled
+          ? null
+          : () {
+              debugPrint('🎯 ========== INITIATING CHAT (PARENT) ==========');
+              debugPrint('🎯 Parent Name: ${parent.fatherName}');
+              debugPrint(
+                '🎯 ParentListModel.id (parent record ID): ${parent.id}',
+              );
+              debugPrint(
+                '🎯 ParentListModel.userId (user ID from API): ${parent.userId}',
+              );
+              debugPrint('🎯 Currently using for chat: ${parent.id}');
+              debugPrint('🎯 Should use: ${parent.userId ?? parent.id}');
+              debugPrint('🎯 ===============================================');
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChatScreen(
+                    otherUserId: parent.userId ?? parent.id,
+                    otherUserName: parent.fatherName,
+                    otherUserAvatar: null,
+                  ),
+                ),
+              );
+            },
       onTap: () {
         _showParentDetails(parent);
       },
@@ -412,14 +416,18 @@ class _ParentsScreenState extends State<ParentsScreen> {
                       size: 20.sp,
                     ),
                     SizedBox(width: 12.w),
-                    Text(
-                      parent.parentPhone,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w500,
-                        color:
-                            Theme.of(context).textTheme.bodyLarge?.color ??
-                            AppColors.textPrimary,
+                    Expanded(
+                      child: Text(
+                        parent.parentPhone,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w500,
+                          color:
+                              Theme.of(context).textTheme.bodyLarge?.color ??
+                              AppColors.textPrimary,
+                        ),
                       ),
                     ),
                   ],
@@ -468,34 +476,37 @@ class _ParentsScreenState extends State<ParentsScreen> {
 
             // Action Button
             if (AppFeatures.chatEnabled)
-            ElevatedButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChatScreen(
-                      otherUserId: parent.id,
-                      otherUserName: parent.fatherName,
-                      otherUserAvatar: null,
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChatScreen(
+                        otherUserId: parent.id,
+                        otherUserName: parent.fatherName,
+                        otherUserAvatar: null,
+                      ),
                     ),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.chat_bubble_outline_rounded),
-              label: Text(
-                AppLocalizations.of(context)!.translate('start_chat'),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 14.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
+                  );
+                },
+                icon: const Icon(Icons.chat_bubble_outline_rounded),
+                label: Text(
+                  AppLocalizations.of(context)!.translate('start_chat'),
                 ),
-                elevation: 0,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 24.w,
+                    vertical: 14.h,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  elevation: 0,
+                ),
               ),
-            ),
             SizedBox(height: 16.h),
           ],
         ),
@@ -526,7 +537,9 @@ class _ParentsScreenState extends State<ParentsScreen> {
           Text(
             provider.searchQuery.isNotEmpty
                 ? AppLocalizations.of(context)!.translate('no_parents_found')
-                : AppLocalizations.of(context)!.translate('no_parents_available'),
+                : AppLocalizations.of(
+                    context,
+                  )!.translate('no_parents_available'),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,

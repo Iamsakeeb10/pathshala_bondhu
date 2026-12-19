@@ -70,7 +70,7 @@ class StudentSelectionBottomSheet extends StatelessWidget {
             itemBuilder: (context, index) {
               final student = students[index];
               return Material(
-                color: isDark ? AppColors.backgroundDark : AppColors.softGreenBg,
+                color: isDark ? AppColors.backgroundDark : AppColors.grey50,
                 borderRadius: BorderRadius.circular(12.r),
                 child: InkWell(
                   onTap: () {

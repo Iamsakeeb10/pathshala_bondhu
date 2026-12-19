@@ -41,6 +41,8 @@ class TeacherAttendanceCard extends StatelessWidget {
                   children: [
                     Text(
                       attendance.teacher.fullName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
@@ -50,6 +52,8 @@ class TeacherAttendanceCard extends StatelessWidget {
                     SizedBox(height: 4.h),
                     Text(
                       attendance.teacher.displayDepartment,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.sp,
                         color: isDark
@@ -68,12 +72,16 @@ class TeacherAttendanceCard extends StatelessWidget {
                               color: AppColors.primary,
                             ),
                             SizedBox(width: 4.w),
-                            Text(
-                              attendance.checkInTime!,
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w500,
+                            Flexible(
+                              child: Text(
+                                attendance.checkInTime!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
                             if (attendance.hasCheckOut) ...[
@@ -84,12 +92,16 @@ class TeacherAttendanceCard extends StatelessWidget {
                                 color: AppColors.forestGreen,
                               ),
                               SizedBox(width: 4.w),
-                              Text(
-                                attendance.checkOutTime!,
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  color: AppColors.forestGreen,
-                                  fontWeight: FontWeight.w500,
+                              Flexible(
+                                child: Text(
+                                  attendance.checkOutTime!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: AppColors.forestGreen,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
                             ],

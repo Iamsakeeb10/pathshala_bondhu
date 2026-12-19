@@ -40,8 +40,8 @@ class _SplashScreenState extends State<SplashScreen> {
     if (authProvider.isAuthenticated) {
       if (mounted) {
         try {
-          final wasUpdated =
-              await AppUpdateService().checkIfAppRecentlyUpdated();
+          final wasUpdated = await AppUpdateService()
+              .checkIfAppRecentlyUpdated();
           if (wasUpdated && mounted) {
             context.read<ChatProvider>().softReset();
             context.read<ConversationsProvider>().softReset();
@@ -70,8 +70,10 @@ class _SplashScreenState extends State<SplashScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final l10n = AppLocalizations.of(context);
     final ink = isDark ? AppColors.warmWhite : AppColors.darkGreen;
-    final muted = isDark ? AppColors.textDarkSecondary : AppColors.mutedGreenGray;
-    final page = isDark ? AppColors.darkGreen : AppColors.softGreenBg;
+    final muted = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.mutedGreenGray;
+    final page = isDark ? AppColors.darkGreen : AppColors.pageLight;
 
     return Scaffold(
       backgroundColor: page,
@@ -89,7 +91,6 @@ class _SplashScreenState extends State<SplashScreen> {
                   height: 120.w,
                   fit: BoxFit.contain,
                 ),
-                SizedBox(height: 16.h),
                 Text(
                   l10n?.translate('app_brand_name') ?? 'পাঠশালা বন্ধু',
                   textAlign: TextAlign.center,

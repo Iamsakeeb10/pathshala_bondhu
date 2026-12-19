@@ -162,8 +162,8 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                                           width: 40.w,
                                           height: 40.w,
                                           fit: BoxFit.cover,
-                                          errorWidget:
-                                              (context, url, error) => Text(
+                                          errorWidget: (context, url, error) =>
+                                              Text(
                                                 initial,
                                                 style: TextStyle(
                                                   color: AppColors.primary,
@@ -187,6 +187,8 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                                   children: [
                                     Text(
                                       record.student.user.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 16.sp,
                                         fontWeight: FontWeight.w600,
@@ -203,11 +205,13 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                                   ],
                                 ),
                               ),
-                              AppStatusChip(
-                                label: isPresent
-                                    ? l10n.translate('present')
-                                    : l10n.translate('absent'),
-                                positive: isPresent,
+                              Flexible(
+                                child: AppStatusChip(
+                                  label: isPresent
+                                      ? l10n.translate('present')
+                                      : l10n.translate('absent'),
+                                  positive: isPresent,
+                                ),
                               ),
                             ],
                           ),

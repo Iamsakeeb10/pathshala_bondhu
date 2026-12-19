@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Centralized color palette for Pathshala Bondhu.
 ///
-/// Tokens come from [NEW_COLORS.md]: sage paper, forest ink, one primary green.
-/// Existing names (`primary`, `backgroundLight`, …) stay so feature screens
-/// can keep compiling while the visual language changes.
+/// Tokens come from [NEW_COLORS.md]: warm white page, forest ink, one primary
+/// green. Existing names (`primary`, `backgroundLight`, …) stay so feature
+/// screens can keep compiling while the visual language changes.
 class AppColors {
   AppColors._();
 
@@ -38,10 +38,20 @@ class AppColors {
   static const Color accentLight = lightSage;
   static const Color accentDark = darkGreen;
 
-  static const Color backgroundLight = softGreenBg;
+  static const Color backgroundLight = warmWhite;
   static const Color backgroundDark = darkGreen;
   static const Color surfaceLight = white;
   static const Color surfaceDark = Color(0xFF1E3226);
+
+  /// Page canvas used by onboarding and every other screen body.
+  static const Color pageLight = warmWhite;
+  static const Color pageDark = darkGreen;
+
+  /// Soft container tints used on dashboard cards.
+  static const Color secondaryContainer = Color(0xFFCFE9D2);
+  static const Color onSecondaryContainer = Color(0xFF054825);
+  static const Color warningContainer = Color(0xFFFEF3C7);
+  static const Color onWarningContainer = Color(0xFF78350F);
 
   static const Color textPrimary = darkGreen;
   static const Color textSecondary = mutedGreenGray;
@@ -72,11 +82,19 @@ class AppColors {
   static const Color grey800 = Color(0xFF1E3226);
   static const Color grey900 = darkGreen;
 
-  static const Color border = lightGrayGreen;
+  /// Hairline that stays visible on the off-white page without looking heavy.
+  static const Color border = Color(0xFFE4E9E1);
   static const Color borderDark = Color(0xFF2F4638);
 
-  static const Color divider = lightGrayGreen;
+  static const Color divider = border;
   static const Color dividerDark = Color(0xFF2F4638);
+
+  /// Page canvas that follows the current theme brightness.
+  static Color pageOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? pageDark
+        : pageLight;
+  }
 
   /// Surface that follows the current theme brightness.
   static Color surfaceOf(BuildContext context) {

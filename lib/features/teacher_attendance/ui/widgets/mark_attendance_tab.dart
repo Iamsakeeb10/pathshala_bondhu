@@ -124,6 +124,8 @@ class MarkAttendanceTab extends StatelessWidget {
                         ),
                         child: Text(
                           l10n.translate('all_present'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 14.sp),
                         ),
                       ),
@@ -141,6 +143,8 @@ class MarkAttendanceTab extends StatelessWidget {
                         ),
                         child: Text(
                           l10n.translate('all_absent'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 14.sp),
                         ),
                       ),
@@ -240,11 +244,13 @@ class MarkAttendanceTab extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            AppStatusChip(
-                              label: isPresent
-                                  ? l10n.translate('present')
-                                  : l10n.translate('absent'),
-                              positive: isPresent,
+                            Flexible(
+                              child: AppStatusChip(
+                                label: isPresent
+                                    ? l10n.translate('present')
+                                    : l10n.translate('absent'),
+                                positive: isPresent,
+                              ),
                             ),
                           ],
                         ),
@@ -256,10 +262,8 @@ class MarkAttendanceTab extends StatelessWidget {
                                 label: l10n.translate('present'),
                                 selected: isPresent,
                                 color: AppColors.primary,
-                                onTap: () => provider.markStudent(
-                                  student.id,
-                                  'present',
-                                ),
+                                onTap: () =>
+                                    provider.markStudent(student.id, 'present'),
                               ),
                             ),
                             SizedBox(width: 8.w),
@@ -330,8 +334,7 @@ class MarkAttendanceTab extends StatelessWidget {
                       ),
                     );
                     onSubmitted?.call();
-                  } else if (context.mounted &&
-                      provider.errorMessage != null) {
+                  } else if (context.mounted && provider.errorMessage != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(provider.errorMessage!),

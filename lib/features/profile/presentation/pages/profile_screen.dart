@@ -11,6 +11,7 @@ import '../../../../core/services/logout_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../app/theme/app_radius.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -52,67 +53,67 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(
-            title: l10n.translate('profile'),
-            showBackButton: false,
-          ),
+          CustomAppBar(title: l10n.translate('profile'), showBackButton: false),
           Expanded(
             child: ListView(
               padding: EdgeInsets.all(16.w),
               children: [
-                Container(
-                  padding: EdgeInsets.all(16.w),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceOf(context),
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: AppColors.borderOf(context)),
+                Material(
+                  color: AppColors.surfaceOf(context),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    side: BorderSide(color: AppColors.borderOf(context)),
                   ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 28.r,
-                        backgroundColor: AppColors.lightSage,
-                        backgroundImage: avatar.isNotEmpty
-                            ? CachedNetworkImageProvider(avatar)
-                            : null,
-                        child: avatar.isEmpty
-                            ? Text(
-                                (user?.name.isNotEmpty ?? false)
-                                    ? user!.name[0].toUpperCase()
-                                    : '?',
-                                style: const TextStyle(
-                                  color: AppColors.primary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              )
-                            : null,
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              user?.name ?? '',
-                              style: TextStyle(
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.inkOf(context),
-                              ),
-                            ),
-                            Text(
-                              auth.isTeacher
-                                  ? l10n.translate('role_teacher')
-                                  : l10n.translate('role_parent'),
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                color: AppColors.mutedOf(context),
-                              ),
-                            ),
-                          ],
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 28.r,
+                          backgroundColor: AppColors.lightSage,
+                          backgroundImage: avatar.isNotEmpty
+                              ? CachedNetworkImageProvider(avatar)
+                              : null,
+                          child: avatar.isEmpty
+                              ? Text(
+                                  (user?.name.isNotEmpty ?? false)
+                                      ? user!.name[0].toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                )
+                              : null,
                         ),
-                      ),
-                    ],
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user?.name ?? '',
+                                style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.inkOf(context),
+                                ),
+                              ),
+                              Text(
+                                auth.isTeacher
+                                    ? l10n.translate('role_teacher')
+                                    : l10n.translate('role_parent'),
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  color: AppColors.mutedOf(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(height: 16.h),
@@ -202,20 +203,6 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Widget _group(BuildContext context, List<Widget> children) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: AppColors.borderOf(context)),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1) const Divider(height: 1),
-          ],
-        ],
-      ),
-    );
+    return AppGroupedCard(children: children);
   }
 }

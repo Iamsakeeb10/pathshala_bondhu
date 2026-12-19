@@ -18,8 +18,7 @@ class AppTheme {
 
   static ThemeData _build({required bool isDark, required Locale locale}) {
     final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
-    final background =
-        isDark ? AppColors.backgroundDark : AppColors.backgroundLight;
+    final background = isDark ? AppColors.pageDark : AppColors.pageLight;
     final ink = isDark ? AppColors.textDark : AppColors.textPrimary;
     final muted = isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
     final border = isDark ? AppColors.borderDark : AppColors.border;
@@ -53,7 +52,7 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        backgroundColor: surface,
+        backgroundColor: background,
         foregroundColor: ink,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: textTheme.headlineSmall,

@@ -109,6 +109,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
 
     if (!Platform.isAndroid) {
       return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Column(
           children: [
             CustomAppBar(title: loc.translate('notification_settings')),
@@ -130,6 +131,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
     }
 
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
           CustomAppBar(title: loc.translate('notification_settings')),

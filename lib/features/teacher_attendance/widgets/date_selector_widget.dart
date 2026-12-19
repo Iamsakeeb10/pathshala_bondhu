@@ -75,12 +75,18 @@ class DateSelectorWidget extends StatelessWidget {
                               : Colors.grey.shade600,
                         ),
                         SizedBox(width: 8.w),
-                        Text(
-                          DateFormat('dd MMMM yyyy').format(selectedDate),
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context).textTheme.bodyLarge?.color,
+                        Flexible(
+                          child: Text(
+                            DateFormat('dd MMMM yyyy').format(selectedDate),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Theme.of(
+                                context,
+                              ).textTheme.bodyLarge?.color,
+                            ),
                           ),
                         ),
                       ],

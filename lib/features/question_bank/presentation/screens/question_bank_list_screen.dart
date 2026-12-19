@@ -186,12 +186,13 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
 
   Future<bool> _showDeleteConfirmation(Question question) async {
     bool? confirmed = false;
-    
+
     await ModernAlert.show(
       context: context,
       type: AlertType.warning,
       title: _t('qb_delete_title'),
-      message: '${_t('qb_delete_confirm')}\n\n${question.previewText}\n\n${_t('qb_delete_warning')}',
+      message:
+          '${_t('qb_delete_confirm')}\n\n${question.previewText}\n\n${_t('qb_delete_warning')}',
       confirmText: _t('qb_delete'),
       cancelText: _t('qb_cancel'),
       onConfirm: () {
@@ -201,7 +202,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
         confirmed = false;
       },
     );
-    
+
     return confirmed ?? false;
   }
 
@@ -366,7 +367,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
         bottom: 8.h,
       ),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        color: AppColors.pageOf(context),
         border: Border(
           bottom: BorderSide(
             color: isDark ? AppColors.borderDark : AppColors.border,
@@ -389,16 +390,18 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
               SizedBox(width: 4.w),
 
               // Title
-              Text(
-                _t('qb_title'),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.inkOf(context),
+              Expanded(
+                child: Text(
+                  _t('qb_title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
+                  ),
                 ),
               ),
-
-              const Spacer(),
 
               // Actions
               // Search button
@@ -454,7 +457,11 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
           color: isDark ? AppColors.borderDark : AppColors.lightSage,
           borderRadius: BorderRadius.circular(12.r),
         ),
-        child: Icon(Icons.more_vert, color: AppColors.inkOf(context), size: 18.sp),
+        child: Icon(
+          Icons.more_vert,
+          color: AppColors.inkOf(context),
+          size: 18.sp,
+        ),
       ),
       color: isDark ? AppColors.surfaceDark : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
@@ -616,7 +623,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     );
   }
 }
-
 
 // ============================================
 // Inline Search Field Widget for Question Bank

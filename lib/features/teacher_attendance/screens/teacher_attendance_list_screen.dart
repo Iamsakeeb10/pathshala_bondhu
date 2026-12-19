@@ -272,13 +272,17 @@ class _TeacherAttendanceListScreenState
               children: [
                 Icon(icon, color: AppColors.primary, size: 24.sp),
                 SizedBox(width: 10.w),
-                Text(
-                  text,
-                  style: TextStyle(
-                    fontSize: 17.sp,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                    letterSpacing: 0.5,
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17.sp,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                      letterSpacing: 0.5,
+                    ),
                   ),
                 ),
               ],
@@ -613,9 +617,7 @@ class _TeacherAttendanceListScreenState
   void _navigateToMarkAttendance() async {
     // Navigate to mark/update screen using query parameters
     final dateStr = _provider.selectedDate.toIso8601String();
-    final result = await context.push(
-      '/teacher-attendance/mark?date=$dateStr',
-    );
+    final result = await context.push('/teacher-attendance/mark?date=$dateStr');
 
     // Refresh if attendance was marked
     if (result == true && mounted) {

@@ -70,12 +70,12 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       final service = TeacherAttendanceService();
       final dateStr = DateFormat('yyyy-MM-dd').format(widget.date);
       final attendances = await service.getAttendanceByDate(dateStr);
-      
+
       _attendance = attendances.firstWhere(
         (a) => a.id == widget.attendanceId,
         orElse: () => attendances.first,
       );
-      
+
       _initializeForm();
     } catch (e) {
       print('❌ Error loading attendance: $e');
@@ -92,9 +92,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       _selectedStatus = _attendance!.status;
       // Convert 24-hour format from API to 12-hour format for display
       if (_attendance!.checkInTime != null) {
-        _checkInController.text = _convert24To12Hour(
-          _attendance!.checkInTime!,
-        );
+        _checkInController.text = _convert24To12Hour(_attendance!.checkInTime!);
       }
       if (_attendance!.checkOutTime != null) {
         _checkOutController.text = _convert24To12Hour(
@@ -120,23 +118,19 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
-    
+
     if (_isLoadingAttendance) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Column(
           children: [
-            CustomAppBar(
-              title: localizations.translate('mark_attendance'),
-            ),
-            const Expanded(
-              child: Center(child: CircularProgressIndicator()),
-            ),
+            CustomAppBar(title: localizations.translate('mark_attendance')),
+            const Expanded(child: Center(child: CircularProgressIndicator())),
           ],
         ),
       );
     }
-    
+
     final isUpdate = _attendance != null;
     final teacher = _attendance?.teacher;
 
@@ -259,6 +253,8 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
               children: [
                 Text(
                   teacher.fullName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
@@ -274,13 +270,17 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
                       color: AppColors.textSecondary,
                     ),
                     SizedBox(width: 4.w),
-                    Text(
-                      teacher.displayDepartment,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color:
-                            Theme.of(context).textTheme.bodySmall?.color ??
-                            AppColors.textSecondary,
+                    Expanded(
+                      child: Text(
+                        teacher.displayDepartment,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color:
+                              Theme.of(context).textTheme.bodySmall?.color ??
+                              AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   ],
@@ -367,26 +367,30 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
             ),
           ),
           SizedBox(width: 16.w),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                localizations.translate('date'),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: AppColors.textSecondary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  localizations.translate('date'),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
-              SizedBox(height: 4.h),
-              Text(
-                DateFormat('dd MMMM yyyy').format(widget.date),
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).textTheme.titleLarge?.color,
+                SizedBox(height: 4.h),
+                Text(
+                  DateFormat('dd MMMM yyyy').format(widget.date),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Theme.of(context).textTheme.titleLarge?.color,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -520,6 +524,9 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
             SizedBox(height: 8.h),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,

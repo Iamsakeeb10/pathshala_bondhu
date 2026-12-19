@@ -164,7 +164,9 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
       color: Theme.of(context).scaffoldBackgroundColor,
       child: Consumer<TeacherRoutineProvider>(
         builder: (context, provider, child) {
-          final todayKey = DateFormat('EEEE').format(DateTime.now()).toLowerCase();
+          final todayKey = DateFormat(
+            'EEEE',
+          ).format(DateTime.now()).toLowerCase();
           final routines = provider.getRoutinesForDay(
             DateFormat('EEEE').format(DateTime.now()),
           );
@@ -399,6 +401,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
               isToday
                   ? localizations.translate('no_classes_today')
                   : localizations.translate('no_classes_scheduled'),
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
@@ -482,36 +485,42 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                 Row(
                   children: [
                     // Time badge
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 8.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightSage,
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.schedule_rounded,
-                            size: 16.sp,
-                            color: AppColors.primary,
-                          ),
-                          SizedBox(width: 6.w),
-                          Text(
-                            '${_formatTime(routine.startTime)} - ${_formatTime(routine.endTime)}',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.bold,
+                    Flexible(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 12.w,
+                          vertical: 8.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.lightSage,
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 16.sp,
                               color: AppColors.primary,
                             ),
-                          ),
-                        ],
+                            SizedBox(width: 6.w),
+                            Flexible(
+                              child: Text(
+                                '${_formatTime(routine.startTime)} - ${_formatTime(routine.endTime)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    SizedBox(width: 8.w),
 
                     // Status badge
                     if (isOngoing)
@@ -772,31 +781,37 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
             child: Icon(icon, color: AppColors.primary, size: 20.sp),
           ),
           SizedBox(width: 12.w),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color:
-                      Theme.of(context).textTheme.bodySmall?.color ??
-                      AppColors.textSecondary,
-                  fontWeight: FontWeight.w500,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color:
+                        Theme.of(context).textTheme.bodySmall?.color ??
+                        AppColors.textSecondary,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              SizedBox(height: 2.h),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w600,
-                  color:
-                      Theme.of(context).textTheme.bodyLarge?.color ??
-                      AppColors.textPrimary,
+                SizedBox(height: 2.h),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
+                    color:
+                        Theme.of(context).textTheme.bodyLarge?.color ??
+                        AppColors.textPrimary,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

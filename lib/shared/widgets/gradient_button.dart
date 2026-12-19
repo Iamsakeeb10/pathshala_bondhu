@@ -88,6 +88,8 @@ class GradientButton extends StatelessWidget {
   Widget _content(Color labelColor) {
     final label = Text(
       text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: fontSize ?? 16.sp,
         fontWeight: fontWeight ?? FontWeight.w600,
@@ -102,7 +104,7 @@ class GradientButton extends StatelessWidget {
       children: [
         Icon(icon, color: labelColor, size: iconSize ?? 20.sp),
         SizedBox(width: iconSpacing ?? 8.w),
-        label,
+        Flexible(child: label),
       ],
     );
   }

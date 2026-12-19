@@ -38,16 +38,27 @@ class CustomAppBar extends StatelessWidget {
     final statusBarHeight = MediaQuery.of(context).padding.top;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = isDark ? AppColors.textDark : AppColors.textPrimary;
-    final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final page = AppColors.pageOf(context);
     final border = isDark ? AppColors.borderDark : AppColors.border;
+    final hasLeading = leading != null || showBackButton;
+    final hasActions = actions != null && actions!.isNotEmpty;
+    // Tab titles share the 16.w page inset. Back/action IconButtons already
+    // carry their own 48dp target, so a smaller edge inset keeps the icon
+    // visually aligned with that same 16.w rhythm.
+    final leftInset = hasLeading ? 4.w : 16.w;
+    final rightInset = hasActions ? 4.w : 16.w;
 
     return Container(
       padding:
           contentPadding ??
-          EdgeInsets.only(top: statusBarHeight, left: 8.w, right: 8.w),
+          EdgeInsets.only(
+            top: statusBarHeight,
+            left: leftInset,
+            right: rightInset,
+          ),
       height: (height ?? 56.h) + statusBarHeight,
       decoration: BoxDecoration(
-        color: surface,
+        color: page,
         border: Border(bottom: BorderSide(color: border)),
       ),
       child: Row(
@@ -56,19 +67,22 @@ class CustomAppBar extends StatelessWidget {
             leading!
           else if (showBackButton)
             _BackButton(onPressed: onBackPressed ?? () => _handleBack(context)),
-          if (leading != null || showBackButton) SizedBox(width: 4.w),
           Expanded(
-            child: titleWidget ??
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: ink,
+            child: Padding(
+              padding: EdgeInsets.only(left: hasLeading ? 4.w : 0),
+              child:
+                  titleWidget ??
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w600,
+                      color: ink,
+                    ),
                   ),
-                ),
+            ),
           ),
           if (actions != null) ...actions!,
         ],

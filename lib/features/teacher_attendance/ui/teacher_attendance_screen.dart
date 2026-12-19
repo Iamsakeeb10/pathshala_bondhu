@@ -71,7 +71,13 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
                   children: [
                     Icon(Icons.edit_note_rounded, size: 20.sp),
                     SizedBox(width: 6.w),
-                    Text(localizations.translate('mark')),
+                    Flexible(
+                      child: Text(
+                        localizations.translate('mark'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -82,7 +88,13 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
                   children: [
                     Icon(Icons.history_rounded, size: 20.sp),
                     SizedBox(width: 6.w),
-                    Text(localizations.translate('history')),
+                    Flexible(
+                      child: Text(
+                        localizations.translate('history'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -94,10 +106,12 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
               children: [
                 RefreshIndicator(
                   onRefresh: () async {
-                    await context.read<TeacherAttendanceProvider>().initializeAttendanceScreen(
-                      widget.classId,
-                      widget.sessionId,
-                    );
+                    await context
+                        .read<TeacherAttendanceProvider>()
+                        .initializeAttendanceScreen(
+                          widget.classId,
+                          widget.sessionId,
+                        );
                   },
                   color: AppColors.primary,
                   child: MarkAttendanceTab(
@@ -183,8 +197,8 @@ class CustomAppBarWithTabs extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            height: height ?? 56.h,
-            padding: EdgeInsets.symmetric(horizontal: 8.w),
+            constraints: BoxConstraints(minHeight: height ?? 56.h),
+            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
             child: Row(
               children: [
                 if (leading != null)

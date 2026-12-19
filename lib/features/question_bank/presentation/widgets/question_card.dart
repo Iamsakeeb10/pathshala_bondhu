@@ -181,27 +181,27 @@ class QuestionCard extends StatelessWidget {
                     // Metadata row
                     Row(
                       children: [
-                        // Class badge
-                        _buildMetadataBadge(
-                          icon: Icons.class_outlined,
-                          label: question.className,
-                          isDark: isDark,
+                        Flexible(
+                          child: _buildMetadataBadge(
+                            icon: Icons.class_outlined,
+                            label: question.className,
+                            isDark: isDark,
+                          ),
                         ),
                         SizedBox(width: 8.w),
-
-                        // Subject badge
-                        _buildMetadataBadge(
-                          icon: Icons.book_outlined,
-                          label: question.subjectName,
-                          isDark: isDark,
+                        Flexible(
+                          child: _buildMetadataBadge(
+                            icon: Icons.book_outlined,
+                            label: question.subjectName,
+                            isDark: isDark,
+                          ),
                         ),
-
-                        const Spacer(),
-
-                        // Time
-                        if (question.createdAt != null)
+                        if (question.createdAt != null) ...[
+                          SizedBox(width: 8.w),
                           Text(
                             _formatTime(question.createdAt!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 12.sp,
                               color: isDark
@@ -209,6 +209,7 @@ class QuestionCard extends StatelessWidget {
                                   : AppColors.textSecondary,
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ],
@@ -296,12 +297,16 @@ class QuestionCard extends StatelessWidget {
         children: [
           Icon(icon, size: 15.sp, color: AppColors.primary),
           SizedBox(width: 5.w),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w500,
-              color: isDark ? AppColors.textDark : AppColors.textPrimary,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w500,
+                color: isDark ? AppColors.textDark : AppColors.textPrimary,
+              ),
             ),
           ),
         ],
