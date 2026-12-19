@@ -32,8 +32,7 @@ class AppSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Expanded(
           child: Text(
@@ -49,7 +48,8 @@ class AppSectionHeader extends StatelessWidget {
         ),
         if (trailing != null) ...[
           SizedBox(width: 8.w),
-          Flexible(
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 160.w),
             child: Text(
               trailing!,
               maxLines: 1,
@@ -277,6 +277,8 @@ class AppActionGrid extends StatelessWidget {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
+      primary: false,
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 12.h,
       crossAxisSpacing: 12.w,

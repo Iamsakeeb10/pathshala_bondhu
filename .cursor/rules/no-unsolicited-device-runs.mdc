@@ -1,0 +1,12 @@
+---
+description: Do not install or run the app on a phone unless the user asks
+alwaysApply: true
+---
+
+# No unsolicited device runs
+
+Do not install, launch, rebuild, or screenshot the app on a connected phone or emulator unless the user explicitly asks for a device run.
+
+- Skip `flutter run`, `flutter install`, `adb install`, and similar device deploys after normal UI or code tasks.
+- Finish with the code change, analyzer/lint result, and a short summary.
+- Run on a device only when the user says to run, install, or test on the phone.
