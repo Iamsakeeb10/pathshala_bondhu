@@ -230,7 +230,9 @@ class _ConversationsScreenState extends State<ConversationsScreen>
 
         // ... rest of the scaffold
         appBar: PreferredSize(
-          preferredSize: Size.fromHeight(60.h),
+          preferredSize: Size.fromHeight(
+            MediaQuery.paddingOf(context).top + 68.h,
+          ),
           child: CustomAppBar(
             showBackButton: true,
             title: t?.translate('messages') ?? 'Messages',

@@ -41,9 +41,13 @@ class _ChatBackgroundSelectionScreenState
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
+      backgroundColor: isDark
+          ? AppColors.backgroundDark
+          : AppColors.backgroundLight,
       appBar: PreferredSize(
-        preferredSize: Size.fromHeight(60.h),
+        preferredSize: Size.fromHeight(
+          MediaQuery.paddingOf(context).top + 68.h,
+        ),
         child: CustomAppBar(
           title: t?.translate('chat_background') ?? 'Chat Background',
           showBackButton: true,
@@ -175,7 +179,7 @@ class _ChatBackgroundSelectionScreenState
     return Consumer<ChatBackgroundProvider>(
       builder: (context, provider, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        
+
         return Container(
           margin: EdgeInsets.all(16.w),
           height: 200.h,
@@ -441,9 +445,7 @@ class _ChatBackgroundSelectionScreenState
                           },
                         ),
                         Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.lightSage,
-                          ),
+                          decoration: BoxDecoration(color: AppColors.lightSage),
                         ),
                         Align(
                           alignment: Alignment.bottomCenter,
@@ -482,7 +484,7 @@ class _ChatBackgroundSelectionScreenState
     return Consumer<ChatBackgroundProvider>(
       builder: (context, provider, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        
+
         return SingleChildScrollView(
           padding: EdgeInsets.all(16.w),
           child: Column(
@@ -530,7 +532,9 @@ class _ChatBackgroundSelectionScreenState
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w600,
-                          color: isDark ? AppColors.textDark : AppColors.textPrimary,
+                          color: isDark
+                              ? AppColors.textDark
+                              : AppColors.textPrimary,
                         ),
                       ),
                       SizedBox(height: 4.h),
@@ -610,7 +614,9 @@ class _ChatBackgroundSelectionScreenState
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w500,
-                                  color: isDark ? AppColors.textDark : AppColors.textPrimary,
+                                  color: isDark
+                                      ? AppColors.textDark
+                                      : AppColors.textPrimary,
                                 ),
                               ),
                             ),

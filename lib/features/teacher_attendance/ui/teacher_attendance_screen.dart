@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../provider/teacher_attendance_provider.dart';
 import 'widgets/attendance_history_tab.dart';
 import 'widgets/mark_attendance_tab.dart';
@@ -181,64 +181,20 @@ class CustomAppBarWithTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
-
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
-    final border = isDark ? AppColors.borderDark : AppColors.border;
-    final ink = AppColors.inkOf(context);
 
-    return Container(
-      padding: EdgeInsets.only(top: statusBarHeight),
-      decoration: BoxDecoration(
-        color: surface,
-        border: Border(bottom: BorderSide(color: border)),
-      ),
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Column(
         children: [
-          Container(
-            constraints: BoxConstraints(minHeight: height ?? 56.h),
-            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-            child: Row(
-              children: [
-                if (leading != null)
-                  leading!
-                else if (showBackButton)
-                  _buildBackButton(context),
-                if (leading != null || showBackButton) SizedBox(width: 4.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                        ),
-                      ),
-                      if (subtitle != null) ...[
-                        SizedBox(height: 2.h),
-                        Text(
-                          subtitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.mutedOf(context),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (actions != null) ...actions!,
-              ],
-            ),
+          CustomAppBar(
+            title: title,
+            subtitle: subtitle,
+            showBackButton: showBackButton,
+            onBackPressed: onBackPressed,
+            leading: leading,
+            actions: actions,
+            height: height,
           ),
           Container(
             margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
@@ -272,25 +228,5 @@ class CustomAppBarWithTabs extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _buildBackButton(BuildContext context) {
-    return IconButton(
-      onPressed: onBackPressed ?? () => _handleBackPress(context),
-      icon: Icon(
-        Icons.arrow_back_rounded,
-        color: AppColors.inkOf(context),
-        size: 24.sp,
-      ),
-      constraints: BoxConstraints.tightFor(width: 48.w, height: 48.w),
-    );
-  }
-
-  void _handleBackPress(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go('/dashboard');
-    }
   }
 }

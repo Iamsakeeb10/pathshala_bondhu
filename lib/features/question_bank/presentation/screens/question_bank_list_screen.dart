@@ -357,89 +357,38 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
 
   Widget _buildCustomAppBar(bool isDark) {
     final listProvider = context.watch<QuestionBankListProvider>();
-    final statusBarHeight = MediaQuery.of(context).padding.top;
 
-    return Container(
-      padding: EdgeInsets.only(
-        top: statusBarHeight,
-        left: 8.w,
-        right: 8.w,
-        bottom: 8.h,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.pageOf(context),
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? AppColors.borderDark : AppColors.border,
-          ),
+    return CustomAppBar(
+      title: _t('qb_title'),
+      actions: [
+        IconAction(
+          icon: _isSearchExpanded ? Icons.close : Icons.search,
+          onTap: _toggleSearch,
         ),
-      ),
-      child: Column(
-        children: [
-          // Top row with back button and actions
-          Row(
-            children: [
-              IconButton(
-                onPressed: () => context.pop(),
-                icon: Icon(
-                  Icons.arrow_back_rounded,
-                  color: AppColors.inkOf(context),
-                  size: 24.sp,
-                ),
-              ),
-              SizedBox(width: 4.w),
-
-              // Title
-              Expanded(
-                child: Text(
-                  _t('qb_title'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.inkOf(context),
+        SizedBox(width: 8.w),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            IconAction(icon: Icons.filter_list, onTap: _showFilters),
+            if (listProvider.hasActiveFilters)
+              Positioned(
+                right: 2.w,
+                top: 2.h,
+                child: Container(
+                  width: 10.w,
+                  height: 10.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.error,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
                   ),
                 ),
               ),
-
-              // Actions
-              // Search button
-              IconAction(
-                icon: _isSearchExpanded ? Icons.close : Icons.search,
-                onTap: _toggleSearch,
-              ),
-              SizedBox(width: 8.w),
-
-              // Filter button with badge
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconAction(icon: Icons.filter_list, onTap: _showFilters),
-                  if (listProvider.hasActiveFilters)
-                    Positioned(
-                      right: -2.w,
-                      top: -2.h,
-                      child: Container(
-                        width: 10.w,
-                        height: 10.w,
-                        decoration: BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              SizedBox(width: 8.w),
-
-              // More menu
-              _buildMoreMenu(isDark),
-            ],
-          ),
-        ],
-      ),
+          ],
+        ),
+        SizedBox(width: 8.w),
+        _buildMoreMenu(isDark),
+      ],
     );
   }
 

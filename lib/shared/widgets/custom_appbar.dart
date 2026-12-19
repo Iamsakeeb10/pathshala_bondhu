@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 
-/// Flat app bar used across Pathshala Bondhu.
+/// App bar used across Pathshala Bondhu.
 ///
-/// Keeps the previous constructor so existing screens keep compiling.
-/// [gradientColors] is accepted and ignored; chrome is no longer a gradient.
+/// Matches the teachers directory header: page canvas, circular back control,
+/// headline title, and optional subtitle. [gradientColors] is accepted and
+/// ignored so existing call sites keep compiling.
 class CustomAppBar extends StatelessWidget {
   final String title;
+  final String? subtitle;
   final bool showBackButton;
   final VoidCallback? onBackPressed;
   final Widget? leading;
@@ -23,6 +25,7 @@ class CustomAppBar extends StatelessWidget {
   const CustomAppBar({
     super.key,
     required this.title,
+    this.subtitle,
     this.showBackButton = true,
     this.onBackPressed,
     this.leading,
@@ -36,55 +39,66 @@ class CustomAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final statusBarHeight = MediaQuery.of(context).padding.top;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ink = isDark ? AppColors.textDark : AppColors.textPrimary;
-    final page = AppColors.pageOf(context);
-    final border = isDark ? AppColors.borderDark : AppColors.border;
     final hasLeading = leading != null || showBackButton;
     final hasActions = actions != null && actions!.isNotEmpty;
-    // Tab titles share the 16.w page inset. Back/action IconButtons already
-    // carry their own 48dp target, so a smaller edge inset keeps the icon
-    // visually aligned with that same 16.w rhythm.
-    final leftInset = hasLeading ? 4.w : 16.w;
-    final rightInset = hasActions ? 4.w : 16.w;
+    final subtitleText = subtitle?.trim();
 
     return Container(
+      width: double.infinity,
+      constraints: height != null
+          ? BoxConstraints(minHeight: height! + statusBarHeight)
+          : null,
       padding:
           contentPadding ??
-          EdgeInsets.only(
-            top: statusBarHeight,
-            left: leftInset,
-            right: rightInset,
-          ),
-      height: (height ?? 56.h) + statusBarHeight,
-      decoration: BoxDecoration(
-        color: page,
-        border: Border(bottom: BorderSide(color: border)),
-      ),
+          EdgeInsets.fromLTRB(16.w, statusBarHeight + 16.h, 16.w, 12.h),
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Row(
         children: [
           if (leading != null)
             leading!
           else if (showBackButton)
-            _BackButton(onPressed: onBackPressed ?? () => _handleBack(context)),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(left: hasLeading ? 4.w : 0),
-              child:
-                  titleWidget ??
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w600,
-                      color: ink,
-                    ),
-                  ),
+            AppBarCircleButton(
+              icon: Icons.arrow_back_rounded,
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              onTap: onBackPressed ?? () => _handleBack(context),
             ),
+          if (hasLeading) SizedBox(width: 12.w),
+          Expanded(
+            child:
+                titleWidget ??
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 22.sp,
+                        fontWeight: FontWeight.w700,
+                        height: 28 / 22,
+                        letterSpacing: -0.25,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                    if (subtitleText != null && subtitleText.isNotEmpty)
+                      Text(
+                        subtitleText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w500,
+                          height: 14 / 12,
+                          letterSpacing: 0.2,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                  ],
+                ),
           ),
-          if (actions != null) ...actions!,
+          if (hasActions) ...[SizedBox(width: 8.w), ...actions!],
         ],
       ),
     );
@@ -99,20 +113,43 @@ class CustomAppBar extends StatelessWidget {
   }
 }
 
-class _BackButton extends StatelessWidget {
-  final VoidCallback onPressed;
+/// Circular header control used for back and app-bar actions.
+class AppBarCircleButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+  final double? iconSize;
 
-  const _BackButton({required this.onPressed});
+  const AppBarCircleButton({
+    super.key,
+    required this.icon,
+    required this.onTap,
+    this.tooltip,
+    this.iconSize,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final ink = AppColors.inkOf(context);
-    return IconButton(
-      onPressed: onPressed,
-      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-      icon: Icon(Icons.arrow_back_rounded, color: ink, size: 24.sp),
-      constraints: BoxConstraints.tightFor(width: 48.w, height: 48.w),
+    final button = Material(
+      color: AppColors.surfaceOf(context),
+      shape: CircleBorder(side: BorderSide(color: AppColors.borderOf(context))),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 40.w,
+          height: 40.w,
+          child: Icon(
+            icon,
+            size: iconSize ?? 20.sp,
+            color: AppColors.inkOf(context),
+          ),
+        ),
+      ),
     );
+
+    if (tooltip == null || tooltip!.isEmpty) return button;
+    return Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -143,7 +180,7 @@ class MarkAllReadAction extends StatelessWidget {
   }
 }
 
-/// Icon action with a 48dp tap target.
+/// Icon action with a circular 40dp target matching the teachers header.
 class IconAction extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
@@ -160,11 +197,11 @@ class IconAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onTap,
+    return AppBarCircleButton(
+      icon: icon,
+      onTap: onTap,
       tooltip: tooltip,
-      icon: Icon(icon, color: AppColors.inkOf(context), size: size ?? 22.sp),
-      constraints: BoxConstraints.tightFor(width: 48.w, height: 48.w),
+      iconSize: size ?? 20.sp,
     );
   }
 }
@@ -186,19 +223,29 @@ class BadgeAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onTap,
-      tooltip: tooltip,
-      constraints: BoxConstraints.tightFor(width: 48.w, height: 48.w),
-      icon: Badge(
-        isLabelVisible: count > 0,
-        backgroundColor: AppColors.error,
-        label: Text(
-          count > 99 ? '99+' : count.toString(),
-          style: TextStyle(fontSize: 10.sp, color: AppColors.white),
-        ),
-        child: Icon(icon, color: AppColors.inkOf(context), size: 22.sp),
-      ),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        AppBarCircleButton(icon: icon, onTap: onTap, tooltip: tooltip),
+        if (count > 0)
+          Positioned(
+            top: 6.h,
+            right: 6.w,
+            child: Container(
+              width: 8.w,
+              height: 8.w,
+              decoration: BoxDecoration(
+                color: AppColors.error,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: isDark ? AppColors.surfaceDark : AppColors.white,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
