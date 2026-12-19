@@ -52,7 +52,7 @@ class TrueFalseStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 24.h),
@@ -98,7 +98,7 @@ class TrueFalseStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -112,14 +112,14 @@ class TrueFalseStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
@@ -129,7 +129,7 @@ class TrueFalseStep extends StatelessWidget {
                 borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -146,7 +146,7 @@ class TrueFalseStep extends StatelessWidget {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColors.error.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.error.withOpacity(0.3),
                     width: 1,
@@ -207,12 +207,10 @@ class _AnswerCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? color.withOpacity(0.15)
-              : (isDark ? AppColors.surfaceDark : Colors.white),
+              : (AppColors.surfaceOf(context)),
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
-            color: isSelected
-                ? color
-                : (isDark ? AppColors.borderDark : AppColors.border),
+            color: isSelected ? color : (AppColors.borderOf(context)),
             width: isSelected ? 2.5 : 1,
           ),
           boxShadow: isSelected
@@ -239,15 +237,13 @@ class _AnswerCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? color.withOpacity(0.2)
-                    : (isDark ? AppColors.grey800 : AppColors.grey100),
+                    : (AppColors.surfaceOf(context)),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 size: 48.sp,
-                color: isSelected
-                    ? color
-                    : (isDark ? AppColors.grey400 : AppColors.grey500),
+                color: isSelected ? color : (AppColors.mutedOf(context)),
               ),
             ),
             SizedBox(height: 16.h),
@@ -256,9 +252,7 @@ class _AnswerCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
-                color: isSelected
-                    ? color
-                    : (isDark ? Colors.white70 : AppColors.textSecondary),
+                color: isSelected ? color : (AppColors.mutedOf(context)),
                 letterSpacing: 1.2,
               ),
             ),

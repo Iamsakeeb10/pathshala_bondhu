@@ -7,9 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/question_model.dart';
 import '../../presentation/providers/question_bank_list_provider.dart';
@@ -45,9 +49,19 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
 
     try {
       final listProvider = context.read<QuestionBankListProvider>();
-      final question = await listProvider.getQuestion(
-        int.parse(widget.questionId),
-      );
+      final parsedId = int.tryParse(widget.questionId);
+      if (parsedId == null) {
+        if (mounted) {
+          setState(() {
+            _error =
+                AppLocalizations.of(context)?.translate('invalid_route') ??
+                'This page could not be opened';
+            _isLoading = false;
+          });
+        }
+        return;
+      }
+      final question = await listProvider.getQuestion(parsedId);
 
       // Debug logging for True/False questions
       if (question?.questionType == QuestionType.trueFalse) {
@@ -88,9 +102,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     String t(String key) => QuestionBankTranslations.t(key, isBangla);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? AppColors.backgroundDark
-          : AppColors.backgroundLight,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
           CustomAppBar(
@@ -127,16 +139,21 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     return PopupMenuButton<String>(
       onSelected: (value) => _handleMenuAction(value, context),
       icon: Container(
-        width: 36.w,
-        height: 36.w,
+        width: 40.w,
+        height: 40.w,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(isDark ? 0.15 : 0.12),
-          borderRadius: BorderRadius.circular(12.r),
+          color: AppColors.surfaceOf(context),
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.borderOf(context)),
         ),
-        child: Icon(Icons.more_vert, color: Colors.white, size: 18.sp),
+        child: Icon(
+          Icons.more_vert,
+          color: AppColors.inkOf(context),
+          size: 18.sp,
+        ),
       ),
-      color: isDark ? AppColors.surfaceDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+      color: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       itemBuilder: (context) => [
         PopupMenuItem(
           value: 'edit',
@@ -175,47 +192,20 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
 
   Widget _buildBody(bool isDark, bool isBangla) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 48.sp, color: AppColors.error),
-            SizedBox(height: 16.h),
-            Text(
-              _error!,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: isDark ? Colors.white70 : AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 16.h),
-            GradientButton(
-              text: isBangla ? 'আবার চেষ্টা করুন' : 'Retry',
-              onPressed: _loadQuestion,
-              icon: Icons.refresh,
-              startColor: AppColors.primary,
-              height: 48.h,
-              width: 200.w,
-            ),
-          ],
-        ),
+      return Padding(
+        padding: EdgeInsets.all(16.w),
+        child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
       );
     }
 
+    if (_error != null) {
+      return ErrorState(message: _error!, onRetry: _loadQuestion);
+    }
+
     if (_question == null) {
-      return Center(
-        child: Text(
-          isBangla ? 'প্রশ্ন পাওয়া যায়নি' : 'Question not found',
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: isDark ? Colors.white70 : AppColors.textSecondary,
-          ),
-        ),
+      return EmptyState(
+        icon: Icons.quiz_outlined,
+        message: isBangla ? 'প্রশ্ন পাওয়া যায়নি' : 'Question not found',
       );
     }
 
@@ -317,22 +307,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isDark ? AppColors.borderDark : AppColors.border,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-            spreadRadius: 0,
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -362,7 +337,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w500,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
               height: 1.6,
             ),
           ),
@@ -381,12 +356,9 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.grey800 : AppColors.grey100,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isDark ? AppColors.borderDark : AppColors.border,
-            width: 1,
-          ),
+          border: Border.all(color: AppColors.borderOf(context)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -394,7 +366,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
             Icon(
               Icons.visibility_outlined,
               size: 22.sp,
-              color: AppColors.grey500,
+              color: AppColors.mutedOf(context),
             ),
             SizedBox(width: 10.w),
             Flexible(
@@ -482,10 +454,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
       default:
         return Text(
           _question!.expectedAnswer ?? (isBangla ? 'উত্তর নেই' : 'No answer'),
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: isDark ? Colors.white : AppColors.textPrimary,
-          ),
+          style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
         );
     }
   }
@@ -507,12 +476,12 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
           decoration: BoxDecoration(
             color: option.isCorrect
                 ? AppColors.success.withOpacity(0.15)
-                : (isDark ? AppColors.grey800 : Colors.white),
-            borderRadius: BorderRadius.circular(12.r),
+                : (AppColors.surfaceOf(context)),
+            borderRadius: BorderRadius.circular(16.r),
             border: Border.all(
               color: option.isCorrect
                   ? AppColors.success
-                  : (isDark ? AppColors.borderDark : AppColors.border),
+                  : (AppColors.borderOf(context)),
               width: option.isCorrect ? 2 : 1,
             ),
             boxShadow: option.isCorrect
@@ -533,7 +502,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
                 decoration: BoxDecoration(
                   color: option.isCorrect
                       ? AppColors.success
-                      : (isDark ? AppColors.grey700 : AppColors.grey300),
+                      : (AppColors.borderOf(context)),
                   shape: BoxShape.circle,
                   boxShadow: option.isCorrect
                       ? [
@@ -564,7 +533,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
                   option.text,
                   style: TextStyle(
                     fontSize: 15.sp,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                     fontWeight: option.isCorrect
                         ? FontWeight.w600
                         : FontWeight.normal,
@@ -642,7 +611,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: color.withOpacity(0.3), width: 1.5),
       ),
       child: Row(
@@ -681,10 +650,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     // This would need the matching pairs from the question data
     return Text(
       _question!.expectedAnswer ?? '',
-      style: TextStyle(
-        fontSize: 14.sp,
-        color: isDark ? Colors.white : AppColors.textPrimary,
-      ),
+      style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
     );
   }
 
@@ -692,18 +658,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: AppColors.info.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.info.withOpacity(0.3), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.info.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -712,13 +667,13 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
               Container(
                 padding: EdgeInsets.all(6.w),
                 decoration: BoxDecoration(
-                  color: AppColors.info.withOpacity(0.2),
+                  color: AppColors.primary.withOpacity(0.12),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.lightbulb_outline,
                   size: 20.sp,
-                  color: AppColors.info,
+                  color: AppColors.primary,
                 ),
               ),
               SizedBox(width: 10.w),
@@ -727,7 +682,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.info,
+                  color: AppColors.primary,
                   letterSpacing: 0.3,
                 ),
               ),
@@ -738,7 +693,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
             _question!.explanation!,
             style: TextStyle(
               fontSize: 14.sp,
-              color: isDark ? Colors.white70 : AppColors.textSecondary,
+              color: AppColors.mutedOf(context),
               height: 1.6,
             ),
           ),
@@ -759,14 +714,11 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
 
     return Row(
       children: [
-        Icon(Icons.access_time, size: 14.sp, color: AppColors.grey500),
+        Icon(Icons.access_time, size: 14.sp, color: AppColors.mutedOf(context)),
         SizedBox(width: 6.w),
         Text(
           '${isBangla ? 'তৈরি' : 'Created'}: ${timeago.format(createdAt, locale: isBangla ? 'bn' : 'en')}',
-          style: TextStyle(
-            fontSize: 11.sp,
-            color: isDark ? AppColors.grey400 : AppColors.grey600,
-          ),
+          style: TextStyle(fontSize: 11.sp, color: AppColors.mutedOf(context)),
         ),
         if (updatedAt != null &&
             _question!.updatedAt != _question!.createdAt) ...[
@@ -775,7 +727,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
             '${isBangla ? 'হালনাগাদ' : 'Updated'}: ${timeago.format(updatedAt, locale: isBangla ? 'bn' : 'en')}',
             style: TextStyle(
               fontSize: 11.sp,
-              color: isDark ? AppColors.grey400 : AppColors.grey600,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],
@@ -865,9 +817,7 @@ class _MetadataChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
       decoration: BoxDecoration(
-        color:
-            color?.withOpacity(0.1) ??
-            (isDark ? AppColors.grey800 : AppColors.grey100),
+        color: color?.withOpacity(0.1) ?? (AppColors.surfaceOf(context)),
         borderRadius: BorderRadius.circular(16.r),
         border: color != null
             ? Border.all(color: color!.withOpacity(0.2), width: 1)
@@ -876,19 +826,14 @@ class _MetadataChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 16.sp,
-            color: color ?? (isDark ? AppColors.grey400 : AppColors.grey600),
-          ),
+          Icon(icon, size: 16.sp, color: color ?? (AppColors.mutedOf(context))),
           SizedBox(width: 8.w),
           Text(
             label,
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w500,
-              color:
-                  color ?? (isDark ? Colors.white70 : AppColors.textSecondary),
+              color: color ?? (AppColors.mutedOf(context)),
             ),
           ),
         ],

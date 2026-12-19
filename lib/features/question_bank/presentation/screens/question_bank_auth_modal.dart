@@ -109,9 +109,7 @@ class _QuestionBankAuthModalState extends State<QuestionBankAuthModal> {
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.all(16.w),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.r),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
       ),
     );
   }
@@ -124,7 +122,7 @@ class _QuestionBankAuthModalState extends State<QuestionBankAuthModal> {
     return Container(
       margin: EdgeInsets.only(top: 100.h),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       child: SingleChildScrollView(
@@ -147,7 +145,7 @@ class _QuestionBankAuthModalState extends State<QuestionBankAuthModal> {
                     width: 40.w,
                     height: 4.h,
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.grey600 : AppColors.grey300,
+                      color: AppColors.borderOf(context),
                       borderRadius: BorderRadius.circular(2.r),
                     ),
                   ),
@@ -177,7 +175,7 @@ class _QuestionBankAuthModalState extends State<QuestionBankAuthModal> {
                   style: TextStyle(
                     fontSize: 24.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -225,7 +223,7 @@ class _QuestionBankAuthModalState extends State<QuestionBankAuthModal> {
                   isLoading: _isSubmitting,
                   startColor: AppColors.primary,
                   height: 52.h,
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   enableShadow: false,
                 ),
                 SizedBox(height: 12.h),
@@ -288,7 +286,7 @@ class _EmailField extends StatelessWidget {
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
         filled: true,
         fillColor: Theme.of(context).inputDecorationTheme.fillColor,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r)),
       ),
     );
   }
@@ -340,7 +338,7 @@ class _PasswordField extends StatelessWidget {
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
         filled: true,
         fillColor: Theme.of(context).inputDecorationTheme.fillColor,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16.r)),
       ),
     );
   }

@@ -71,7 +71,7 @@ class CreativeQuestionStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -85,14 +85,14 @@ class CreativeQuestionStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
@@ -101,7 +101,7 @@ class CreativeQuestionStep extends StatelessWidget {
                 borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -121,7 +121,7 @@ class CreativeQuestionStep extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AppColors.textPrimary,
+                  color: AppColors.inkOf(context),
                 ),
               ),
               if (formProvider.subQuestions.length < 6)
@@ -144,10 +144,10 @@ class CreativeQuestionStep extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.all(28.w),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.surfaceDark : AppColors.grey100,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
-                  color: isDark ? AppColors.borderDark : AppColors.border,
+                  color: AppColors.borderOf(context),
                   width: 1,
                 ),
                 boxShadow: [
@@ -163,7 +163,7 @@ class CreativeQuestionStep extends StatelessWidget {
                   Icon(
                     Icons.quiz_outlined,
                     size: 32.sp,
-                    color: isDark ? AppColors.grey400 : AppColors.grey500,
+                    color: AppColors.mutedOf(context),
                   ),
                   SizedBox(height: 8.h),
                   Text(
@@ -215,7 +215,7 @@ class CreativeQuestionStep extends StatelessWidget {
               padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 color: AppColors.primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
                   color: AppColors.primary.withOpacity(0.3),
                   width: 1,
@@ -253,7 +253,7 @@ class CreativeQuestionStep extends StatelessWidget {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColors.error.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.error.withOpacity(0.3),
                     width: 1,
@@ -336,12 +336,9 @@ class _SubQuestionCard extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isDark ? AppColors.borderDark : AppColors.border,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.borderOf(context), width: 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -381,7 +378,7 @@ class _SubQuestionCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ),
@@ -409,26 +406,26 @@ class _SubQuestionCard extends StatelessWidget {
                   ? 'উপ-প্রশ্ন ($label) লিখুন...'
                   : 'Enter sub-question ($label)...',
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(color: AppColors.secondary, width: 2),
               ),
               contentPadding: EdgeInsets.all(12.w),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
             ),
             style: TextStyle(fontSize: 14.sp),
             onChanged: onTextChanged,
@@ -445,7 +442,7 @@ class _SubQuestionCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white70 : AppColors.textSecondary,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
               SizedBox(height: 8.h),
@@ -463,14 +460,12 @@ class _SubQuestionCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppColors.primary
-                            : (isDark ? AppColors.grey700 : AppColors.grey200),
+                            : (AppColors.borderOf(context)),
                         borderRadius: BorderRadius.circular(8.r),
                         border: isSelected
                             ? Border.all(color: AppColors.primary, width: 2)
                             : Border.all(
-                                color: isDark
-                                    ? AppColors.borderDark
-                                    : AppColors.grey300,
+                                color: AppColors.borderOf(context),
                                 width: 1,
                               ),
                         boxShadow: isSelected
@@ -511,7 +506,7 @@ class _SubQuestionCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  color: isDark ? Colors.white70 : AppColors.textSecondary,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
               SizedBox(height: 8.h),
@@ -520,10 +515,10 @@ class _SubQuestionCard extends StatelessWidget {
                 height: 48.h,
                 padding: EdgeInsets.symmetric(horizontal: 12.w),
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.grey800 : AppColors.grey100,
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: AppColors.surfaceOf(context),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
-                    color: isDark ? AppColors.borderDark : AppColors.grey400,
+                    color: AppColors.borderOf(context),
                     width: 1.2,
                   ),
                 ),
@@ -550,11 +545,11 @@ class _SubQuestionCard extends StatelessWidget {
                     },
                     style: TextStyle(
                       fontSize: 14.sp,
-                      color: isDark ? Colors.white : AppColors.textPrimary,
+                      color: AppColors.inkOf(context),
                     ),
                     icon: Icon(
                       Icons.keyboard_arrow_down,
-                      color: isDark ? Colors.white70 : AppColors.textSecondary,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
                 ),

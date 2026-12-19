@@ -46,8 +46,6 @@ class AttendanceProvider extends ChangeNotifier {
 
   /// Fetch attendance - always refetch (no caching)
   Future<void> fetchAttendance() async {
-    // Clear old data first to prevent showing stale data
-    _data = null;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();

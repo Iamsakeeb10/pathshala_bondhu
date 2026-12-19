@@ -201,13 +201,13 @@ class CustomAppBarWithTabs extends StatelessWidget {
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
               color: isDark ? AppColors.borderDark : AppColors.lightSage,
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
             ),
             child: TabBar(
               controller: tabController,
               indicator: BoxDecoration(
                 color: AppColors.surfaceOf(context),
-                borderRadius: BorderRadius.circular(8.r),
+                borderRadius: BorderRadius.circular(12.r),
               ),
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,

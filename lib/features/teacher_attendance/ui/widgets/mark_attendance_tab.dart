@@ -9,6 +9,9 @@ import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_attendance_models.dart';
@@ -37,7 +40,13 @@ class MarkAttendanceTab extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: SizedBox(
               height: MediaQuery.of(context).size.height * 0.6,
-              child: Center(child: Text(provider.errorMessage!)),
+              child: ErrorState(
+                message: provider.errorMessage!,
+                onRetry: () => provider.initializeAttendanceScreen(
+                  provider.selectedClass?.id ?? 0,
+                  provider.selectedSession?.id ?? 0,
+                ),
+              ),
             ),
           );
         }
@@ -90,8 +99,9 @@ class MarkAttendanceTab extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: SizedBox(
               height: MediaQuery.of(context).size.height * 0.6,
-              child: Center(
-                child: Text(l10n.translate('no_students_for_class')),
+              child: EmptyState(
+                icon: Icons.groups_outlined,
+                message: l10n.translate('no_students_for_class'),
               ),
             ),
           );
@@ -170,22 +180,18 @@ class MarkAttendanceTab extends StatelessWidget {
 
                   return Container(
                     padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceOf(context),
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? AppColors.borderDark
-                            : AppColors.border,
-                      ),
-                    ),
+                    decoration: dashboardCardDecoration(context),
                     child: Column(
                       children: [
                         Row(
                           children: [
                             CircleAvatar(
                               radius: 20.r,
-                              backgroundColor: AppColors.lightSage,
+                              backgroundColor:
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? AppColors.borderDark
+                                  : AppColors.secondaryContainer,
                               child:
                                   ImageUrlHelper.resolveAvatarUrl(
                                     student.user.avatar,
@@ -446,7 +452,7 @@ class _RemarksDialogState extends State<_RemarksDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       child: Padding(
         padding: EdgeInsets.all(20.w),
         child: Column(

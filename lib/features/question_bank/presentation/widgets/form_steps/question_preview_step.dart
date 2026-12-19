@@ -46,7 +46,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   style: TextStyle(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ),
@@ -118,11 +118,9 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
             width: double.infinity,
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceDark : Colors.white,
-              borderRadius: BorderRadius.circular(12.r),
-              border: Border.all(
-                color: isDark ? AppColors.borderDark : AppColors.border,
-              ),
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: AppColors.borderOf(context)),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
@@ -142,7 +140,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w500,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                     height: 1.5,
                   ),
                 ),
@@ -193,7 +191,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                     formProvider.explanation,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: isDark ? Colors.white70 : AppColors.textSecondary,
+                      color: AppColors.mutedOf(context),
                       height: 1.4,
                     ),
                   ),
@@ -341,12 +339,12 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
           decoration: BoxDecoration(
             color: _showAnswers && isCorrect
                 ? AppColors.success.withOpacity(0.1)
-                : (isDark ? AppColors.grey800 : AppColors.grey100),
+                : (AppColors.surfaceOf(context)),
             borderRadius: BorderRadius.circular(8.r),
             border: Border.all(
               color: _showAnswers && isCorrect
                   ? AppColors.success
-                  : (isDark ? AppColors.borderDark : AppColors.border),
+                  : (AppColors.borderOf(context)),
               width: _showAnswers && isCorrect ? 2 : 1,
             ),
           ),
@@ -358,7 +356,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 decoration: BoxDecoration(
                   color: _showAnswers && isCorrect
                       ? AppColors.success
-                      : AppColors.grey300,
+                      : AppColors.borderOf(context),
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -382,7 +380,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       : option.text,
                   style: TextStyle(
                     fontSize: 14.sp,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ),
@@ -411,12 +409,12 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
             decoration: BoxDecoration(
               color: _showAnswers && isTrue
                   ? AppColors.success.withOpacity(0.15)
-                  : (isDark ? AppColors.grey800 : AppColors.grey100),
+                  : (AppColors.surfaceOf(context)),
               borderRadius: BorderRadius.circular(8.r),
               border: Border.all(
                 color: _showAnswers && isTrue
                     ? AppColors.success
-                    : (isDark ? AppColors.borderDark : AppColors.border),
+                    : (AppColors.borderOf(context)),
                 width: _showAnswers && isTrue ? 2 : 1,
               ),
             ),
@@ -428,7 +426,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                     Icons.check_circle,
                     color: _showAnswers && isTrue
                         ? AppColors.success
-                        : (isDark ? AppColors.grey400 : AppColors.grey500),
+                        : (AppColors.mutedOf(context)),
                   ),
                   SizedBox(width: 8.w),
                   Text(
@@ -438,7 +436,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       fontWeight: FontWeight.bold,
                       color: _showAnswers && isTrue
                           ? AppColors.success
-                          : (isDark ? Colors.white : AppColors.textPrimary),
+                          : (AppColors.inkOf(context)),
                     ),
                   ),
                 ],
@@ -453,12 +451,12 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
             decoration: BoxDecoration(
               color: _showAnswers && isFalse
                   ? AppColors.error.withOpacity(0.15)
-                  : (isDark ? AppColors.grey800 : AppColors.grey100),
+                  : (AppColors.surfaceOf(context)),
               borderRadius: BorderRadius.circular(8.r),
               border: Border.all(
                 color: _showAnswers && isFalse
                     ? AppColors.error
-                    : (isDark ? AppColors.borderDark : AppColors.border),
+                    : (AppColors.borderOf(context)),
                 width: _showAnswers && isFalse ? 2 : 1,
               ),
             ),
@@ -470,7 +468,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                     Icons.cancel,
                     color: _showAnswers && isFalse
                         ? AppColors.error
-                        : (isDark ? AppColors.grey400 : AppColors.grey500),
+                        : (AppColors.mutedOf(context)),
                   ),
                   SizedBox(width: 8.w),
                   Text(
@@ -480,7 +478,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       fontWeight: FontWeight.bold,
                       color: _showAnswers && isFalse
                           ? AppColors.error
-                          : (isDark ? Colors.white : AppColors.textPrimary),
+                          : (AppColors.inkOf(context)),
                     ),
                   ),
                 ],
@@ -504,18 +502,16 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
           width: double.infinity,
           height: 80.h,
           decoration: BoxDecoration(
-            color: isDark ? AppColors.grey800 : AppColors.grey100,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(
-              color: isDark ? AppColors.borderDark : AppColors.border,
-            ),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           padding: EdgeInsets.all(12.w),
           child: Text(
             isBangla ? 'উত্তর লিখুন...' : 'Write your answer...',
             style: TextStyle(
               fontSize: 13.sp,
-              color: isDark ? AppColors.grey400 : AppColors.grey500,
+              color: AppColors.mutedOf(context),
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -545,7 +541,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   formProvider.correctAnswer,
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ],
@@ -590,18 +586,16 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
           width: double.infinity,
           height: 120.h,
           decoration: BoxDecoration(
-            color: isDark ? AppColors.grey800 : AppColors.grey100,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(8.r),
-            border: Border.all(
-              color: isDark ? AppColors.borderDark : AppColors.border,
-            ),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           padding: EdgeInsets.all(12.w),
           child: Text(
             isBangla ? 'আপনার প্রবন্ধ লিখুন...' : 'Write your essay...',
             style: TextStyle(
               fontSize: 13.sp,
-              color: isDark ? AppColors.grey400 : AppColors.grey500,
+              color: AppColors.mutedOf(context),
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -688,7 +682,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       vertical: 8.h,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.grey800 : AppColors.grey100,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(6.r),
                     ),
                     child: Row(
@@ -727,7 +721,9 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   child: Icon(
                     _showAnswers ? Icons.arrow_forward : Icons.help_outline,
                     size: 16.sp,
-                    color: _showAnswers ? AppColors.success : AppColors.grey400,
+                    color: _showAnswers
+                        ? AppColors.success
+                        : AppColors.mutedOf(context),
                   ),
                 ),
                 Expanded(
@@ -737,7 +733,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       vertical: 8.h,
                     ),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.grey800 : AppColors.grey100,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(6.r),
                       border: _showAnswers
                           ? Border.all(color: AppColors.success, width: 2)
@@ -860,7 +856,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       entry.value,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: isDark ? Colors.white : AppColors.textPrimary,
+                        color: AppColors.inkOf(context),
                       ),
                     ),
                   ),
@@ -930,7 +926,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   formProvider.stimulus,
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                     height: 1.4,
                   ),
                 ),
@@ -945,7 +941,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 8.h),
@@ -960,7 +956,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
               margin: EdgeInsets.only(bottom: 8.h),
               padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.grey800 : AppColors.grey100,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(8.r),
               ),
               child: Row(
@@ -1036,23 +1032,19 @@ class _MetadataChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.grey800 : AppColors.grey100,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(16.r),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 14.sp,
-            color: isDark ? AppColors.grey400 : AppColors.grey600,
-          ),
+          Icon(icon, size: 14.sp, color: AppColors.mutedOf(context)),
           SizedBox(width: 6.w),
           Text(
             label,
             style: TextStyle(
               fontSize: 12.sp,
-              color: isDark ? Colors.white70 : AppColors.textSecondary,
+              color: AppColors.mutedOf(context),
             ),
           ),
         ],

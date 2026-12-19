@@ -56,9 +56,7 @@ class TeacherAttendanceCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: isDark
-                            ? Colors.grey.shade400
-                            : Colors.grey.shade600,
+                        color: AppColors.mutedOf(context),
                       ),
                     ),
                     if (attendance.isPresent && attendance.checkInTime != null)

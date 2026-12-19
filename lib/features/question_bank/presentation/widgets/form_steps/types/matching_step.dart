@@ -28,7 +28,7 @@ class MatchingStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 8.h),
@@ -53,7 +53,7 @@ class MatchingStep extends StatelessWidget {
                   padding: EdgeInsets.symmetric(vertical: 12.h),
                   decoration: BoxDecoration(
                     color: AppColors.primary.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(16.r),
                     border: Border.all(
                       color: AppColors.primary.withOpacity(0.3),
                       width: 1,
@@ -77,7 +77,7 @@ class MatchingStep extends StatelessWidget {
                   padding: EdgeInsets.symmetric(vertical: 12.h),
                   decoration: BoxDecoration(
                     color: AppColors.secondary.withOpacity(0.15),
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(16.r),
                     border: Border.all(
                       color: AppColors.secondary.withOpacity(0.3),
                       width: 1,
@@ -194,7 +194,7 @@ class MatchingStep extends StatelessWidget {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColors.error.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.error.withOpacity(0.3),
                     width: 1,
@@ -262,7 +262,7 @@ class _MatchingPairRow extends StatelessWidget {
             width: 28.w,
             height: 28.w,
             decoration: BoxDecoration(
-              color: isDark ? AppColors.grey700 : AppColors.grey200,
+              color: AppColors.borderOf(context),
               shape: BoxShape.circle,
             ),
             child: Center(
@@ -271,109 +271,103 @@ class _MatchingPairRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AppColors.textPrimary,
+                  color: AppColors.inkOf(context),
                 ),
               ),
             ),
           ),
           SizedBox(width: 8.w),
 
-              // Left input
-              Expanded(
-                child: TextFormField(
-                  initialValue: leftValue,
-                  decoration: InputDecoration(
-                    hintText: isBangla ? 'আইটেম $label' : 'Item $label',
-                    hintStyle: TextStyle(fontSize: 13.sp),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(
-                        color: isDark ? AppColors.borderDark : AppColors.grey400,
-                        width: 1.2,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(
-                        color: isDark ? AppColors.borderDark : AppColors.grey400,
-                        width: 1.2,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(
-                        color: AppColors.primary,
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 12.h,
-                    ),
-                    filled: true,
-                    fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+          // Left input
+          Expanded(
+            child: TextFormField(
+              initialValue: leftValue,
+              decoration: InputDecoration(
+                hintText: isBangla ? 'আইটেম $label' : 'Item $label',
+                hintStyle: TextStyle(fontSize: 13.sp),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: BorderSide(
+                    color: AppColors.borderOf(context),
+                    width: 1.2,
                   ),
-                  style: TextStyle(fontSize: 14.sp),
-                  onChanged: onLeftChanged,
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: BorderSide(
+                    color: AppColors.borderOf(context),
+                    width: 1.2,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: BorderSide(color: AppColors.primary, width: 2),
+                ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 14.w,
+                  vertical: 12.h,
+                ),
+                filled: true,
+                fillColor: AppColors.surfaceOf(context),
               ),
+              style: TextStyle(fontSize: 14.sp),
+              onChanged: onLeftChanged,
+            ),
+          ),
 
-              // Arrow icon
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10.w),
-                child: Container(
-                  padding: EdgeInsets.all(6.w),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.compare_arrows,
-                    size: 20.sp,
-                    color: AppColors.primary,
-                  ),
-                ),
+          // Arrow icon
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10.w),
+            child: Container(
+              padding: EdgeInsets.all(6.w),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withOpacity(0.1),
+                shape: BoxShape.circle,
               ),
+              child: Icon(
+                Icons.compare_arrows,
+                size: 20.sp,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
 
-              // Right input
-              Expanded(
-                child: TextFormField(
-                  initialValue: rightValue,
-                  decoration: InputDecoration(
-                    hintText: isBangla ? 'মিল $label' : 'Match $label',
-                    hintStyle: TextStyle(fontSize: 13.sp),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(
-                        color: isDark ? AppColors.borderDark : AppColors.grey400,
-                        width: 1.2,
-                      ),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(
-                        color: isDark ? AppColors.borderDark : AppColors.grey400,
-                        width: 1.2,
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                      borderSide: BorderSide(
-                        color: AppColors.secondary,
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 14.w,
-                      vertical: 12.h,
-                    ),
-                    filled: true,
-                    fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+          // Right input
+          Expanded(
+            child: TextFormField(
+              initialValue: rightValue,
+              decoration: InputDecoration(
+                hintText: isBangla ? 'মিল $label' : 'Match $label',
+                hintStyle: TextStyle(fontSize: 13.sp),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: BorderSide(
+                    color: AppColors.borderOf(context),
+                    width: 1.2,
                   ),
-                  style: TextStyle(fontSize: 14.sp),
-                  onChanged: onRightChanged,
                 ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: BorderSide(
+                    color: AppColors.borderOf(context),
+                    width: 1.2,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16.r),
+                  borderSide: BorderSide(color: AppColors.secondary, width: 2),
+                ),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 14.w,
+                  vertical: 12.h,
+                ),
+                filled: true,
+                fillColor: AppColors.surfaceOf(context),
               ),
+              style: TextStyle(fontSize: 14.sp),
+              onChanged: onRightChanged,
+            ),
+          ),
 
           SizedBox(width: 8.w),
 

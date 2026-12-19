@@ -28,7 +28,7 @@ class EssayStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 8.h),
@@ -107,7 +107,7 @@ class EssayStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -121,26 +121,23 @@ class EssayStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
-                borderSide: BorderSide(
-                  color: AppColors.primary,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -157,7 +154,7 @@ class EssayStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -171,26 +168,23 @@ class EssayStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
-                borderSide: BorderSide(
-                  color: AppColors.primary,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -207,7 +201,7 @@ class EssayStep extends StatelessWidget {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColors.error.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.error.withOpacity(0.3),
                     width: 1,
@@ -265,12 +259,12 @@ class _WordLimitCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primary.withOpacity(0.15)
-              : (isDark ? AppColors.surfaceDark : Colors.white),
+              : (AppColors.surfaceOf(context)),
           borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: isSelected
                 ? AppColors.primary
-                : (isDark ? AppColors.borderDark : AppColors.border),
+                : (AppColors.borderOf(context)),
             width: isSelected ? 2.5 : 1,
           ),
           boxShadow: isSelected
@@ -299,7 +293,7 @@ class _WordLimitCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
                 color: isSelected
                     ? AppColors.primary
-                    : (isDark ? Colors.white : AppColors.textPrimary),
+                    : (AppColors.inkOf(context)),
               ),
             ),
             SizedBox(height: 4.h),

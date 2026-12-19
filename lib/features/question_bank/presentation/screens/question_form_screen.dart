@@ -255,9 +255,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: isDark
-            ? AppColors.backgroundDark
-            : AppColors.backgroundLight,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Consumer<QuestionBankFormProvider>(
           builder: (context, formProvider, child) {
             return Column(
@@ -266,7 +264,14 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                 // Step indicator
                 _buildStepIndicator(formProvider, isDark),
                 // Form content
-                Expanded(child: _buildStepContent(formProvider)),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.of(context).viewInsets.bottom,
+                    ),
+                    child: _buildStepContent(formProvider),
+                  ),
+                ),
                 // Navigation buttons
                 _buildNavigationButtons(formProvider, isDark),
               ],
@@ -300,14 +305,8 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
-          ),
-        ],
+        color: AppColors.surfaceOf(context),
+        border: Border(bottom: BorderSide(color: AppColors.borderOf(context))),
       ),
       child: Row(
         children: List.generate(steps.length, (index) {
@@ -328,9 +327,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                         decoration: BoxDecoration(
                           color: isActive || isCompleted
                               ? AppColors.primary
-                              : (isDark
-                                    ? AppColors.grey800
-                                    : AppColors.grey200),
+                              : AppColors.borderOf(context),
                           shape: BoxShape.circle,
                           boxShadow: isActive
                               ? [
@@ -394,7 +391,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                     decoration: BoxDecoration(
                       color: isCompleted
                           ? AppColors.primary
-                          : (isDark ? AppColors.grey800 : AppColors.grey200),
+                          : AppColors.borderOf(context),
                       borderRadius: BorderRadius.circular(1.r),
                     ),
                   ),
@@ -429,14 +426,8 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
-          ),
-        ],
+        color: AppColors.surfaceOf(context),
+        border: Border(top: BorderSide(color: AppColors.borderOf(context))),
       ),
       child: SafeArea(
         top: false,
@@ -448,7 +439,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                 child: Container(
                   height: 48.h,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12.r),
+                    borderRadius: BorderRadius.circular(16.r),
                     border: Border.all(
                       color: AppColors.primary.withOpacity(0.4),
                       width: 1.5,
@@ -458,7 +449,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                     color: Colors.transparent,
                     child: InkWell(
                       onTap: provider.previousStep,
-                      borderRadius: BorderRadius.circular(12.r),
+                      borderRadius: BorderRadius.circular(16.r),
                       child: Center(
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -506,7 +497,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                 startColor: AppColors.primary,
                 endColor: AppColors.primaryDark,
                 height: 48.h,
-                borderRadius: BorderRadius.circular(12.r),
+                borderRadius: BorderRadius.circular(16.r),
               ),
             ),
           ],

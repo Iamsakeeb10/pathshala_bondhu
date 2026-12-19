@@ -8,6 +8,8 @@ import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../provider/teacher_attendance_provider.dart';
 
@@ -52,20 +54,11 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
               color: AppColors.surfaceOf(context),
               child: InkWell(
                 onTap: () => _selectDate(context),
-                borderRadius: BorderRadius.circular(10.r),
+                borderRadius: BorderRadius.circular(16.r),
                 child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16.w,
-                    vertical: 12.h,
-                  ),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.borderDark
-                          : AppColors.border,
-                    ),
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
+                  height: 48.h,
+                  padding: EdgeInsets.symmetric(horizontal: 16.w),
+                  decoration: dashboardCardDecoration(context),
                   child: Row(
                     children: [
                       Icon(
@@ -75,8 +68,8 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                       ),
                       SizedBox(width: 12.w),
                       Text(
-                        DateFormat(
-                          'dd/MM/yyyy',
+                        DateFormat.yMMMd(
+                          Localizations.localeOf(context).toString(),
                         ).format(provider.selectedHistoryDate),
                         style: TextStyle(
                           fontSize: 16.sp,
@@ -105,14 +98,9 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                       physics: const AlwaysScrollableScrollPhysics(),
                       child: SizedBox(
                         height: MediaQuery.of(context).size.height * 0.6,
-                        child: Center(
-                          child: Text(
-                            l10n.translate('no_attendance_records'),
-                            style: TextStyle(
-                              color: AppColors.mutedOf(context),
-                              fontSize: 16.sp,
-                            ),
-                          ),
+                        child: EmptyState(
+                          icon: Icons.history_rounded,
+                          message: l10n.translate('no_attendance_records'),
                         ),
                       ),
                     )
@@ -133,17 +121,7 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
 
                         return Container(
                           padding: EdgeInsets.all(12.w),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceOf(context),
-                            borderRadius: BorderRadius.circular(12.r),
-                            border: Border.all(
-                              color:
-                                  Theme.of(context).brightness ==
-                                      Brightness.dark
-                                  ? AppColors.borderDark
-                                  : AppColors.border,
-                            ),
-                          ),
+                          decoration: dashboardCardDecoration(context),
                           child: Row(
                             children: [
                               CircleAvatar(

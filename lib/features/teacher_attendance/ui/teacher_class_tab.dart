@@ -5,8 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
+import '../../../shared/widgets/app_refreshable.dart';
 import '../../../shared/widgets/custom_appbar.dart';
 import '../../../shared/widgets/dashboard_widgets.dart';
+import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/error_state.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../provider/teacher_attendance_provider.dart';
 import 'widgets/class_selection_bottom_sheet.dart';
 
@@ -33,6 +37,12 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
       await provider.fetchInitialData();
     }
     if (!mounted) return;
+    if (provider.errorMessage != null && provider.classes.isEmpty) {
+      return;
+    }
+    if (provider.classes.isEmpty) {
+      return;
+    }
 
     if (provider.classes.length == 1 && provider.selectedSession != null) {
       provider.selectClass(provider.classes.first);
@@ -88,44 +98,71 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
             showBackButton: false,
           ),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.all(16.w),
-              children: [
-                AppPrimaryActionCard(
-                  icon: Icons.fact_check_outlined,
-                  title: l10n.translate('class_attendance'),
-                  subtitle: l10n.translate('class_attendance_hint'),
-                  actionLabel: l10n.translate('mark_class_attendance'),
-                  onPressed: _openAttendance,
-                ),
-                SizedBox(height: 20.h),
-                Text(
-                  l10n.translate('quick_actions'),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.mutedOf(context),
+            child: Consumer<TeacherAttendanceProvider>(
+              builder: (context, provider, _) {
+                Future<void> refresh() => provider.fetchInitialData();
+                if (provider.isLoading && provider.classes.isEmpty) {
+                  return Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: LoadingShimmer.list(itemCount: 3, itemHeight: 96),
+                  );
+                }
+                if (provider.errorMessage != null && provider.classes.isEmpty) {
+                  return AppRefreshable(
+                    onRefresh: refresh,
+                    child: ErrorState(
+                      message: provider.errorMessage!,
+                      onRetry: refresh,
+                    ),
+                  );
+                }
+                if (provider.classes.isEmpty) {
+                  return AppRefreshable(
+                    onRefresh: refresh,
+                    child: EmptyState(
+                      icon: Icons.class_outlined,
+                      message: l10n.translate('no_classes_scheduled'),
+                    ),
+                  );
+                }
+                return RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: refresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+                    children: [
+                      AppPrimaryActionCard(
+                        icon: Icons.fact_check_outlined,
+                        title: l10n.translate('class_attendance'),
+                        subtitle: l10n.translate('class_attendance_hint'),
+                        actionLabel: l10n.translate('mark_class_attendance'),
+                        onPressed: _openAttendance,
+                      ),
+                      SizedBox(height: 24.h),
+                      AppSectionHeader(title: l10n.translate('quick_actions')),
+                      SizedBox(height: 12.h),
+                      AppActionGrid(
+                        tiles: [
+                          AppActionTile(
+                            icon: Icons.schedule_outlined,
+                            label: l10n.translate('today_routine'),
+                            subtitle: l10n.translate('routine_week_hint'),
+                            onTap: () => context.push('/teacher/routines'),
+                          ),
+                          AppActionTile(
+                            icon: Icons.badge_outlined,
+                            label: l10n.translate('my_attendance'),
+                            subtitle: l10n.translate('view_records'),
+                            onTap: () =>
+                                context.push('/teacher-attendance-management'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(height: 8.h),
-                AppActionGrid(
-                  tiles: [
-                    AppActionTile(
-                      icon: Icons.schedule_outlined,
-                      label: l10n.translate('today_routine'),
-                      subtitle: l10n.translate('routine_week_hint'),
-                      onTap: () => context.push('/teacher/routines'),
-                    ),
-                    AppActionTile(
-                      icon: Icons.badge_outlined,
-                      label: l10n.translate('my_attendance'),
-                      subtitle: l10n.translate('view_records'),
-                      onTap: () =>
-                          context.push('/teacher-attendance-management'),
-                    ),
-                  ],
-                ),
-              ],
+                );
+              },
             ),
           ),
         ],

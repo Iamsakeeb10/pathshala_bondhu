@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../data/models/question_model.dart';
 import '../../utils/question_bank_translations.dart';
 import '../../utils/question_type_icons.dart';
@@ -54,23 +55,7 @@ class QuestionCard extends StatelessWidget {
         onTap: onTap,
         onLongPress: () => _showContextMenu(context),
         child: Container(
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.surfaceDark : Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: isDark
-                  ? AppColors.borderDark.withOpacity(0.3)
-                  : AppColors.grey200,
-              width: 1,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(isDark ? 0.15 : 0.06),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
+          decoration: dashboardCardDecoration(context),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -78,7 +63,9 @@ class QuestionCard extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                 decoration: BoxDecoration(
-                  color: AppColors.lightSage,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.borderDark
+                      : AppColors.lightSage,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(16.r),
                   ),
@@ -169,7 +156,7 @@ class QuestionCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w600,
-                        color: isDark ? Colors.white : AppColors.textPrimary,
+                        color: AppColors.inkOf(context),
                         height: 1.5,
                         letterSpacing: 0.2,
                       ),
@@ -183,6 +170,7 @@ class QuestionCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: _buildMetadataBadge(
+                            context: context,
                             icon: Icons.class_outlined,
                             label: question.className,
                             isDark: isDark,
@@ -191,6 +179,7 @@ class QuestionCard extends StatelessWidget {
                         SizedBox(width: 8.w),
                         Flexible(
                           child: _buildMetadataBadge(
+                            context: context,
                             icon: Icons.book_outlined,
                             label: question.subjectName,
                             isDark: isDark,
@@ -220,14 +209,9 @@ class QuestionCard extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.grey900.withOpacity(0.3)
-                      : AppColors.grey50,
+                  color: Theme.of(context).scaffoldBackgroundColor,
                   border: Border(
-                    top: BorderSide(
-                      color: isDark ? AppColors.borderDark : AppColors.grey200,
-                      width: 1,
-                    ),
+                    top: BorderSide(color: AppColors.borderOf(context)),
                   ),
                   borderRadius: BorderRadius.vertical(
                     bottom: Radius.circular(16.r),
@@ -269,13 +253,14 @@ class QuestionCard extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 20.w),
       decoration: BoxDecoration(
         color: color.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(16.r),
       ),
       child: Icon(icon, color: color, size: 28.sp),
     );
   }
 
   Widget _buildMetadataBadge({
+    required BuildContext context,
     required IconData icon,
     required String label,
     required bool isDark,
@@ -283,14 +268,9 @@ class QuestionCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
-        color: AppColors.lightSage,
+        color: isDark ? AppColors.borderDark : AppColors.lightSage,
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(
-          color: isDark
-              ? AppColors.borderDark.withOpacity(0.3)
-              : AppColors.grey200,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -305,7 +285,7 @@ class QuestionCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w500,
-                color: isDark ? AppColors.textDark : AppColors.textPrimary,
+                color: AppColors.inkOf(context),
               ),
             ),
           ),
@@ -366,15 +346,13 @@ class QuestionCard extends StatelessWidget {
   }
 
   void _showContextMenu(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
         padding: EdgeInsets.all(16.w),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
         ),
         child: SafeArea(

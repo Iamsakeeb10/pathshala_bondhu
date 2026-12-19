@@ -3,12 +3,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
-
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../../shared/widgets/dashboard_widgets.dart';
+import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../models/teacher_attendance_model.dart';
 import '../providers/teacher_attendance_list_provider.dart';
 import '../widgets/date_selector_widget.dart';
@@ -44,6 +45,16 @@ class _TeacherAttendanceListScreenState
   }
 
   // Convert 24-hour format to 12-hour format with AM/PM
+  String _formatAttendanceDate(DateTime date) {
+    try {
+      return DateFormat.yMMMMd(
+        Localizations.localeOf(context).toString(),
+      ).format(date);
+    } catch (_) {
+      return DateFormat('dd MMMM yyyy').format(date);
+    }
+  }
+
   String _formatTime(String? time24) {
     if (time24 == null || time24.isEmpty) return '';
     try {
@@ -129,21 +140,7 @@ class _TeacherAttendanceListScreenState
   ) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: DateSelectorWidget(
         selectedDate: provider.selectedDate,
         onPreviousDay: provider.previousDay,
@@ -160,7 +157,7 @@ class _TeacherAttendanceListScreenState
       decoration: BoxDecoration(
         color: AppColors.softRed.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
@@ -185,19 +182,16 @@ class _TeacherAttendanceListScreenState
     AppLocalizations localizations,
   ) {
     if (provider.isLoadingList) {
-      return _buildShimmerLoader();
+      return Padding(
+        padding: EdgeInsets.only(top: 8.h),
+        child: LoadingShimmer.list(itemCount: 2, itemHeight: 140),
+      );
     }
 
     if (provider.errorMessage != null) {
-      return EmptyAttendanceWidget(
-        icon: Icons.error_outline,
-        title: localizations.translate('error'),
-        subtitle: provider.errorMessage,
-        action: GradientButton(
-          text: localizations.translate('retry'),
-          icon: Icons.refresh,
-          onPressed: () => provider.refresh(),
-        ),
+      return ErrorState(
+        message: provider.errorMessage!,
+        onRetry: () => provider.refresh(),
       );
     }
 
@@ -209,8 +203,8 @@ class _TeacherAttendanceListScreenState
             icon: Icons.assignment_outlined,
             title: localizations.translate('attendance_not_marked'),
             subtitle: provider.isPastDate
-                ? 'No attendance record for this date'
-                : 'Mark your attendance for today',
+                ? localizations.translate('no_attendance_for_date')
+                : localizations.translate('mark_attendance_today'),
           ),
           if (provider.canMarkAttendance) ...[
             SizedBox(height: 24.h),
@@ -293,134 +287,6 @@ class _TeacherAttendanceListScreenState
     );
   }
 
-  Widget _buildShimmerLoader() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Shimmer.fromColors(
-      baseColor: isDark ? Colors.grey.shade800 : Colors.grey.shade300,
-      highlightColor: isDark ? Colors.grey.shade700 : Colors.grey.shade100,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(
-            color: AppColors.primary.withOpacity(0.3),
-            width: 1.5,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header shimmer
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(12.r),
-                  topRight: Radius.circular(12.r),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 20.w,
-                        height: 20.w,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(4.r),
-                        ),
-                      ),
-                      SizedBox(width: 8.w),
-                      Container(
-                        width: 150.w,
-                        height: 16.h,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(4.r),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Container(
-                    width: 70.w,
-                    height: 28.h,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Body shimmer
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Date row
-                  _buildShimmerInfoRow(),
-                  SizedBox(height: 12.h),
-                  // Check-in row
-                  _buildShimmerInfoRow(),
-                  SizedBox(height: 12.h),
-                  // Check-out row
-                  _buildShimmerInfoRow(),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildShimmerInfoRow() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 18.w,
-          height: 18.w,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(4.r),
-          ),
-        ),
-        SizedBox(width: 12.w),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 60.w,
-                height: 12.h,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-              ),
-              SizedBox(height: 4.h),
-              Container(
-                width: double.infinity,
-                height: 14.h,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget _buildAttendanceCard(
     TeacherAttendanceModel attendance,
     AppLocalizations localizations,
@@ -428,15 +294,8 @@ class _TeacherAttendanceListScreenState
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.border,
-        ),
-      ),
+      decoration: dashboardCardDecoration(context),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -446,10 +305,6 @@ class _TeacherAttendanceListScreenState
               color: Theme.of(context).brightness == Brightness.dark
                   ? AppColors.borderDark
                   : AppColors.lightSage,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12.r),
-                topRight: Radius.circular(12.r),
-              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -457,6 +312,8 @@ class _TeacherAttendanceListScreenState
                 Expanded(
                   child: Text(
                     attendance.teacher.fullName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w600,
@@ -478,7 +335,7 @@ class _TeacherAttendanceListScreenState
                 _buildInfoRow(
                   Icons.calendar_today,
                   localizations.translate('date'),
-                  DateFormat('dd MMMM yyyy').format(attendance.date),
+                  _formatAttendanceDate(attendance.date),
                   isDark,
                 ),
                 if (attendance.checkInTime != null) ...[
@@ -521,7 +378,7 @@ class _TeacherAttendanceListScreenState
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18.sp, color: AppColors.primary.withOpacity(0.7)),
+        Icon(icon, size: 18.sp, color: AppColors.primary),
         SizedBox(width: 12.w),
         Expanded(
           child: Column(
@@ -537,6 +394,8 @@ class _TeacherAttendanceListScreenState
               SizedBox(height: 2.h),
               Text(
                 value,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w600,

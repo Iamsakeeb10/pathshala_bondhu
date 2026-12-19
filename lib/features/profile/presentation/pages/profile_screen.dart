@@ -61,7 +61,7 @@ class ProfileScreen extends StatelessWidget {
                 Material(
                   color: AppColors.surfaceOf(context),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
                     side: BorderSide(color: AppColors.borderOf(context)),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -71,7 +71,10 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 28.r,
-                          backgroundColor: AppColors.lightSage,
+                          backgroundColor:
+                              Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.borderDark
+                              : AppColors.lightSage,
                           backgroundImage: avatar.isNotEmpty
                               ? CachedNetworkImageProvider(avatar)
                               : null,
@@ -93,7 +96,11 @@ class ProfileScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                user?.name ?? '',
+                                (user?.name.trim().isNotEmpty ?? false)
+                                    ? user!.name
+                                    : l10n.translate('not_available'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 18.sp,
                                   fontWeight: FontWeight.w600,

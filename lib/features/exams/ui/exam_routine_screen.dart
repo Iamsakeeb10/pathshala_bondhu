@@ -5,11 +5,14 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/selected_child.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/child_chip.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
-import '../../../shared/widgets/custom_appbar.dart';
 import '../../students/provider/student_provider.dart';
 import '../data/models/exam_routine_models.dart';
 import '../provider/exam_routine_provider.dart';
@@ -23,12 +26,36 @@ class ExamRoutineScreen extends StatefulWidget {
 }
 
 class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
+  static const _englishWeekdays = [
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+    'sunday',
+  ];
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ExamRoutineProvider>().fetchExamRoutines();
     });
+  }
+
+  Future<void> _refresh() {
+    return context.read<ExamRoutineProvider>().fetchExamRoutines(
+      forceRefresh: true,
+    );
+  }
+
+  DateTime? _parseDate(String raw) {
+    try {
+      return DateTime.parse(raw);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -40,6 +67,7 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
         children: [
           CustomAppBar(
             title: l10n.translate('exam_routine'),
+            subtitle: selectedChildName(context),
             showBackButton: true,
           ),
           Expanded(
@@ -48,7 +76,7 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
                 return Column(
                   children: [
                     Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
                       child: const ChildChip(),
                     ),
                     Expanded(child: _body(provider, l10n)),
@@ -63,36 +91,30 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
   }
 
   Widget _body(ExamRoutineProvider provider, AppLocalizations l10n) {
-    if (provider.isLoading) {
+    if (provider.isLoading && !provider.hasData) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 5),
       );
     }
 
-    if (provider.errorMessage != null) {
-      return ErrorState(
-        message: provider.errorMessage!,
-        onRetry: provider.retry,
+    if (provider.errorMessage != null && !provider.hasData) {
+      return AppRefreshable(
+        onRefresh: _refresh,
+        child: ErrorState(
+          message: provider.errorMessage!,
+          onRetry: provider.retry,
+        ),
       );
     }
 
     if (provider.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: () async {
-          await context.read<ExamRoutineProvider>().fetchExamRoutines();
-        },
-        color: AppColors.primary,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.6,
-            child: EmptyState(
-              icon: Icons.event_note_outlined,
-              message: l10n.translate('no_exam_routines_found'),
-              subMessage: l10n.translate('no_exam_routines_assigned'),
-            ),
-          ),
+      return AppRefreshable(
+        onRefresh: _refresh,
+        child: EmptyState(
+          icon: Icons.event_note_outlined,
+          message: l10n.translate('no_exam_routines_found'),
+          subMessage: l10n.translate('no_exam_routines_assigned'),
         ),
       );
     }
@@ -101,7 +123,13 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
       return _buildExamRoutineList(provider.data!, l10n);
     }
 
-    return const SizedBox.shrink();
+    return AppRefreshable(
+      onRefresh: _refresh,
+      child: EmptyState(
+        icon: Icons.event_note_outlined,
+        message: l10n.translate('no_exam_routines_found'),
+      ),
+    );
   }
 
   Widget _buildExamRoutineList(
@@ -113,31 +141,41 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
 
     List<ChildExamRoutine> routinesToShow = data.childrenExamRoutines;
     if (selectedStudent != null) {
-      final filtered = data.childrenExamRoutines
+      routinesToShow = data.childrenExamRoutines
           .where((r) => r.studentId == selectedStudent.studentId)
           .toList();
-      if (filtered.isNotEmpty) {
-        routinesToShow = filtered;
-      }
+    }
+
+    if (routinesToShow.isEmpty) {
+      return AppRefreshable(
+        onRefresh: _refresh,
+        child: EmptyState(
+          icon: Icons.event_note_outlined,
+          message: l10n.translate('no_child_records'),
+        ),
+      );
     }
 
     return RefreshIndicator(
-      onRefresh: () async {
-        await context.read<ExamRoutineProvider>().fetchExamRoutines();
-      },
+      onRefresh: _refresh,
       color: AppColors.primary,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
         children: [
-          Text(
-            data.schoolName,
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: AppColors.mutedOf(context),
+          if (data.schoolName.trim().isNotEmpty) ...[
+            Text(
+              data.schoolName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.mutedOf(context),
+              ),
             ),
-          ),
-          SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
+          ],
           ...routinesToShow.map((child) => _buildStudentExam(child, l10n)),
         ],
       ),
@@ -146,25 +184,24 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
 
   Widget _buildStudentExam(ChildExamRoutine child, AppLocalizations l10n) {
     final exams = [...child.examRoutines]
-      ..sort((a, b) => a.date.compareTo(b.date));
+      ..sort((a, b) {
+        final aDate = _parseDate(a.date);
+        final bDate = _parseDate(b.date);
+        if (aDate != null && bDate != null) return aDate.compareTo(bDate);
+        return a.date.compareTo(b.date);
+      });
 
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.border,
-        ),
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             child.studentName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w600,
@@ -173,13 +210,24 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
           ),
           Text(
             child.classInfo,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13.sp,
               color: AppColors.mutedOf(context),
             ),
           ),
           SizedBox(height: 12.h),
-          ...exams.map((exam) => _buildExamRow(exam, l10n)),
+          if (exams.isEmpty)
+            Text(
+              l10n.translate('no_exam_routines_found'),
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: AppColors.mutedOf(context),
+              ),
+            )
+          else
+            ...exams.map((exam) => _buildExamRow(exam, l10n)),
           Text(
             '${l10n.translate('total_exams')}: ${exams.length}',
             style: TextStyle(
@@ -194,16 +242,18 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
   }
 
   Widget _buildExamRow(ExamEntry exam, AppLocalizations l10n) {
-    DateTime? examDate;
-    try {
-      examDate = DateTime.parse(exam.date);
-    } catch (_) {}
-
-    final formattedDate = examDate != null
-        ? DateFormat('dd/MM/yyyy').format(examDate)
-        : exam.date;
+    final examDate = _parseDate(exam.date);
+    final locale = Localizations.localeOf(context).toString();
+    String formattedDate = exam.date;
+    if (examDate != null) {
+      try {
+        formattedDate = DateFormat.yMMMd(locale).format(examDate);
+      } catch (_) {
+        formattedDate = DateFormat('dd/MM/yyyy').format(examDate);
+      }
+    }
     final dayName = examDate != null
-        ? l10n.translate(DateFormat('EEEE').format(examDate).toLowerCase())
+        ? l10n.translate(_englishWeekdays[examDate.weekday - 1])
         : '';
 
     return Container(
@@ -212,18 +262,16 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.border,
-        ),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             exam.subject,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w600,
@@ -233,6 +281,8 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
           SizedBox(height: 4.h),
           Text(
             exam.examName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13.sp,
               color: AppColors.mutedOf(context),
@@ -241,6 +291,8 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
           SizedBox(height: 6.h),
           Text(
             dayName.isEmpty ? formattedDate : '$formattedDate · $dayName',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,
@@ -249,18 +301,23 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
           ),
           Text(
             '${exam.startTime} – ${exam.endTime}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 13.sp,
               color: AppColors.mutedOf(context),
             ),
           ),
-          Text(
-            '${l10n.translate('room')}: ${exam.roomNumber}',
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: AppColors.mutedOf(context),
+          if (exam.roomNumber.trim().isNotEmpty)
+            Text(
+              '${l10n.translate('room')}: ${exam.roomNumber}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: AppColors.mutedOf(context),
+              ),
             ),
-          ),
         ],
       ),
     );

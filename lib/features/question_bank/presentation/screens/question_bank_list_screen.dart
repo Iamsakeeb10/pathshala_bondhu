@@ -7,11 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-import 'package:shimmer/shimmer.dart';
 
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/question_model.dart';
 import '../../data/services/question_bank_api_service.dart';
@@ -243,9 +247,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
         final hasQuestions = provider.questions.isNotEmpty;
 
         return Scaffold(
-          backgroundColor: isDark
-              ? AppColors.backgroundDark
-              : AppColors.backgroundLight,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Column(
             children: [
               _buildCustomAppBar(isDark),
@@ -277,6 +279,12 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
 
     if (provider.isEmpty) {
       return _buildEmptyState();
+    }
+
+    if (provider.questions.isEmpty &&
+        (provider.hasActiveFilters ||
+            provider.filterState.searchQuery.isNotEmpty)) {
+      return _buildSearchEmptyState();
     }
 
     return _buildQuestionList(provider);
@@ -319,37 +327,21 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   }
 
   Widget _buildSearchBar() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return SizeTransition(
       sizeFactor: CurvedAnimation(
         parent: _searchAnimationController,
         curve: Curves.easeInOut,
       ),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              offset: Offset(0, 2.h),
-              blurRadius: 8.r,
-            ),
-          ],
-        ),
-        child: _QuestionSearchField(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
+        child: AppSearchField(
           controller: _searchController,
-          focusNode: _searchFocusNode,
-          hint: _t('qb_search'),
-          isDark: isDark,
+          hintText: _t('qb_search'),
           onChanged: _onSearchChanged,
           onClear: () {
-            _searchController.clear();
             context.read<QuestionBankListProvider>().updateSearchQuery('');
             _searchFocusNode.unfocus();
           },
-          hasText: _searchController.text.isNotEmpty,
         ),
       ),
     );
@@ -380,7 +372,10 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
                   decoration: BoxDecoration(
                     color: AppColors.error,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.5),
+                    border: Border.all(
+                      color: AppColors.surfaceOf(context),
+                      width: 1.5,
+                    ),
                   ),
                 ),
               ),
@@ -400,11 +395,12 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
         }
       },
       icon: Container(
-        width: 36.w,
-        height: 36.w,
+        width: 40.w,
+        height: 40.w,
         decoration: BoxDecoration(
-          color: isDark ? AppColors.borderDark : AppColors.lightSage,
-          borderRadius: BorderRadius.circular(12.r),
+          color: AppColors.surfaceOf(context),
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.borderOf(context)),
         ),
         child: Icon(
           Icons.more_vert,
@@ -412,8 +408,8 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
           size: 18.sp,
         ),
       ),
-      color: isDark ? AppColors.surfaceDark : Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+      color: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
       itemBuilder: (context) => [
         PopupMenuItem(
           value: 'logout',
@@ -423,9 +419,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
               SizedBox(width: 12.w),
               Text(
                 _t('qb_logout'),
-                style: TextStyle(
-                  color: isDark ? Colors.white : AppColors.textPrimary,
-                ),
+                style: TextStyle(color: AppColors.inkOf(context)),
               ),
             ],
           ),
@@ -435,106 +429,39 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   }
 
   Widget _buildLoadingState() {
-    return ListView.builder(
-      padding: EdgeInsets.all(16.w),
-      itemCount: 5,
-      itemBuilder: (context, index) => _buildShimmerCard(),
-    );
-  }
-
-  Widget _buildShimmerCard() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: Shimmer.fromColors(
-        baseColor: isDark ? AppColors.grey700 : AppColors.grey200,
-        highlightColor: isDark ? AppColors.grey600 : AppColors.grey100,
-        child: Container(
-          height: 120.h,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12.r),
-          ),
-        ),
-      ),
+      padding: EdgeInsets.all(16.w),
+      child: LoadingShimmer.list(itemCount: 5, itemHeight: 120),
     );
   }
 
   Widget _buildErrorState(String error) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 64.sp, color: AppColors.error),
-            SizedBox(height: 16.h),
-            Text(
-              error,
-              style: TextStyle(
-                fontSize: 16.sp,
-                color: isDark
-                    ? AppColors.textDarkSecondary
-                    : AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 24.h),
-            GradientButton(
-              text: _t('qb_try_again'),
-              onPressed: _refresh,
-              icon: Icons.refresh,
-              startColor: AppColors.primary,
-            ),
-          ],
-        ),
-      ),
+    return AppRefreshable(
+      onRefresh: _refresh,
+      child: ErrorState(message: error, onRetry: _refresh),
     );
   }
 
   Widget _buildEmptyState() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AppRefreshable(
+      onRefresh: _refresh,
+      child: EmptyState(
+        icon: Icons.menu_book_outlined,
+        message: _t('qb_empty'),
+        subMessage: _t('qb_empty_subtitle'),
+        actionLabel: _t('qb_create'),
+        onAction: () => context.push('/question-bank/create'),
+      ),
+    );
+  }
 
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text('📚', style: TextStyle(fontSize: 64.sp)),
-            SizedBox(height: 16.h),
-            Text(
-              _t('qb_empty'),
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white : AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              _t('qb_empty_subtitle'),
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: isDark
-                    ? AppColors.textDarkSecondary
-                    : AppColors.textSecondary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 32.h),
-            GradientButton(
-              text: _t('qb_create'),
-              onPressed: () => context.push('/question-bank/create'),
-              icon: Icons.add,
-              startColor: AppColors.primary,
-              height: 48.h,
-            ),
-          ],
-        ),
+  Widget _buildSearchEmptyState() {
+    final l10n = AppLocalizations.of(context)!;
+    return AppRefreshable(
+      onRefresh: _refresh,
+      child: EmptyState(
+        icon: Icons.search_off_rounded,
+        message: l10n.translate('no_search_results'),
       ),
     );
   }
@@ -545,7 +472,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
       color: AppColors.primary,
       child: ListView.builder(
         controller: _scrollController,
-        padding: EdgeInsets.all(16.w),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 96.h),
         itemCount: provider.questions.length + (provider.isMoreLoading ? 1 : 0),
         itemBuilder: (context, index) {
           if (index == provider.questions.length) {
@@ -568,130 +495,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-// ============================================
-// Inline Search Field Widget for Question Bank
-// ============================================
-class _QuestionSearchField extends StatefulWidget {
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final String hint;
-  final bool isDark;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onClear;
-  final bool hasText;
-
-  const _QuestionSearchField({
-    required this.controller,
-    required this.focusNode,
-    required this.hint,
-    required this.isDark,
-    required this.onChanged,
-    required this.onClear,
-    required this.hasText,
-  });
-
-  @override
-  State<_QuestionSearchField> createState() => _QuestionSearchFieldState();
-}
-
-class _QuestionSearchFieldState extends State<_QuestionSearchField> {
-  bool _isFocused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.focusNode.addListener(() {
-      setState(() {
-        _isFocused = widget.focusNode.hasFocus;
-      });
-    });
-  }
-
-  @override
-  void dispose() {
-    // Don't dispose focusNode here since it's managed by parent
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: widget.isDark ? AppColors.grey800 : AppColors.grey100,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: _isFocused ? AppColors.primary : Colors.transparent,
-          width: _isFocused ? 2 : 0,
-        ),
-      ),
-      child: TextField(
-        controller: widget.controller,
-        focusNode: widget.focusNode,
-        autofocus: false,
-        style: TextStyle(
-          fontSize: 15.sp,
-          color: widget.isDark ? AppColors.textDark : AppColors.textPrimary,
-          fontWeight: FontWeight.w400,
-        ),
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          hintStyle: TextStyle(
-            fontSize: 15.sp,
-            color: widget.isDark
-                ? AppColors.backgroundLight
-                : AppColors.textSecondary.withOpacity(0.6),
-            fontWeight: FontWeight.w400,
-          ),
-          prefixIcon: Padding(
-            padding: EdgeInsets.all(12.w),
-            child: Icon(
-              Icons.search,
-              color: _isFocused ? AppColors.primary : AppColors.textSecondary,
-              size: 20.sp,
-            ),
-          ),
-          suffixIcon: widget.hasText
-              ? InkWell(
-                  onTap: widget.onClear,
-                  borderRadius: BorderRadius.circular(20.r),
-                  child: Padding(
-                    padding: EdgeInsets.all(8.w),
-                    child: Icon(
-                      Icons.clear,
-                      size: 18.sp,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                )
-              : null,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide.none,
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide.none,
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide.none,
-          ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide.none,
-          ),
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: 16.w,
-            vertical: 14.h,
-          ),
-          isDense: true,
-        ),
-        onChanged: widget.onChanged,
       ),
     );
   }

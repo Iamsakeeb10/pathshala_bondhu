@@ -2,21 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/constants/app_features.dart';
 import '../../../../core/network/token_storage.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
-import '../../../../shared/widgets/person_card.dart';
-import '../../../shared/widgets/custom_appbar.dart';
-import '../../../core/constants/app_features.dart';
 import '../../chat/screens/chat_screen.dart';
 import '../data/models/parent_model.dart';
 import '../provider/parents_provider.dart';
 
-/// Screen displaying list of parents with search functionality
-///
-/// Only visible to Teacher role with professional design
+/// Teacher parents directory. Layout follows the teachers screen:
+/// contextual header, search, and grouped rows.
 class ParentsScreen extends StatefulWidget {
   const ParentsScreen({super.key});
 
@@ -26,11 +27,12 @@ class ParentsScreen extends StatefulWidget {
 
 class _ParentsScreenState extends State<ParentsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  int? _currentUserId;
 
   @override
   void initState() {
     super.initState();
-    // Fetch parents on first load
+    _loadCurrentUserId();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<ParentsProvider>();
       if (provider.parents.isEmpty && !provider.isLoading) {
@@ -45,47 +47,119 @@ class _ParentsScreenState extends State<ParentsScreen> {
     super.dispose();
   }
 
+  Future<void> _loadCurrentUserId() async {
+    final rawId = await TokenStorage.getUserId();
+    if (!mounted) return;
+    setState(() {
+      _currentUserId = rawId != null ? int.tryParse(rawId) : null;
+    });
+  }
+
+  List<ParentListModel> _withoutCurrentUser(List<ParentListModel> parents) {
+    if (_currentUserId == null) return parents;
+    return parents
+        .where((parent) => (parent.userId ?? parent.id) != _currentUserId)
+        .toList();
+  }
+
+  String? _schoolNameOf(List<ParentListModel> parents) {
+    for (final parent in parents) {
+      final name = parent.school?.name.trim();
+      if (name != null && name.isNotEmpty) return name;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       body: Column(
         children: [
-          CustomAppBar(
-            title: AppLocalizations.of(context)!.translate('parents_directory'),
-            showBackButton: true,
+          Consumer<ParentsProvider>(
+            builder: (context, provider, child) {
+              return CustomAppBar(
+                title: localizations.translate('parents_directory'),
+                subtitle: _schoolNameOf(provider.parents),
+                showBackButton: true,
+              );
+            },
           ),
-          _buildHeader(context),
           Expanded(
             child: Consumer<ParentsProvider>(
               builder: (context, provider, child) {
-                // Initial loading state
                 if (provider.isLoading && provider.parents.isEmpty) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 120),
+                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),
                   );
                 }
 
-                // Error state
                 if (provider.errorMessage != null && provider.parents.isEmpty) {
-                  return ErrorState(
-                    message: provider.errorMessage!,
-                    onRetry: provider.retry,
+                  return AppRefreshable(
+                    onRefresh: () => provider.fetchParents(refresh: true),
+                    child: ErrorState(
+                      message: provider.errorMessage!,
+                      onRetry: provider.retry,
+                    ),
                   );
                 }
 
-                // Empty state (with search context)
-                if (provider.isEmpty) {
-                  return _buildEmptyState(provider);
-                }
-
-                // Data state
-                return RefreshIndicator(
-                  onRefresh: () => provider.fetchParents(refresh: true),
-                  color: AppColors.primary,
-                  child: _buildParentsList(provider),
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                      child: AppSearchField(
+                        controller: _searchController,
+                        hintText: localizations.translate('search_parent'),
+                        isBusy: provider.isSearching,
+                        onChanged: provider.searchParents,
+                        onClear: provider.clearSearch,
+                      ),
+                    ),
+                    Expanded(
+                      child: provider.isEmpty
+                          ? AppRefreshable(
+                              onRefresh: () =>
+                                  provider.fetchParents(refresh: true),
+                              child: EmptyState(
+                                icon: provider.searchQuery.isNotEmpty
+                                    ? Icons.search_off_rounded
+                                    : Icons.family_restroom_outlined,
+                                message: provider.searchQuery.isNotEmpty
+                                    ? localizations.translate(
+                                        'no_parents_found',
+                                      )
+                                    : localizations.translate(
+                                        'no_parents_available',
+                                      ),
+                                subMessage: provider.searchQuery.isNotEmpty
+                                    ? localizations.translate(
+                                        'try_different_keywords',
+                                      )
+                                    : localizations.translate(
+                                        'parents_list_empty',
+                                      ),
+                                onAction: provider.searchQuery.isNotEmpty
+                                    ? () {
+                                        _searchController.clear();
+                                        provider.clearSearch();
+                                      }
+                                    : null,
+                                actionLabel: provider.searchQuery.isNotEmpty
+                                    ? localizations.translate('clear_search')
+                                    : null,
+                              ),
+                            )
+                          : RefreshIndicator(
+                              onRefresh: () =>
+                                  provider.fetchParents(refresh: true),
+                              color: AppColors.primary,
+                              child: _buildParentsList(provider),
+                            ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -95,84 +169,11 @@ class _ParentsScreenState extends State<ParentsScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
-      child: Consumer<ParentsProvider>(
-        builder: (context, provider, child) {
-          return Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceOf(context),
-              borderRadius: BorderRadius.circular(10.r),
-              border: Border.all(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : AppColors.border,
-              ),
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                provider.searchParents(value);
-              },
-              style: TextStyle(
-                fontSize: 16.sp,
-                color: AppColors.inkOf(context),
-              ),
-              decoration: InputDecoration(
-                hintText: l10n.translate('search_parent'),
-                hintStyle: TextStyle(
-                  fontSize: 14.sp,
-                  color: AppColors.mutedOf(context),
-                ),
-                prefixIcon: provider.isSearching
-                    ? Padding(
-                        padding: EdgeInsets.all(12.w),
-                        child: SizedBox(
-                          width: 20.w,
-                          height: 20.w,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                      )
-                    : Icon(
-                        Icons.search_rounded,
-                        color: AppColors.primary,
-                        size: 22.sp,
-                      ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear_rounded,
-                          color: AppColors.mutedOf(context),
-                          size: 20.sp,
-                        ),
-                        onPressed: () {
-                          _searchController.clear();
-                          provider.clearSearch();
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 14.h,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   Widget _buildParentsList(ParentsProvider provider) {
+    final filteredParents = _withoutCurrentUser(provider.parents);
+
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
-        // Load more when reaching near the end
         if (notification is ScrollEndNotification) {
           final metrics = notification.metrics;
           if (metrics.pixels >= metrics.maxScrollExtent - 200) {
@@ -181,406 +182,421 @@ class _ParentsScreenState extends State<ParentsScreen> {
         }
         return false;
       },
-      child: FutureBuilder<String?>(
-        future: TokenStorage.getUserId(),
-        builder: (context, snapshot) {
-          final currentUserId = snapshot.data != null
-              ? int.tryParse(snapshot.data!)
-              : null;
-
-          // Filter out current user from the list
-          final filteredParents = currentUserId != null
-              ? provider.parents
-                    .where((p) => (p.userId ?? p.id) != currentUserId)
-                    .toList()
-              : provider.parents;
-
-          return ListView.builder(
-            padding: EdgeInsets.all(16.w),
-            itemCount:
-                filteredParents.length + (provider.isLoadingMore ? 1 : 0),
-            itemBuilder: (context, index) {
-              // Show loading indicator at the end
-              if (index == filteredParents.length) {
-                return Padding(
-                  padding: EdgeInsets.all(16.w),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.primary,
-                      ),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: AppColors.borderOf(context)),
+              boxShadow: [
+                if (Theme.of(context).brightness != Brightness.dark)
+                  BoxShadow(
+                    color: const Color(0xFF054825).withValues(alpha: 0.04),
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
+                for (var i = 0; i < filteredParents.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 1,
+                      color: AppColors.borderOf(context),
                     ),
+                  _ParentRow(
+                    parent: filteredParents[i],
+                    onTap: () => _showParentDetails(filteredParents[i]),
                   ),
-                );
-              }
-
-              final parent = filteredParents[index];
-              return _buildParentCard(parent);
-            },
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildParentCard(ParentListModel parent) {
-    // Build chips from parent details
-    final chips = <PersonCardChip>[];
-
-    // Phone number
-    if (parent.parentPhone.isNotEmpty) {
-      chips.add(
-        PersonCardChip(icon: Icons.phone_outlined, label: parent.parentPhone),
-      );
-    }
-
-    // School name
-    if (parent.school != null && parent.school!.name.isNotEmpty) {
-      chips.add(
-        PersonCardChip(icon: Icons.school_outlined, label: parent.school!.name),
-      );
-    }
-
-    // Address (truncated)
-    if (parent.address != null && parent.address!.isNotEmpty) {
-      chips.add(
-        PersonCardChip(
-          icon: Icons.location_on_outlined,
-          label: parent.address!.length > 30
-              ? '${parent.address!.substring(0, 30)}...'
-              : parent.address!,
-        ),
-      );
-    }
-
-    // Build subtitle from mother name
-    String? subtitle;
-    if (parent.motherName.isNotEmpty && parent.motherName != 'Anonymous') {
-      subtitle = parent.motherName;
-    }
-
-    return PersonCard(
-      title: parent.fatherName,
-      subtitle: subtitle,
-      chips: chips,
-      accentColor: AppColors.student, // Pink color for parents
-      // Chat action button
-      actionIcon: AppFeatures.chatEnabled
-          ? Icons.chat_bubble_outline_rounded
-          : null,
-      actionTooltip: 'Chat with ${parent.fatherName}',
-      onActionTap: !AppFeatures.chatEnabled
-          ? null
-          : () {
-              debugPrint('🎯 ========== INITIATING CHAT (PARENT) ==========');
-              debugPrint('🎯 Parent Name: ${parent.fatherName}');
-              debugPrint(
-                '🎯 ParentListModel.id (parent record ID): ${parent.id}',
-              );
-              debugPrint(
-                '🎯 ParentListModel.userId (user ID from API): ${parent.userId}',
-              );
-              debugPrint('🎯 Currently using for chat: ${parent.id}');
-              debugPrint('🎯 Should use: ${parent.userId ?? parent.id}');
-              debugPrint('🎯 ===============================================');
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ChatScreen(
-                    otherUserId: parent.userId ?? parent.id,
-                    otherUserName: parent.fatherName,
-                    otherUserAvatar: null,
-                  ),
+                ],
+              ],
+            ),
+          ),
+          if (provider.isLoadingMore)
+            Padding(
+              padding: EdgeInsets.all(16.w),
+              child: Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
                 ),
-              );
-            },
-      onTap: () {
-        _showParentDetails(parent);
-      },
+              ),
+            ),
+        ],
+      ),
     );
   }
 
   void _showParentDetails(ParentListModel parent) {
-    showModalBottomSheet(
+    showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24.r),
-            topRight: Radius.circular(24.r),
-          ),
-        ),
-        padding: EdgeInsets.all(24.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: AppColors.grey300,
-                borderRadius: BorderRadius.circular(2.r),
-              ),
-            ),
-            SizedBox(height: 24.h),
+      barrierColor: Colors.black.withValues(alpha: 0.4),
+      builder: (dialogContext) => _ParentDetailsDialog(parent: parent),
+    );
+  }
+}
 
-            // Father Info
-            Row(
-              children: [
-                Icon(
-                  Icons.person_outline,
-                  color: AppColors.student,
-                  size: 20.sp,
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  'Father',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color:
-                        Theme.of(context).textTheme.bodySmall?.color ??
-                        AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              parent.fatherName,
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-            ),
+class _ParentRow extends StatelessWidget {
+  final ParentListModel parent;
+  final VoidCallback onTap;
 
-            // Mother Info
-            if (parent.motherName.isNotEmpty &&
-                parent.motherName != 'Anonymous') ...[
-              SizedBox(height: 16.h),
-              Row(
-                children: [
-                  Icon(
-                    Icons.person_outline,
-                    color: AppColors.student,
-                    size: 20.sp,
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    'Mother',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color:
-                          Theme.of(context).textTheme.bodySmall?.color ??
-                          AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                parent.motherName,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w600,
-                  color:
-                      Theme.of(context).textTheme.titleMedium?.color ??
-                      AppColors.textPrimary,
-                ),
-              ),
-            ],
+  const _ParentRow({required this.parent, required this.onTap});
 
-            // Phone
-            if (parent.parentPhone.isNotEmpty) ...[
-              SizedBox(height: 16.h),
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final name = parent.fatherName.trim().isEmpty
+        ? parent.displayName
+        : parent.fatherName;
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final subtitle =
+        parent.motherName.isNotEmpty && parent.motherName != 'Anonymous'
+        ? parent.motherName
+        : parent.parentPhone;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(16.w),
+          child: Row(
+            children: [
               Container(
-                padding: EdgeInsets.all(12.w),
+                width: 44.w,
+                height: 44.w,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.surfaceDark
-                      : AppColors.grey100,
-                  borderRadius: BorderRadius.circular(12.r),
+                  color: isDark
+                      ? AppColors.borderDark
+                      : AppColors.secondaryContainer,
+                  shape: BoxShape.circle,
                 ),
-                child: Row(
+                child: Text(
+                  initial,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.warmWhite
+                        : AppColors.onSecondaryContainer,
+                  ),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.phone_outlined,
-                      color: AppColors.primary,
-                      size: 20.sp,
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                        height: 22 / 16,
+                        color: AppColors.inkOf(context),
+                      ),
                     ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Text(
-                        parent.parentPhone,
+                    if (subtitle.isNotEmpty) ...[
+                      SizedBox(height: 2.h),
+                      Text(
+                        subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w500,
-                          color:
-                              Theme.of(context).textTheme.bodyLarge?.color ??
-                              AppColors.textPrimary,
+                          fontSize: 13.sp,
+                          height: 18 / 13,
+                          letterSpacing: 0.1,
+                          color: AppColors.mutedOf(context),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-            ],
-
-            // Address
-            if (parent.address != null && parent.address!.isNotEmpty) ...[
-              SizedBox(height: 12.h),
-              Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.surfaceDark
-                      : AppColors.grey100,
-                  borderRadius: BorderRadius.circular(12.r),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.location_on_outlined,
-                      color: AppColors.primary,
-                      size: 20.sp,
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Text(
-                        parent.address!,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w500,
-                          color:
-                              Theme.of(context).textTheme.bodyLarge?.color ??
-                              AppColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              SizedBox(width: 12.w),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20.sp,
+                color: AppColors.mutedOf(context),
               ),
             ],
-
-            SizedBox(height: 24.h),
-
-            // Action Button
-            if (AppFeatures.chatEnabled)
-              ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ChatScreen(
-                        otherUserId: parent.id,
-                        otherUserName: parent.fatherName,
-                        otherUserAvatar: null,
-                      ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.chat_bubble_outline_rounded),
-                label: Text(
-                  AppLocalizations.of(context)!.translate('start_chat'),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 24.w,
-                    vertical: 14.h,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  elevation: 0,
-                ),
-              ),
-            SizedBox(height: 16.h),
-          ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildEmptyState(ParentsProvider provider) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+class _ParentDetailsDialog extends StatelessWidget {
+  final ParentListModel parent;
+
+  const _ParentDetailsDialog({required this.parent});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final name = parent.fatherName;
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final schoolName = parent.school?.name.trim();
+
+    final details = <_ParentDetailItem>[
+      if (parent.motherName.isNotEmpty && parent.motherName != 'Anonymous')
+        _ParentDetailItem(
+          icon: Icons.person_outline,
+          label: l10n.translate('mother_name'),
+          value: parent.motherName,
+        ),
+      if (parent.parentPhone.isNotEmpty)
+        _ParentDetailItem(
+          icon: Icons.phone_outlined,
+          label: l10n.translate('phone'),
+          value: parent.parentPhone,
+        ),
+      if (parent.address != null && parent.address!.trim().isNotEmpty)
+        _ParentDetailItem(
+          icon: Icons.location_on_outlined,
+          label: l10n.translate('address'),
+          value: parent.address!,
+        ),
+    ];
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 400.w,
+          maxHeight: MediaQuery.of(context).size.height * 0.8,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AppColors.borderOf(context)),
+            boxShadow: [
+              if (!isDark)
+                BoxShadow(
+                  color: const Color(0xFF054825).withValues(alpha: 0.08),
+                  blurRadius: 16,
+                  offset: const Offset(0, 8),
+                ),
+            ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 16.w, 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Material(
+                    color: isDark ? AppColors.borderDark : AppColors.lightSage,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.of(context).pop(),
+                      child: SizedBox(
+                        width: 32.w,
+                        height: 32.w,
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18.sp,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  width: 64.w,
+                  height: 64.w,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.borderDark
+                        : AppColors.secondaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.w700,
+                      color: isDark
+                          ? AppColors.warmWhite
+                          : AppColors.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Text(
+                  name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+                if (schoolName != null && schoolName.isNotEmpty) ...[
+                  SizedBox(height: 4.h),
+                  Text(
+                    schoolName,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                ],
+                if (details.isNotEmpty) ...[
+                  SizedBox(height: 16.h),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: 280.h),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(color: AppColors.borderOf(context)),
+                      ),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        padding: EdgeInsets.symmetric(vertical: 4.h),
+                        itemCount: details.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          thickness: 1,
+                          color: AppColors.borderOf(context),
+                        ),
+                        itemBuilder: (context, index) {
+                          return _ParentDetailRow(item: details[index]);
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                SizedBox(height: 16.h),
+                if (AppFeatures.chatEnabled) ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ChatScreen(
+                              otherUserId: parent.userId ?? parent.id,
+                              otherUserName: parent.fatherName,
+                              otherUserAvatar: null,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      label: Text(l10n.translate('start_chat')),
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                ],
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.inkOf(context),
+                      side: BorderSide(color: AppColors.borderOf(context)),
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
+                    ),
+                    child: Text(l10n.translate('close')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ParentDetailItem {
+  final IconData icon;
+  final String label;
+  final String value;
+
+  const _ParentDetailItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+}
+
+class _ParentDetailRow extends StatelessWidget {
+  final _ParentDetailItem item;
+
+  const _ParentDetailRow({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: EdgeInsets.all(24.w),
+            width: 36.w,
+            height: 36.w,
             decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
-              shape: BoxShape.circle,
+              color: isDark ? AppColors.borderDark : AppColors.lightSage,
+              borderRadius: BorderRadius.circular(10.r),
             ),
-            child: Icon(
-              provider.searchQuery.isNotEmpty
-                  ? Icons.search_off_rounded
-                  : Icons.family_restroom_outlined,
-              size: 56.sp,
-              color: AppColors.primary,
-            ),
+            child: Icon(item.icon, size: 18.sp, color: AppColors.primary),
           ),
-          SizedBox(height: 24.h),
-          Text(
-            provider.searchQuery.isNotEmpty
-                ? AppLocalizations.of(context)!.translate('no_parents_found')
-                : AppLocalizations.of(
-                    context,
-                  )!.translate('no_parents_available'),
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              color:
-                  Theme.of(context).textTheme.titleLarge?.color ??
-                  AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            provider.searchQuery.isNotEmpty
-                ? AppLocalizations.of(context)!.translate('no_search_results')
-                : AppLocalizations.of(context)!.translate('parents_list_empty'),
-            style: TextStyle(
-              fontSize: 14.sp,
-              color:
-                  Theme.of(context).textTheme.bodySmall?.color ??
-                  AppColors.textSecondary,
-            ),
-          ),
-          if (provider.searchQuery.isNotEmpty) ...[
-            SizedBox(height: 24.h),
-            OutlinedButton.icon(
-              onPressed: () {
-                _searchController.clear();
-                provider.clearSearch();
-              },
-              icon: const Icon(Icons.clear_rounded),
-              label: Text(
-                AppLocalizations.of(context)!.translate('clear_search'),
-              ),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primary,
-                side: BorderSide(color: AppColors.primary),
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12.r),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.label,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.mutedOf(context),
+                  ),
                 ),
-              ),
+                SizedBox(height: 2.h),
+                Text(
+                  item.value,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    height: 20 / 14,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );

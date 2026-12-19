@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../data/models/filter_state_model.dart';
 import '../../data/models/question_model.dart';
 import '../../presentation/providers/question_bank_list_provider.dart';
@@ -67,7 +68,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       child: Column(
@@ -77,9 +78,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               border: Border(
-                bottom: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.border,
-                ),
+                bottom: BorderSide(color: AppColors.borderOf(context)),
               ),
             ),
             child: Row(
@@ -89,7 +88,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                   style: TextStyle(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
                 const Spacer(),
@@ -145,9 +144,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
               padding: EdgeInsets.all(16.w),
               decoration: BoxDecoration(
                 border: Border(
-                  top: BorderSide(
-                    color: isDark ? AppColors.borderDark : AppColors.border,
-                  ),
+                  top: BorderSide(color: AppColors.borderOf(context)),
                 ),
               ),
               child: SizedBox(
@@ -159,7 +156,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
                     backgroundColor: AppColors.primary,
                     foregroundColor: AppColors.textPrimary,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
+                      borderRadius: BorderRadius.circular(16.r),
                     ),
                   ),
                   child: Text(
@@ -179,14 +176,12 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   }
 
   Widget _buildSectionTitle(String title) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Text(
       title,
       style: TextStyle(
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
-        color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
+        color: AppColors.mutedOf(context),
       ),
     );
   }
@@ -195,10 +190,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     if (classes.isEmpty) {
       return Text(
         'Loading...',
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
-        ),
+        style: TextStyle(fontSize: 13.sp, color: AppColors.mutedOf(context)),
       );
     }
 
@@ -238,10 +230,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     if (subjects.isEmpty) {
       return Text(
         'Loading...',
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
-        ),
+        style: TextStyle(fontSize: 13.sp, color: AppColors.mutedOf(context)),
       );
     }
 
@@ -317,37 +306,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
     required bool isDark,
     Color? color,
   }) {
-    final selectedColor = color ?? AppColors.primary;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? selectedColor.withOpacity(0.15)
-              : (isDark ? AppColors.grey700 : AppColors.grey100),
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(
-            color: isSelected ? selectedColor : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected
-                ? selectedColor
-                : (isDark
-                      ? AppColors.textDarkSecondary
-                      : AppColors.textSecondary),
-          ),
-        ),
-      ),
-    );
+    return AppFilterChip(label: label, selected: isSelected, onTap: onTap);
   }
 
   Widget _buildMarksRangeSlider(bool isDark) {
@@ -381,7 +340,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           max: 20.0,
           divisions: 39,
           activeColor: AppColors.primary,
-          inactiveColor: isDark ? AppColors.grey600 : AppColors.grey300,
+          inactiveColor: AppColors.borderOf(context),
           labels: RangeLabels(
             _marksRange.start.toStringAsFixed(1),
             _marksRange.end.toStringAsFixed(1),

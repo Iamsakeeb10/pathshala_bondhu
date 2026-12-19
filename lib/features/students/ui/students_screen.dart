@@ -6,7 +6,10 @@ import 'package:provider/provider.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/selected_child.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -42,36 +45,45 @@ class _StudentsScreenState extends State<StudentsScreen> {
         children: [
           CustomAppBar(
             title: l10n.translate('my_children'),
+            subtitle: selectedChildName(context),
             showBackButton: false,
           ),
           Expanded(
             child: Consumer<StudentProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading) {
+                if (provider.isLoading && provider.students.isEmpty) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 3, itemHeight: 88),
                   );
                 }
-                if (provider.errorMessage != null) {
-                  return ErrorState(
-                    message: provider.errorMessage!,
-                    onRetry: provider.fetchStudents,
+                if (provider.errorMessage != null &&
+                    provider.students.isEmpty) {
+                  return AppRefreshable(
+                    onRefresh: provider.fetchStudents,
+                    child: ErrorState(
+                      message: provider.errorMessage!,
+                      onRetry: provider.fetchStudents,
+                    ),
                   );
                 }
                 if (provider.hasNoStudents) {
-                  return EmptyState(
-                    icon: Icons.child_care_outlined,
-                    message: l10n.translate('no_students_found'),
+                  return AppRefreshable(
+                    onRefresh: provider.fetchStudents,
+                    child: EmptyState(
+                      icon: Icons.child_care_outlined,
+                      message: l10n.translate('no_students_found'),
+                    ),
                   );
                 }
                 return RefreshIndicator(
                   color: AppColors.primary,
                   onRefresh: provider.fetchStudents,
                   child: ListView.separated(
-                    padding: EdgeInsets.all(16.w),
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                     itemCount: provider.students.length,
-                    separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
                     itemBuilder: (context, index) {
                       return _childCard(
                         provider.students[index],
@@ -97,106 +109,122 @@ class _StudentsScreenState extends State<StudentsScreen> {
     final selected = provider.selectedStudent?.studentId == student.studentId;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedFill = isDark ? AppColors.borderDark : AppColors.lightSage;
+    final name = student.user?.name.trim();
+    final displayName =
+        (name != null && name.isNotEmpty) ? name : student.studentId;
+    final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : '?';
 
     return Material(
-      color: selected ? selectedFill : AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(
-          color: selected ? AppColors.primary : AppColors.borderOf(context),
+      color: Colors.transparent,
+      child: Ink(
+        decoration: dashboardCardDecoration(context).copyWith(
+          color: selected ? selectedFill : AppColors.surfaceOf(context),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.borderOf(context),
+          ),
         ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsets.all(14.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              onTap: () => provider.selectStudent(student),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: isDark
-                        ? AppColors.surfaceDark
-                        : AppColors.white,
-                    child: Text(
-                      (student.user?.name.isNotEmpty ?? false)
-                          ? student.user!.name[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w600,
+        child: Padding(
+          padding: EdgeInsets.all(16.w),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                onTap: () => provider.selectStudent(student),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44.w,
+                      height: 44.w,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? AppColors.borderDark
+                            : AppColors.secondaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        initial,
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.warmWhite
+                              : AppColors.onSecondaryContainer,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16.sp,
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          student.user?.name ?? student.studentId,
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.inkOf(context),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.inkOf(context),
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${student.classInfo.name} · ${l10n.translate('roll')} ${student.rollNo}',
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.mutedOf(context),
+                          Text(
+                            '${student.classInfo.name} · ${l10n.translate('roll')} ${student.rollNo}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: AppColors.mutedOf(context),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  if (selected)
-                    Icon(
-                      Icons.check_circle,
-                      color: AppColors.primary,
-                      size: 22.sp,
-                    ),
-                ],
+                    if (selected)
+                      Icon(
+                        Icons.check_circle,
+                        color: AppColors.primary,
+                        size: 22.sp,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (selected) ...[
-              SizedBox(height: 14.h),
-              Wrap(
-                spacing: 8.w,
-                runSpacing: 8.h,
-                children: [
-                  _recordAction(
-                    icon: Icons.event_available_outlined,
-                    label: l10n.translate('attendance'),
-                    onTap: () => context.push('/attendance'),
-                  ),
-                  _recordAction(
-                    icon: Icons.payments_outlined,
-                    label: l10n.translate('fees'),
-                    onTap: () => context.push('/fees'),
-                  ),
-                  _recordAction(
-                    icon: Icons.workspace_premium_outlined,
-                    label: l10n.translate('result'),
-                    onTap: () => context.push('/results'),
-                  ),
-                  _recordAction(
-                    icon: Icons.menu_book_outlined,
-                    label: l10n.translate('diary'),
-                    onTap: () => context.push(
-                      Uri(
-                        path: '/parent/diaries',
-                        queryParameters: {'studentId': student.studentId},
-                      ).toString(),
+              if (selected) ...[
+                SizedBox(height: 14.h),
+                Wrap(
+                  spacing: 8.w,
+                  runSpacing: 8.h,
+                  children: [
+                    _recordAction(
+                      icon: Icons.event_available_outlined,
+                      label: l10n.translate('attendance'),
+                      onTap: () => context.push('/attendance'),
                     ),
-                  ),
-                ],
-              ),
+                    _recordAction(
+                      icon: Icons.payments_outlined,
+                      label: l10n.translate('fees'),
+                      onTap: () => context.push('/fees'),
+                    ),
+                    _recordAction(
+                      icon: Icons.workspace_premium_outlined,
+                      label: l10n.translate('result'),
+                      onTap: () => context.push('/results'),
+                    ),
+                    _recordAction(
+                      icon: Icons.menu_book_outlined,
+                      label: l10n.translate('diary'),
+                      onTap: () => context.push(
+                        Uri(
+                          path: '/parent/diaries',
+                          queryParameters: {'studentId': student.studentId},
+                        ).toString(),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -210,7 +238,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
     return Material(
       color: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.xl),
         side: BorderSide(color: AppColors.borderOf(context)),
       ),
       clipBehavior: Clip.antiAlias,

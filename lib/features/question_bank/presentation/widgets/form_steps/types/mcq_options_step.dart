@@ -39,7 +39,7 @@ class MCQOptionsStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 8.h),
@@ -208,12 +208,10 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
         ? AppColors.success
         : _isFocused
         ? AppColors.primary
-        : (widget.isDark
-              ? AppColors.borderDark.withOpacity(0.3)
-              : AppColors.grey300.withOpacity(0.5));
+        : AppColors.borderOf(context);
     final bgColor = isCorrect
         ? AppColors.success.withOpacity(0.10)
-        : (widget.isDark ? AppColors.surfaceDark : Colors.white);
+        : AppColors.surfaceOf(context);
 
     return Padding(
       padding: EdgeInsets.only(bottom: 16.h),
@@ -268,9 +266,7 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
                         border: Border.all(
                           color: isCorrect
                               ? AppColors.success
-                              : (widget.isDark
-                                    ? AppColors.grey500
-                                    : AppColors.grey400),
+                              : (AppColors.mutedOf(context)),
                           width: isCorrect ? 0 : 2,
                         ),
                         boxShadow: isCorrect
@@ -313,9 +309,7 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
                                 borderRadius: BorderRadius.circular(8.r),
                                 color: isCorrect
                                     ? AppColors.success
-                                    : (widget.isDark
-                                          ? AppColors.grey700
-                                          : AppColors.grey200),
+                                    : (AppColors.borderOf(context)),
                                 boxShadow: isCorrect
                                     ? [
                                         BoxShadow(
@@ -394,9 +388,7 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
                                 ? 'অপশন ${widget.label} লিখুন'
                                 : 'Enter option ${widget.label}',
                             filled: true,
-                            fillColor: widget.isDark
-                                ? AppColors.grey900
-                                : AppColors.grey100,
+                            fillColor: AppColors.surfaceOf(context),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 16.w,
                               vertical: 14.h,
@@ -406,11 +398,7 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
                               borderSide: BorderSide(
                                 color: _isFocused
                                     ? AppColors.primary.withOpacity(0.5)
-                                    : (widget.isDark
-                                          ? AppColors.borderDark.withOpacity(
-                                              0.15,
-                                            )
-                                          : AppColors.grey300.withOpacity(0.5)),
+                                    : (AppColors.borderOf(context)),
                                 width: 1,
                               ),
                             ),

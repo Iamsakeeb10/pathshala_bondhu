@@ -47,8 +47,6 @@ class _QuestionTypeSelectorState extends State<QuestionTypeSelector> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
       child: Center(
@@ -72,7 +70,7 @@ class _QuestionTypeSelectorState extends State<QuestionTypeSelector> {
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : AppColors.textPrimary,
+                        color: AppColors.inkOf(context),
                       ),
                     ),
                   ],
@@ -92,9 +90,7 @@ class _QuestionTypeSelectorState extends State<QuestionTypeSelector> {
                   }).toList(),
                 ),
                 SizedBox(height: 20.h),
-                Divider(
-                  color: isDark ? AppColors.borderDark : AppColors.grey200,
-                ),
+                Divider(color: AppColors.borderOf(context)),
                 SizedBox(height: 16.h),
               ],
 
@@ -112,7 +108,7 @@ class _QuestionTypeSelectorState extends State<QuestionTypeSelector> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.white : AppColors.textPrimary,
+                      color: AppColors.inkOf(context),
                     ),
                   ),
                 ],
@@ -225,18 +221,13 @@ class _QuestionTypeCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10.r),
+      borderRadius: BorderRadius.circular(16.r),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
-          borderRadius: BorderRadius.circular(10.r),
-          border: Border.all(
-            color: isDark
-                ? AppColors.borderDark.withOpacity(0.3)
-                : AppColors.grey300.withOpacity(0.5),
-            width: 1,
-          ),
+          color: AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: AppColors.borderOf(context), width: 1),
         ),
         child: Row(
           children: [
@@ -251,7 +242,7 @@ class _QuestionTypeCard extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : AppColors.textPrimary,
+                  color: AppColors.inkOf(context),
                 ),
               ),
             ),
@@ -269,5 +260,4 @@ class _QuestionTypeCard extends StatelessWidget {
       ),
     );
   }
-
 }

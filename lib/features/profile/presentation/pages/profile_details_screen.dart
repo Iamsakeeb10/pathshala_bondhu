@@ -9,7 +9,11 @@ import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../auth/data/models/parent_models.dart';
 import '../../../auth/data/models/teacher_models.dart';
 import '../../providers/profile_provider.dart';
@@ -64,84 +68,23 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
             child: Consumer<ProfileProvider>(
               builder: (context, provider, child) {
                 if (provider.isLoading) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.primary,
-                          ),
-                          strokeWidth: 3,
-                        ),
-                        SizedBox(height: 16.h),
-                        Text(
-                          AppLocalizations.of(
-                            context,
-                          )!.translate('loading_profile'),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color:
-                                Theme.of(context).textTheme.bodySmall?.color ??
-                                AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
+                  return Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),
                   );
                 }
 
                 if (provider.errorMessage != null) {
-                  return Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(32.w),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.all(20.w),
-                            decoration: BoxDecoration(
-                              color: AppColors.error.withOpacity(0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.error_outline_rounded,
-                              size: 48.sp,
-                              color: AppColors.error,
-                            ),
-                          ),
-                          SizedBox(height: 16.h),
-                          Text(
-                            AppLocalizations.of(
-                              context,
-                            )!.translate('error_loading_profile'),
-                            style: TextStyle(
-                              fontSize: 18.sp,
-                              fontWeight: FontWeight.bold,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.titleLarge?.color ??
-                                  AppColors.textPrimary,
-                            ),
-                          ),
-                          SizedBox(height: 8.h),
-                          Text(
-                            provider.errorMessage!,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.bodySmall?.color ??
-                                  AppColors.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  return ErrorState(
+                    message: provider.errorMessage!,
+                    onRetry: () {
+                      final auth = context.read<AuthProvider>();
+                      if (auth.isParent) {
+                        provider.fetchProfile(ProfileType.parent);
+                      } else if (auth.isTeacher) {
+                        provider.fetchProfile(ProfileType.teacher);
+                      }
+                    },
                   );
                 }
 
@@ -153,30 +96,11 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   return _buildTeacherProfile(provider.teacherProfile!);
                 }
 
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.person_off_outlined,
-                        size: 64.sp,
-                        color: AppColors.grey400,
-                      ),
-                      SizedBox(height: 16.h),
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        )!.translate('no_profile_data_found'),
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          color:
-                              Theme.of(context).textTheme.bodyMedium?.color ??
-                              AppColors.textSecondary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
+                return EmptyState(
+                  icon: Icons.person_off_outlined,
+                  message: AppLocalizations.of(
+                    context,
+                  )!.translate('no_profile_data_found'),
                 );
               },
             ),
@@ -324,7 +248,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.lightSage,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.borderDark
+                      : AppColors.lightSage,
                 ),
                 child: Container(
                   padding: EdgeInsets.all(3.w),
@@ -394,15 +320,19 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
             ],
           ),
           SizedBox(height: 16.h),
-          Text(
-            name,
-            style: TextStyle(
-              fontSize: 24.sp,
-              fontWeight: FontWeight.bold,
-              color:
-                  Theme.of(context).textTheme.titleLarge?.color ??
-                  AppColors.textPrimary,
-              letterSpacing: 0.3,
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            child: Text(
+              name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 24.sp,
+                fontWeight: FontWeight.bold,
+                color: AppColors.inkOf(context),
+                letterSpacing: 0.3,
+              ),
             ),
           ),
         ],
@@ -438,38 +368,21 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
   }
 
   Widget _buildInfoCard(List<_InfoItem> items) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.grey200.withOpacity(0.6),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: items.asMap().entries.map((entry) {
           final index = entry.key;
           final item = entry.value;
+          final displayValue = item.value.trim().isEmpty
+              ? AppLocalizations.of(context)!.translate('not_available')
+              : item.value;
           return Column(
             children: [
               if (index > 0)
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey200.withOpacity(0.5),
-                ),
+                Divider(height: 1, color: AppColors.borderOf(context)),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
                 child: Row(
@@ -478,7 +391,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                     Container(
                       padding: EdgeInsets.all(10.w),
                       decoration: BoxDecoration(
-                        color: AppColors.lightSage,
+                        color: isDark
+                            ? AppColors.borderDark
+                            : AppColors.lightSage,
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       child: Icon(
@@ -496,25 +411,19 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                             item.label,
                             style: TextStyle(
                               fontSize: 12.sp,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.bodySmall?.color ??
-                                  AppColors.grey500,
+                              color: AppColors.mutedOf(context),
                               fontWeight: FontWeight.w500,
                               letterSpacing: 0.2,
                             ),
                           ),
                           SizedBox(height: 4.h),
                           Text(
-                            item.value,
+                            displayValue,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 15.sp,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.titleLarge?.color ??
-                                  AppColors.textPrimary,
+                              color: AppColors.inkOf(context),
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.1,
                             ),

@@ -5,8 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/selected_child.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/app_surface_dropdown.dart';
 import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -58,14 +62,25 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
   }
 
-  Color _statusColor(String status) {
+  Color _statusColor(String status, BuildContext context) {
     switch (status.toLowerCase()) {
       case 'present':
         return AppColors.primary;
       case 'absent':
         return AppColors.error;
       default:
-        return AppColors.mutedGreenGray;
+        return AppColors.mutedOf(context);
+    }
+  }
+
+  IconData _statusIcon(String status) {
+    switch (status.toLowerCase()) {
+      case 'present':
+        return Icons.check_circle_outline;
+      case 'late':
+        return Icons.schedule_outlined;
+      default:
+        return Icons.cancel_outlined;
     }
   }
 
@@ -76,9 +91,12 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('attendance')),
+          CustomAppBar(
+            title: l10n.translate('attendance'),
+            subtitle: selectedChildName(context),
+          ),
           Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
             child: const ChildChip(),
           ),
           Expanded(
@@ -104,13 +122,16 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       child: Row(
         children: [
           Expanded(
-            child: DropdownButton<int>(
+            child: AppSurfaceDropdown<int>(
               value: provider.selectedMonth,
-              isExpanded: true,
               items: List.generate(12, (index) {
                 return DropdownMenuItem(
                   value: index + 1,
-                  child: Text(l10n.translate(_monthKeys[index])),
+                  child: Text(
+                    l10n.translate(_monthKeys[index]),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 );
               }),
               onChanged: (value) {
@@ -120,9 +141,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           ),
           SizedBox(width: 12.w),
           Expanded(
-            child: DropdownButton<int>(
+            child: AppSurfaceDropdown<int>(
               value: provider.selectedYear,
-              isExpanded: true,
               items: List.generate(5, (i) => DateTime.now().year - 2 + i)
                   .map(
                     (year) => DropdownMenuItem(
@@ -142,25 +162,41 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Widget _content(AttendanceProvider provider, AppLocalizations l10n) {
-    if (provider.isLoading) {
+    Future<void> refresh() => provider.fetchAttendance();
+
+    if (provider.isLoading && !provider.hasData) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 4),
       );
     }
-    if (provider.errorMessage != null) {
-      return ErrorState(
-        message: provider.errorMessage!,
-        onRetry: provider.retry,
+    if (provider.errorMessage != null && !provider.hasData) {
+      return AppRefreshable(
+        onRefresh: refresh,
+        child: ErrorState(
+          message: provider.errorMessage!,
+          onRetry: provider.retry,
+        ),
       );
     }
     if (provider.isEmpty) {
-      return EmptyState(
-        icon: Icons.event_available_outlined,
-        message: l10n.translate('no_classes_scheduled'),
+      return AppRefreshable(
+        onRefresh: refresh,
+        child: EmptyState(
+          icon: Icons.event_available_outlined,
+          message: l10n.translate('no_classes_scheduled'),
+        ),
       );
     }
-    if (!provider.hasData) return const SizedBox.shrink();
+    if (!provider.hasData) {
+      return AppRefreshable(
+        onRefresh: refresh,
+        child: EmptyState(
+          icon: Icons.event_available_outlined,
+          message: l10n.translate('no_classes_scheduled'),
+        ),
+      );
+    }
 
     final selected = context.watch<StudentProvider>().selectedStudent;
     var children = provider.data!.childrenAttendance;
@@ -170,11 +206,22 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           .toList();
     }
 
+    if (children.isEmpty) {
+      return AppRefreshable(
+        onRefresh: refresh,
+        child: EmptyState(
+          icon: Icons.event_available_outlined,
+          message: l10n.translate('no_child_records'),
+        ),
+      );
+    }
+
     return RefreshIndicator(
       color: AppColors.primary,
-      onRefresh: provider.fetchAttendance,
+      onRefresh: refresh,
       child: ListView(
-        padding: EdgeInsets.all(16.w),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
         children: children.map((child) => _childBlock(child, l10n)).toList(),
       ),
     );
@@ -182,18 +229,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Widget _childBlock(ChildAttendance child, AppLocalizations l10n) {
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    final locale = Localizations.localeOf(context).toString();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceOf(context),
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: AppColors.border),
-          ),
+          decoration: dashboardCardDecoration(context),
           child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _stat(l10n.translate('present'), '${child.summary.present}'),
               _stat(l10n.translate('absent'), '${child.summary.absent}'),
@@ -204,17 +247,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ),
         SizedBox(height: 12.h),
         Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceOf(context),
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: AppColors.border),
-          ),
+          decoration: dashboardCardDecoration(context),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               for (var i = 0; i < child.attendanceLog.length; i++) ...[
-                _logRow(child.attendanceLog[i], l10n, today),
+                _logRow(child.attendanceLog[i], l10n, today, locale),
                 if (i != child.attendanceLog.length - 1)
-                  const Divider(height: 1),
+                  Divider(height: 1, color: AppColors.borderOf(context)),
               ],
             ],
           ),
@@ -224,47 +264,72 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   }
 
   Widget _stat(String label, String value) {
-    return Column(
-      children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.inkOf(context),
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkOf(context),
+            ),
           ),
-        ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 12.sp, color: AppColors.mutedOf(context)),
-        ),
-      ],
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11.sp,
+              color: AppColors.mutedOf(context),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _logRow(AttendanceLog log, AppLocalizations l10n, String today) {
+  Widget _logRow(
+    AttendanceLog log,
+    AppLocalizations l10n,
+    String today,
+    String locale,
+  ) {
     DateTime? date;
     try {
       date = DateTime.parse(log.date);
     } catch (_) {}
     final isToday = log.date.startsWith(today);
-    final color = _statusColor(log.status);
+    final color = _statusColor(log.status, context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    String formattedDate = log.date;
+    if (date != null) {
+      try {
+        formattedDate = DateFormat.yMMMMd(locale).format(date);
+      } catch (_) {
+        formattedDate = DateFormat('d MMMM yyyy').format(date);
+      }
+    }
 
     return Container(
-      color: isToday ? AppColors.lightSage.withValues(alpha: 0.5) : null,
+      color: isToday
+          ? (isDark
+                ? AppColors.borderDark.withValues(alpha: 0.5)
+                : AppColors.lightSage.withValues(alpha: 0.5))
+          : null,
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
         children: [
-          Icon(
-            log.status.toLowerCase() == 'present'
-                ? Icons.check_circle_outline
-                : Icons.cancel_outlined,
-            color: color,
-          ),
+          Icon(_statusIcon(log.status), color: color, size: 20.sp),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
-              date != null ? DateFormat('d MMMM yyyy').format(date) : log.date,
+              formattedDate,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
@@ -272,8 +337,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               ),
             ),
           ),
+          SizedBox(width: 8.w),
           Text(
             _statusLabel(log.status, l10n),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,

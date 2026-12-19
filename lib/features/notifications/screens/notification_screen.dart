@@ -7,11 +7,12 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-import '../../../app/theme/app_radius.dart';
 import '../../../app/theme/providers/auth_provider.dart';
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
+import '../../../shared/widgets/app_refreshable.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../../shared/widgets/dashboard_widgets.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../students/provider/student_provider.dart';
@@ -193,7 +194,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
             CustomAppBar(
               title: localizations.translate('notices'),
               showBackButton: !widget.asTab,
-              height: 60.h,
               actions: [
                 Consumer<NotificationProvider>(
                   builder: (context, provider, child) {
@@ -214,18 +214,24 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   }
 
                   if (provider.hasError && provider.notifications.isEmpty) {
-                    return ErrorState(
-                      message: provider.errorMessage,
-                      onRetry: _handleRefresh,
+                    return AppRefreshable(
+                      onRefresh: _handleRefresh,
+                      child: ErrorState(
+                        message: provider.errorMessage,
+                        onRetry: _handleRefresh,
+                      ),
                     );
                   }
 
                   if (provider.notifications.isEmpty) {
-                    return EmptyState(
-                      icon: Icons.campaign_outlined,
-                      message: localizations.translate('no_notices_yet'),
-                      subMessage: localizations.translate(
-                        'notices_will_appear',
+                    return AppRefreshable(
+                      onRefresh: _handleRefresh,
+                      child: EmptyState(
+                        icon: Icons.campaign_outlined,
+                        message: localizations.translate('no_notices_yet'),
+                        subMessage: localizations.translate(
+                          'notices_will_appear',
+                        ),
                       ),
                     );
                   }
@@ -283,15 +289,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
                               ),
                               child: Text(
                                 groupKey,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color:
-                                      Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? AppColors.textDarkSecondary
-                                      : AppColors.textSecondary,
-                                  letterSpacing: 0.5,
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.mutedOf(context),
+                                  letterSpacing: 0.1,
                                 ),
                               ),
                             ),
@@ -380,18 +384,9 @@ class _NotificationCard extends StatelessWidget {
 
   Color _getColorByType(String type) {
     switch (type.toLowerCase()) {
-      case 'reminder':
-        return AppColors.primary;
       case 'fee_payment':
-        return AppColors.error;
-      case 'attendance':
-        return AppColors.success;
-      case 'result':
-        return AppColors.info;
-      case 'announcement':
-        return AppColors.warning;
       case 'urgent':
-        return Colors.red;
+        return AppColors.error;
       default:
         return AppColors.primary;
     }
@@ -416,33 +411,27 @@ class _NotificationCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Material(
-      color: notification.isRead
-          ? AppColors.surfaceOf(context)
-          : (isDark
-                ? color.withValues(alpha: 0.12)
-                : AppColors.lightSage.withValues(alpha: 0.55)),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(
-          color: notification.isRead
-              ? AppColors.borderOf(context)
-              : color.withValues(alpha: isDark ? 0.35 : 0.25),
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(14.w),
+        borderRadius: BorderRadius.circular(16.r),
+        child: Ink(
+          decoration: dashboardCardDecoration(context).copyWith(
+            color: notification.isRead
+                ? AppColors.surfaceOf(context)
+                : (isDark ? AppColors.borderDark : AppColors.lightSage),
+          ),
+          child: Padding(
+          padding: EdgeInsets.all(16.w),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Icon Container with Category
               Container(
-                width: 48.w,
-                height: 48.w,
+                width: 44.w,
+                height: 44.w,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: isDark ? AppColors.surfaceDark : AppColors.white,
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Icon(
@@ -475,9 +464,7 @@ class _NotificationCard extends StatelessWidget {
                                     fontWeight: notification.isRead
                                         ? FontWeight.w600
                                         : FontWeight.bold,
-                                    color: isDark
-                                        ? AppColors.textDark
-                                        : AppColors.textPrimary,
+                                    color: AppColors.inkOf(context),
                                     letterSpacing: -0.2,
                                   ),
                                   maxLines: 1,
@@ -504,13 +491,7 @@ class _NotificationCard extends StatelessWidget {
                           timeago.format(notification.createdAt),
                           style: TextStyle(
                             fontSize: 11.sp,
-                            color: isDark
-                                ? AppColors.textDarkSecondary.withValues(
-                                    alpha: 0.8,
-                                  )
-                                : AppColors.textSecondary.withValues(
-                                    alpha: 0.7,
-                                  ),
+                            color: AppColors.mutedOf(context),
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -523,9 +504,7 @@ class _NotificationCard extends StatelessWidget {
                       notification.message,
                       style: TextStyle(
                         fontSize: 13.sp,
-                        color: isDark
-                            ? AppColors.textDarkSecondary
-                            : AppColors.textSecondary,
+                        color: AppColors.mutedOf(context),
                         height: 1.4,
                         letterSpacing: -0.1,
                       ),
@@ -624,6 +603,7 @@ class _NotificationCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

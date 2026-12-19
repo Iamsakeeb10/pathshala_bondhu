@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../shared/utils/app_colors.dart';
+
 /// Attendance summary card widget for displaying statistics
 class AttendanceSummaryCard extends StatelessWidget {
   final String label;
@@ -70,7 +72,7 @@ class AttendanceSummaryCard extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 11.sp,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                color: AppColors.mutedOf(context),
               ),
               textAlign: TextAlign.center,
               maxLines: 2,

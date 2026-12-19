@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/network/token_storage.dart';
 import '../../shared/localization/app_localizations.dart';
+import '../../shared/widgets/custom_appbar.dart';
+import '../../shared/widgets/error_state.dart';
 import '../../features/attendance/ui/attendance_screen.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
 import '../../features/auth/presentation/pages/onboarding_screen.dart';
@@ -190,10 +192,43 @@ class AppRouter {
         path: '/teacher-attendance',
         name: 'teacher-attendance',
         builder: (context, state) {
-          final classId = int.parse(state.uri.queryParameters['classId']!);
-          final sessionId = int.parse(state.uri.queryParameters['sessionId']!);
-          final className = state.uri.queryParameters['className']!;
-          final sessionName = state.uri.queryParameters['sessionName']!;
+          final classId = int.tryParse(
+            state.uri.queryParameters['classId'] ?? '',
+          );
+          final sessionId = int.tryParse(
+            state.uri.queryParameters['sessionId'] ?? '',
+          );
+          final className = state.uri.queryParameters['className'] ?? '';
+          final sessionName = state.uri.queryParameters['sessionName'] ?? '';
+
+          if (classId == null ||
+              sessionId == null ||
+              className.isEmpty ||
+              sessionName.isEmpty) {
+            return Scaffold(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              body: Column(
+                children: [
+                  CustomAppBar(
+                    title:
+                        AppLocalizations.of(
+                          context,
+                        )?.translate('class_attendance') ??
+                        'Attendance',
+                  ),
+                  Expanded(
+                    child: ErrorState(
+                      message:
+                          AppLocalizations.of(
+                            context,
+                          )?.translate('invalid_route') ??
+                          'This page could not be opened',
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
 
           return TeacherAttendanceScreen(
             classId: classId,
@@ -226,7 +261,32 @@ class AppRouter {
             path: ':id',
             name: 'teacher-diary-details',
             builder: (context, state) {
-              final id = int.parse(state.pathParameters['id']!);
+              final id = int.tryParse(state.pathParameters['id'] ?? '');
+              if (id == null) {
+                return Scaffold(
+                  backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+                  body: Column(
+                    children: [
+                      CustomAppBar(
+                        title:
+                            AppLocalizations.of(
+                              context,
+                            )?.translate('diary_details') ??
+                            'Diary',
+                      ),
+                      Expanded(
+                        child: ErrorState(
+                          message:
+                              AppLocalizations.of(
+                                context,
+                              )?.translate('invalid_route') ??
+                              'This page could not be opened',
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
               return TeacherDiaryDetailsScreen(diaryId: id);
             },
           ),
@@ -302,7 +362,7 @@ class AppRouter {
           // Parse query parameters for primitive types
           final attendanceIdStr = state.uri.queryParameters['attendanceId'];
           final dateStr = state.uri.queryParameters['date'];
-          
+
           // Parse date from ISO string or use current date
           DateTime date = DateTime.now();
           if (dateStr != null && dateStr.isNotEmpty) {
@@ -313,17 +373,14 @@ class AppRouter {
               date = DateTime.now();
             }
           }
-          
+
           // Parse attendance ID if provided
           int? attendanceId;
           if (attendanceIdStr != null && attendanceIdStr.isNotEmpty) {
             attendanceId = int.tryParse(attendanceIdStr);
           }
 
-          return MarkAttendanceScreen(
-            attendanceId: attendanceId,
-            date: date,
-          );
+          return MarkAttendanceScreen(attendanceId: attendanceId, date: date);
         },
       ),
 

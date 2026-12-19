@@ -132,7 +132,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -140,12 +140,9 @@ class _FillBlankStepState extends State<FillBlankStep> {
             width: double.infinity,
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceDark : AppColors.grey100,
+              color: AppColors.surfaceOf(context),
               borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(
-                color: isDark ? AppColors.borderDark : AppColors.border,
-                width: 1,
-              ),
+              border: Border.all(color: AppColors.borderOf(context), width: 1),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -190,7 +187,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColors.error.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.error.withOpacity(0.3),
                     width: 1,
@@ -237,10 +234,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
         spans.add(
           TextSpan(
             text: text.substring(lastEnd, match.start),
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: isDark ? Colors.white : AppColors.textPrimary,
-            ),
+            style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
           ),
         );
       }
@@ -267,10 +261,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
       spans.add(
         TextSpan(
           text: text.substring(lastEnd),
-          style: TextStyle(
-            fontSize: 14.sp,
-            color: isDark ? Colors.white : AppColors.textPrimary,
-          ),
+          style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
         ),
       );
     }
@@ -278,10 +269,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
     if (spans.isEmpty) {
       return Text(
         text,
-        style: TextStyle(
-          fontSize: 14.sp,
-          color: isDark ? Colors.white : AppColors.textPrimary,
-        ),
+        style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
       );
     }
 
@@ -329,7 +317,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
                 : 'Add ___ or [blank] to your question',
             style: TextStyle(
               fontSize: 13.sp,
-              color: isDark ? Colors.white70 : AppColors.textSecondary,
+              color: AppColors.mutedOf(context),
             ),
             textAlign: TextAlign.center,
           ),
@@ -353,7 +341,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
           style: TextStyle(
             fontSize: 15.sp,
             fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white : AppColors.textPrimary,
+            color: AppColors.inkOf(context),
           ),
         ),
         SizedBox(height: 16.h),
@@ -372,7 +360,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
                     height: 36.w,
                     decoration: BoxDecoration(
                       color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(10.r),
+                      borderRadius: BorderRadius.circular(16.r),
                       boxShadow: [
                         BoxShadow(
                           color: AppColors.primary.withOpacity(0.3),
@@ -403,25 +391,21 @@ class _FillBlankStepState extends State<FillBlankStep> {
                             ? 'শূন্যস্থান ${index + 1} এর উত্তর'
                             : 'Answer for blank ${index + 1}',
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
+                          borderRadius: BorderRadius.circular(16.r),
                           borderSide: BorderSide(
-                            color: isDark
-                                ? AppColors.borderDark
-                                : AppColors.grey400,
+                            color: AppColors.borderOf(context),
                             width: 1.2,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
+                          borderRadius: BorderRadius.circular(16.r),
                           borderSide: BorderSide(
-                            color: isDark
-                                ? AppColors.borderDark
-                                : AppColors.grey400,
+                            color: AppColors.borderOf(context),
                             width: 1.2,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12.r),
+                          borderRadius: BorderRadius.circular(16.r),
                           borderSide: BorderSide(
                             color: AppColors.primary,
                             width: 2,
@@ -432,9 +416,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
                           vertical: 12.h,
                         ),
                         filled: true,
-                        fillColor: isDark
-                            ? AppColors.grey800
-                            : AppColors.grey100,
+                        fillColor: AppColors.surfaceOf(context),
                       ),
                       onChanged: (value) {
                         formProvider.updateBlankAnswer(index, value);

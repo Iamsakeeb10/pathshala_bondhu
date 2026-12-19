@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../../shared/utils/app_colors.dart';
 import '../data/models/question_model.dart';
 
 /// Get icon data for question type
@@ -27,31 +28,14 @@ IconData getQuestionTypeIcon(QuestionType type) {
   }
 }
 
-/// Get color for question type (light theme)
+/// Brand color shared by every question type.
 Color getQuestionTypeColor(QuestionType type) {
-  switch (type) {
-    case QuestionType.mcq:
-      return const Color(0xFF2196F3); // Blue
-    case QuestionType.trueFalse:
-      return const Color(0xFF4CAF50); // Green
-    case QuestionType.shortAnswer:
-      return const Color(0xFFFF9800); // Orange
-    case QuestionType.essay:
-      return const Color(0xFF9C27B0); // Purple
-    case QuestionType.matching:
-      return const Color(0xFF00BCD4); // Teal
-    case QuestionType.fillBlank:
-      return const Color(0xFFFFC107); // Amber
-    case QuestionType.mathProblem:
-      return const Color(0xFF3F51B5); // Indigo
-    case QuestionType.creative:
-      return const Color(0xFFE91E63); // Pink
-  }
+  return AppColors.primary;
 }
 
 /// Get light background color for question type
 Color getQuestionTypeBackgroundColor(QuestionType type) {
-  return getQuestionTypeColor(type).withOpacity(0.1);
+  return getQuestionTypeColor(type).withValues(alpha: 0.1);
 }
 
 /// Get emoji for question type
@@ -88,8 +72,8 @@ class QuestionTypeCardData {
       color = getQuestionTypeColor(type),
       emoji = getQuestionTypeEmoji(type);
 
-  Color get backgroundColor => color.withOpacity(0.1);
-  Color get borderColor => color.withOpacity(0.3);
+  Color get backgroundColor => color.withValues(alpha: 0.1);
+  Color get borderColor => color.withValues(alpha: 0.3);
 }
 
 /// Get all question type card data

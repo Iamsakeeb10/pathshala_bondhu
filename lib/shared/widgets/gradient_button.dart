@@ -57,7 +57,7 @@ class GradientButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final fill = startColor ?? AppColors.primary;
     final labelColor = textColor ?? AppColors.onPrimary;
-    final radius = borderRadius ?? BorderRadius.circular(10.r);
+    final radius = borderRadius ?? BorderRadius.circular(16.r);
 
     return SizedBox(
       width: width ?? double.infinity,

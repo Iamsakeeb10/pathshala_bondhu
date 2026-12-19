@@ -28,7 +28,7 @@ class MathProblemStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -41,26 +41,23 @@ class MathProblemStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
-                borderSide: BorderSide(
-                  color: AppColors.primary,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               prefixIcon: const Icon(Icons.done_all),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
@@ -81,7 +78,7 @@ class MathProblemStep extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AppColors.textPrimary,
+                  color: AppColors.inkOf(context),
                 ),
               ),
               TextButton.icon(
@@ -102,10 +99,10 @@ class MathProblemStep extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.all(28.w),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.surfaceDark : AppColors.grey100,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(16.r),
                 border: Border.all(
-                  color: isDark ? AppColors.borderDark : AppColors.border,
+                  color: AppColors.borderOf(context),
                   width: 1,
                 ),
                 boxShadow: [
@@ -121,7 +118,7 @@ class MathProblemStep extends StatelessWidget {
                   Icon(
                     Icons.format_list_numbered,
                     size: 32.sp,
-                    color: isDark ? AppColors.grey400 : AppColors.grey500,
+                    color: AppColors.mutedOf(context),
                   ),
                   SizedBox(height: 8.h),
                   Text(
@@ -164,7 +161,7 @@ class MathProblemStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -178,7 +175,7 @@ class MathProblemStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -192,26 +189,23 @@ class MathProblemStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
-                borderSide: BorderSide(
-                  color: AppColors.primary,
-                  width: 2,
-                ),
+                borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -228,7 +222,7 @@ class MathProblemStep extends StatelessWidget {
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
                   color: AppColors.error.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12.r),
+                  borderRadius: BorderRadius.circular(16.r),
                   border: Border.all(
                     color: AppColors.error.withOpacity(0.3),
                     width: 1,
@@ -288,12 +282,9 @@ class _SolutionStepTile extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
         decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : Colors.white,
+          color: AppColors.surfaceOf(context),
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(
-            color: isDark ? AppColors.borderDark : AppColors.border,
-            width: 1,
-          ),
+          border: Border.all(color: AppColors.borderOf(context), width: 1),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(isDark ? 0.2 : 0.05),
@@ -311,7 +302,7 @@ class _SolutionStepTile extends StatelessWidget {
                 padding: EdgeInsets.all(12.w),
                 child: Icon(
                   Icons.drag_handle,
-                  color: isDark ? AppColors.grey500 : AppColors.grey400,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
             ),
@@ -421,12 +412,9 @@ class _MathSymbolsKeyboard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : AppColors.grey100,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isDark ? AppColors.borderDark : AppColors.border,
-          width: 1,
-        ),
+        border: Border.all(color: AppColors.borderOf(context), width: 1),
       ),
       child: GridView.builder(
         shrinkWrap: true,
@@ -455,8 +443,8 @@ class _SymbolButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isDark ? AppColors.grey700 : Colors.white,
-      borderRadius: BorderRadius.circular(12.r),
+      color: AppColors.surfaceOf(context),
+      borderRadius: BorderRadius.circular(16.r),
       child: InkWell(
         onTap: () {
           // Copy to clipboard and show feedback
@@ -472,14 +460,14 @@ class _SymbolButton extends StatelessWidget {
             ),
           );
         },
-        borderRadius: BorderRadius.circular(12.r),
+        borderRadius: BorderRadius.circular(16.r),
         child: Center(
           child: Text(
             symbol,
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
         ),

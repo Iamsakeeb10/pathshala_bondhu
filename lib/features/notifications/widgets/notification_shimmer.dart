@@ -18,12 +18,8 @@ class NotificationShimmer extends StatelessWidget {
           padding: EdgeInsets.all(16.w),
           decoration: BoxDecoration(
             color: AppColors.surfaceOf(context),
-            borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.borderDark
-                  : AppColors.border,
-            ),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AppColors.borderOf(context)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

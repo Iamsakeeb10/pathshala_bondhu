@@ -7,7 +7,10 @@ import 'package:provider/provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/teacher_diary_model.dart';
 import '../../provider/teacher_diary_provider.dart';
@@ -119,9 +122,19 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
                           ),
                         ),
                       ],
-                  icon: Icon(
-                    Icons.more_vert_rounded,
-                    color: AppColors.inkOf(context),
+                  icon: Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceOf(context),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.borderOf(context)),
+                    ),
+                    child: Icon(
+                      Icons.more_vert_rounded,
+                      color: AppColors.inkOf(context),
+                      size: 20.sp,
+                    ),
                   ),
                 ),
             ],
@@ -133,136 +146,23 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
   }
 
   Widget _buildBody() {
+    final l10n = AppLocalizations.of(context)!;
     if (_isLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-              strokeWidth: 3,
-            ),
-            SizedBox(height: 16.h),
-            Text(
-              AppLocalizations.of(context)!.translate('loading_diary_details'),
-              style: TextStyle(
-                fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
+      return Padding(
+        padding: EdgeInsets.all(16.w),
+        child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
       );
     }
 
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.all(32.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: EdgeInsets.all(20.w),
-                decoration: BoxDecoration(
-                  color: AppColors.error.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.error_outline_rounded,
-                  size: 48.sp,
-                  color: AppColors.error,
-                ),
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                AppLocalizations.of(
-                  context,
-                )!.translate('error_loading_details'),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
-                  color:
-                      Theme.of(context).textTheme.titleLarge?.color ??
-                      AppColors.textPrimary,
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                _error!,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color:
-                      Theme.of(context).textTheme.bodySmall?.color ??
-                      AppColors.textSecondary,
-                ),
-              ),
-              SizedBox(height: 24.h),
-              GradientButton(
-                text: AppLocalizations.of(context)!.translate('retry'),
-                onPressed: _fetchDetails,
-                icon: Icons.refresh_rounded,
-                startColor: AppColors.primary,
-                height: 48.h,
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-            ],
-          ),
-        ),
-      );
+      return ErrorState(message: _error!, onRetry: _fetchDetails);
     }
 
     if (_diary == null) {
-      return Center(
-        child: Padding(
-          padding: EdgeInsets.all(32.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: EdgeInsets.all(24.w),
-                decoration: BoxDecoration(
-                  color: AppColors.grey200.withOpacity(0.5),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.search_off_rounded,
-                  size: 56.sp,
-                  color: AppColors.grey500,
-                ),
-              ),
-              SizedBox(height: 24.h),
-              Text(
-                AppLocalizations.of(context)!.translate('diary_not_found'),
-                style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color:
-                      Theme.of(context).textTheme.titleLarge?.color ??
-                      AppColors.textPrimary,
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Text(
-                AppLocalizations.of(
-                  context,
-                )!.translate('diary_not_found_message'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color:
-                      Theme.of(context).textTheme.bodySmall?.color ??
-                      AppColors.textSecondary,
-                  height: 1.4,
-                ),
-              ),
-            ],
-          ),
-        ),
+      return EmptyState(
+        icon: Icons.search_off_rounded,
+        message: l10n.translate('diary_not_found'),
+        subMessage: l10n.translate('diary_not_found_message'),
       );
     }
 
@@ -286,23 +186,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
 
     return Container(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.grey200.withOpacity(0.6),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -313,7 +197,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               Icon(
                 Icons.calendar_today_outlined,
                 size: 14.sp,
-                color: AppColors.textSecondary,
+                color: AppColors.mutedOf(context),
               ),
               SizedBox(width: 6.w),
               Flexible(
@@ -335,12 +219,12 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           SizedBox(height: 16.h),
           Text(
             _diary!.title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 22.sp,
               fontWeight: FontWeight.bold,
-              color:
-                  Theme.of(context).textTheme.titleLarge?.color ??
-                  AppColors.textPrimary,
+              color: AppColors.inkOf(context),
               letterSpacing: 0.1,
               height: 1.3,
             ),
@@ -351,25 +235,10 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
   }
 
   Widget _buildDescriptionCard() {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.grey200.withOpacity(0.6),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -390,15 +259,13 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               SizedBox(width: 12.w),
               Expanded(
                 child: Text(
-                  'Description',
+                  l10n.translate('description'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.bold,
-                    color:
-                        Theme.of(context).textTheme.titleLarge?.color ??
-                        AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ),
@@ -408,11 +275,12 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           Container(
             padding: EdgeInsets.all(14.w),
             decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(12.r),
+              color: Theme.of(context).scaffoldBackgroundColor,
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: AppColors.borderOf(context)),
             ),
             child: Text(
-              _diary!.description ?? 'No description provided.',
+              _diary!.description ?? l10n.translate('no_description_provided'),
               style: TextStyle(
                 fontSize: 14.sp,
                 color:
@@ -429,25 +297,10 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
   }
 
   Widget _buildInfoCard() {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.grey200.withOpacity(0.6),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -467,13 +320,11 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(width: 12.w),
               Text(
-                'Details',
+                l10n.translate('details'),
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.bold,
-                  color:
-                      Theme.of(context).textTheme.titleLarge?.color ??
-                      AppColors.textPrimary,
+                  color: AppColors.inkOf(context),
                 ),
               ),
             ],
@@ -528,8 +379,9 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: AppColors.backgroundLight,
-        borderRadius: BorderRadius.circular(12.r),
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
@@ -559,12 +411,12 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
                 SizedBox(height: 2.h),
                 Text(
                   value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
-                    color:
-                        Theme.of(context).textTheme.titleMedium?.color ??
-                        AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
               ],
@@ -619,7 +471,9 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
     if (dateStr == null) return 'N/A';
     try {
       final date = DateTime.parse(dateStr);
-      return DateFormat('dd MMM, yyyy').format(date);
+      return DateFormat.yMMMd(
+        Localizations.localeOf(context).toString(),
+      ).format(date);
     } catch (e) {
       return dateStr;
     }

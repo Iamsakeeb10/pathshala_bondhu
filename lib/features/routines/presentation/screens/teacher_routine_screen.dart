@@ -5,8 +5,12 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_routine_model.dart';
 import '../../provider/teacher_routine_provider.dart';
 
@@ -203,25 +207,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     return Container(
       margin: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 12.h),
       height: 50.h,
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : Colors.transparent,
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(
-              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.04,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: TabBar(
         controller: _tabController,
         isScrollable: true,
@@ -287,33 +273,21 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     final localizations = AppLocalizations.of(context)!;
     return Consumer<TeacherRoutineProvider>(
       builder: (context, provider, child) {
-        if (provider.isLoading) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                  strokeWidth: 3,
-                ),
-                SizedBox(height: 16.h),
-                Text(
-                  localizations.translate('loading_routine'),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color:
-                        Theme.of(context).textTheme.bodySmall?.color ??
-                        AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
+        if (provider.isLoading && provider.routines.isEmpty) {
+          return Padding(
+            padding: EdgeInsets.all(16.w),
+            child: LoadingShimmer.list(itemCount: 5, itemHeight: 112),
           );
         }
 
-        if (provider.errorMessage != null) {
-          return _buildErrorState(localizations, provider);
+        if (provider.errorMessage != null && provider.routines.isEmpty) {
+          return AppRefreshable(
+            onRefresh: () => provider.fetchRoutines(),
+            child: ErrorState(
+              message: provider.errorMessage!,
+              onRetry: () => provider.fetchRoutines(),
+            ),
+          );
         }
 
         return TabBarView(
@@ -330,24 +304,13 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
             final englishDay = dayMap[day] ?? day;
             final routines = provider.getRoutinesForDay(englishDay);
             if (routines.isEmpty) {
-              return RefreshIndicator(
-                onRefresh: () async {
-                  await provider.fetchRoutines();
-                },
-                color: AppColors.primary,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  child: SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.6,
-                    child: _buildEmptyState(day, context),
-                  ),
-                ),
+              return AppRefreshable(
+                onRefresh: () => provider.fetchRoutines(),
+                child: _buildEmptyState(day, context),
               );
             }
             return RefreshIndicator(
-              onRefresh: () async {
-                await provider.fetchRoutines();
-              },
+              onRefresh: () => provider.fetchRoutines(),
               color: AppColors.primary,
               child: ListView.builder(
                 padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
@@ -376,56 +339,14 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     };
     final isToday = day == dayMap[today];
 
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(24.w),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                isToday
-                    ? Icons.beach_access_rounded
-                    : Icons.event_busy_outlined,
-                size: 56.sp,
-                color: AppColors.primary,
-              ),
-            ),
-            SizedBox(height: 24.h),
-            Text(
-              isToday
-                  ? localizations.translate('no_classes_today')
-                  : localizations.translate('no_classes_scheduled'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              isToday
-                  ? localizations.translate('enjoy_free_day')
-                  : '${localizations.translate('for_day')} $day',
-              style: TextStyle(
-                fontSize: 15.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return EmptyState(
+      icon: isToday ? Icons.beach_access_rounded : Icons.event_busy_outlined,
+      message: isToday
+          ? localizations.translate('no_classes_today')
+          : localizations.translate('no_classes_scheduled'),
+      subMessage: isToday
+          ? localizations.translate('enjoy_free_day')
+          : '${localizations.translate('for_day')} $day',
     );
   }
 
@@ -438,37 +359,19 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     final isOngoing = _isCurrentClass(routine);
     final isUpcoming = !isOngoing && _isUpcomingClass(routine);
 
+    final cardDecoration = dashboardCardDecoration(context).copyWith(
+      border: Border.all(
+        color: isOngoing
+            ? AppColors.primary
+            : isUpcoming
+            ? AppColors.primary.withValues(alpha: 0.4)
+            : AppColors.borderOf(context),
+      ),
+    );
+
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: isOngoing
-              ? AppColors.success
-              : isUpcoming
-              ? AppColors.warning
-              : Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : Colors.transparent,
-          width: isOngoing || isUpcoming ? 2 : 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isOngoing
-                ? AppColors.success.withOpacity(0.2)
-                : isUpcoming
-                ? AppColors.warning.withOpacity(0.15)
-                : Colors.black.withOpacity(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? 0.3
-                        : 0.04,
-                  ),
-            blurRadius: isOngoing ? 16 : 10,
-            offset: Offset(0, isOngoing ? 6 : 4),
-          ),
-        ],
-      ),
+      decoration: cardDecoration,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -492,7 +395,9 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                           vertical: 8.h,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.lightSage,
+                          color: Theme.of(context).brightness == Brightness.dark
+                              ? AppColors.borderDark
+                              : AppColors.lightSage,
                           borderRadius: BorderRadius.circular(8.r),
                         ),
                         child: Row(
@@ -572,7 +477,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                           ),
                         ),
                         child: Text(
-                          'UP NEXT',
+                          localizations.translate('next_label'),
                           style: TextStyle(
                             fontSize: 10.sp,
                             fontWeight: FontWeight.bold,
@@ -588,13 +493,11 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
 
                 // Subject name
                 Text(
-                  routine.subject?.name ?? 'Unknown Subject',
+                  routine.subject?.name ?? localizations.translate('unknown'),
                   style: TextStyle(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
-                    color:
-                        Theme.of(context).textTheme.titleLarge?.color ??
-                        AppColors.textPrimary,
+                    color: AppColors.inkOf(context),
                     letterSpacing: -0.3,
                   ),
                   maxLines: 2,
@@ -602,12 +505,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                 ),
 
                 SizedBox(height: 14.h),
-                Divider(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey200,
-                  height: 1,
-                ),
+                Divider(color: AppColors.borderOf(context), height: 1),
                 SizedBox(height: 12.h),
 
                 // Class and Room info
@@ -616,23 +514,23 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                     Expanded(
                       child: _buildInfoItem(
                         Icons.class_outlined,
-                        'Class',
-                        routine.routineClass?.name ?? 'Unknown',
+                        localizations.translate('class_label'),
+                        routine.routineClass?.name ??
+                            localizations.translate('unknown'),
                       ),
                     ),
                     Container(
                       width: 1,
                       height: 30.h,
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.borderDark
-                          : AppColors.grey200,
+                      color: AppColors.borderOf(context),
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
                       child: _buildInfoItem(
                         Icons.meeting_room_outlined,
-                        'Room',
-                        routine.roomNumber ?? 'N/A',
+                        localizations.translate('room'),
+                        routine.roomNumber ??
+                            localizations.translate('not_available'),
                       ),
                     ),
                   ],
@@ -668,7 +566,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                       Theme.of(
                         context,
                       ).textTheme.bodySmall?.color?.withOpacity(0.7) ??
-                      AppColors.grey500,
+                      AppColors.mutedOf(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -717,14 +615,14 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
               width: 40.w,
               height: 4.h,
               decoration: BoxDecoration(
-                color: AppColors.grey300,
+                color: AppColors.borderOf(context),
                 borderRadius: BorderRadius.circular(2.r),
               ),
             ),
             SizedBox(height: 24.h),
 
             Text(
-              routine.subject?.name ?? 'Unknown Subject',
+              routine.subject?.name ?? localizations.translate('unknown'),
               style: TextStyle(
                 fontSize: 20.sp,
                 fontWeight: FontWeight.bold,
@@ -738,20 +636,20 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
 
             _buildDetailRow(
               Icons.schedule_rounded,
-              'Time',
+              localizations.translate('time'),
               '${_formatTime(routine.startTime)} - ${_formatTime(routine.endTime)}',
             ),
             SizedBox(height: 16.h),
             _buildDetailRow(
               Icons.class_outlined,
-              'Class',
-              routine.routineClass?.name ?? 'Unknown',
+              localizations.translate('class_label'),
+              routine.routineClass?.name ?? localizations.translate('unknown'),
             ),
             SizedBox(height: 16.h),
             _buildDetailRow(
               Icons.meeting_room_outlined,
-              'Room',
-              routine.roomNumber ?? 'Not assigned',
+              localizations.translate('room'),
+              routine.roomNumber ?? localizations.translate('not_available'),
             ),
 
             SizedBox(height: 24.h),
@@ -765,10 +663,9 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     return Container(
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.surfaceDark
-            : AppColors.grey100,
-        borderRadius: BorderRadius.circular(12.r),
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
@@ -814,67 +711,6 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildErrorState(
-    AppLocalizations localizations,
-    TeacherRoutineProvider provider,
-  ) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(20.w),
-              decoration: BoxDecoration(
-                color: AppColors.error.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: 48.sp,
-                color: AppColors.error,
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Text(
-              localizations.translate('oops_something_went_wrong'),
-              style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              provider.errorMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-              ),
-            ),
-            SizedBox(height: 24.h),
-            GradientButton(
-              text: 'Retry',
-              onPressed: () {
-                provider.fetchRoutines();
-              },
-              icon: Icons.refresh_rounded,
-              startColor: AppColors.primary,
-              height: 48.h,
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-          ],
-        ),
       ),
     );
   }

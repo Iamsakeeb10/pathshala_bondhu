@@ -6,8 +6,12 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/teacher_diary_model.dart';
 import '../../provider/teacher_diary_provider.dart';
@@ -126,29 +130,9 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
             child: Consumer<TeacherDiaryProvider>(
               builder: (context, provider, child) {
                 if (provider.isLoading && provider.diaries.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.primary,
-                          ),
-                          strokeWidth: 3,
-                        ),
-                        SizedBox(height: 16.h),
-                        Text(
-                          localizations.translate('loading_diaries'),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color:
-                                Theme.of(context).textTheme.bodySmall?.color ??
-                                AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
+                  return Padding(
+                    padding: EdgeInsets.all(16.w),
+                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 96),
                   );
                 }
 
@@ -240,66 +224,14 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
               );
             },
           ),
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceOf(context),
-              borderRadius: BorderRadius.circular(10.r),
-              border: Border.all(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : AppColors.border,
-              ),
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.inkOf(context),
-              ),
-              decoration: InputDecoration(
-                hintText: localizations.translate('search_diaries'),
-                hintStyle: TextStyle(
-                  fontSize: 14.sp,
-                  color:
-                      Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.color?.withOpacity(0.6) ??
-                      AppColors.grey400,
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: AppColors.primary,
-                  size: 22.sp,
-                ),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear_rounded,
-                          color:
-                              Theme.of(context).textTheme.bodySmall?.color ??
-                              AppColors.grey400,
-                          size: 20.sp,
-                        ),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                          });
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 14.h,
-                ),
-              ),
-            ),
+          AppSearchField(
+            controller: _searchController,
+            hintText: localizations.translate('search_diaries'),
+            onChanged: (value) {
+              setState(() {
+                _searchQuery = value;
+              });
+            },
           ),
         ],
       ),
@@ -310,25 +242,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
     bool isPublished = diary.status.toLowerCase() == 'published';
 
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : Colors.transparent,
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(
-              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.04,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -411,12 +325,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                 ),
 
                 SizedBox(height: 14.h),
-                Divider(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey200,
-                  height: 1,
-                ),
+                Divider(color: AppColors.borderOf(context), height: 1),
                 SizedBox(height: 12.h),
 
                 // Subject and Date info
@@ -480,7 +389,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                         width: 4.w,
                         height: 4.w,
                         decoration: BoxDecoration(
-                          color: AppColors.grey400,
+                          color: AppColors.mutedOf(context),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -490,9 +399,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                           diary.academicSession!.title,
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color:
-                                Theme.of(context).textTheme.bodySmall?.color ??
-                                AppColors.grey500,
+                            color: AppColors.mutedOf(context),
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -625,51 +532,10 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
   }
 
   Widget _buildEmptyState(AppLocalizations localizations) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(24.w),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.08),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.book_outlined,
-                size: 56.sp,
-                color: AppColors.primary,
-              ),
-            ),
-            SizedBox(height: 24.h),
-            Text(
-              localizations.translate('no_diaries_yet'),
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              localizations.translate('start_creating_diaries'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return EmptyState(
+      icon: Icons.book_outlined,
+      message: localizations.translate('no_diaries_yet'),
+      subMessage: localizations.translate('start_creating_diaries'),
     );
   }
 
@@ -677,101 +543,19 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
     AppLocalizations localizations,
     TeacherDiaryProvider provider,
   ) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(32.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(20.w),
-              decoration: BoxDecoration(
-                color: AppColors.error.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.error_outline_rounded,
-                size: 48.sp,
-                color: AppColors.error,
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Text(
-              localizations.translate('error_loading_diaries'),
-              style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              provider.errorMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-              ),
-            ),
-            SizedBox(height: 24.h),
-            GradientButton(
-              text: localizations.translate('retry'),
-              onPressed: _refresh,
-              icon: Icons.refresh_rounded,
-              startColor: AppColors.primary,
-              height: 48.h,
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-          ],
-        ),
-      ),
+    return ErrorState(
+      message:
+          provider.errorMessage ??
+          localizations.translate('error_loading_diaries'),
+      onRetry: _refresh,
     );
   }
 
   Widget _buildNoSearchResults(AppLocalizations localizations) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: EdgeInsets.all(24.w),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.search_off_rounded,
-              size: 56.sp,
-              color: AppColors.primary,
-            ),
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            'No Diaries Found',
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              color:
-                  Theme.of(context).textTheme.titleLarge?.color ??
-                  AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            'Try searching with different keywords',
-            style: TextStyle(
-              fontSize: 14.sp,
-              color:
-                  Theme.of(context).textTheme.bodySmall?.color ??
-                  AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
+    return EmptyState(
+      icon: Icons.search_off_rounded,
+      message: localizations.translate('no_search_results'),
+      subMessage: localizations.translate('try_different_keywords'),
     );
   }
 

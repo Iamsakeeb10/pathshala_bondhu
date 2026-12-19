@@ -73,7 +73,7 @@ class ShortAnswerStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -87,14 +87,14 @@ class ShortAnswerStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
@@ -103,7 +103,7 @@ class ShortAnswerStep extends StatelessWidget {
                 borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -122,7 +122,7 @@ class ShortAnswerStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 12.h),
@@ -136,14 +136,14 @@ class ShortAnswerStep extends StatelessWidget {
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: isDark ? AppColors.borderDark : AppColors.grey400,
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
@@ -152,7 +152,7 @@ class ShortAnswerStep extends StatelessWidget {
                 borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
               filled: true,
-              fillColor: isDark ? AppColors.grey800 : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 16.w,
                 vertical: 14.h,
@@ -169,7 +169,7 @@ class ShortAnswerStep extends StatelessWidget {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
           SizedBox(height: 14.h),
@@ -232,12 +232,12 @@ class _CharLimitChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? AppColors.primary.withOpacity(0.15)
-              : (isDark ? AppColors.surfaceDark : Colors.white),
+              : (AppColors.surfaceOf(context)),
           borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: isSelected
                 ? AppColors.primary
-                : (isDark ? AppColors.borderDark : AppColors.border),
+                : (AppColors.borderOf(context)),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
@@ -257,7 +257,7 @@ class _CharLimitChip extends StatelessWidget {
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             color: isSelected
                 ? AppColors.primary
-                : (isDark ? Colors.white70 : AppColors.textSecondary),
+                : (AppColors.mutedOf(context)),
           ),
         ),
       ),

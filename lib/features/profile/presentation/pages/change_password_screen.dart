@@ -88,7 +88,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Consumer<ProfileProvider>(
               builder: (context, provider, child) {
                 return SingleChildScrollView(
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    16.h,
+                    16.w,
+                    16.h + MediaQuery.of(context).viewInsets.bottom,
+                  ),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -181,7 +186,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         color: Theme.of(context).brightness == Brightness.dark
             ? AppColors.surfaceDark
             : AppColors.lightSage,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
@@ -222,7 +227,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       padding: EdgeInsets.all(14.w),
       decoration: BoxDecoration(
         color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Column(
@@ -237,7 +242,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             ),
           ),
           SizedBox(height: 8.h),
-          _buildRequirement(l10n.translate('password_min_6')),
+          _buildRequirement(l10n.translate('password_min')),
           _buildRequirement(l10n.translate('password_case')),
           _buildRequirement(l10n.translate('password_number')),
         ],

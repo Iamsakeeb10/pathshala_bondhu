@@ -7,7 +7,9 @@ import 'package:provider/provider.dart';
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../../shared/widgets/dashboard_widgets.dart';
 import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/loading_shimmer.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../models/teacher_attendance_model.dart';
 import '../services/teacher_attendance_service.dart';
@@ -125,7 +127,12 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
         body: Column(
           children: [
             CustomAppBar(title: localizations.translate('mark_attendance')),
-            const Expanded(child: Center(child: CircularProgressIndicator())),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.all(16.w),
+                child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
+              ),
+            ),
           ],
         ),
       );
@@ -150,7 +157,12 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
                 key: _formKey,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16.w, 16.w, 16.w, 24.h),
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    16.w,
+                    16.w,
+                    24.h + MediaQuery.of(context).viewInsets.bottom,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -209,21 +221,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   ) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Row(
         children: [
           // Avatar
@@ -337,21 +335,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   Widget _buildDateCard(AppLocalizations localizations) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Row(
         children: [
           Container(
@@ -400,21 +384,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   Widget _buildStatusSelection(AppLocalizations localizations) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -501,14 +471,14 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
           }
         });
       },
-      borderRadius: BorderRadius.circular(12.r),
+      borderRadius: BorderRadius.circular(16.r),
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 16.h),
         decoration: BoxDecoration(
           color: isSelected
               ? color.withOpacity(0.15)
-              : (isDark ? Colors.grey.shade800 : Colors.grey.shade100),
-          borderRadius: BorderRadius.circular(12.r),
+              : (isDark ? AppColors.borderDark : AppColors.lightSage),
+          borderRadius: BorderRadius.circular(16.r),
           border: Border.all(
             color: isSelected ? color : Colors.transparent,
             width: 2,
@@ -518,7 +488,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
           children: [
             Icon(
               icon,
-              color: isSelected ? color : Colors.grey.shade400,
+              color: isSelected ? color : AppColors.mutedOf(context),
               size: 32.sp,
             ),
             SizedBox(height: 8.h),
@@ -530,7 +500,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected ? color : Colors.grey.shade600,
+                color: isSelected ? color : AppColors.mutedOf(context),
               ),
             ),
           ],
@@ -542,21 +512,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   Widget _buildTimeFields(AppLocalizations localizations) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -632,9 +588,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
           decoration: InputDecoration(
             hintText: 'HH:mm',
             hintStyle: TextStyle(
-              color:
-                  Theme.of(context).textTheme.bodySmall?.color ??
-                  AppColors.grey400,
+              color: AppColors.mutedOf(context),
               fontSize: 14.sp,
             ),
             prefixIcon: Icon(icon, size: 20.sp),
@@ -642,42 +596,36 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
               icon: const Icon(Icons.access_time),
               onPressed: () => _selectTime(controller),
             ),
-            fillColor: Theme.of(context).brightness == Brightness.dark
-                ? AppColors.surfaceDark
-                : AppColors.grey100,
+            fillColor: AppColors.surfaceOf(context),
             filled: true,
             contentPadding: EdgeInsets.symmetric(
               horizontal: 16.w,
               vertical: 14.h,
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : AppColors.grey200.withOpacity(0.6),
+                color: AppColors.borderOf(context),
                 width: 1.2,
               ),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : AppColors.grey200.withOpacity(0.6),
+                color: AppColors.borderOf(context),
                 width: 1.2,
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(color: AppColors.primary, width: 2),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(color: AppColors.error, width: 1.2),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(color: AppColors.error, width: 2),
             ),
             errorStyle: TextStyle(
@@ -714,21 +662,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   Widget _buildRemarksCard(AppLocalizations localizations) {
     return Container(
       padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -771,39 +705,31 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
             decoration: InputDecoration(
               hintText: localizations.translate('add_remarks'),
               hintStyle: TextStyle(
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.grey400,
+                color: AppColors.mutedOf(context),
                 fontSize: 13.sp,
               ),
-              fillColor: Theme.of(context).brightness == Brightness.dark
-                  ? AppColors.surfaceDark
-                  : AppColors.grey100,
+              fillColor: AppColors.surfaceOf(context),
               filled: true,
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 14.w,
                 vertical: 12.h,
               ),
               border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10.r),
+                borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey200.withOpacity(0.6),
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10.r),
+                borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey200.withOpacity(0.6),
+                  color: AppColors.borderOf(context),
                   width: 1.2,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10.r),
+                borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(color: AppColors.primary, width: 2),
               ),
             ),

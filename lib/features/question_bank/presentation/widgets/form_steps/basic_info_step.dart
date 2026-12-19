@@ -106,15 +106,9 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
   }
 
   Widget _buildLabel(String label, bool required, IconData icon) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Row(
       children: [
-        Icon(
-          icon,
-          size: 16.sp,
-          color: isDark ? AppColors.textDarkSecondary : AppColors.textSecondary,
-        ),
+        Icon(icon, size: 16.sp, color: AppColors.mutedOf(context)),
         SizedBox(width: 6.w),
         Flexible(
           child: Text(
@@ -124,7 +118,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white : AppColors.textPrimary,
+              color: AppColors.inkOf(context),
             ),
           ),
         ),
@@ -144,24 +138,19 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
-        borderRadius: BorderRadius.circular(10.r),
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
           color: formProvider.validationErrors['class'] != null
               ? AppColors.error
-              : (isDark
-                    ? AppColors.borderDark.withOpacity(0.3)
-                    : AppColors.grey300.withOpacity(0.5)),
+              : (AppColors.borderOf(context)),
           width: 1,
         ),
       ),
       child: DropdownButtonFormField<int>(
         value: formProvider.selectedClass?.id,
         isExpanded: true,
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: isDark ? Colors.white : AppColors.textPrimary,
-        ),
+        style: TextStyle(fontSize: 13.sp, color: AppColors.inkOf(context)),
         decoration: InputDecoration(
           hintText: _t('qb_class_hint'),
           hintStyle: TextStyle(
@@ -196,24 +185,19 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : Colors.white,
-        borderRadius: BorderRadius.circular(10.r),
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
           color: formProvider.validationErrors['subject'] != null
               ? AppColors.error
-              : (isDark
-                    ? AppColors.borderDark.withOpacity(0.3)
-                    : AppColors.grey300.withOpacity(0.5)),
+              : (AppColors.borderOf(context)),
           width: 1,
         ),
       ),
       child: DropdownButtonFormField<int>(
         value: formProvider.selectedSubject?.id,
         isExpanded: true,
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: isDark ? Colors.white : AppColors.textPrimary,
-        ),
+        style: TextStyle(fontSize: 13.sp, color: AppColors.inkOf(context)),
         decoration: InputDecoration(
           hintText: _t('qb_subject_hint'),
           hintStyle: TextStyle(
@@ -260,14 +244,12 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.primary
-                      : (isDark ? AppColors.surfaceDark : Colors.white),
+                      : (AppColors.surfaceOf(context)),
                   borderRadius: BorderRadius.circular(8.r),
                   border: Border.all(
                     color: isSelected
                         ? Colors.transparent
-                        : (isDark
-                              ? AppColors.borderDark.withOpacity(0.3)
-                              : AppColors.grey300.withOpacity(0.5)),
+                        : (AppColors.borderOf(context)),
                     width: 1,
                   ),
                 ),
@@ -278,7 +260,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
                     fontWeight: FontWeight.w600,
                     color: isSelected
                         ? Colors.white
-                        : (isDark ? Colors.white : AppColors.textPrimary),
+                        : (AppColors.inkOf(context)),
                   ),
                 ),
               ),
@@ -314,12 +296,12 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
                 ],
                 style: TextStyle(
                   fontSize: 13.sp,
-                  color: isDark ? Colors.white : AppColors.textPrimary,
+                  color: AppColors.inkOf(context),
                 ),
                 decoration: InputDecoration(
                   isDense: true,
                   filled: true,
-                  fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+                  fillColor: AppColors.surfaceOf(context),
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 10.w,
                     vertical: 10.h,
@@ -327,9 +309,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8.r),
                     borderSide: BorderSide(
-                      color: isDark
-                          ? AppColors.borderDark.withOpacity(0.3)
-                          : AppColors.grey300.withOpacity(0.5),
+                      color: AppColors.borderOf(context),
                       width: 1,
                     ),
                   ),
@@ -377,7 +357,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
           maxLength: 2000,
           style: TextStyle(
             fontSize: 13.sp,
-            color: isDark ? Colors.white : AppColors.textPrimary,
+            color: AppColors.inkOf(context),
             height: 1.4,
           ),
           decoration: InputDecoration(
@@ -389,7 +369,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
                   : AppColors.textSecondary,
             ),
             filled: true,
-            fillColor: isDark ? AppColors.surfaceDark : Colors.white,
+            fillColor: AppColors.surfaceOf(context),
             contentPadding: EdgeInsets.all(14.w),
             counterStyle: TextStyle(
               fontSize: 11.sp,
@@ -398,29 +378,27 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
                   : AppColors.textSecondary,
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(
                 color: hasError
                     ? AppColors.error
-                    : (isDark
-                          ? AppColors.borderDark.withOpacity(0.3)
-                          : AppColors.grey300.withOpacity(0.5)),
+                    : (AppColors.borderOf(context)),
                 width: 1,
               ),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(
                 color: hasError ? AppColors.error : AppColors.primary,
                 width: 2,
               ),
             ),
             errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(color: AppColors.error, width: 1),
             ),
             focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10.r),
+              borderRadius: BorderRadius.circular(16.r),
               borderSide: BorderSide(color: AppColors.error, width: 2),
             ),
           ),

@@ -8,6 +8,7 @@ import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../teacher_attendance/data/models/teacher_attendance_models.dart';
 import '../../data/models/teacher_diary_model.dart';
@@ -180,9 +181,10 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
       lastDate: DateTime(2030),
       builder: (context, child) {
         return Theme(
-          data: ThemeData.light().copyWith(
-            primaryColor: AppColors.primary,
-            colorScheme: const ColorScheme.light(primary: AppColors.primary),
+          data: Theme.of(context).copyWith(
+            colorScheme: Theme.of(
+              context,
+            ).colorScheme.copyWith(primary: AppColors.primary),
           ),
           child: child!,
         );
@@ -332,7 +334,12 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                 }
 
                 return SingleChildScrollView(
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    16.w,
+                    16.w,
+                    24.h + MediaQuery.of(context).viewInsets.bottom,
+                  ),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -539,23 +546,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
   }) {
     return Container(
       padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : AppColors.grey200.withOpacity(0.6),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: dashboardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -628,31 +619,13 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         ),
         SizedBox(height: 8.h),
         Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14.r),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16.r)),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w),
             decoration: BoxDecoration(
-              color: onChanged == null
-                  ? Theme.of(context).cardColor.withOpacity(0.5)
-                  : Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(
-                color: onChanged == null
-                    ? AppColors.grey300
-                    : Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : AppColors.grey200.withOpacity(0.6),
-                width: 1.2,
-              ),
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: AppColors.borderOf(context)),
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButton<T>(
@@ -660,10 +633,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                 hint: Text(
                   hint,
                   style: TextStyle(
-                    color: onChanged == null
-                        ? AppColors.grey400
-                        : Theme.of(context).textTheme.bodySmall?.color ??
-                              AppColors.grey400,
+                    color: AppColors.mutedOf(context),
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w400,
                   ),
@@ -671,9 +641,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                 isExpanded: true,
                 icon: Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  color: onChanged == null
-                      ? AppColors.grey400
-                      : AppColors.grey600,
+                  color: AppColors.mutedOf(context),
                   size: 24.sp,
                 ),
                 items: items.map((T item) {
@@ -741,11 +709,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
               ? color.withValues(alpha: 0.12)
               : AppColors.surfaceOf(context),
           border: Border.all(
-            color: selected
-                ? color
-                : (Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.border),
+            color: selected ? color : AppColors.borderOf(context),
             width: selected ? 2 : 1,
           ),
           borderRadius: BorderRadius.circular(10.r),

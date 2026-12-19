@@ -4,7 +4,10 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_surface_dropdown.dart';
+import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_attendance_models.dart';
 import '../../provider/teacher_attendance_provider.dart';
 
@@ -56,47 +59,18 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
       child: Consumer<TeacherAttendanceProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading) {
-            return SizedBox(
-              height: 200.h,
-              child: const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              ),
+            return Padding(
+              padding: EdgeInsets.all(20.w),
+              child: LoadingShimmer.list(itemCount: 3, itemHeight: 48),
             );
           }
 
           if (provider.errorMessage != null) {
             return Padding(
               padding: EdgeInsets.all(20.w),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.error_outline, color: AppColors.error, size: 40.sp),
-                  SizedBox(height: 10.h),
-                  Text(
-                    l10n.translate('error_loading_data'),
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.inkOf(context),
-                    ),
-                  ),
-                  SizedBox(height: 8.h),
-                  Text(
-                    provider.errorMessage!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: AppColors.mutedOf(context),
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  GradientButton(
-                    text: l10n.translate('retry'),
-                    onPressed: provider.fetchInitialData,
-                    width: 140.w,
-                    height: 48.h,
-                  ),
-                ],
+              child: ErrorState(
+                message: provider.errorMessage!,
+                onRetry: provider.fetchInitialData,
               ),
             );
           }
@@ -109,7 +83,7 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
                 width: 40.w,
                 height: 4.h,
                 decoration: BoxDecoration(
-                  color: AppColors.grey300,
+                  color: AppColors.borderOf(context),
                   borderRadius: BorderRadius.circular(2.r),
                 ),
               ),
@@ -137,38 +111,25 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
                       ),
                     ),
                     SizedBox(height: 8.h),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceOf(context),
-                        border: Border.all(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? AppColors.borderDark
-                              : AppColors.border,
-                        ),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<TeacherAcademicSession>(
-                          value: provider.selectedSession,
-                          isExpanded: true,
-                          hint: Text(l10n.translate('choose_session')),
-                          items: provider.sessions.map((session) {
-                            return DropdownMenuItem(
-                              value: session,
-                              child: Text(
-                                session.title +
-                                    (session.isCurrent == '1'
-                                        ? ' (${l10n.translate('current_session')})'
-                                        : ''),
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) provider.selectSession(val);
-                          },
-                        ),
-                      ),
+                    AppSurfaceDropdown<TeacherAcademicSession>(
+                      value: provider.selectedSession,
+                      hint: l10n.translate('choose_session'),
+                      items: provider.sessions.map((session) {
+                        return DropdownMenuItem(
+                          value: session,
+                          child: Text(
+                            session.title +
+                                (session.isCurrent == '1'
+                                    ? ' (${l10n.translate('current_session')})'
+                                    : ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) provider.selectSession(val);
+                      },
                     ),
                     SizedBox(height: 16.h),
                     Text(
@@ -180,32 +141,22 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
                       ),
                     ),
                     SizedBox(height: 8.h),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16.w),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: Theme.of(context).brightness == Brightness.dark
-                              ? AppColors.borderDark
-                              : AppColors.border,
-                        ),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<TeacherClass>(
-                          value: provider.selectedClass,
-                          isExpanded: true,
-                          hint: Text(l10n.translate('choose_class')),
-                          items: provider.classes.map((cls) {
-                            return DropdownMenuItem(
-                              value: cls,
-                              child: Text(cls.name),
-                            );
-                          }).toList(),
-                          onChanged: (val) {
-                            if (val != null) provider.selectClass(val);
-                          },
-                        ),
-                      ),
+                    AppSurfaceDropdown<TeacherClass>(
+                      value: provider.selectedClass,
+                      hint: l10n.translate('choose_class'),
+                      items: provider.classes.map((cls) {
+                        return DropdownMenuItem(
+                          value: cls,
+                          child: Text(
+                            cls.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) provider.selectClass(val);
+                      },
                     ),
                     SizedBox(height: 24.h),
                     GradientButton(

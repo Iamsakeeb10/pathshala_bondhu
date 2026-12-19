@@ -9,6 +9,7 @@ import '../../../../app/theme/providers/theme_provider.dart';
 import '../../../../core/constants/app_links.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 
@@ -144,55 +145,48 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _confirmDeleteAccount(
+  Future<void> _confirmDeleteAccount(
     BuildContext context,
     AppLocalizations localizations,
-  ) {
-    showDialog(
+  ) async {
+    final confirmed = await AnimatedDialog.show<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16.r),
-        ),
-        title: Text(
-          localizations.translate('delete_account'),
-          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600),
-        ),
-        content: Text(
-          localizations
-              .translate('delete_account_body')
-              .replaceAll('{email}', AppLinks.supportEmail),
-          style: TextStyle(fontSize: 14.sp, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(
-              localizations.translate('cancel'),
-              style: TextStyle(
-                color: AppColors.mutedOf(context),
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              await launchUrl(
-                Uri.parse(AppLinks.deleteAccountUrl),
-                mode: LaunchMode.externalApplication,
-              );
-            },
-            child: Text(
-              localizations.translate('request_deletion'),
-              style: const TextStyle(
-                color: AppColors.error,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+      title: localizations.translate('delete_account'),
+      message: localizations
+          .translate('delete_account_body')
+          .replaceAll('{email}', AppLinks.supportEmail),
+      icon: Icons.delete_outline_rounded,
+      iconColor: AppColors.error,
+      confirmText: localizations.translate('request_deletion'),
+      cancelText: localizations.translate('cancel'),
+      isDestructive: true,
+      confirmColor: AppColors.error,
+      onConfirm: () => Navigator.of(context).pop(true),
+      onCancel: () => Navigator.of(context).pop(false),
     );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      final launched = await launchUrl(
+        Uri.parse(AppLinks.deleteAccountUrl),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(localizations.translate('unable_to_open_link')),
+          ),
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(localizations.translate('unable_to_open_link')),
+          ),
+        );
+      }
+    }
   }
 }

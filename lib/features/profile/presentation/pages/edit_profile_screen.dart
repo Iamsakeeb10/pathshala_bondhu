@@ -85,9 +85,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     if (success && mounted) {
       if (auth.isParent && provider.parentProfile != null) {
-        await auth.updateCurrentUser(
-          name: provider.parentProfile!.fatherName,
-        );
+        await auth.updateCurrentUser(name: provider.parentProfile!.fatherName);
       } else if (auth.isTeacher && provider.teacherProfile != null) {
         await auth.updateCurrentUser(
           name: provider.teacherProfile!.name,
@@ -103,7 +101,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10.r),
+            borderRadius: BorderRadius.circular(16.r),
           ),
         ),
       );
@@ -159,7 +157,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 }
 
                 return SingleChildScrollView(
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    16.h,
+                    16.w,
+                    16.h + MediaQuery.of(context).viewInsets.bottom,
+                  ),
                   child: Form(
                     key: _formKey,
                     child: Column(
@@ -195,7 +198,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         color: Theme.of(context).brightness == Brightness.dark
             ? AppColors.surfaceDark
             : AppColors.lightSage,
-        borderRadius: BorderRadius.circular(10.r),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
@@ -326,9 +329,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         maxLines: maxLines,
         keyboardType: keyboardType,
         validator: required
-            ? (v) => v?.isEmpty == true
-                ? l10n.translate('field_required')
-                : null
+            ? (v) =>
+                  v?.isEmpty == true ? l10n.translate('field_required') : null
             : null,
       ),
     );
