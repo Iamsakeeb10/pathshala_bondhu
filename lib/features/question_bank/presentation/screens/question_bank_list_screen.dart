@@ -284,19 +284,9 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   Widget _buildFloatingActionButton() {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.4),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        boxShadow: const [],
       ),
       child: Material(
         color: Colors.transparent,
@@ -368,71 +358,43 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     final listProvider = context.watch<QuestionBankListProvider>();
     final statusBarHeight = MediaQuery.of(context).padding.top;
 
-    // Professional gradient that matches CustomAppBar
-    final gradientColors = isDark
-        ? [
-            const Color(0xFF283447),
-            const Color(0xFF1F2937),
-            const Color(0xFF111827),
-          ]
-        : [AppColors.primary, AppColors.primaryDark, AppColors.accent];
-
     return Container(
       padding: EdgeInsets.only(
         top: statusBarHeight,
-        left: 16.w,
-        right: 16.w,
-        bottom: 12.h,
+        left: 8.w,
+        right: 8.w,
+        bottom: 8.h,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+        border: Border(
+          bottom: BorderSide(
+            color: isDark ? AppColors.borderDark : AppColors.border,
+          ),
         ),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                  color: AppColors.primary.withOpacity(0.2),
-                  offset: Offset(0, 2.h),
-                  blurRadius: 20.r,
-                  spreadRadius: 4.r,
-                ),
-              ],
       ),
       child: Column(
         children: [
           // Top row with back button and actions
           Row(
             children: [
-              // Back button
-              InkWell(
-                onTap: () => context.pop(),
-                borderRadius: BorderRadius.circular(12.r),
-                child: Container(
-                  width: 36.w,
-                  height: 36.w,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(isDark ? 0.15 : 0.12),
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_ios_new_rounded,
-                    color: Colors.white,
-                    size: 18.sp,
-                  ),
+              IconButton(
+                onPressed: () => context.pop(),
+                icon: Icon(
+                  Icons.arrow_back_rounded,
+                  color: AppColors.inkOf(context),
+                  size: 24.sp,
                 ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: 4.w),
 
               // Title
               Text(
                 _t('qb_title'),
                 style: TextStyle(
-                  fontSize: 20.sp,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.inkOf(context),
                 ),
               ),
 
@@ -489,10 +451,10 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
         width: 36.w,
         height: 36.w,
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(isDark ? 0.15 : 0.12),
+          color: isDark ? AppColors.borderDark : AppColors.lightSage,
           borderRadius: BorderRadius.circular(12.r),
         ),
-        child: Icon(Icons.more_vert, color: Colors.white, size: 18.sp),
+        child: Icon(Icons.more_vert, color: AppColors.inkOf(context), size: 18.sp),
       ),
       color: isDark ? AppColors.surfaceDark : Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),

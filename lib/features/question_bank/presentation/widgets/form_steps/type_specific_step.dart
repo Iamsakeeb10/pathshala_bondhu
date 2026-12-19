@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../shared/localization/app_localizations.dart';
 import '../../../data/models/question_model.dart';
 import '../../../presentation/providers/question_bank_form_provider.dart';
 import 'types/creative_question_step.dart';
@@ -24,7 +25,11 @@ class TypeSpecificStep extends StatelessWidget {
     final selectedType = formProvider.selectedType;
 
     if (selectedType == null) {
-      return const Center(child: Text('Please select a question type first'));
+      return Center(
+        child: Text(
+          AppLocalizations.of(context)!.translate('select_question_type_first'),
+        ),
+      );
     }
 
     return switch (selectedType) {

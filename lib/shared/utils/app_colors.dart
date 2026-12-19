@@ -1,66 +1,108 @@
 import 'package:flutter/material.dart';
 
-/// Centralized color palette for the application
-/// Maintains consistency across all UI components
+/// Centralized color palette for Pathshala Bondhu.
+///
+/// Tokens come from [NEW_COLORS.md]: sage paper, forest ink, one primary green.
+/// Existing names (`primary`, `backgroundLight`, …) stay so feature screens
+/// can keep compiling while the visual language changes.
 class AppColors {
-  // Private constructor to prevent instantiation
   AppColors._();
 
-  // Primary colors (mapped)
-  static const Color primary = Color(0xFFEFC45D);
-  static const Color primaryLight = Color(0xFFF1BF64);
-  static const Color primaryDark = Color(0xFFEE9C70);
+  // Brand from NEW_COLORS.md
+  static const Color black = Color(0xFF000000);
+  static const Color darkGreen = Color(0xFF17261D);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color white94 = Color(0xF0FFFFFF);
+  static const Color lightSage = Color(0xFFDFE7DC);
+  static const Color mutedGreenGray = Color(0xFF4A5A50);
+  static const Color forestGreen = Color(0xFF245A2E);
+  static const Color softGreenBg = Color(0xFFF3F7F1);
+  static const Color primaryGreen = Color(0xFF2F6E3A);
+  static const Color warmWhite = Color(0xFFFFFEFB);
+  static const Color lightGrayGreen = Color(0xFFE4E9E1);
+  static const Color errorRed = Color(0xFFB3261E);
+  static const Color softRed = Color(0xFFE3A39E);
+  static const Color softBlue = Color(0xFFC9D8E8);
+  static const Color white82 = Color(0xD1FFFFFF);
 
-  // Secondary colors (kept as-is)
-  static const Color secondary = Color(0xFF10B981);
-  static const Color secondaryLight = Color(0xFF34D399);
-  static const Color secondaryDark = Color(0xFF059669);
+  // Semantic aliases used across the app
+  static const Color primary = primaryGreen;
+  static const Color primaryLight = lightSage;
+  static const Color primaryDark = forestGreen;
 
-  // Accent colors (mapped where possible)
-  static const Color accent = Color(0xFFEFA35F);
-  static const Color accentLight = Color(0xFFF1BF64);
-  static const Color accentDark = Color(0xFFEE9C70);
+  static const Color secondary = primaryGreen;
+  static const Color secondaryLight = lightSage;
+  static const Color secondaryDark = forestGreen;
 
-  // Background colors (mapped)
-  static const Color backgroundLight = Color(0xFFF7F3F2);
-  static const Color backgroundDark = Color(0xFF1F2937); // kept
-  static const Color surfaceLight = Color(0xFFFFFFFF);
-  static const Color surfaceDark = Color(0xFF1F2937);
+  static const Color accent = forestGreen;
+  static const Color accentLight = lightSage;
+  static const Color accentDark = darkGreen;
 
-  // Text colors (mapped)
-  static const Color textPrimary = Color(0xFF090909);
-  static const Color textSecondary = Color(0xFF4A4A4A);
-  static const Color textDark = Color(0xFFFFFFFF);
-  static const Color textDarkSecondary = Color(0xFF8A8A8A);
+  static const Color backgroundLight = softGreenBg;
+  static const Color backgroundDark = darkGreen;
+  static const Color surfaceLight = white;
+  static const Color surfaceDark = Color(0xFF1E3226);
 
-  // Status colors (mapped)
-  static const Color success = Color(0xFF22C55E);
-  static const Color warning = Color(0xFFEFA35F);
-  static const Color error = Color(0xFFF87171);
-  static const Color info = Color(0xFF3B82F6); // kept
+  static const Color textPrimary = darkGreen;
+  static const Color textSecondary = mutedGreenGray;
+  static const Color textDark = warmWhite;
+  static const Color textDarkSecondary = Color(0xFFC5D0C4);
 
-  // Role-specific colors (kept as-is)
-  static const Color admin = Color(0xFF8B5CF6);
-  static const Color teacher = Color(0xFF06B6D4);
-  static const Color student = Color(0xFFEC4899);
+  static const Color success = primaryGreen;
+  static const Color warning = mutedGreenGray;
+  static const Color error = errorRed;
+  static const Color info = forestGreen;
 
-  // Neutral colors (kept as-is)
-  static const Color grey50 = Color(0xFFF9FAFB);
-  static const Color grey100 = Color(0xFFF3F4F6);
-  static const Color grey200 = Color(0xFFE5E7EB);
-  static const Color grey300 = Color(0xFFD1D5DB);
-  static const Color grey400 = Color(0xFF9CA3AF);
-  static const Color grey500 = Color(0xFF6B7280);
-  static const Color grey600 = Color(0xFF4B5563);
-  static const Color grey700 = Color(0xFF374151);
-  static const Color grey800 = Color(0xFF1F2937);
-  static const Color grey900 = Color(0xFF111827);
+  static const Color onPrimary = white;
 
-  // Border colors (mapped)
-  static const Color border = Color(0xFFF7F3F2);
-  static const Color borderDark = Color(0xFF374151);
+  // Role colors collapsed to brand green (no rainbow roles)
+  static const Color admin = primaryGreen;
+  static const Color teacher = primaryGreen;
+  static const Color student = primaryGreen;
 
-  // Divider colors (mapped)
-  static const Color divider = Color(0xFFF7F3F2);
-  static const Color dividerDark = Color(0xFF374151);
+  // Sage-tinted neutrals
+  static const Color grey50 = Color(0xFFF7FAF6);
+  static const Color grey100 = lightGrayGreen;
+  static const Color grey200 = Color(0xFFD5DDD2);
+  static const Color grey300 = Color(0xFFB7C2B4);
+  static const Color grey400 = Color(0xFF8A9788);
+  static const Color grey500 = mutedGreenGray;
+  static const Color grey600 = Color(0xFF3D4C43);
+  static const Color grey700 = Color(0xFF2C3A32);
+  static const Color grey800 = Color(0xFF1E3226);
+  static const Color grey900 = darkGreen;
+
+  static const Color border = lightGrayGreen;
+  static const Color borderDark = Color(0xFF2F4638);
+
+  static const Color divider = lightGrayGreen;
+  static const Color dividerDark = Color(0xFF2F4638);
+
+  /// Surface that follows the current theme brightness.
+  static Color surfaceOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? surfaceDark
+        : surfaceLight;
+  }
+
+  /// Primary ink that follows the current theme brightness.
+  static Color inkOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? textDark
+        : textPrimary;
+  }
+
+  /// Secondary ink that follows the current theme brightness.
+  static Color mutedOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? textDarkSecondary
+        : textSecondary;
+  }
+
+  /// Hairline that follows the current theme brightness.
+  static Color borderOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? borderDark
+        : border;
+  }
 }

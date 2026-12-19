@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/utils/app_colors.dart';
 import '../models/teacher_attendance_model.dart';
 
 /// Teacher attendance card widget for list display
@@ -64,14 +65,14 @@ class TeacherAttendanceCard extends StatelessWidget {
                             Icon(
                               Icons.login,
                               size: 14.sp,
-                              color: Colors.green.shade600,
+                              color: AppColors.primary,
                             ),
                             SizedBox(width: 4.w),
                             Text(
                               attendance.checkInTime!,
                               style: TextStyle(
                                 fontSize: 12.sp,
-                                color: Colors.green.shade600,
+                                color: AppColors.primary,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),
@@ -80,14 +81,14 @@ class TeacherAttendanceCard extends StatelessWidget {
                               Icon(
                                 Icons.logout,
                                 size: 14.sp,
-                                color: Colors.orange.shade600,
+                                color: AppColors.forestGreen,
                               ),
                               SizedBox(width: 4.w),
                               Text(
                                 attendance.checkOutTime!,
                                 style: TextStyle(
                                   fontSize: 12.sp,
-                                  color: Colors.orange.shade600,
+                                  color: AppColors.forestGreen,
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),

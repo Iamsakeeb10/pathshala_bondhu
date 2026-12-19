@@ -370,15 +370,8 @@ class _ConversationsScreenState extends State<ConversationsScreen>
           children: [
             Container(
               padding: EdgeInsets.all(32.r),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.primary.withOpacity(0.1),
-                    AppColors.primaryDark.withOpacity(0.05),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+              decoration: const BoxDecoration(
+                color: AppColors.lightSage,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -514,8 +507,6 @@ class _ConversationsScreenState extends State<ConversationsScreen>
   Widget _buildConversationItem(conversation) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasUnread = conversation.unreadCount > 0;
-    final hasImage = conversation.userImage != null;
-
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
       decoration: BoxDecoration(
@@ -556,16 +547,7 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                       padding: EdgeInsets.all(hasUnread ? 3.r : 0),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: hasUnread
-                            ? LinearGradient(
-                                colors: [
-                                  AppColors.primary,
-                                  AppColors.primaryDark,
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              )
-                            : null,
+                        color: hasUnread ? AppColors.primary : null,
                       ),
                       child: CircleAvatar(
                         radius: 28.r,
@@ -599,23 +581,12 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                           height: 14.r,
                           decoration: BoxDecoration(
                             // Use a brighter green when avatar is default (green bg)
-                            color: hasImage
-                                ? const Color(0xFF31A24C)
-                                : const Color(
-                                    0xFF00E676,
-                                  ), // Brighter green for contrast
+                            color: AppColors.primary,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white,
+                              color: AppColors.surfaceOf(context),
                               width: 2.5.r,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF31A24C).withOpacity(0.4),
-                                blurRadius: 4.r,
-                                spreadRadius: 1,
-                              ),
-                            ],
                           ),
                         ),
                       ),
@@ -722,12 +693,7 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                                 vertical: 4.h,
                               ),
                               decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    AppColors.primary,
-                                    AppColors.primaryDark,
-                                  ],
-                                ),
+                                color: AppColors.primary,
                                 borderRadius: BorderRadius.circular(12.r),
                               ),
                               child: Text(

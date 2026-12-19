@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../shared/utils/app_colors.dart';
+
 /// User basic model for marked_by field
 class UserBasicModel {
   final int id;
@@ -245,33 +247,25 @@ class TeacherAttendanceModel {
 
   Color getStatusColor(bool isDarkMode) {
     if (isPresent) {
-      return isDarkMode ? Colors.green.shade400 : Colors.green.shade600;
+      return isDarkMode ? AppColors.lightSage : AppColors.primary;
     } else if (isAbsent) {
-      return isDarkMode ? Colors.red.shade400 : Colors.red.shade600;
+      return isDarkMode ? AppColors.softRed : AppColors.error;
     } else if (isLeave) {
-      return isDarkMode ? Colors.orange.shade400 : Colors.orange.shade600;
+      return AppColors.mutedGreenGray;
     } else {
-      return isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600;
+      return isDarkMode ? AppColors.textDarkSecondary : AppColors.textSecondary;
     }
   }
 
   Color getStatusBackgroundColor(bool isDarkMode) {
     if (isPresent) {
-      return isDarkMode
-          ? Colors.green.shade900.withOpacity(0.2)
-          : Colors.green.shade50;
+      return AppColors.primary.withValues(alpha: isDarkMode ? 0.2 : 0.12);
     } else if (isAbsent) {
-      return isDarkMode
-          ? Colors.red.shade900.withOpacity(0.2)
-          : Colors.red.shade50;
+      return AppColors.error.withValues(alpha: isDarkMode ? 0.2 : 0.12);
     } else if (isLeave) {
-      return isDarkMode
-          ? Colors.orange.shade900.withOpacity(0.2)
-          : Colors.orange.shade50;
+      return AppColors.lightSage.withValues(alpha: isDarkMode ? 0.2 : 1);
     } else {
-      return isDarkMode
-          ? Colors.grey.shade800.withOpacity(0.3)
-          : Colors.grey.shade100;
+      return isDarkMode ? AppColors.borderDark : AppColors.grey100;
     }
   }
 

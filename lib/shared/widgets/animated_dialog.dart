@@ -82,7 +82,7 @@ class AnimatedDialog extends StatelessWidget {
         ).animate(
           CurvedAnimation(
             parent: animation,
-            curve: Curves.easeOutBack,
+            curve: Curves.easeOut,
           ),
         );
 
@@ -140,14 +140,7 @@ class AnimatedDialog extends StatelessWidget {
                     width: double.infinity,
                     padding: EdgeInsets.fromLTRB(24.w, 32.h, 24.w, 16.h),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          defaultIconColor.withOpacity(0.1),
-                          defaultIconColor.withOpacity(0.05),
-                        ],
-                      ),
+                      color: defaultIconColor.withValues(alpha: 0.1),
                     ),
                     child: Column(
                       children: [

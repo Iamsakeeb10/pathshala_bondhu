@@ -171,14 +171,7 @@ class _RecentTypeChip extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                typeData.color.withOpacity(0.15),
-                typeData.color.withOpacity(0.08),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: typeData.color.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(18.r),
             border: Border.all(
               color: typeData.color.withOpacity(0.3),

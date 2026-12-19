@@ -57,14 +57,34 @@ flutter:
     - assets/images/
     - assets/animations/
 
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Variable.ttf
+    - family: NotoSansBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-Regular.ttf
+    - family: HindSiliguri
+      fonts:
+        - asset: assets/fonts/HindSiliguri-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/HindSiliguri-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/HindSiliguri-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/HindSiliguri-Bold.ttf
+          weight: 700
+
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/app_logo.png"
+  image_path: "assets/images/app_icon.png"
+  remove_alpha_ios: true
+  background_color_ios: "#F3F7F1"
 
   # For adaptive icons (Android 8.0+)
-  adaptive_icon_background: "#F5F9F2" # Your primary color
-  adaptive_icon_foreground: "assets/images/app_logo.png"
+  adaptive_icon_background: "#F3F7F1"
+  adaptive_icon_foreground: "assets/images/main_logo.png"
   adaptive_icon_padding: 0
 
   # Minimum SDK version
@@ -77,6 +97,6 @@ flutter_launcher_icons:
   # Web icon (if you have web support)
   web:
     generate: true
-    image_path: "assets/images/app_logo.png"
-    background_color: "#FFFFFF"
-    theme_color: "#F5F9F2"
+    image_path: "assets/images/app_icon.png"
+    background_color: "#F3F7F1"
+    theme_color: "#2F6E3A"

@@ -4,14 +4,17 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_attendance_models.dart';
 import '../../provider/teacher_attendance_provider.dart';
 
+/// Mark class attendance with large Present/Absent actions.
 class MarkAttendanceTab extends StatelessWidget {
   final VoidCallback? onSubmitted;
 
@@ -19,6 +22,7 @@ class MarkAttendanceTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Consumer<TeacherAttendanceProvider>(
       builder: (context, provider, child) {
         if (provider.isLoading) {
@@ -49,38 +53,28 @@ class MarkAttendanceTab extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Container(
-                        padding: EdgeInsets.all(20.w),
-                        decoration: BoxDecoration(
-                          color: AppColors.success.withOpacity(0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 64.sp,
-                          color: AppColors.success,
-                        ),
+                      Icon(
+                        Icons.check_circle_outline_rounded,
+                        size: 56.sp,
+                        color: AppColors.success,
                       ),
-                      SizedBox(height: 24.h),
+                      SizedBox(height: 16.h),
                       Text(
-                        'Attendance Already Submitted',
+                        l10n.translate('attendance_already_submitted'),
+                        textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.bold,
-                          color:
-                              Theme.of(context).textTheme.titleLarge?.color ??
-                              AppColors.textPrimary,
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.inkOf(context),
                         ),
                       ),
-                      SizedBox(height: 12.h),
+                      SizedBox(height: 8.h),
                       Text(
-                        'Attendance for today has already been submitted.\nYou can view it in the History tab.',
+                        l10n.translate('attendance_already_submitted_body'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color:
-                              Theme.of(context).textTheme.bodyMedium?.color ??
-                              AppColors.textSecondary,
+                          color: AppColors.mutedOf(context),
                         ),
                       ),
                     ],
@@ -96,8 +90,8 @@ class MarkAttendanceTab extends StatelessWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             child: SizedBox(
               height: MediaQuery.of(context).size.height * 0.6,
-              child: const Center(
-                child: Text('No students found for this class'),
+              child: Center(
+                child: Text(l10n.translate('no_students_for_class')),
               ),
             ),
           );
@@ -105,208 +99,193 @@ class MarkAttendanceTab extends StatelessWidget {
 
         return Column(
           children: [
-            // Top Controls
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
               decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    offset: const Offset(0, 2),
-                    blurRadius: 4,
+                color: AppColors.surfaceOf(context),
+                border: Border(
+                  bottom: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.borderDark
+                        : AppColors.border,
                   ),
-                ],
+                ),
               ),
               child: Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => provider.markAll('present'),
-                      icon: const Icon(
-                        Icons.check_circle_outline,
-                        color: Colors.green,
-                      ),
-                      label: Text(
-                        'All Present',
-                        style: TextStyle(color: Colors.green, fontSize: 13.sp),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.green),
+                    child: SizedBox(
+                      height: 48.h,
+                      child: OutlinedButton(
+                        onPressed: () => provider.markAll('present'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                          side: const BorderSide(color: AppColors.primary),
+                        ),
+                        child: Text(
+                          l10n.translate('all_present'),
+                          style: TextStyle(fontSize: 14.sp),
+                        ),
                       ),
                     ),
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => provider.markAll('absent'),
-                      icon: const Icon(
-                        Icons.cancel_outlined,
-                        color: Colors.red,
-                      ),
-                      label: Text(
-                        'All Absent',
-                        style: TextStyle(color: Colors.red, fontSize: 13.sp),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.red),
+                    child: SizedBox(
+                      height: 48.h,
+                      child: OutlinedButton(
+                        onPressed: () => provider.markAll('absent'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.error,
+                          side: const BorderSide(color: AppColors.error),
+                        ),
+                        child: Text(
+                          l10n.translate('all_absent'),
+                          style: TextStyle(fontSize: 14.sp),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Students List
             Expanded(
               child: ListView.separated(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.all(16.w),
                 itemCount: provider.students.length,
-                separatorBuilder: (c, i) => SizedBox(height: 12.h),
+                separatorBuilder: (c, i) => SizedBox(height: 8.h),
                 itemBuilder: (context, index) {
                   final student = provider.students[index];
-                  // If status not set, default to present (or whatever initialize set)
                   final status =
                       provider.attendanceMap[student.id] ?? 'present';
                   final isPresent = status == 'present';
+                  final initial = student.user.name.isNotEmpty
+                      ? student.user.name.substring(0, 1).toUpperCase()
+                      : '?';
 
                   return Container(
                     padding: EdgeInsets.all(12.w),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surfaceOf(context),
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
-                        color: isPresent
-                            ? Colors.green.withOpacity(0.3)
-                            : Colors.red.withOpacity(0.3),
-                        width: 1,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? AppColors.borderDark
+                            : AppColors.border,
                       ),
                     ),
-                    child: Row(
+                    child: Column(
                       children: [
-                        // Avatar
-                        CircleAvatar(
-                          radius: 20.r,
-                          backgroundColor: AppColors.primaryLight,
-                          child:
-                              ImageUrlHelper.resolveAvatarUrl(
-                                student.user.avatar,
-                              ).isNotEmpty
-                              ? ClipOval(
-                                  child: CachedNetworkImage(
-                                    imageUrl: ImageUrlHelper.resolveAvatarUrl(
-                                      student.user.avatar,
-                                    ),
-                                    width: 40.w,
-                                    height: 40.w,
-                                    fit: BoxFit.cover,
-                                    placeholder: (context, url) => Container(
-                                      width: 40.w,
-                                      height: 40.w,
-                                      color: AppColors.primaryLight,
-                                      child: Center(
-                                        child: SizedBox(
-                                          width: 16.w,
-                                          height: 16.w,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            valueColor:
-                                                AlwaysStoppedAnimation<Color>(
-                                                  AppColors.primary,
-                                                ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    errorWidget: (context, url, error) =>
-                                        Container(
-                                          width: 40.w,
-                                          height: 40.w,
-                                          color: AppColors.primaryLight,
-                                          child: Center(
-                                            child: Text(
-                                              student.user.name
-                                                  .substring(0, 1)
-                                                  .toUpperCase(),
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 20.r,
+                              backgroundColor: AppColors.lightSage,
+                              child:
+                                  ImageUrlHelper.resolveAvatarUrl(
+                                    student.user.avatar,
+                                  ).isNotEmpty
+                                  ? ClipOval(
+                                      child: CachedNetworkImage(
+                                        imageUrl:
+                                            ImageUrlHelper.resolveAvatarUrl(
+                                              student.user.avatar,
+                                            ),
+                                        width: 40.w,
+                                        height: 40.w,
+                                        fit: BoxFit.cover,
+                                        errorWidget: (context, url, error) =>
+                                            Text(
+                                              initial,
                                               style: TextStyle(
                                                 color: AppColors.primary,
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 16.sp,
                                               ),
                                             ),
-                                          ),
-                                        ),
+                                      ),
+                                    )
+                                  : Text(
+                                      initial,
+                                      style: TextStyle(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16.sp,
+                                      ),
+                                    ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    student.user.name,
+                                    style: TextStyle(
+                                      fontSize: 16.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.inkOf(context),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                )
-                              : Text(
-                                  student.user.name
-                                      .substring(0, 1)
-                                      .toUpperCase(),
-                                  style: TextStyle(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16.sp,
+                                  Text(
+                                    '${l10n.translate('roll')}: ${student.rollNo}',
+                                    style: TextStyle(
+                                      fontSize: 13.sp,
+                                      color: AppColors.mutedOf(context),
+                                    ),
                                   ),
-                                ),
-                        ),
-                        SizedBox(width: 12.w),
-
-                        // Name & Roll
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                student.user.name,
-                                style: TextStyle(
-                                  fontSize: 16.sp,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                ],
                               ),
-                              Text(
-                                'Roll: ${student.rollNo} • ID: ${student.studentId}',
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  color: AppColors.textSecondary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
+                            ),
+                            AppStatusChip(
+                              label: isPresent
+                                  ? l10n.translate('present')
+                                  : l10n.translate('absent'),
+                              positive: isPresent,
+                            ),
+                          ],
                         ),
-
-                        // Toggle Buttons and Remarks
+                        SizedBox(height: 12.h),
                         Row(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            _AttendanceToggleButton(
-                              icon: Icons.check,
-                              isActive: isPresent,
-                              color: Colors.green,
-                              onTap: () =>
-                                  provider.markStudent(student.id, 'present'),
+                            Expanded(
+                              child: _StatusButton(
+                                label: l10n.translate('present'),
+                                selected: isPresent,
+                                color: AppColors.primary,
+                                onTap: () => provider.markStudent(
+                                  student.id,
+                                  'present',
+                                ),
+                              ),
                             ),
                             SizedBox(width: 8.w),
-                            _AttendanceToggleButton(
-                              icon: Icons.close,
-                              isActive: !isPresent,
-                              color: Colors.red,
-                              onTap: () =>
-                                  provider.markStudent(student.id, 'absent'),
+                            Expanded(
+                              child: _StatusButton(
+                                label: l10n.translate('absent'),
+                                selected: !isPresent,
+                                color: AppColors.error,
+                                onTap: () =>
+                                    provider.markStudent(student.id, 'absent'),
+                              ),
                             ),
                             if (!isPresent) ...[
                               SizedBox(width: 8.w),
-                              _RemarksButton(
-                                hasRemarks:
-                                    provider.getRemarks(student.id) != null,
-                                onTap: () => _showRemarksDialog(
+                              IconButton(
+                                onPressed: () => _showRemarksDialog(
                                   context,
                                   provider,
                                   student,
+                                ),
+                                tooltip: l10n.translate('remarks'),
+                                icon: Icon(
+                                  provider.getRemarks(student.id) != null
+                                      ? Icons.note_rounded
+                                      : Icons.note_outlined,
+                                  color: AppColors.mutedOf(context),
                                 ),
                               ),
                             ],
@@ -318,61 +297,46 @@ class MarkAttendanceTab extends StatelessWidget {
                 },
               ),
             ),
-
-            // Submit Button Area
             Container(
               padding: EdgeInsets.fromLTRB(
                 16.w,
-                16.w,
+                12.h,
                 16.w,
                 MediaQuery.of(context).padding.bottom + 16.h,
               ),
               decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    offset: const Offset(0, -2),
-                    blurRadius: 4,
+                color: AppColors.surfaceOf(context),
+                border: Border(
+                  top: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.borderDark
+                        : AppColors.border,
                   ),
-                ],
+                ),
               ),
               child: GradientButton(
-                text: 'Submit Attendance',
-                icon: Icons.send_rounded,
+                text: l10n.translate('submit_attendance'),
                 onPressed: () async {
                   final date = DateFormat('yyyy-MM-dd').format(DateTime.now());
                   final success = await provider.submitAttendance(date);
                   if (success && context.mounted) {
-                    // Refresh history for today so it shows in history tab
                     await provider.fetchHistory(DateTime.now());
-
+                    if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text('Attendance submitted successfully'),
+                        content: Text(l10n.translate('attendance_submitted')),
                         backgroundColor: AppColors.success,
                         behavior: SnackBarBehavior.floating,
-                        margin: EdgeInsets.all(16.w),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
                       ),
                     );
-
-                    // Switch to history tab to show submitted attendance
-                    if (onSubmitted != null) {
-                      onSubmitted!();
-                    }
-                  } else if (context.mounted && provider.errorMessage != null) {
+                    onSubmitted?.call();
+                  } else if (context.mounted &&
+                      provider.errorMessage != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(provider.errorMessage!),
                         backgroundColor: AppColors.error,
                         behavior: SnackBarBehavior.floating,
-                        margin: EdgeInsets.all(16.w),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8.r),
-                        ),
                       ),
                     );
                   }
@@ -387,69 +351,31 @@ class MarkAttendanceTab extends StatelessWidget {
   }
 }
 
-class _AttendanceToggleButton extends StatelessWidget {
-  final IconData icon;
-  final bool isActive;
+class _StatusButton extends StatelessWidget {
+  final String label;
+  final bool selected;
   final Color color;
   final VoidCallback onTap;
 
-  const _AttendanceToggleButton({
-    required this.icon,
-    required this.isActive,
+  const _StatusButton({
+    required this.label,
+    required this.selected,
     required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8.r),
-      child: Container(
-        padding: EdgeInsets.all(8.w),
-        decoration: BoxDecoration(
-          color: isActive ? color : Colors.transparent,
-          border: Border.all(color: isActive ? color : AppColors.grey300),
-          borderRadius: BorderRadius.circular(8.r),
+    return SizedBox(
+      height: 48.h,
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected ? color : Colors.transparent,
+          foregroundColor: selected ? Colors.white : color,
+          side: BorderSide(color: color),
         ),
-        child: Icon(
-          icon,
-          size: 20.sp,
-          color: isActive ? Colors.white : AppColors.grey400,
-        ),
-      ),
-    );
-  }
-}
-
-class _RemarksButton extends StatelessWidget {
-  final bool hasRemarks;
-  final VoidCallback onTap;
-
-  const _RemarksButton({required this.hasRemarks, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8.r),
-      child: Container(
-        padding: EdgeInsets.all(8.w),
-        decoration: BoxDecoration(
-          color: hasRemarks
-              ? AppColors.warning.withOpacity(0.15)
-              : AppColors.grey200.withOpacity(0.5),
-          border: Border.all(
-            color: hasRemarks ? AppColors.warning : AppColors.grey300,
-            width: hasRemarks ? 1.5 : 1,
-          ),
-          borderRadius: BorderRadius.circular(8.r),
-        ),
-        child: Icon(
-          hasRemarks ? Icons.note_rounded : Icons.note_outlined,
-          size: 20.sp,
-          color: hasRemarks ? AppColors.warning : AppColors.grey600,
-        ),
+        child: Text(label, style: TextStyle(fontSize: 15.sp)),
       ),
     );
   }
@@ -494,10 +420,8 @@ class _RemarksDialogState extends State<_RemarksDialog> {
   }
 
   void _handleClear() {
-    // Dismiss keyboard first
     FocusScope.of(context).unfocus();
     widget.provider.setRemarks(widget.student.id, null);
-    // Use a small delay to ensure keyboard is dismissed before closing dialog
     Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
         Navigator.pop(context);
@@ -506,10 +430,8 @@ class _RemarksDialogState extends State<_RemarksDialog> {
   }
 
   void _handleSave() {
-    // Dismiss keyboard first
     FocusScope.of(context).unfocus();
     widget.provider.setRemarks(widget.student.id, _remarksController.text);
-    // Use a small delay to ensure keyboard is dismissed before closing dialog
     Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
         Navigator.pop(context);
@@ -519,123 +441,56 @@ class _RemarksDialogState extends State<_RemarksDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-      child: Container(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-          maxWidth: MediaQuery.of(context).size.width * 0.9,
-        ),
-        padding: EdgeInsets.all(24.w),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(20.r),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(10.w),
-                    decoration: BoxDecoration(
-                      color: AppColors.warning.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: Icon(
-                      Icons.note_rounded,
-                      color: AppColors.warning,
-                      size: 24.sp,
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Add Remarks',
-                          style: TextStyle(
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.bold,
-                            color:
-                                Theme.of(context).textTheme.titleLarge?.color ??
-                                AppColors.textPrimary,
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        Text(
-                          widget.student.user.name,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color:
-                                Theme.of(context).textTheme.bodySmall?.color ??
-                                AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      FocusScope.of(context).unfocus();
-                      Future.delayed(const Duration(milliseconds: 100), () {
-                        if (mounted) {
-                          Navigator.pop(context);
-                        }
-                      });
-                    },
-                    icon: Icon(
-                      Icons.close_rounded,
-                      size: 20.sp,
-                      color: AppColors.grey600,
-                    ),
-                  ),
-                ],
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.translate('add_remarks'),
+              style: TextStyle(
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkOf(context),
               ),
-              SizedBox(height: 24.h),
-              // Text Field
-              CustomTextField(
-                label: 'Reason for Absence (Optional)',
-                hint: 'Enter reason why student is absent...',
-                controller: _remarksController,
-                maxLines: 4,
-                prefixIcon: Icon(
-                  Icons.edit_note_rounded,
-                  color: AppColors.primary,
-                  size: 20.sp,
+            ),
+            SizedBox(height: 4.h),
+            Text(
+              widget.student.user.name,
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: AppColors.mutedOf(context),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            CustomTextField(
+              label: l10n.translate('absence_reason'),
+              hint: l10n.translate('absence_reason_hint'),
+              controller: _remarksController,
+              maxLines: 4,
+            ),
+            SizedBox(height: 16.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: _handleClear,
+                  child: Text(l10n.translate('clear')),
                 ),
-              ),
-              SizedBox(height: 24.h),
-              // Action Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: _handleClear,
-                    child: Text(
-                      'Clear',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  GradientButton(
-                    text: 'Save',
-                    onPressed: _handleSave,
-                    width: 100.w,
-                    height: 48.h,
-                  ),
-                ],
-              ),
-            ],
-          ),
+                SizedBox(width: 8.w),
+                GradientButton(
+                  text: l10n.translate('save'),
+                  onPressed: _handleSave,
+                  width: 100.w,
+                  height: 48.h,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -254,15 +254,8 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
                 decoration: BoxDecoration(
-                  gradient: isSelected
-                      ? LinearGradient(
-                          colors: [AppColors.primary, AppColors.primaryDark],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : null,
                   color: isSelected
-                      ? null
+                      ? AppColors.primary
                       : (isDark ? AppColors.surfaceDark : Colors.white),
                   borderRadius: BorderRadius.circular(8.r),
                   border: Border.all(

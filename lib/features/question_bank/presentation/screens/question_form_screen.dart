@@ -330,18 +330,8 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                         width: 32.w,
                         height: 32.w,
                         decoration: BoxDecoration(
-                          gradient: isActive || isCompleted
-                              ? LinearGradient(
-                                  colors: [
-                                    AppColors.primary,
-                                    AppColors.primaryDark,
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                )
-                              : null,
                           color: isActive || isCompleted
-                              ? null
+                              ? AppColors.primary
                               : (isDark
                                     ? AppColors.grey800
                                     : AppColors.grey200),
@@ -406,16 +396,8 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
                     height: 2.h,
                     margin: EdgeInsets.only(bottom: 22.h),
                     decoration: BoxDecoration(
-                      gradient: isCompleted
-                          ? LinearGradient(
-                              colors: [
-                                AppColors.primary,
-                                AppColors.primaryDark,
-                              ],
-                            )
-                          : null,
                       color: isCompleted
-                          ? null
+                          ? AppColors.primary
                           : (isDark ? AppColors.grey800 : AppColors.grey200),
                       borderRadius: BorderRadius.circular(1.r),
                     ),

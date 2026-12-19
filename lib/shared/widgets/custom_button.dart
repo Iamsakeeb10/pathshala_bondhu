@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// Reusable custom button widget
-/// Supports loading state, outlined variant, custom colors, and border radius
+import '../utils/app_colors.dart';
+
+/// Reusable custom button widget.
 class CustomButton extends StatelessWidget {
   final String text;
   final VoidCallback onPressed;
@@ -13,7 +14,7 @@ class CustomButton extends StatelessWidget {
   final IconData? icon;
   final double? width;
   final double? height;
-  final BorderRadius? borderRadius; // ✅ NEW
+  final BorderRadius? borderRadius;
 
   const CustomButton({
     super.key,
@@ -26,51 +27,58 @@ class CustomButton extends StatelessWidget {
     this.icon,
     this.width,
     this.height,
-    this.borderRadius, // ✅ NEW
+    this.borderRadius,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: width ?? double.infinity,
-      height: height ?? 50.h,
-      child: isOutlined ? _buildOutlinedButton() : _buildElevatedButton(),
+      height: height ?? 52.h,
+      child: isOutlined ? _outlined() : _filled(),
     );
   }
 
-  Widget _buildElevatedButton() {
+  Widget _filled() {
+    final fill = backgroundColor ?? AppColors.primary;
+    final label = textColor ?? AppColors.onPrimary;
     return ElevatedButton(
       onPressed: isLoading ? null : onPressed,
       style: ElevatedButton.styleFrom(
-        backgroundColor: backgroundColor,
+        backgroundColor: fill,
+        foregroundColor: label,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: borderRadius ?? BorderRadius.circular(8.r),
+          borderRadius: borderRadius ?? BorderRadius.circular(10.r),
         ),
       ),
-      child: _buildChild(),
+      child: _child(label),
     );
   }
 
-  Widget _buildOutlinedButton() {
+  Widget _outlined() {
+    final label = textColor ?? AppColors.primary;
     return OutlinedButton(
       onPressed: isLoading ? null : onPressed,
       style: OutlinedButton.styleFrom(
+        foregroundColor: label,
+        side: BorderSide(color: backgroundColor ?? AppColors.primary),
         shape: RoundedRectangleBorder(
-          borderRadius: borderRadius ?? BorderRadius.circular(8.r),
+          borderRadius: borderRadius ?? BorderRadius.circular(10.r),
         ),
       ),
-      child: _buildChild(),
+      child: _child(label),
     );
   }
 
-  Widget _buildChild() {
+  Widget _child(Color label) {
     if (isLoading) {
       return SizedBox(
         height: 20.h,
         width: 20.w,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          valueColor: AlwaysStoppedAnimation<Color>(textColor ?? Colors.white),
+          valueColor: AlwaysStoppedAnimation<Color>(label),
         ),
       );
     }
@@ -79,12 +87,12 @@ class CustomButton extends StatelessWidget {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20.sp, color: textColor),
+          Icon(icon, size: 20.sp, color: label),
           SizedBox(width: 8.w),
           Text(
             text,
             style: TextStyle(
-              color: textColor,
+              color: label,
               fontSize: 16.sp,
               fontWeight: FontWeight.w600,
             ),
@@ -96,7 +104,7 @@ class CustomButton extends StatelessWidget {
     return Text(
       text,
       style: TextStyle(
-        color: textColor,
+        color: label,
         fontSize: 16.sp,
         fontWeight: FontWeight.w600,
       ),

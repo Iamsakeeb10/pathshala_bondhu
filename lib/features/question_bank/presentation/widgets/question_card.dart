@@ -7,6 +7,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../shared/utils/app_colors.dart';
 import '../../data/models/question_model.dart';
+import '../../utils/question_bank_translations.dart';
 import '../../utils/question_type_icons.dart';
 
 class QuestionCard extends StatelessWidget {
@@ -77,14 +78,7 @@ class QuestionCard extends StatelessWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      typeData.backgroundColor,
-                      typeData.backgroundColor.withOpacity(0.7),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: AppColors.lightSage,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(16.r),
                   ),
@@ -129,12 +123,7 @@ class QuestionCard extends StatelessWidget {
                         vertical: 6.h,
                       ),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            typeData.color,
-                            typeData.color.withOpacity(0.8),
-                          ],
-                        ),
+                        color: typeData.color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20.r),
                         boxShadow: [
                           BoxShadow(
@@ -248,14 +237,14 @@ class QuestionCard extends StatelessWidget {
                   children: [
                     _buildActionButton(
                       icon: Icons.edit_outlined,
-                      label: 'Edit',
+                      label: _t(context, 'qb_edit'),
                       color: AppColors.primary,
                       onPressed: onEdit,
                     ),
                     SizedBox(width: 8.w),
                     _buildActionButton(
                       icon: Icons.delete_outline,
-                      label: 'Delete',
+                      label: _t(context, 'qb_delete'),
                       color: AppColors.error,
                       onPressed: onDelete,
                     ),
@@ -293,14 +282,7 @@ class QuestionCard extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [
-                  AppColors.grey700.withOpacity(0.8),
-                  AppColors.grey800.withOpacity(0.6),
-                ]
-              : [AppColors.grey100, AppColors.grey50],
-        ),
+        color: AppColors.lightSage,
         borderRadius: BorderRadius.circular(8.r),
         border: Border.all(
           color: isDark
@@ -373,6 +355,11 @@ class QuestionCard extends StatelessWidget {
     }
   }
 
+  String _t(BuildContext context, String key) {
+    final isBangla = Localizations.localeOf(context).languageCode == 'bn';
+    return QuestionBankTranslations.t(key, isBangla);
+  }
+
   void _showContextMenu(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -391,7 +378,7 @@ class QuestionCard extends StatelessWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.visibility_outlined),
-                title: const Text('View'),
+                title: Text(_t(context, 'qb_view')),
                 onTap: () {
                   Navigator.pop(context);
                   onTap();
@@ -399,7 +386,7 @@ class QuestionCard extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit'),
+                title: Text(_t(context, 'qb_edit')),
                 onTap: () {
                   Navigator.pop(context);
                   onEdit();
@@ -407,7 +394,7 @@ class QuestionCard extends StatelessWidget {
               ),
               ListTile(
                 leading: const Icon(Icons.copy_outlined),
-                title: const Text('Duplicate'),
+                title: Text(_t(context, 'qb_duplicate')),
                 onTap: () {
                   Navigator.pop(context);
                   // TODO: Implement duplicate
@@ -418,9 +405,9 @@ class QuestionCard extends StatelessWidget {
                   Icons.delete_outline,
                   color: AppColors.error,
                 ),
-                title: const Text(
-                  'Delete',
-                  style: TextStyle(color: AppColors.error),
+                title: Text(
+                  _t(context, 'qb_delete'),
+                  style: const TextStyle(color: AppColors.error),
                 ),
                 onTap: () {
                   Navigator.pop(context);

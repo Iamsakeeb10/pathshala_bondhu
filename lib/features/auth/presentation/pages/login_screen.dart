@@ -21,8 +21,7 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
-    with SingleTickerProviderStateMixin {
+class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _parentIdController = TextEditingController();
   final _emailController = TextEditingController();
@@ -30,28 +29,12 @@ class _LoginScreenState extends State<LoginScreen>
 
   UserRole _selectedRole = UserRole.parent;
   bool _isPasswordVisible = false;
-  late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
-    );
-    _animationController.forward();
-  }
 
   @override
   void dispose() {
     _parentIdController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
-    _animationController.dispose();
     super.dispose();
   }
 
@@ -64,16 +47,12 @@ class _LoginScreenState extends State<LoginScreen>
       _emailController.clear();
       _passwordController.clear();
     });
-    _animationController.reset();
-    _animationController.forward();
   }
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
     final authProvider = context.read<AuthProvider>();
-
-    // Clear any previous errors
     authProvider.clearError();
 
     final success = await authProvider.login(
@@ -88,67 +67,180 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (success) {
       context.go(AppRouter.dashboard);
-    } else {
-      // Show error message
-      if (authProvider.errorMessage != null) {
-        ModernAlert.show(
-          context: context,
-          type: AlertType.error,
-          title: 'লগইন ব্যর্থ',
-          message: authProvider.errorMessage!,
-          confirmText: 'ঠিক আছে',
-        );
-      }
+    } else if (authProvider.errorMessage != null) {
+      final l10n = AppLocalizations.of(context)!;
+      ModernAlert.show(
+        context: context,
+        type: AlertType.error,
+        title: l10n.translate('login_failed'),
+        message: authProvider.errorMessage!,
+        confirmText: l10n.translate('ok'),
+      );
     }
+  }
+
+  void _showFieldInfo({
+    required String title,
+    required String message,
+    required String confirmText,
+  }) {
+    ModernAlert.show(
+      context: context,
+      type: AlertType.info,
+      title: title,
+      message: message,
+      confirmText: confirmText,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final localizations = AppLocalizations.of(context)!;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: SizedBox.expand(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isDark
-                  ? [
-                      const Color(0xFF283447), // Professional dark blue-gray
-                      const Color(0xFF1F2937), // backgroundDark
-                      const Color(0xFF111827), // darker shade
-                    ]
-                  : [
-                      AppColors.primary.withOpacity(0.1),
-                      AppColors.backgroundLight,
-                      AppColors.primaryLight.withOpacity(0.05),
-                    ],
-            ),
-          ),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 20.h),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(height: 20.h),
-                    _buildHeader(localizations, isDark),
-                    SizedBox(height: 40.h),
-                    _buildRoleSelector(localizations, isDark),
-                    SizedBox(height: 32.h),
-                    _buildLoginForm(localizations),
-                    SizedBox(height: 24.h),
-                    _buildLoginButton(authProvider, localizations),
-                    SizedBox(height: 16.h),
-                    _buildConsentText(isDark),
-                  ],
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24.w, 28.h, 24.w, 24.h),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Image.asset(
+                  'assets/images/main_logo.png',
+                  width: 64.w,
+                  height: 64.w,
                 ),
-              ),
+                SizedBox(height: 16.h),
+                Text(
+                  localizations.translate('welcome_back'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  localizations.translate('sign_in_to_continue'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+                SizedBox(height: 28.h),
+                _roleSelector(localizations),
+                SizedBox(height: 24.h),
+                if (_selectedRole == UserRole.parent) ...[
+                  CustomTextField(
+                    controller: _parentIdController,
+                    label: localizations.translate('parent_id'),
+                    hint: localizations.translate('enter_parent_id'),
+                    prefixIcon: Icon(Icons.badge_outlined, size: 22.sp),
+                    onInfoPressed: () => _showFieldInfo(
+                      title: localizations.translate('parent_id'),
+                      message: localizations.translate('parent_id_help'),
+                      confirmText: localizations.translate('ok'),
+                    ),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return localizations.translate('parent_id_required');
+                      }
+                      if (value.length < 3) {
+                        return localizations.translate('parent_id_min');
+                      }
+                      return null;
+                    },
+                  ),
+                ] else
+                  CustomTextField(
+                    controller: _emailController,
+                    label: localizations.translate('email'),
+                    hint: localizations.translate('enter_email'),
+                    prefixIcon: Icon(Icons.email_outlined, size: 22.sp),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) {
+                        return localizations.translate('email_required');
+                      }
+                      final emailRegex = RegExp(
+                        r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
+                      );
+                      if (!emailRegex.hasMatch(value)) {
+                        return localizations.translate('email_invalid');
+                      }
+                      return null;
+                    },
+                  ),
+                SizedBox(height: 16.h),
+                CustomTextField(
+                  controller: _passwordController,
+                  label: localizations.translate('password'),
+                  hint: localizations.translate('enter_password'),
+                  prefixIcon: Icon(Icons.lock_outline, size: 22.sp),
+                  obscureText: !_isPasswordVisible,
+                  maxLength: 10,
+                  onInfoPressed: () => _showFieldInfo(
+                    title: localizations.translate('password'),
+                    message: localizations.translate('forgot_password_help'),
+                    confirmText: localizations.translate('ok'),
+                  ),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _isPasswordVisible
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                    ),
+                    onPressed: () {
+                      setState(() => _isPasswordVisible = !_isPasswordVisible);
+                    },
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return localizations.translate('password_required');
+                    }
+                    if (value.length < 8) {
+                      return localizations.translate('password_min');
+                    }
+                    if (value.length > 10) {
+                      return localizations.translate('password_max');
+                    }
+                    return null;
+                  },
+                ),
+                SizedBox(height: 4.h),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => _showFieldInfo(
+                      title: localizations.translate('forgot_password'),
+                      message: localizations.translate('forgot_password_help'),
+                      confirmText: localizations.translate('ok'),
+                    ),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 4.w,
+                        vertical: 8.h,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(localizations.translate('forgot_password')),
+                  ),
+                ),
+                SizedBox(height: 20.h),
+                CustomButton(
+                  text: localizations.translate('sign_in'),
+                  onPressed: _handleLogin,
+                  isLoading: authProvider.isLoading,
+                ),
+                SizedBox(height: 16.h),
+                _consent(localizations),
+              ],
             ),
           ),
         ),
@@ -156,134 +248,48 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _buildHeader(AppLocalizations localizations, bool isDark) {
-    return Column(
+  Widget _roleSelector(AppLocalizations localizations) {
+    return Row(
       children: [
-        Container(
-          height: 80.h,
-          width: 80.w,
-          decoration: BoxDecoration(
-            color: AppColors.primaryLight.withOpacity(0.2),
-            borderRadius: BorderRadius.circular(20.r),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.surfaceLight.withOpacity(isDark ? 0.4 : 0.3),
-                blurRadius: 20,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Image.asset(
-              'assets/images/logo_tiny.png',
-              width: 70.sp,
-              height: 70.sp,
-              fit: BoxFit.contain,
-            ),
+        Expanded(
+          child: _roleCard(
+            role: UserRole.parent,
+            label: localizations.translate('role_parent'),
+            icon: Icons.family_restroom_outlined,
           ),
         ),
-        SizedBox(height: 24.h),
-        Text(
-          localizations.translate('welcome_back'),
-          style: TextStyle(
-            fontSize: 28.sp,
-            fontWeight: FontWeight.bold,
-            color: isDark
-                ? Colors.white
-                : (Theme.of(context).textTheme.titleLarge?.color ??
-                      AppColors.textPrimary),
-            shadows: isDark
-                ? [
-                    Shadow(
-                      color: Colors.black.withOpacity(0.3),
-                      offset: Offset(0, 2.h),
-                      blurRadius: 8.r,
-                    ),
-                  ]
-                : null,
-          ),
-        ),
-        SizedBox(height: 8.h),
-        Text(
-          localizations.translate('sign_in_to_continue'),
-          style: TextStyle(
-            fontSize: 16.sp,
-            color: isDark
-                ? Colors.white.withOpacity(0.85)
-                : (Theme.of(context).textTheme.bodyMedium?.color ??
-                      AppColors.textSecondary),
-            shadows: isDark
-                ? [
-                    Shadow(
-                      color: Colors.black.withOpacity(0.2),
-                      offset: Offset(0, 1.h),
-                      blurRadius: 4.r,
-                    ),
-                  ]
-                : null,
+        SizedBox(width: 12.w),
+        Expanded(
+          child: _roleCard(
+            role: UserRole.teacher,
+            label: localizations.translate('role_teacher'),
+            icon: Icons.school_outlined,
           ),
         ),
       ],
     );
   }
 
-  Widget _buildRoleSelector(AppLocalizations localizations, bool isDark) {
-    return Container(
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.surfaceDark : AppColors.grey100,
-        borderRadius: BorderRadius.circular(12.r),
-        border: isDark
-            ? Border.all(color: AppColors.borderDark, width: 1.2)
-            : null,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _buildRoleOption(
-              role: UserRole.parent,
-              label: localizations.translate('parents'),
-              icon: Icons.family_restroom_rounded,
-            ),
-          ),
-          SizedBox(width: 4.w),
-          Expanded(
-            child: _buildRoleOption(
-              role: UserRole.teacher,
-              label: localizations.translate('teachers'),
-              icon: Icons.person_rounded,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRoleOption({
+  Widget _roleCard({
     required UserRole role,
     required String label,
     required IconData icon,
   }) {
-    final isSelected = _selectedRole == role;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Builder(
-      builder: (context) => GestureDetector(
+    final selected = _selectedRole == role;
+    return Material(
+      color: selected ? AppColors.lightSage : AppColors.surfaceOf(context),
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
         onTap: () => _switchRole(role),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: EdgeInsets.symmetric(vertical: 14.h),
+        borderRadius: BorderRadius.circular(12.r),
+        child: Container(
+          height: 48.h,
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10.r),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(isDark ? 0.4 : 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : [],
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
+              width: selected ? 1.5 : 1,
+            ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -291,23 +297,17 @@ class _LoginScreenState extends State<LoginScreen>
               Icon(
                 icon,
                 size: 20.sp,
-                color: isSelected
-                    ? Colors.white
-                    : (isDark
-                          ? AppColors.textDarkSecondary
-                          : AppColors.textSecondary),
+                color: selected ? AppColors.primary : AppColors.mutedOf(context),
               ),
               SizedBox(width: 8.w),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected
-                      ? Colors.white
-                      : (isDark
-                            ? AppColors.textDarkSecondary
-                            : AppColors.textSecondary),
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? AppColors.primary
+                      : AppColors.inkOf(context),
                 ),
               ),
             ],
@@ -317,162 +317,38 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _buildLoginForm(AppLocalizations localizations) {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: Column(
-        children: [
-          if (_selectedRole == UserRole.parent)
-            _buildParentFields(localizations)
-          else
-            _buildTeacherFields(localizations),
-          SizedBox(height: 16.h),
-          _buildPasswordField(localizations),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildParentFields(AppLocalizations localizations) {
-    return CustomTextField(
-      controller: _parentIdController,
-      label: localizations.translate('parent_id'),
-      hint: localizations.translate('enter_parent_id'),
-      prefixIcon: Icon(Icons.badge_outlined, size: 22.sp),
-      keyboardType: TextInputType.text,
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Parent ID is required';
-        }
-        if (value.length < 3) {
-          return 'Parent ID must be at least 3 characters';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildTeacherFields(AppLocalizations localizations) {
-    return CustomTextField(
-      controller: _emailController,
-      label: localizations.translate('email'),
-      hint: localizations.translate('enter_email'),
-      prefixIcon: Icon(Icons.email_outlined, size: 22.sp),
-      keyboardType: TextInputType.emailAddress,
-      validator: (value) {
-        if (value == null || value.isEmpty) {
-          return 'Email is required';
-        }
-        final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-        if (!emailRegex.hasMatch(value)) {
-          return 'Please enter a valid email';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildPasswordField(AppLocalizations localizations) {
-    return Builder(
-      builder: (context) {
-        final isDark = Theme.of(context).brightness == Brightness.dark;
-        return CustomTextField(
-          controller: _passwordController,
-          label: localizations.translate('password'),
-          hint: localizations.translate('enter_password'),
-          prefixIcon: Icon(Icons.lock_outline, size: 22.sp),
-          obscureText: !_isPasswordVisible,
-          maxLength: 10,
-          suffixIcon: IconButton(
-            icon: Icon(
-              _isPasswordVisible
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-              size: 22.sp,
-              color: isDark
-                  ? AppColors.textDarkSecondary
-                  : AppColors.textSecondary,
-            ),
-            onPressed: () {
-              setState(() {
-                _isPasswordVisible = !_isPasswordVisible;
-              });
-            },
-          ),
-          validator: (value) {
-            if (value == null || value.isEmpty) {
-              return 'Password is required';
-            }
-            if (value.length < 8) {
-              return 'Password must be at least 8 characters';
-            }
-            if (value.length > 10) {
-              return 'Password must not exceed 10 characters';
-            }
-            return null;
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildLoginButton(
-    AuthProvider authProvider,
-    AppLocalizations localizations,
-  ) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
-        borderRadius: BorderRadius.circular(12.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.4),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: CustomButton(
-        text: localizations.translate('sign_in'),
-        onPressed: _handleLogin,
-        isLoading: authProvider.isLoading,
-        backgroundColor: Colors.transparent,
-        textColor: Colors.white,
-      ),
-    );
-  }
-
-  Widget _buildConsentText(bool isDark) {
-    final color = isDark ? Colors.white70 : AppColors.textSecondary;
+  Widget _consent(AppLocalizations localizations) {
+    final muted = AppColors.mutedOf(context);
     Widget link(String text, String url) => InkWell(
-      onTap: () => launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      ),
+      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12.sp,
+          fontSize: 13.sp,
           color: AppColors.primary,
           fontWeight: FontWeight.w600,
           decoration: TextDecoration.underline,
         ),
       ),
     );
+
     return Wrap(
       alignment: WrapAlignment.center,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          'By signing in you agree to our ',
-          style: TextStyle(fontSize: 12.sp, color: color),
+          localizations.translate('agree_prefix'),
+          style: TextStyle(fontSize: 13.sp, color: muted),
         ),
-        link('Terms & Conditions', AppLinks.termsUrl),
-        Text(' and ', style: TextStyle(fontSize: 12.sp, color: color)),
-        link('Privacy Policy', AppLinks.privacyPolicyUrl),
-        Text('.', style: TextStyle(fontSize: 12.sp, color: color)),
+        link(localizations.translate('terms_conditions'), AppLinks.termsUrl),
+        Text(
+          localizations.translate('and_word'),
+          style: TextStyle(fontSize: 13.sp, color: muted),
+        ),
+        link(
+          localizations.translate('privacy_policy'),
+          AppLinks.privacyPolicyUrl,
+        ),
       ],
     );
   }

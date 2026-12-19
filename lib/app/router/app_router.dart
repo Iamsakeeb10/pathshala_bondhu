@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/token_storage.dart';
+import '../../shared/localization/app_localizations.dart';
 import '../../features/attendance/ui/attendance_screen.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
 import '../../features/auth/presentation/pages/onboarding_screen.dart';
@@ -19,6 +20,8 @@ import '../../features/diary/presentation/screens/teacher_diary_list_screen.dart
 import '../../features/exams/ui/exam_routine_screen.dart';
 import '../../features/fees/ui/fees_screen.dart';
 import '../../features/notifications/screens/notification_screen.dart';
+import '../../features/parents/ui/parents_screen.dart';
+import '../../features/teachers/ui/teachers_screen.dart';
 import '../../features/profile/presentation/pages/change_password_screen.dart';
 import '../../features/profile/presentation/pages/contact_us_screen.dart';
 import '../../features/profile/presentation/pages/edit_profile_screen.dart';
@@ -247,7 +250,7 @@ class AppRouter {
         path: '/parent/diaries',
         name: 'parent-diaries',
         builder: (context, state) {
-          final studentId = state.uri.queryParameters['studentId']!;
+          final studentId = state.uri.queryParameters['studentId'] ?? '';
           return ParentDiaryScreen(studentId: studentId);
         },
       ),
@@ -257,6 +260,18 @@ class AppRouter {
         path: '/notifications',
         name: 'notifications',
         builder: (context, state) => const NotificationScreen(),
+      ),
+
+      GoRoute(
+        path: '/teachers',
+        name: 'teachers',
+        builder: (context, state) => const TeachersScreen(),
+      ),
+
+      GoRoute(
+        path: '/parents',
+        name: 'parents',
+        builder: (context, state) => const ParentsScreen(),
       ),
 
       // Chat Conversations Screen
@@ -396,7 +411,8 @@ class AppRouter {
             const Icon(Icons.error_outline, size: 48, color: Colors.red),
             const SizedBox(height: 16),
             Text(
-              'Page not found',
+              AppLocalizations.of(context)?.translate('page_not_found') ??
+                  'Page not found',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 8),
@@ -409,7 +425,10 @@ class AppRouter {
               width: 200,
               child: ElevatedButton(
                 onPressed: () => context.go(splash),
-                child: const Text('Go Home'),
+                child: Text(
+                  AppLocalizations.of(context)?.translate('go_home') ??
+                      'Go Home',
+                ),
               ),
             ),
           ],

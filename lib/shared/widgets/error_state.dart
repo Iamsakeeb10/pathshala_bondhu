@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 
-/// Generic error state widget
-/// Use when API calls fail
+/// Generic error state widget used when API calls fail.
 class ErrorState extends StatelessWidget {
   final String message;
   final VoidCallback? onRetry;
@@ -19,6 +19,7 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Center(
       child: Padding(
         padding: EdgeInsets.all(32.w),
@@ -27,17 +28,18 @@ class ErrorState extends StatelessWidget {
           children: [
             Icon(
               icon ?? Icons.error_outline,
-              size: 80.sp,
-              color: Colors.red.shade400,
+              size: 48.sp,
+              color: AppColors.error,
             ),
             SizedBox(height: 16.h),
             Text(
-              'Oops! Something went wrong',
+              l10n?.translate('oops_something_went_wrong') ??
+                  'Something went wrong',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: AppColors.inkOf(context),
               ),
             ),
             SizedBox(height: 8.h),
@@ -46,8 +48,7 @@ class ErrorState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w400,
-                color: AppColors.textSecondary,
+                color: AppColors.mutedOf(context),
               ),
             ),
             if (onRetry != null) ...[
@@ -55,24 +56,7 @@ class ErrorState extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: Text(
-                  'Try Again',
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 32.w,
-                    vertical: 14.h,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                ),
+                label: Text(l10n?.translate('try_again') ?? 'Try again'),
               ),
             ],
           ],

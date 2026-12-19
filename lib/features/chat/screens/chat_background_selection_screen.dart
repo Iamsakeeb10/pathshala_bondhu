@@ -274,14 +274,7 @@ class _ChatBackgroundSelectionScreenState
                             vertical: 10.h,
                           ),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.primary,
-                                AppColors.primary.withOpacity(0.85),
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            color: AppColors.lightSage,
                             borderRadius: BorderRadius.only(
                               topLeft: Radius.circular(16.r),
                               topRight: Radius.circular(16.r),
@@ -384,8 +377,8 @@ class _ChatBackgroundSelectionScreenState
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
                       colors: gradient,
                     ),
                     borderRadius: BorderRadius.circular(12.r),
@@ -449,14 +442,7 @@ class _ChatBackgroundSelectionScreenState
                         ),
                         Container(
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Colors.transparent,
-                                Colors.black.withOpacity(0.5),
-                              ],
-                            ),
+                            color: AppColors.lightSage,
                           ),
                         ),
                         Align(

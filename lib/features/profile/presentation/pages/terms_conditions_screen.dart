@@ -27,19 +27,9 @@ class TermsConditionsScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: EdgeInsets.all(24.w),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: isDark
-                            ? [
-                                AppColors.primary.withOpacity(0.3),
-                                AppColors.accent.withOpacity(0.2),
-                              ]
-                            : [
-                                AppColors.primary.withOpacity(0.1),
-                                AppColors.accent.withOpacity(0.05),
-                              ],
-                      ),
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? AppColors.surfaceDark
+                          : AppColors.lightSage,
                     ),
                     child: Column(
                       children: [
@@ -192,27 +182,13 @@ class TermsConditionsScreen extends StatelessWidget {
   }
 
   Widget _buildIntroCard(BuildContext context, AppLocalizations loc) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Card(
       elevation: 2,
       child: Container(
         padding: EdgeInsets.all(20.w),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12.r),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    AppColors.warning.withOpacity(0.2),
-                    AppColors.warning.withOpacity(0.1),
-                  ]
-                : [
-                    AppColors.warning.withOpacity(0.1),
-                    AppColors.warning.withOpacity(0.05),
-                  ],
-          ),
+          color: AppColors.lightSage,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

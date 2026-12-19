@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../utils/app_colors.dart';
+
 class CustomTextField extends StatelessWidget {
   final String? label;
   final String? hint;
@@ -18,6 +20,9 @@ class CustomTextField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final VoidCallback? onTap;
   final bool readOnly;
+
+  /// Shows an info icon after the label. Tapping it should reveal helper text.
+  final VoidCallback? onInfoPressed;
 
   const CustomTextField({
     super.key,
@@ -36,6 +41,7 @@ class CustomTextField extends StatelessWidget {
     this.onChanged,
     this.onTap,
     this.readOnly = false,
+    this.onInfoPressed,
   });
 
   @override
@@ -44,7 +50,31 @@ class CustomTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (label != null) ...[
-          Text(label!, style: Theme.of(context).textTheme.titleMedium),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  label!,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              if (onInfoPressed != null) ...[
+                SizedBox(width: 4.w),
+                InkWell(
+                  onTap: onInfoPressed,
+                  customBorder: const CircleBorder(),
+                  child: Padding(
+                    padding: EdgeInsets.all(4.r),
+                    child: Icon(
+                      Icons.info_outline,
+                      size: 18.sp,
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           SizedBox(height: 8.h),
         ],
         TextFormField(

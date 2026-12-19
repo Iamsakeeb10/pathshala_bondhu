@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -11,7 +13,7 @@ import '../../students/provider/student_provider.dart';
 import '../data/models/books_models.dart';
 import '../provider/books_provider.dart';
 
-/// Books screen - displays book list for students in Bangladesh style
+/// Parent books list for the selected child.
 class BooksScreen extends StatefulWidget {
   const BooksScreen({super.key});
 
@@ -30,50 +32,24 @@ class _BooksScreenState extends State<BooksScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: 'Books', showBackButton: true),
+          CustomAppBar(title: l10n.translate('books'), showBackButton: true),
           Expanded(
             child: Consumer<BooksProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading) {
-                  return _buildLoadingState();
-                }
-
-                if (provider.errorMessage != null) {
-                  return ErrorState(
-                    message: provider.errorMessage!,
-                    onRetry: provider.retry,
-                  );
-                }
-
-                if (provider.isEmpty) {
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      await provider.fetchBookList();
-                    },
-                    color: AppColors.primary,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.6,
-                        child: const EmptyState(
-                          icon: Icons.book_outlined,
-                          message: 'No books found',
-                          subMessage: 'There are no books assigned yet.',
-                        ),
-                      ),
+                return Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                      child: const ChildChip(),
                     ),
-                  );
-                }
-
-                if (provider.hasData) {
-                  return _buildBookList(provider.data!);
-                }
-
-                return const SizedBox.shrink();
+                    Expanded(child: _body(provider, l10n)),
+                  ],
+                );
               },
             ),
           ),
@@ -82,22 +58,60 @@ class _BooksScreenState extends State<BooksScreen> {
     );
   }
 
-  Widget _buildLoadingState() {
-    return Padding(
-      padding: EdgeInsets.all(16.w),
-      child: LoadingShimmer.list(itemCount: 5, itemHeight: 120),
-    );
+  Widget _body(BooksProvider provider, AppLocalizations l10n) {
+    if (provider.isLoading) {
+      return Padding(
+        padding: EdgeInsets.all(16.w),
+        child: LoadingShimmer.list(itemCount: 5, itemHeight: 96),
+      );
+    }
+
+    if (provider.errorMessage != null) {
+      return ErrorState(
+        message: provider.errorMessage!,
+        onRetry: provider.retry,
+      );
+    }
+
+    if (provider.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () async {
+          await provider.fetchBookList();
+        },
+        color: AppColors.primary,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height * 0.6,
+            child: EmptyState(
+              icon: Icons.book_outlined,
+              message: l10n.translate('no_books_found'),
+              subMessage: l10n.translate('no_books_assigned'),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (provider.hasData) {
+      return _buildBookList(provider.data!, l10n);
+    }
+
+    return const SizedBox.shrink();
   }
 
-  Widget _buildBookList(BookListResponse data) {
+  Widget _buildBookList(BookListResponse data, AppLocalizations l10n) {
     final studentProvider = context.watch<StudentProvider>();
     final selectedStudent = studentProvider.selectedStudent;
 
     List<ChildBookList> booksToShow = data.childrenBookLists;
-    if (selectedStudent != null && studentProvider.hasMultipleStudents) {
-      booksToShow = data.childrenBookLists
+    if (selectedStudent != null) {
+      final filtered = data.childrenBookLists
           .where((b) => b.studentId == selectedStudent.studentId)
           .toList();
+      if (filtered.isNotEmpty) {
+        booksToShow = filtered;
+      }
     }
 
     return RefreshIndicator(
@@ -105,213 +119,74 @@ class _BooksScreenState extends State<BooksScreen> {
         await context.read<BooksProvider>().fetchBookList();
       },
       color: AppColors.primary,
-      child: SingleChildScrollView(
+      child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header - School Info
-            _buildSchoolHeader(data),
-            SizedBox(height: 20.h),
-
-            // Books by student
-            ...booksToShow.map((child) => _buildStudentBookList(child)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSchoolHeader(BookListResponse data) {
-    return Container(
-      padding: EdgeInsets.all(20.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
         children: [
-          Icon(Icons.school, size: 40.sp, color: AppColors.primary),
-          SizedBox(height: 8.h),
           Text(
             data.schoolName,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              color:
-                  Theme.of(context).textTheme.titleLarge?.color ??
-                  AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            'Parent: ${data.parentName}',
             style: TextStyle(
               fontSize: 14.sp,
-              color:
-                  Theme.of(context).textTheme.bodyMedium?.color ??
-                  AppColors.textSecondary,
+              color: AppColors.mutedOf(context),
             ),
           ),
+          SizedBox(height: 12.h),
+          ...booksToShow.map((child) => _buildStudentBookList(child, l10n)),
         ],
       ),
     );
   }
 
-  Widget _buildStudentBookList(ChildBookList child) {
+  Widget _buildStudentBookList(ChildBookList child, AppLocalizations l10n) {
     return Container(
-      margin: EdgeInsets.only(bottom: 20.h),
+      margin: EdgeInsets.only(bottom: 16.h),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color: AppColors.primary.withOpacity(0.2),
-          width: 1.5,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.borderDark
+              : AppColors.border,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Student Header
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(12.r),
-                topRight: Radius.circular(12.r),
-              ),
-            ),
-            child: Row(
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 8.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.person, color: Colors.white, size: 20.sp),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        child.studentName,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      Text(
-                        '${child.classInfo} • Roll: ${child.studentId}',
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: Colors.white.withOpacity(0.9),
-                        ),
-                      ),
-                    ],
+                Text(
+                  child.studentName,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+                Text(
+                  child.classInfo,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
             ),
           ),
-
-          // Table Header
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withOpacity(0.15),
-              border: Border(
-                bottom: BorderSide(
-                  color: AppColors.primary.withOpacity(0.3),
-                  width: 1,
-                ),
-              ),
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 40.w,
-                  child: Text(
-                    'ক্রমিক',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    'বইয়ের নাম ও বিবরণ',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Book Items
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
-            itemCount: child.books.length,
-            separatorBuilder: (_, __) => Divider(
-              height: 1,
-              thickness: 1,
-              color: Theme.of(context).brightness == Brightness.dark
-                  ? Colors.white.withOpacity(0.1)
-                  : Colors.grey.shade200,
-            ),
-            itemBuilder: (context, index) {
-              final book = child.books[index];
-              return _buildBookRow(book, index + 1);
-            },
-          ),
-
-          // Footer note
-          Container(
+          ...List.generate(child.books.length, (index) {
+            return _buildBookRow(child.books[index], index + 1, l10n);
+          }),
+          Padding(
             padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withOpacity(0.08),
-              borderRadius: BorderRadius.only(
-                bottomLeft: Radius.circular(12.r),
-                bottomRight: Radius.circular(12.r),
+            child: Text(
+              '${l10n.translate('total_books')}: ${child.books.length}',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.info_outline, size: 16.sp, color: AppColors.primary),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Text(
-                    'Total Books: ${child.books.length}',
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
             ),
           ),
         ],
@@ -319,41 +194,37 @@ class _BooksScreenState extends State<BooksScreen> {
     );
   }
 
-  Widget _buildBookRow(BookInfo book, int serialNo) {
+  Widget _buildBookRow(BookInfo book, int serialNo, AppLocalizations l10n) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.borderDark
+                : AppColors.border,
+          ),
+        ),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Serial Number
           SizedBox(
-            width: 40.w,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(6.r),
-              ),
-              child: Text(
-                '${serialNo}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.primary,
-                ),
+            width: 28.w,
+            child: Text(
+              '$serialNo',
+              style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
               ),
             ),
           ),
-
-          SizedBox(width: 12.w),
-
-          // Book Details
+          SizedBox(width: 8.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Book Name with Badge
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -361,12 +232,9 @@ class _BooksScreenState extends State<BooksScreen> {
                       child: Text(
                         book.bookName,
                         style: TextStyle(
-                          fontSize: 15.sp,
-                          fontWeight: FontWeight.w700,
-                          color:
-                              Theme.of(context).textTheme.titleMedium?.color ??
-                              AppColors.textPrimary,
-                          height: 1.3,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.inkOf(context),
                         ),
                       ),
                     ),
@@ -375,31 +243,28 @@ class _BooksScreenState extends State<BooksScreen> {
                         margin: EdgeInsets.only(left: 8.w),
                         padding: EdgeInsets.symmetric(
                           horizontal: 8.w,
-                          vertical: 3.h,
+                          vertical: 4.h,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.red.shade600,
-                          borderRadius: BorderRadius.circular(4.r),
+                          color: AppColors.error.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8.r),
                         ),
                         child: Text(
-                          'আবশ্যক',
+                          l10n.translate('mandatory'),
                           style: TextStyle(
-                            fontSize: 9.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.error,
                           ),
                         ),
                       ),
                   ],
                 ),
-
                 SizedBox(height: 6.h),
-
-                // Subject
-                _buildDetailRow('বিষয়', book.subject),
-                _buildDetailRow('লেখক', book.author),
-                _buildDetailRow('প্রকাশক', book.publisher),
-                _buildDetailRow('সংস্করণ', book.edition),
+                _detail(l10n.translate('subject'), book.subject),
+                _detail(l10n.translate('author'), book.author),
+                _detail(l10n.translate('publisher'), book.publisher),
+                _detail(l10n.translate('edition'), book.edition),
               ],
             ),
           ),
@@ -408,35 +273,15 @@ class _BooksScreenState extends State<BooksScreen> {
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
+  Widget _detail(String label, String value) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 3.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 60.w,
-            child: Text(
-              '$label:',
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w500,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 12.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
+      padding: EdgeInsets.only(bottom: 2.h),
+      child: Text(
+        '$label: $value',
+        style: TextStyle(
+          fontSize: 13.sp,
+          color: AppColors.mutedOf(context),
+        ),
       ),
     );
   }

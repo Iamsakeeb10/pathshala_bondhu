@@ -443,7 +443,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
                   'present',
                   localizations.translate('present'),
                   Icons.check_circle,
-                  Colors.green,
+                  AppColors.primary,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -452,7 +452,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
                   'absent',
                   localizations.translate('absent'),
                   Icons.cancel,
-                  Colors.red,
+                  AppColors.error,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -461,7 +461,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
                   'leave',
                   localizations.translate('leave'),
                   Icons.event_busy,
-                  Colors.orange,
+                  AppColors.mutedGreenGray,
                 ),
               ),
             ],
@@ -819,20 +819,20 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
 
     if (!isUpdate) {
       // Case 1: No attendance marked - Show Check In
-      buttonText = 'Check In';
+      buttonText = localizations.translate('check_in');
       buttonIcon = Icons.login_rounded;
-      buttonStartColor = Colors.green.shade600;
-      buttonEndColor = Colors.green.shade800;
+      buttonStartColor = AppColors.primary;
+      buttonEndColor = AppColors.primaryDark;
     } else if (_attendance?.checkInTime != null &&
         _attendance?.checkOutTime == null) {
       // Case 2: Checked in but not checked out - Show Check Out
-      buttonText = 'Check Out';
+      buttonText = localizations.translate('check_out');
       buttonIcon = Icons.logout_rounded;
-      buttonStartColor = Colors.orange.shade600;
-      buttonEndColor = Colors.orange.shade800;
+      buttonStartColor = AppColors.primary;
+      buttonEndColor = AppColors.primaryDark;
     } else {
       // Case 3: Update existing attendance
-      buttonText = 'Update Attendance';
+      buttonText = localizations.translate('update_attendance');
       buttonIcon = Icons.update_rounded;
       buttonStartColor = AppColors.primary;
       buttonEndColor = AppColors.primaryDark;
@@ -852,18 +852,23 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: Colors.orange.shade100,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? AppColors.surfaceDark
+            : AppColors.lightSage,
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: Colors.orange.shade300),
+        border: Border.all(color: AppColors.borderOf(context)),
       ),
       child: Row(
         children: [
-          Icon(Icons.warning_amber, color: Colors.orange.shade700, size: 24.sp),
+          Icon(Icons.warning_amber, color: AppColors.forestGreen, size: 24.sp),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
               localizations.translate('updating_past_record'),
-              style: TextStyle(fontSize: 13.sp, color: Colors.orange.shade700),
+              style: TextStyle(
+                fontSize: 14.sp,
+                color: AppColors.inkOf(context),
+              ),
             ),
           ),
         ],

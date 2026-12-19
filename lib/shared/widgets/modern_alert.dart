@@ -27,7 +27,7 @@ class ModernAlert {
       pageBuilder: (context, animation1, animation2) => const SizedBox.shrink(),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return ScaleTransition(
-          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+          scale: CurvedAnimation(parent: animation, curve: Curves.easeOut),
           child: FadeTransition(
             opacity: animation,
             child: _ModernAlertDialog(
@@ -148,14 +148,7 @@ class _ModernAlertDialogState extends State<_ModernAlertDialog>
                           height: 80.w,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                config.color,
-                                config.color.withOpacity(0.7),
-                              ],
-                            ),
+                            color: config.color,
                             boxShadow: [
                               BoxShadow(
                                 color: config.color.withOpacity(0.3),

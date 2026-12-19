@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/child_chip.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
-import '../../../shared/widgets/custom_appbar.dart';
 import '../../students/provider/student_provider.dart';
 import '../data/models/fees_models.dart';
 import '../provider/fees_provider.dart';
@@ -20,6 +21,8 @@ class FeesScreen extends StatefulWidget {
 }
 
 class _FeesScreenState extends State<FeesScreen> {
+  bool _showPaid = false;
+
   @override
   void initState() {
     super.initState();
@@ -30,23 +33,23 @@ class _FeesScreenState extends State<FeesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       body: Column(
         children: [
-          CustomAppBar(
-            title: localizations.translate('fees'),
-            showBackButton: true, // optional, default is true
-          ),
+          CustomAppBar(title: l10n.translate('fees')),
           Expanded(
             child: Consumer<FeesProvider>(
               builder: (context, provider, child) {
                 return Column(
                   children: [
-                    _buildYearFilter(provider, context),
-                    Expanded(child: _buildContent(provider, context)),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+                      child: const ChildChip(),
+                    ),
+                    _yearFilter(provider, l10n),
+                    Expanded(child: _content(provider, l10n)),
                   ],
                 );
               },
@@ -57,70 +60,34 @@ class _FeesScreenState extends State<FeesScreen> {
     );
   }
 
-  Widget _buildYearFilter(FeesProvider provider, BuildContext context) {
-    final localizations = AppLocalizations.of(context)!;
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        border: Theme.of(context).brightness == Brightness.dark
-            ? Border.all(color: AppColors.borderDark, width: 1.2)
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.05),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+  Widget _yearFilter(FeesProvider provider, AppLocalizations l10n) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
       child: Row(
         children: [
           Text(
-            '${localizations.translate('academic_year')}:',
+            l10n.translate('academic_year'),
             style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).textTheme.titleMedium?.color ?? AppColors.textPrimary,
+              fontSize: 14.sp,
+              color: AppColors.mutedOf(context),
             ),
           ),
           SizedBox(width: 12.w),
           Expanded(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey300,
-                ),
-                borderRadius: BorderRadius.circular(10.r),
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.surfaceDark
-                    : Colors.transparent,
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: provider.selectedYear,
-                  isExpanded: true,
-                  items: List.generate(5, (i) => DateTime.now().year - 2 + i)
-                      .map((year) {
-                        return DropdownMenuItem(
-                          value: year,
-                          child: Text(
-                            year.toString(),
-                            style: TextStyle(
-                              color: Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.textPrimary,
-                            ),
-                          ),
-                        );
-                      })
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) provider.setYear(value);
-                  },
-                ),
-              ),
+            child: DropdownButton<int>(
+              value: provider.selectedYear,
+              isExpanded: true,
+              items: List.generate(5, (i) => DateTime.now().year - 2 + i)
+                  .map(
+                    (year) => DropdownMenuItem(
+                      value: year,
+                      child: Text(year.toString()),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) provider.setYear(value);
+              },
             ),
           ),
         ],
@@ -128,242 +95,169 @@ class _FeesScreenState extends State<FeesScreen> {
     );
   }
 
-  Widget _buildContent(FeesProvider provider, BuildContext context) {
-    final localizations = AppLocalizations.of(context)!;
+  Widget _content(FeesProvider provider, AppLocalizations l10n) {
     if (provider.isLoading) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 4),
       );
     }
-
     if (provider.errorMessage != null) {
       return ErrorState(
         message: provider.errorMessage!,
         onRetry: provider.retry,
       );
     }
-
     if (provider.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: () async {
-          await provider.fetchFees();
-        },
-        color: AppColors.primary,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.6,
-            child: EmptyState(
-              icon: Icons.payment,
-              message: localizations.translate('no_fee_records'),
-              subMessage: localizations.translate('no_fee_records_year'),
-            ),
-          ),
-        ),
+      return EmptyState(
+        icon: Icons.payments_outlined,
+        message: l10n.translate('no_fee_records'),
+        subMessage: l10n.translate('no_fee_records_year'),
       );
     }
+    if (!provider.hasData) return const SizedBox.shrink();
 
-    if (provider.hasData) {
-      return _buildFeesList(provider.data!, context);
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildFeesList(FeesResponse data, BuildContext context) {
     final studentProvider = context.watch<StudentProvider>();
-    final selectedStudent = studentProvider.selectedStudent;
-
-    List<ChildFees> feesToShow = data.childrenFees;
-    if (selectedStudent != null && studentProvider.hasMultipleStudents) {
-      feesToShow = data.childrenFees
-          .where((f) => f.studentId == selectedStudent.studentId)
+    final selected = studentProvider.selectedStudent;
+    var children = provider.data!.childrenFees;
+    if (selected != null) {
+      children = children
+          .where((f) => f.studentId == selected.studentId)
           .toList();
     }
 
-    // Filter months to show only up to current month if year is current year
     final currentYear = DateTime.now().year;
     final currentMonth = DateTime.now().month;
 
-    // Only filter if it's the current year (or future years where we shouldn't show anything yet?)
-    // Requirement says "Future months fees dont show", assuming for current year.
-    // If year is past, show all. If year is future, show none.
-
     return RefreshIndicator(
-      onRefresh: () async {
-        await context.read<FeesProvider>().fetchFees();
-      },
       color: AppColors.primary,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      onRefresh: provider.fetchFees,
+      child: ListView(
         padding: EdgeInsets.all(16.w),
-        child: Column(
-          children: feesToShow.map((child) {
-            // Clone the object or just filter the list in the UI builder?
-            // Since models are final, we can't modify them easily without copyWith.
-            // But we can just pass the filtered list to a modified _buildStudentFees or handle it there.
-            // Let's handle it by passing a filtered list to _buildStudentFees if possible,
-            // or just modify _buildStudentFees to accept max month.
-
-            List<MonthlyFee> monthlyBreakdown = child.monthlyBreakdown;
-            if (data.academicYear == currentYear) {
-              monthlyBreakdown = child.monthlyBreakdown
-                  .take(currentMonth)
-                  .toList();
-            } else if (data.academicYear > currentYear) {
-              monthlyBreakdown = [];
-            }
-
-            return _buildStudentFees(child, monthlyBreakdown, context);
-          }).toList(),
-        ),
+        children: children.map((child) {
+          var months = child.monthlyBreakdown;
+          if (provider.data!.academicYear == currentYear) {
+            months = months.take(currentMonth).toList();
+          } else if (provider.data!.academicYear > currentYear) {
+            months = [];
+          }
+          return _childFees(child, months, l10n);
+        }).toList(),
       ),
     );
   }
 
-  Widget _buildStudentFees(
+  Widget _childFees(
     ChildFees child,
-    List<MonthlyFee>? overrideMonthlyBreakdown,
-    BuildContext context,
+    List<MonthlyFee> months,
+    AppLocalizations l10n,
   ) {
-    final monthlyBreakdown = overrideMonthlyBreakdown ?? child.monthlyBreakdown;
-    return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Theme.of(context).brightness == Brightness.dark
-            ? Border.all(color: AppColors.borderDark, width: 1.2)
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
+    final unpaid = months.where((m) => !m.isPaid).toList();
+    final paid = months.where((m) => m.isPaid).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(16.w),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: AppColors.border),
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.translate('due_amount'),
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: AppColors.mutedOf(context),
+                ),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                unpaid.isEmpty
+                    ? l10n.translate('no_unpaid_fees')
+                    : '${unpaid.length} ${l10n.translate('unpaid_months')}',
+                style: TextStyle(
+                  fontSize: 24.sp,
+                  fontWeight: FontWeight.w600,
+                  color: unpaid.isEmpty ? AppColors.primary : AppColors.error,
+                ),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                '${l10n.translate('paid')}: ৳${child.totalPaidYear}',
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  color: AppColors.mutedOf(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: 16.h),
+        Text(
+          l10n.translate('unpaid_months'),
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.mutedOf(context),
+          ),
+        ),
+        SizedBox(height: 8.h),
+        if (unpaid.isEmpty)
+          Text(
+            l10n.translate('no_unpaid_fees'),
+            style: TextStyle(color: AppColors.mutedOf(context)),
+          )
+        else
+          _monthList(unpaid, l10n, paid: false),
+        SizedBox(height: 12.h),
+        TextButton(
+          onPressed: () => setState(() => _showPaid = !_showPaid),
+          child: Text(
+            _showPaid
+                ? l10n.translate('show_less')
+                : '${l10n.translate('paid_months')} (${paid.length})',
+          ),
+        ),
+        if (_showPaid) _monthList(paid, l10n, paid: true),
+      ],
+    );
+  }
+
+  Widget _monthList(
+    List<MonthlyFee> months,
+    AppLocalizations l10n, {
+    required bool paid,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withOpacity(0.1),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(16.r),
-                topRight: Radius.circular(16.r),
+          for (var i = 0; i < months.length; i++) ...[
+            ListTile(
+              title: Text(months[i].monthName),
+              subtitle: Text(
+                paid ? l10n.translate('paid') : l10n.translate('unpaid'),
+              ),
+              trailing: Text(
+                '৳${months[i].paidAmount}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: paid ? AppColors.primary : AppColors.error,
+                ),
               ),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.person, color: AppColors.primary, size: 20.sp),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        child.studentName,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).textTheme.titleLarge?.color ?? AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        '${child.classInfo} • ID: ${child.studentId}',
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: Theme.of(context).textTheme.bodySmall?.color ?? AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 12.w,
-                    vertical: 6.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  child: Text(
-                    '৳${child.totalPaidYear}',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.all(12.w),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              childAspectRatio: 1.2,
-              crossAxisSpacing: 10.w,
-              mainAxisSpacing: 10.h,
-            ),
-            itemCount: monthlyBreakdown.length,
-            itemBuilder: (context, index) =>
-                _buildMonthCard(monthlyBreakdown[index], context),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMonthCard(MonthlyFee fee, BuildContext context) {
-    final localizations = AppLocalizations.of(context)!;
-    final isPaid = fee.isPaid;
-    final color = isPaid ? Colors.green : Colors.red;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? color.withOpacity(0.15)
-            : color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? color.withOpacity(0.4)
-              : color.withOpacity(0.3),
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            fee.monthName.substring(0, 3),
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).textTheme.titleSmall?.color ?? AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            '৳${fee.paidAmount}',
-            style: TextStyle(
-              fontSize: 14.sp,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          Text(
-            isPaid 
-                ? localizations.translate('paid')
-                : localizations.translate('unpaid'),
-            style: TextStyle(fontSize: 10.sp, color: color),
-          ),
+            if (i != months.length - 1) const Divider(height: 1),
+          ],
         ],
       ),
     );

@@ -81,7 +81,7 @@ class LogoutService {
   static Future<void> _resetAllProviders(BuildContext context) async {
     try {
       // Student data (parent-specific)
-      context.read<StudentProvider>().clearAll();
+      await context.read<StudentProvider>().clearAll();
 
       // Notification data
       context.read<NotificationProvider>().reset();

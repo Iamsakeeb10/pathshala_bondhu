@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class LanguageProvider extends ChangeNotifier {
   static const String _languageKey = 'selected_language';
-  Locale _currentLocale = const Locale('en');
+  Locale _currentLocale = const Locale('bn');
 
   Locale get currentLocale => _currentLocale;
 
@@ -17,7 +17,7 @@ class LanguageProvider extends ChangeNotifier {
       case 'en':
         return 'English';
       case 'bn':
-        return 'Bangla';
+        return 'বাংলা';
       default:
         return 'Unknown';
     }
@@ -26,7 +26,7 @@ class LanguageProvider extends ChangeNotifier {
   /// Initialize language from SharedPreferences
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    final savedLanguage = prefs.getString(_languageKey) ?? 'en';
+    final savedLanguage = prefs.getString(_languageKey) ?? 'bn';
     _currentLocale = Locale(savedLanguage);
     notifyListeners();
   }

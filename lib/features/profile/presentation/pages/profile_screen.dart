@@ -4,12 +4,16 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/providers/language_provider.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
+import '../../../../app/theme/providers/theme_provider.dart';
 import '../../../../core/services/logout_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
+import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -31,7 +35,6 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      // Use centralized LogoutService for complete cleanup
       await LogoutService.logout(context);
     }
   }
@@ -40,410 +43,178 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.currentUser;
-    final localizations = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context)!;
+    final language = context.watch<LanguageProvider>();
+    final theme = context.watch<ThemeProvider>();
+    final avatar = ImageUrlHelper.resolveAvatarUrl(user?.avatarUrl);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Gradient Header with Profile
-            Builder(
-              builder: (context) {
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-                return Container(
-                  width: double.infinity,
+      body: Column(
+        children: [
+          CustomAppBar(
+            title: l10n.translate('profile'),
+            showBackButton: false,
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.all(16.w),
+              children: [
+                Container(
+                  padding: EdgeInsets.all(16.w),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: isDark
-                          ? [
-                              const Color(
-                                0xFF283447,
-                              ), // Professional dark blue-gray
-                              const Color(0xFF1F2937), // backgroundDark
-                              const Color(0xFF111827), // darker shade
-                            ]
-                          : [
-                              AppColors.primary,
-                              AppColors.primaryDark,
-                              AppColors.accent,
-                            ],
-                    ),
-                    borderRadius: BorderRadius.only(
-                      bottomLeft: Radius.circular(32.r),
-                      bottomRight: Radius.circular(32.r),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: isDark
-                            ? Colors.black.withOpacity(0.4)
-                            : AppColors.primary.withOpacity(0.25),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
+                    color: AppColors.surfaceOf(context),
+                    borderRadius: BorderRadius.circular(12.r),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 32.h),
-                      child: Column(
-                        children: [
-                          // Avatar with premium styling
-                          Stack(
-                            children: [
-                              Container(
-                                padding: EdgeInsets.all(4.w),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                    colors: [
-                                      Colors.white.withOpacity(0.3),
-                                      Colors.white.withOpacity(0.1),
-                                    ],
-                                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 28.r,
+                        backgroundColor: AppColors.lightSage,
+                        backgroundImage: avatar.isNotEmpty
+                            ? CachedNetworkImageProvider(avatar)
+                            : null,
+                        child: avatar.isEmpty
+                            ? Text(
+                                (user?.name.isNotEmpty ?? false)
+                                    ? user!.name[0].toUpperCase()
+                                    : '?',
+                                style: const TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                child: Container(
-                                  padding: EdgeInsets.all(3.w),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white,
-                                  ),
-                                  child: CircleAvatar(
-                                    radius: 50.r,
-                                    backgroundColor: AppColors.primary
-                                        .withOpacity(0.15),
-                                    child:
-                                        ImageUrlHelper.resolveAvatarUrl(
-                                          user?.avatarUrl,
-                                        ).isNotEmpty
-                                        ? ClipOval(
-                                            child: CachedNetworkImage(
-                                              imageUrl:
-                                                  ImageUrlHelper.resolveAvatarUrl(
-                                                    user?.avatarUrl,
-                                                  ),
-                                              fit: BoxFit.cover,
-                                              width: 100.r,
-                                              height: 100.r,
-                                              placeholder: (context, url) => Center(
-                                                child: CircularProgressIndicator(
-                                                  strokeWidth: 2,
-                                                  valueColor:
-                                                      AlwaysStoppedAnimation<
-                                                        Color
-                                                      >(AppColors.primary),
-                                                ),
-                                              ),
-                                              errorWidget:
-                                                  (context, url, error) => Text(
-                                                    (user?.name.isNotEmpty ??
-                                                            false)
-                                                        ? user!.name[0]
-                                                              .toUpperCase()
-                                                        : '?',
-                                                    style: TextStyle(
-                                                      fontSize: 36.sp,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                      color: AppColors.primary,
-                                                    ),
-                                                  ),
-                                            ),
-                                          )
-                                        : Text(
-                                            (user?.name.isNotEmpty ?? false)
-                                                ? user!.name[0].toUpperCase()
-                                                : '?',
-                                            style: TextStyle(
-                                              fontSize: 36.sp,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppColors.primary,
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                right: 0,
-                                bottom: 0,
-                                child: Container(
-                                  padding: EdgeInsets.all(8.w),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.success,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 3,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: AppColors.success.withOpacity(
-                                          0.3,
-                                        ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Icon(
-                                    Icons.verified,
-                                    color: Colors.white,
-                                    size: 16.sp,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          SizedBox(height: 16.h),
-                          Text(
-                            user?.name ?? 'User',
-                            style: TextStyle(
-                              fontSize: 24.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              letterSpacing: 0.3,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black.withOpacity(0.3),
-                                  offset: Offset(0, 2.h),
-                                  blurRadius: 8.r,
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 12.w,
-                              vertical: 6.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8.r),
-                            ),
-                            child: Text(
-                              user?.role.name.toUpperCase() ?? '',
+                              )
+                            : null,
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user?.name ?? '',
                               style: TextStyle(
-                                fontSize: 12.sp,
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.inkOf(context),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-
-            // Menu Items
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 24.h, 16.w, 24.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildSectionHeader(localizations.translate('account')),
-                  SizedBox(height: 12.h),
-                  _buildMenuItem(
-                    context,
-                    icon: Icons.person_outline,
-                    title: localizations.translate('personal_information'),
-                    subtitle: localizations.translate('view_edit_profile'),
-                    onTap: () => context.push('/profile/details'),
-                  ),
-                  SizedBox(height: 12.h),
-                  _buildMenuItem(
-                    context,
-                    icon: Icons.lock_outline,
-                    title: localizations.translate('change_password'),
-                    subtitle: localizations.translate('update_password'),
-                    onTap: () {
-                      context.push('/profile/details/change-password');
-                    },
-                  ),
-                  SizedBox(height: 24.h),
-                  _buildSectionHeader(
-                    localizations.translate('account_actions'),
-                  ),
-                  SizedBox(height: 12.h),
-                  _buildMenuItem(
-                    context,
-                    icon: Icons.settings_outlined,
-                    title: localizations.translate('settings'),
-                    subtitle: localizations.translate('app_preferences'),
-                    onTap: () => context.push('/settings'),
-                  ),
-                  SizedBox(height: 12.h),
-                  _buildMenuItem(
-                    context,
-                    icon: Icons.logout_rounded,
-                    title: localizations.translate('logout'),
-                    subtitle: localizations.translate('sign_out_account'),
-                    isDestructive: true,
-                    onTap: () => _handleLogout(context),
-                  ),
-                  SizedBox(height: 32.h),
-                  // App Version
-                  Center(
-                    child: Text(
-                      '${localizations.translate('version')} 1.0.0',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color:
-                            Theme.of(context).textTheme.bodySmall?.color ??
-                            AppColors.grey500,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Builder(
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(left: 4.w, bottom: 4.h),
-        child: Text(
-          title,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            color:
-                Theme.of(context).textTheme.bodySmall?.color ??
-                AppColors.textSecondary,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuItem(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    String? subtitle,
-    required VoidCallback onTap,
-    bool isDestructive = false,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16.r),
-        child: Container(
-          padding: EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            color: Theme.of(context).cardColor,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(
-              color: isDestructive
-                  ? AppColors.error.withOpacity(0.2)
-                  : (Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.borderDark
-                        : AppColors.grey200.withOpacity(0.6)),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: EdgeInsets.all(12.w),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: isDestructive
-                        ? [
-                            AppColors.error.withOpacity(0.15),
-                            AppColors.error.withOpacity(0.08),
-                          ]
-                        : [
-                            AppColors.primary.withOpacity(0.15),
-                            AppColors.primary.withOpacity(0.08),
+                            Text(
+                              auth.isTeacher
+                                  ? l10n.translate('role_teacher')
+                                  : l10n.translate('role_parent'),
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                color: AppColors.mutedOf(context),
+                              ),
+                            ),
                           ],
-                  ),
-                  borderRadius: BorderRadius.circular(12.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDestructive
-                          ? AppColors.error.withOpacity(0.15)
-                          : AppColors.primary.withOpacity(0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  icon,
-                  color: isDestructive ? AppColors.error : AppColors.primary,
-                  size: 22.sp,
-                ),
-              ),
-              SizedBox(width: 14.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w600,
-                        color: isDestructive
-                            ? AppColors.error
-                            : (Theme.of(context).textTheme.titleLarge?.color ??
-                                  AppColors.textPrimary),
-                        letterSpacing: 0.1,
-                      ),
-                    ),
-                    if (subtitle != null) ...[
-                      SizedBox(height: 3.h),
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color:
-                              Theme.of(context).textTheme.bodySmall?.color ??
-                              AppColors.grey500,
-                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16.sp,
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.grey400,
-              ),
-            ],
+                SizedBox(height: 16.h),
+                _group(context, [
+                  AppListRow(
+                    icon: Icons.person_outline,
+                    title: l10n.translate('personal_information'),
+                    onTap: () => context.push('/profile/details'),
+                  ),
+                  AppListRow(
+                    icon: Icons.lock_outline,
+                    title: l10n.translate('change_password'),
+                    onTap: () =>
+                        context.push('/profile/details/change-password'),
+                  ),
+                ]),
+                SizedBox(height: 16.h),
+                _group(context, [
+                  AppListRow(
+                    icon: Icons.language,
+                    title: l10n.translate('language'),
+                    subtitle: language.currentLocale.languageCode == 'bn'
+                        ? 'বাংলা'
+                        : 'English',
+                    onTap: language.toggleLanguage,
+                  ),
+                  AppListRow(
+                    icon: Icons.dark_mode_outlined,
+                    title: l10n.translate('dark_mode'),
+                    trailing: Switch(
+                      value: theme.themeMode == ThemeMode.dark,
+                      onChanged: (_) => theme.toggleTheme(),
+                    ),
+                  ),
+                  AppListRow(
+                    icon: Icons.settings_outlined,
+                    title: l10n.translate('settings'),
+                    onTap: () => context.push('/settings'),
+                  ),
+                  AppListRow(
+                    icon: Icons.support_agent_outlined,
+                    title: l10n.translate('contact_us'),
+                    onTap: () => context.push('/settings/contact-us'),
+                  ),
+                ]),
+                if (auth.isParent) ...[
+                  SizedBox(height: 16.h),
+                  _group(context, [
+                    AppListRow(
+                      icon: Icons.school_outlined,
+                      title: l10n.translate('teachers_directory'),
+                      onTap: () => context.push('/teachers'),
+                    ),
+                  ]),
+                ],
+                if (auth.isTeacher) ...[
+                  SizedBox(height: 16.h),
+                  _group(context, [
+                    AppListRow(
+                      icon: Icons.groups_outlined,
+                      title: l10n.translate('teachers_directory'),
+                      onTap: () => context.push('/teachers'),
+                    ),
+                    AppListRow(
+                      icon: Icons.family_restroom_outlined,
+                      title: l10n.translate('parents_directory'),
+                      onTap: () => context.push('/parents'),
+                    ),
+                  ]),
+                ],
+                SizedBox(height: 16.h),
+                _group(context, [
+                  AppListRow(
+                    icon: Icons.logout_rounded,
+                    title: l10n.translate('logout'),
+                    iconColor: AppColors.error,
+                    trailing: const SizedBox.shrink(),
+                    onTap: () => _handleLogout(context),
+                  ),
+                ]),
+              ],
+            ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+
+  Widget _group(BuildContext context, List<Widget> children) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: AppColors.borderOf(context)),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i != children.length - 1) const Divider(height: 1),
+          ],
+        ],
       ),
     );
   }

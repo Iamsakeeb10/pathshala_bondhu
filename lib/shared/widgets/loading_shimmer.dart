@@ -4,8 +4,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../utils/app_colors.dart';
 
-/// Reusable shimmer loading widget
-/// Use this for loading states across all features
+/// Reusable shimmer loading widget.
 class LoadingShimmer extends StatelessWidget {
   final double? height;
   final double? width;
@@ -20,21 +19,21 @@ class LoadingShimmer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Shimmer.fromColors(
-      baseColor: AppColors.grey200,
-      highlightColor: AppColors.grey100,
+      baseColor: isDark ? AppColors.borderDark : AppColors.grey200,
+      highlightColor: isDark ? AppColors.surfaceDark : AppColors.grey50,
       child: Container(
         height: height,
         width: width,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surfaceOf(context),
           borderRadius: borderRadius ?? BorderRadius.circular(8.r),
         ),
       ),
     );
   }
 
-  /// List shimmer for list views
   static Widget list({
     int itemCount = 5,
     double itemHeight = 80,
@@ -52,7 +51,6 @@ class LoadingShimmer extends StatelessWidget {
     );
   }
 
-  /// Card shimmer
   static Widget card({
     double height = 120,
     EdgeInsetsGeometry? margin,
@@ -62,7 +60,7 @@ class LoadingShimmer extends StatelessWidget {
       child: LoadingShimmer(
         height: height.h,
         width: double.infinity,
-        borderRadius: BorderRadius.circular(16.r),
+        borderRadius: BorderRadius.circular(12.r),
       ),
     );
   }

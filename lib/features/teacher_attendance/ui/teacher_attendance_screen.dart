@@ -60,7 +60,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
       body: Column(
         children: [
           CustomAppBarWithTabs(
-            title: localizations.translate('attendance'),
+            title: localizations.translate('class_attendance'),
             subtitle: '${widget.className} • ${widget.sessionName}',
             tabController: _tabController,
             tabs: [
@@ -169,44 +169,29 @@ class CustomAppBarWithTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final statusBarHeight = MediaQuery.of(context).padding.top;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final border = isDark ? AppColors.borderDark : AppColors.border;
+    final ink = AppColors.inkOf(context);
+
     return Container(
       padding: EdgeInsets.only(top: statusBarHeight),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors:
-              gradientColors ??
-              [AppColors.primary, AppColors.primaryDark, AppColors.accent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (gradientColors?.first ?? AppColors.primary).withOpacity(
-              0.2,
-            ),
-            offset: Offset(0, 2.h),
-            blurRadius: 20.r,
-            spreadRadius: 4.r,
-          ),
-        ],
+        color: surface,
+        border: Border(bottom: BorderSide(color: border)),
       ),
       child: Column(
         children: [
-          // Top bar with title and actions
           Container(
-            height: height ?? 60.h,
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
+            height: height ?? 56.h,
+            padding: EdgeInsets.symmetric(horizontal: 8.w),
             child: Row(
               children: [
-                // Leading widget (back button or custom widget)
                 if (leading != null)
                   leading!
                 else if (showBackButton)
                   _buildBackButton(context),
-
-                if (leading != null || showBackButton) SizedBox(width: 12.w),
-
-                // Title and subtitle
+                if (leading != null || showBackButton) SizedBox(width: 4.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,62 +199,54 @@ class CustomAppBarWithTabs extends StatelessWidget {
                     children: [
                       Text(
                         title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 18.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
                         ),
                       ),
                       if (subtitle != null) ...[
                         SizedBox(height: 2.h),
                         Text(
                           subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w400,
-                            color: Colors.white.withOpacity(0.85),
+                            fontSize: 13.sp,
+                            color: AppColors.mutedOf(context),
                           ),
                         ),
                       ],
                     ],
                   ),
                 ),
-
-                // Actions
                 if (actions != null) ...actions!,
               ],
             ),
           ),
-
-          // TabBar
           Container(
-            margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
-              color: tabBackgroundColor ?? AppColors.grey100,
-              borderRadius: BorderRadius.circular(12.r),
+              color: isDark ? AppColors.borderDark : AppColors.lightSage,
+              borderRadius: BorderRadius.circular(10.r),
             ),
             child: TabBar(
               controller: tabController,
               indicator: BoxDecoration(
-                color: tabIndicatorColor ?? Colors.white,
-                borderRadius: BorderRadius.circular(10.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
+                color: AppColors.surfaceOf(context),
+                borderRadius: BorderRadius.circular(8.r),
               ),
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,
               labelColor: selectedTabColor ?? AppColors.primary,
-              unselectedLabelColor: unselectedTabColor ?? AppColors.grey600,
+              unselectedLabelColor:
+                  unselectedTabColor ?? AppColors.mutedOf(context),
               labelStyle: TextStyle(
                 fontSize: 14.sp,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
+                fontWeight: FontWeight.w600,
               ),
               unselectedLabelStyle: TextStyle(
                 fontSize: 14.sp,
@@ -284,22 +261,14 @@ class CustomAppBarWithTabs extends StatelessWidget {
   }
 
   Widget _buildBackButton(BuildContext context) {
-    return InkWell(
-      onTap: onBackPressed ?? () => _handleBackPress(context),
-      borderRadius: BorderRadius.circular(12.r),
-      child: Container(
-        width: 36.w,
-        height: 36.w,
-        decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(12.r),
-        ),
-        child: Icon(
-          Icons.arrow_back_ios_new_rounded,
-          color: Colors.white,
-          size: 18.sp,
-        ),
+    return IconButton(
+      onPressed: onBackPressed ?? () => _handleBackPress(context),
+      icon: Icon(
+        Icons.arrow_back_rounded,
+        color: AppColors.inkOf(context),
+        size: 24.sp,
       ),
+      constraints: BoxConstraints.tightFor(width: 48.w, height: 48.w),
     );
   }
 

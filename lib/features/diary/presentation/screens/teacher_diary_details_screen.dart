@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/teacher_diary_model.dart';
@@ -49,7 +51,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
         });
       } else {
         setState(() {
-          _error = 'Failed to load diary details';
+          _error = AppLocalizations.of(context)!.translate('failed_load_diary');
           _isLoading = false;
         });
       }
@@ -57,14 +59,14 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
   }
 
   void _confirmDelete(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     ModernAlert.show(
       context: context,
       type: AlertType.warning,
-      title: 'Delete Diary?',
-      message:
-          'Are you sure you want to delete this diary? This action cannot be undone.',
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
+      title: l10n.translate('delete_diary'),
+      message: l10n.translate('delete_diary_confirmation'),
+      confirmText: l10n.translate('delete'),
+      cancelText: l10n.translate('cancel'),
       onConfirm: () async {
         await context.read<TeacherDiaryProvider>().deleteDiary(widget.diaryId);
         if (context.mounted) {
@@ -72,9 +74,9 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           ModernAlert.show(
             context: context,
             type: AlertType.success,
-            title: 'Deleted',
-            message: 'Diary deleted successfully',
-            confirmText: 'OK',
+            title: l10n.translate('deleted'),
+            message: l10n.translate('diary_deleted_successfully'),
+            confirmText: l10n.translate('ok'),
           );
         }
       },
@@ -83,77 +85,50 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        title: const Text('Diary Details'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          if (_diary != null)
-            PopupMenuButton<String>(
-              onSelected: (value) {
-                if (value == 'edit') {
-                  context.push(
-                    '/teacher/diaries/edit/${_diary!.id}',
-                    extra: _diary,
-                  );
-                } else if (value == 'delete') {
-                  _confirmDelete(context);
-                }
-              },
-              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
-                PopupMenuItem<String>(
-                  value: 'edit',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.edit_outlined,
-                        size: 18.sp,
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: 12.w),
-                      Text(
-                        'Edit',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w500,
+      body: Column(
+        children: [
+          CustomAppBar(
+            title: l10n.translate('diary_details'),
+            actions: [
+              if (_diary != null)
+                PopupMenuButton<String>(
+                  onSelected: (value) {
+                    if (value == 'edit') {
+                      context.push(
+                        '/teacher/diaries/edit/${_diary!.id}',
+                        extra: _diary,
+                      );
+                    } else if (value == 'delete') {
+                      _confirmDelete(context);
+                    }
+                  },
+                  itemBuilder: (BuildContext context) =>
+                      <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(
+                          value: 'edit',
+                          child: Text(l10n.translate('edit')),
                         ),
-                      ),
-                    ],
+                        PopupMenuItem<String>(
+                          value: 'delete',
+                          child: Text(
+                            l10n.translate('delete'),
+                            style: const TextStyle(color: AppColors.error),
+                          ),
+                        ),
+                      ],
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
-                PopupMenuItem<String>(
-                  value: 'delete',
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.delete_outline_rounded,
-                        size: 18.sp,
-                        color: AppColors.error,
-                      ),
-                      SizedBox(width: 12.w),
-                      Text(
-                        'Delete',
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.error,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-            ),
+            ],
+          ),
+          Expanded(child: _buildBody()),
         ],
       ),
-      body: _buildBody(),
     );
   }
 
@@ -169,7 +144,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
             ),
             SizedBox(height: 16.h),
             Text(
-              'Loading diary details...',
+              AppLocalizations.of(context)!.translate('loading_diary_details'),
               style: TextStyle(
                 fontSize: 14.sp,
                 color:
@@ -204,7 +179,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(height: 16.h),
               Text(
-                'Error Loading Details',
+                AppLocalizations.of(context)!.translate('error_loading_details'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
@@ -226,7 +201,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(height: 24.h),
               GradientButton(
-                text: 'Retry',
+                text: AppLocalizations.of(context)!.translate('retry'),
                 onPressed: _fetchDetails,
                 icon: Icons.refresh_rounded,
                 startColor: AppColors.primary,
@@ -260,7 +235,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(height: 24.h),
               Text(
-                'Diary Not Found',
+                AppLocalizations.of(context)!.translate('diary_not_found'),
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.bold,
@@ -271,7 +246,8 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
               ),
               SizedBox(height: 8.h),
               Text(
-                'The diary you are looking for\ncould not be found.',
+                AppLocalizations.of(context)!
+                    .translate('diary_not_found_message'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14.sp,
@@ -494,30 +470,35 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           SizedBox(height: 20.h),
           _buildInfoRow(
             icon: Icons.class_outlined,
-            label: 'Class',
-            value: _diary!.diaryClass?.name ?? 'N/A',
+            label: AppLocalizations.of(context)!.translate('class_label'),
+            value: _diary!.diaryClass?.name ??
+                AppLocalizations.of(context)!.translate('not_available'),
             color: AppColors.primary,
           ),
           SizedBox(height: 16.h),
           _buildInfoRow(
             icon: Icons.book_outlined,
-            label: 'Subject',
-            value: _diary!.subject?.name ?? 'N/A',
-            color: AppColors.accent,
+            label: AppLocalizations.of(context)!.translate('subject'),
+            value: _diary!.subject?.name ??
+                AppLocalizations.of(context)!.translate('not_available'),
+            color: AppColors.primary,
           ),
           SizedBox(height: 16.h),
           _buildInfoRow(
             icon: Icons.school_outlined,
-            label: 'Academic Session',
-            value: _diary!.academicSession?.title ?? 'N/A',
-            color: AppColors.secondary,
+            label: AppLocalizations.of(context)!.translate('academic_session'),
+            value: _diary!.academicSession?.title ??
+                AppLocalizations.of(context)!.translate('not_available'),
+            color: AppColors.primary,
           ),
           SizedBox(height: 16.h),
           _buildInfoRow(
             icon: Icons.event_outlined,
-            label: 'Submission Date',
+            label: AppLocalizations.of(context)!.translate(
+              'submission_date_label',
+            ),
             value: _formatDate(_diary!.submissionDate),
-            color: AppColors.info,
+            color: AppColors.primary,
           ),
         ],
       ),
@@ -584,19 +565,8 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isPublished
-              ? [
-                  AppColors.success.withOpacity(0.15),
-                  AppColors.success.withOpacity(0.08),
-                ]
-              : [
-                  AppColors.warning.withOpacity(0.15),
-                  AppColors.warning.withOpacity(0.08),
-                ],
-        ),
+        color: (isPublished ? AppColors.primary : AppColors.mutedGreenGray)
+            .withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8.r),
         border: Border.all(
           color: isPublished

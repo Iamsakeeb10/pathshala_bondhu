@@ -3,9 +3,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../students/provider/student_provider.dart';
 import '../../data/models/parent_diary_model.dart';
 import '../../provider/parent_diary_provider.dart';
 
@@ -23,93 +27,58 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      final students = context.read<StudentProvider>();
+      final id = widget.studentId.isNotEmpty
+          ? widget.studentId
+          : students.selectedStudent?.studentId ?? '';
       final provider = context.read<ParentDiaryProvider>();
-      provider.setSelectedStudent(widget.studentId);
+      provider.setSelectedStudent(id);
       provider.fetchDiaries();
     });
   }
 
-  Future<void> _selectDate(BuildContext context) async {
-    final provider = context.read<ParentDiaryProvider>();
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: provider.selectedDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime(2030),
-      builder: (context, child) {
-        return Theme(
-          data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppColors.primary,
-              onPrimary: Colors.white,
-              onSurface: AppColors.textPrimary,
-            ),
-          ),
-          child: child!,
-        );
-      },
-    );
-
-    if (picked != null && picked != provider.selectedDate) {
-      provider.setSelectedDate(picked);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       body: Column(
         children: [
-          CustomAppBar(
-            title: 'Class Diary',
-            showBackButton: true, // optional, default is true
+          CustomAppBar(title: l10n.translate('diary')),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+            child: const ChildChip(),
           ),
-          _buildHeader(context),
+          _dateStrip(),
           Expanded(
             child: Consumer<ParentDiaryProvider>(
               builder: (context, provider, child) {
                 if (provider.isLoading) {
-                  return _buildLoadingState();
+                  return const Center(child: CircularProgressIndicator());
                 }
-
                 if (provider.errorMessage != null) {
-                  return _buildErrorState(provider);
-                }
-
-                final diaries = provider.currentStudentDiaries;
-
-                if (diaries.isEmpty) {
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      await provider.fetchDiaries();
-                    },
-                    color: AppColors.primary,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.6,
-                        child: _buildEmptyState(),
-                      ),
-                    ),
+                  return ErrorState(
+                    message: provider.errorMessage!,
+                    onRetry: provider.fetchDiaries,
                   );
                 }
-
+                final diaries = provider.currentStudentDiaries;
+                if (diaries.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.menu_book_outlined,
+                    message: l10n.translate('no_diary_recent'),
+                    subMessage: l10n.translate('select_date'),
+                  );
+                }
                 return RefreshIndicator(
-                  onRefresh: () async {
-                    await provider.fetchDiaries();
-                  },
                   color: AppColors.primary,
+                  onRefresh: provider.fetchDiaries,
                   child: ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.all(16.w),
                     itemCount: diaries.length,
-                    separatorBuilder: (context, index) =>
-                        SizedBox(height: 16.h),
-                    itemBuilder: (context, index) {
-                      return _buildDiaryCard(diaries[index]);
-                    },
+                    separatorBuilder: (_, __) => SizedBox(height: 8.h),
+                    itemBuilder: (context, index) =>
+                        _diaryCard(diaries[index], l10n),
                   ),
                 );
               },
@@ -120,367 +89,127 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  Widget _dateStrip() {
     return Consumer<ParentDiaryProvider>(
-      builder: (context, provider, child) {
-        final studentInfo = provider.currentStudentInfo;
-
-        return Container(
-          padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 24.h),
-
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(24.r),
-              bottomRight: Radius.circular(24.r),
-            ),
-            gradient: LinearGradient(
-              colors: [
-                AppColors.primary,
-                AppColors.primaryDark,
-                AppColors.accent,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withOpacity(0.2),
-
-                offset: Offset(0, 2.h),
-                blurRadius: 20.r,
-                spreadRadius: 4.r,
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              // Student Info (if loaded)
-              if (studentInfo != null)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 16.h),
-                  child: Row(
+      builder: (context, provider, _) {
+        final days = List.generate(
+          14,
+          (i) => DateTime.now().subtract(Duration(days: i)),
+        );
+        return SizedBox(
+          height: 72.h,
+          child: ListView.separated(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+            scrollDirection: Axis.horizontal,
+            itemCount: days.length,
+            separatorBuilder: (_, __) => SizedBox(width: 8.w),
+            itemBuilder: (context, index) {
+              final day = days[index];
+              final selected = DateUtils.isSameDay(day, provider.selectedDate);
+              return InkWell(
+                onTap: () => provider.setSelectedDate(day),
+                borderRadius: BorderRadius.circular(10.r),
+                child: Container(
+                  width: 56.w,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppColors.primary
+                        : AppColors.surfaceOf(context),
+                    borderRadius: BorderRadius.circular(10.r),
+                    border: Border.all(
+                      color: selected ? AppColors.primary : AppColors.border,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      CircleAvatar(
-                        radius: 20.r,
-                        backgroundColor: Colors.white.withOpacity(0.2),
-                        child: Icon(
-                          Icons.person,
-                          color: Colors.white,
-                          size: 20.sp,
+                      Text(
+                        DateFormat('E').format(day),
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: selected
+                              ? AppColors.white
+                              : AppColors.mutedOf(context),
                         ),
                       ),
-                      SizedBox(width: 12.w),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            studentInfo.studentName,
-                            style: TextStyle(
-                              fontSize: 16.sp,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            '${studentInfo.classInfo} • ${studentInfo.academicSession}',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: Colors.white.withOpacity(0.9),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        '${day.day}',
+                        style: TextStyle(
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? AppColors.white
+                              : AppColors.inkOf(context),
+                        ),
                       ),
                     ],
                   ),
                 ),
-
-              // Date Selector
-              InkWell(
-                onTap: () => _selectDate(context),
-                borderRadius: BorderRadius.circular(12.r),
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16.w,
-                    vertical: 12.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
-                            color: AppColors.primary,
-                            size: 20.sp,
-                          ),
-                          SizedBox(width: 12.w),
-                          Text(
-                            DateFormat(
-                              'EEEE, d MMMM yyyy',
-                            ).format(provider.selectedDate),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.titleMedium?.color ??
-                                  AppColors.textPrimary,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Icon(
-                        Icons.keyboard_arrow_down_rounded,
-                        color:
-                            Theme.of(context).textTheme.bodySmall?.color ??
-                            AppColors.grey600,
-                        size: 24.sp,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              );
+            },
           ),
         );
       },
     );
   }
 
-  Widget _buildDiaryCard(ParentDiaryEntry diary) {
+  Widget _diaryCard(ParentDiaryEntry diary, AppLocalizations l10n) {
     return Container(
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : Colors.transparent,
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(
-              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.04,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.circular(12.r),
+        border: Border.all(color: AppColors.border),
       ),
-      child: Padding(
-        padding: EdgeInsets.all(16.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.w,
-                    vertical: 5.h,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8.r),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.book_outlined,
-                        size: 14.sp,
-                        color: AppColors.primary,
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        diary.subject,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  diary.teacherName,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color:
-                        Theme.of(context).textTheme.bodySmall?.color ??
-                        AppColors.textSecondary,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-              ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            diary.subject,
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
             ),
-            SizedBox(height: 12.h),
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            diary.title,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkOf(context),
+            ),
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            diary.description,
+            style: TextStyle(
+              fontSize: 14.sp,
+              height: 1.45,
+              color: AppColors.mutedOf(context),
+            ),
+          ),
+          if (diary.submissionDate.isNotEmpty) ...[
+            SizedBox(height: 10.h),
             Text(
-              diary.title,
+              '${l10n.translate('submission_date')}: ${_formatDate(diary.submissionDate)}',
               style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
+                fontSize: 13.sp,
+                color: AppColors.mutedOf(context),
               ),
             ),
-            SizedBox(height: 8.h),
-            Text(
-              diary.description,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodyMedium?.color ??
-                    AppColors.textSecondary,
-                height: 1.5,
-              ),
-            ),
-            if (diary.submissionDate.isNotEmpty) ...[
-              SizedBox(height: 12.h),
-              Divider(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : AppColors.grey200,
-                height: 1,
-              ),
-              SizedBox(height: 12.h),
-              Row(
-                children: [
-                  Icon(
-                    Icons.event_available,
-                    size: 16.sp,
-                    color: AppColors.success,
-                  ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    'Submission: ${_formatDate(diary.submissionDate)}',
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w500,
-                      color:
-                          Theme.of(context).textTheme.bodySmall?.color ??
-                          AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
 
   String _formatDate(String dateStr) {
     try {
-      final date = DateTime.parse(dateStr);
-      return DateFormat('d MMM yyyy').format(date);
+      return DateFormat('d MMMM yyyy').format(DateTime.parse(dateStr));
     } catch (_) {
       return dateStr;
     }
-  }
-
-  Widget _buildLoadingState() {
-    return Center(
-      child: CircularProgressIndicator(
-        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: EdgeInsets.all(24.w),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.08),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.menu_book_rounded,
-              size: 56.sp,
-              color: AppColors.primary,
-            ),
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            'No Diaries Found',
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.bold,
-              color:
-                  Theme.of(context).textTheme.titleLarge?.color ??
-                  AppColors.textPrimary,
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            'There are no diary entries for this date.',
-            style: TextStyle(
-              fontSize: 14.sp,
-              color:
-                  Theme.of(context).textTheme.bodySmall?.color ??
-                  AppColors.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildErrorState(ParentDiaryProvider provider) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(24.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.error_outline, size: 48.sp, color: AppColors.error),
-            SizedBox(height: 16.h),
-            Text(
-              'Error Loading Data',
-              style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              provider.errorMessage ?? 'Unknown error',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color:
-                    Theme.of(context).textTheme.bodySmall?.color ??
-                    AppColors.textSecondary,
-              ),
-            ),
-            SizedBox(height: 24.h),
-            GradientButton(
-              text: 'Retry',
-              onPressed: () => provider.fetchDiaries(),
-              icon: Icons.refresh,
-              startColor: AppColors.primary,
-              height: 48.h,
-              width: 200.w,
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

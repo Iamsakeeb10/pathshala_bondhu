@@ -1,10 +1,9 @@
-// ============================================================================
-// 8. lib/core/widgets/no_internet_overlay.dart
-// ============================================================================
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../shared/localization/app_localizations.dart';
 import '../../shared/utils/app_colors.dart';
+import '../../shared/widgets/gradient_button.dart';
 import '../services/connectivity_service.dart';
 
 class NoInternetOverlay extends StatefulWidget {
@@ -40,16 +39,18 @@ class _NoInternetOverlayState extends State<NoInternetOverlay> {
         setState(() => _hasInternet = isConnected);
 
         if (isConnected) {
+          final l10n = AppLocalizations.of(context);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Row(
+              content: Row(
                 children: [
-                  Icon(Icons.wifi, color: Colors.white),
-                  SizedBox(width: 12),
-                  Text('Connection restored'),
+                  const Icon(Icons.wifi, color: Colors.white),
+                  const SizedBox(width: 12),
+                  Text(l10n?.translate('connection_restored') ??
+                      'Connection restored'),
                 ],
               ),
-              backgroundColor: Colors.green,
+              backgroundColor: AppColors.primary,
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 2),
               shape: RoundedRectangleBorder(
@@ -76,11 +77,15 @@ class _NoInternetOverlayState extends State<NoInternetOverlay> {
                 if (mounted) {
                   setState(() => _hasInternet = isConnected);
 
-                  if (!isConnected) {
+                  if (!isConnected && context.mounted) {
+                    final l10n = AppLocalizations.of(context);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text('Still no internet connection'),
-                        backgroundColor: Colors.red,
+                        content: Text(
+                          l10n?.translate('still_offline') ??
+                              'Still no internet connection',
+                        ),
+                        backgroundColor: AppColors.error,
                         behavior: SnackBarBehavior.floating,
                         duration: const Duration(seconds: 2),
                         shape: RoundedRectangleBorder(
@@ -105,8 +110,9 @@ class _NoInternetFullScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         child: Center(
           child: Padding(
@@ -114,60 +120,38 @@ class _NoInternetFullScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // 🌀 GIF instead of Icon
                 Image.asset(
                   'assets/animations/no_internet.gif',
                   fit: BoxFit.contain,
                 ),
-
-                // 🧭 Title
                 Text(
-                  'No Internet Connection',
+                  l10n?.translate('no_internet_title') ??
+                      'No internet connection',
                   style: TextStyle(
-                    fontSize: 24.sp,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    fontSize: 22.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
                     decoration: TextDecoration.none,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: 14.h),
-
-                // 💬 Subtitle
+                SizedBox(height: 12.h),
                 Text(
-                  'It seems you are offline.\nPlease check your Wi-Fi or mobile data.',
+                  l10n?.translate('no_internet_body') ??
+                      'You appear to be offline. Check Wi-Fi or mobile data.',
                   style: TextStyle(
                     fontSize: 15.sp,
-                    color: Colors.grey[600],
+                    color: AppColors.mutedOf(context),
                     height: 1.5,
                     decoration: TextDecoration.none,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: 40.h),
-
-                // 🔁 Retry Button
-                ElevatedButton.icon(
+                SizedBox(height: 32.h),
+                GradientButton(
+                  text: l10n?.translate('try_again') ?? 'Try Again',
+                  icon: Icons.refresh_rounded,
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(
-                    'Try Again',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    foregroundColor: Colors.white,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 40.w,
-                      vertical: 16.h,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                  ),
                 ),
               ],
             ),

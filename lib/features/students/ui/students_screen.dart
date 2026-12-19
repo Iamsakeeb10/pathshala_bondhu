@@ -1,19 +1,19 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
-import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
-import '../../../../shared/widgets/modern_alert.dart';
-import '../../../shared/widgets/custom_appbar.dart';
 import '../../auth/data/models/parent_models.dart';
 import '../provider/student_provider.dart';
 
-/// Students screen - displays all students for the parent
+/// Parent children tab: list, select, and open records.
 class StudentsScreen extends StatefulWidget {
   const StudentsScreen({super.key});
 
@@ -35,14 +35,14 @@ class _StudentsScreenState extends State<StudentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       body: Column(
         children: [
           CustomAppBar(
-            title: 'Students',
-            showBackButton: false, // optional, default is true
+            title: l10n.translate('my_children'),
+            showBackButton: false,
           ),
           Expanded(
             child: Consumer<StudentProvider>(
@@ -50,38 +50,33 @@ class _StudentsScreenState extends State<StudentsScreen> {
                 if (provider.isLoading) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 3, itemHeight: 140),
+                    child: LoadingShimmer.list(itemCount: 3, itemHeight: 88),
                   );
                 }
-
                 if (provider.errorMessage != null) {
                   return ErrorState(
                     message: provider.errorMessage!,
                     onRetry: provider.fetchStudents,
                   );
                 }
-
                 if (provider.hasNoStudents) {
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      await provider.fetchStudents();
-                    },
-                    color: AppColors.primary,
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: SizedBox(
-                        height: MediaQuery.of(context).size.height * 0.6,
-                        child: const EmptyState(
-                          icon: Icons.people_outline,
-                          message: 'No students found',
-                          subMessage: 'No students are linked to your account.',
-                        ),
-                      ),
-                    ),
+                  return EmptyState(
+                    icon: Icons.child_care_outlined,
+                    message: l10n.translate('no_students_found'),
                   );
                 }
-
-                return _buildStudentList(provider.students, provider);
+                return RefreshIndicator(
+                  color: AppColors.primary,
+                  onRefresh: provider.fetchStudents,
+                  child: ListView.separated(
+                    padding: EdgeInsets.all(16.w),
+                    itemCount: provider.students.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 8.h),
+                    itemBuilder: (context, index) {
+                      return _childCard(provider.students[index], provider, l10n);
+                    },
+                  ),
+                );
               },
             ),
           ),
@@ -90,224 +85,101 @@ class _StudentsScreenState extends State<StudentsScreen> {
     );
   }
 
-  Widget _buildStudentList(
-    List<StudentInfo> students,
+  Widget _childCard(
+    StudentInfo student,
     StudentProvider provider,
+    AppLocalizations l10n,
   ) {
-    return RefreshIndicator(
-      onRefresh: () async {
-        await provider.fetchStudents();
-      },
-      color: AppColors.primary,
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.all(16.w),
-        itemCount: students.length,
-        itemBuilder: (context, index) {
-          return _buildStudentCard(students[index], provider);
-        },
-      ),
-    );
-  }
-
-  Widget _buildStudentCard(StudentInfo student, StudentProvider provider) {
-    final isSelected = provider.selectedStudent?.studentId == student.studentId;
-
-    return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: isSelected
-            ? Border.all(color: AppColors.primary, width: 2)
-            : Border.all(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.borderDark
-                    : Colors.transparent,
-                width: 1.2,
-              ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(
-              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.06,
+    final selected = provider.selectedStudent?.studentId == student.studentId;
+    return Material(
+      color: selected ? AppColors.lightSage : AppColors.surfaceOf(context),
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
+        onTap: () => provider.selectStudent(student),
+        borderRadius: BorderRadius.circular(12.r),
+        child: Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.border,
             ),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
           ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () {
-            provider.selectStudent(student);
-            ModernAlert.show(
-              context: context,
-              type: AlertType.success,
-              title: 'Student Selected',
-              message:
-                  '${student.user?.name ?? 'Student'} from ${student.classInfo.name} has been selected',
-              confirmText: 'OK',
-            );
-          },
-          borderRadius: BorderRadius.circular(16.r),
-          child: Padding(
-            padding: EdgeInsets.all(16.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    // Avatar
-                    Container(
-                      width: 60.w,
-                      height: 60.w,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [AppColors.primary, AppColors.primaryDark],
-                        ),
-                        borderRadius: BorderRadius.circular(14.r),
-                      ),
-                      child:
-                          student.user != null && student.user!.avatar != null
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(14.r),
-                              child: CachedNetworkImage(
-                                imageUrl: ImageUrlHelper.resolveAvatarUrl(
-                                  student.user!.avatar,
-                                ),
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                ),
-                                errorWidget: (context, url, error) => Center(
-                                  child: Text(
-                                    student.user?.name.isNotEmpty == true
-                                        ? student.user!.name[0].toUpperCase()
-                                        : 'S',
-                                    style: TextStyle(
-                                      fontSize: 24.sp,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            )
-                          : Center(
-                              child: Text(
-                                student.user?.name.isNotEmpty == true
-                                    ? student.user!.name[0].toUpperCase()
-                                    : 'S',
-                                style: TextStyle(
-                                  fontSize: 24.sp,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                    ),
-                    SizedBox(width: 14.w),
-
-                    // Info
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            student.user?.name ??
-                                'Student ${student.studentId}',
-                            style: TextStyle(
-                              fontSize: 17.sp,
-                              fontWeight: FontWeight.bold,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.titleLarge?.color ??
-                                  AppColors.textPrimary,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(
-                            student.classInfo.name,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: AppColors.lightSage,
+                    child: Text(
+                      (student.user?.name.isNotEmpty ?? false)
+                          ? student.user!.name[0].toUpperCase()
+                          : '?',
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-
-                    // Selection indicator
-                    if (isSelected)
-                      Container(
-                        padding: EdgeInsets.all(6.w),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          student.user?.name ?? student.studentId,
+                          style: TextStyle(
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.inkOf(context),
+                          ),
                         ),
-                        child: Icon(
-                          Icons.check,
-                          size: 16.sp,
-                          color: Colors.white,
+                        Text(
+                          '${student.classInfo.name} · ${l10n.translate('roll')} ${student.rollNo}',
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: AppColors.mutedOf(context),
+                          ),
                         ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
+                  if (selected)
+                    Icon(Icons.check_circle, color: AppColors.primary, size: 22.sp),
+                ],
+              ),
+              if (selected) ...[
+                SizedBox(height: 8.h),
+                AppListRow(
+                  icon: Icons.event_available_outlined,
+                  title: l10n.translate('attendance'),
+                  onTap: () => context.push('/attendance'),
                 ),
-
-                SizedBox(height: 16.h),
-
-                // Details grid
-                Row(
-                  children: [
-                    _buildDetailChip(Icons.numbers, 'Roll: ${student.rollNo}'),
-                    SizedBox(width: 12.w),
-                    _buildDetailChip(
-                      Icons.calendar_today,
-                      'Session: ${student.academicSession.title}',
-                    ),
-                  ],
+                AppListRow(
+                  icon: Icons.payments_outlined,
+                  title: l10n.translate('fees'),
+                  onTap: () => context.push('/fees'),
+                ),
+                AppListRow(
+                  icon: Icons.workspace_premium_outlined,
+                  title: l10n.translate('result'),
+                  onTap: () => context.push('/results'),
+                ),
+                AppListRow(
+                  icon: Icons.menu_book_outlined,
+                  title: l10n.translate('diary'),
+                  onTap: () => context.push(
+                    Uri(
+                      path: '/parent/diaries',
+                      queryParameters: {'studentId': student.studentId},
+                    ).toString(),
+                  ),
                 ),
               ],
-            ),
+            ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildDetailChip(IconData icon, String text) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColors.surfaceDark
-            : AppColors.grey100,
-        borderRadius: BorderRadius.circular(8.r),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14.sp, color: AppColors.textSecondary),
-          SizedBox(width: 6.w),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w500,
-              color:
-                  Theme.of(context).textTheme.bodySmall?.color ??
-                  AppColors.textSecondary,
-            ),
-          ),
-        ],
       ),
     );
   }

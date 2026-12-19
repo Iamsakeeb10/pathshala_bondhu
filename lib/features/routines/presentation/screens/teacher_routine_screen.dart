@@ -160,108 +160,39 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
     return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 20.h),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark, AppColors.accent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24.r),
-          bottomRight: Radius.circular(24.r),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.2),
-            offset: Offset(0, 2.h),
-            blurRadius: 20.r,
-            spreadRadius: 4.r,
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Current Date Info
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  DateFormat('dd').format(DateTime.now()),
-                  style: TextStyle(
-                    fontSize: 24.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    height: 1,
-                  ),
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Consumer<TeacherRoutineProvider>(
+        builder: (context, provider, child) {
+          final todayKey = DateFormat('EEEE').format(DateTime.now()).toLowerCase();
+          final routines = provider.getRoutinesForDay(
+            DateFormat('EEEE').format(DateTime.now()),
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                localizations.translate(todayKey),
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.inkOf(context),
                 ),
-                Text(
-                  DateFormat('MMM').format(DateTime.now()),
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white.withOpacity(0.9),
-                  ),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                routines.isEmpty
+                    ? localizations.translate('no_classes_today')
+                    : '${routines.length} ${routines.length == 1 ? localizations.translate('class_today') : localizations.translate('classes_today')}',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: AppColors.mutedOf(context),
                 ),
-              ],
-            ),
-          ),
-          SizedBox(width: 16.w),
-
-          // Today's Info
-          Expanded(
-            child: Consumer<TeacherRoutineProvider>(
-              builder: (context, provider, child) {
-                final today = DateFormat('EEEE').format(DateTime.now());
-                final routines = provider.getRoutinesForDay(today);
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormat('EEEE').format(DateTime.now()),
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      routines.isEmpty
-                          ? localizations.translate('no_classes_today')
-                          : '${routines.length} ${routines.length == 1 ? 'class' : 'classes'} today',
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: Colors.white.withOpacity(0.85),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-
-          // Schedule Icon
-          Container(
-            padding: EdgeInsets.all(10.w),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(10.r),
-            ),
-            child: Icon(
-              Icons.calendar_month_rounded,
-              color: Colors.white,
-              size: 24.sp,
-            ),
-          ),
-        ],
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -292,7 +223,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
       child: TabBar(
         controller: _tabController,
         isScrollable: true,
-        labelColor: Colors.white,
+        labelColor: AppColors.white,
         unselectedLabelColor:
             Theme.of(context).textTheme.bodySmall?.color ??
             AppColors.textSecondary,
@@ -306,17 +237,8 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
           fontWeight: FontWeight.w500,
         ),
         indicator: BoxDecoration(
-          borderRadius: BorderRadius.circular(12.r),
-          gradient: LinearGradient(
-            colors: [AppColors.primary, AppColors.primaryDark],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(10.r),
+          color: AppColors.primary,
         ),
         indicatorSize: TabBarIndicatorSize.tab,
         labelPadding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -339,7 +261,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(day.substring(0, 3)),
+                Text(day),
                 if (isToday) ...[
                   SizedBox(width: 6.w),
                   Container(
@@ -566,15 +488,8 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                         vertical: 8.h,
                       ),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.primary.withOpacity(0.15),
-                            AppColors.primary.withOpacity(0.08),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(10.r),
+                        color: AppColors.lightSage,
+                        borderRadius: BorderRadius.circular(8.r),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

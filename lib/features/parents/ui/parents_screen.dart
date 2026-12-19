@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/network/token_storage.dart';
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -51,7 +52,10 @@ class _ParentsScreenState extends State<ParentsScreen> {
 
       body: Column(
         children: [
-          CustomAppBar(title: 'Parents', showBackButton: false),
+          CustomAppBar(
+            title: AppLocalizations.of(context)!.translate('parents_directory'),
+            showBackButton: true,
+          ),
           _buildHeader(context),
           Expanded(
             child: Consumer<ParentsProvider>(
@@ -92,196 +96,75 @@ class _ParentsScreenState extends State<ParentsScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gradientColors = isDark
-        ? [
-            AppColors.borderDark.withOpacity(0.8),
-            AppColors.borderDark.withOpacity(0.6),
-            AppColors.borderDark.withOpacity(0.4),
-          ]
-        : [AppColors.primary, AppColors.primaryDark, AppColors.accent];
-    final shadowColor = isDark
-        ? Colors.transparent
-        : AppColors.primary.withOpacity(0.2);
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24.r),
-          bottomRight: Radius.circular(24.r),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor,
-            offset: Offset(0, 2.h),
-            blurRadius: 20.r,
-            spreadRadius: 4.r,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Stats Card
-          Consumer<ParentsProvider>(
-            builder: (context, provider, child) {
-              if (provider.parents.isEmpty && !provider.isLoading) {
-                return const SizedBox.shrink();
-              }
-
-              final isDark = Theme.of(context).brightness == Brightness.dark;
-              final cardBackgroundColor = isDark
-                  ? AppColors.surfaceDark.withOpacity(0.4)
-                  : Colors.white.withOpacity(0.15);
-              final borderColor = isDark
-                  ? AppColors.borderDark.withOpacity(0.5)
-                  : Colors.white.withOpacity(0.2);
-              final iconContainerColor = isDark
-                  ? AppColors.student.withOpacity(0.2)
-                  : Colors.white.withOpacity(0.2);
-              final iconColor = isDark ? AppColors.student : Colors.white;
-              final textColor = isDark ? AppColors.textDark : Colors.white;
-              final subtitleColor = isDark
-                  ? AppColors.textDarkSecondary
-                  : Colors.white.withOpacity(0.85);
-
-              return Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                decoration: BoxDecoration(
-                  color: cardBackgroundColor,
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(color: borderColor, width: 1),
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
+      child: Consumer<ParentsProvider>(
+        builder: (context, provider, child) {
+          return Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.borderDark
+                    : AppColors.border,
+              ),
+            ),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) {
+                provider.searchParents(value);
+              },
+              style: TextStyle(
+                fontSize: 16.sp,
+                color: AppColors.inkOf(context),
+              ),
+              decoration: InputDecoration(
+                hintText: l10n.translate('search_parent'),
+                hintStyle: TextStyle(
+                  fontSize: 14.sp,
+                  color: AppColors.mutedOf(context),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(8.w),
-                      decoration: BoxDecoration(
-                        color: iconContainerColor,
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(
-                        Icons.family_restroom_rounded,
-                        color: iconColor,
-                        size: 20.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${provider.parents.length} Parents',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                        Text(
-                          'Connected families',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: subtitleColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          SizedBox(height: 16.h),
-
-          // Search Bar
-          Consumer<ParentsProvider>(
-            builder: (context, provider, child) {
-              return Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(12.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (value) {
-                    provider.searchParents(value);
-                  },
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    color:
-                        Theme.of(context).textTheme.bodyLarge?.color ??
-                        AppColors.textPrimary,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Search parents by name or phone...',
-                    hintStyle: TextStyle(
-                      fontSize: 14.sp,
-                      color:
-                          Theme.of(
-                            context,
-                          ).textTheme.bodySmall?.color?.withOpacity(0.6) ??
-                          AppColors.grey400,
-                    ),
-                    prefixIcon: provider.isSearching
-                        ? Padding(
-                            padding: EdgeInsets.all(12.w),
-                            child: SizedBox(
-                              width: 20.w,
-                              height: 20.w,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppColors.primary,
-                              ),
-                            ),
-                          )
-                        : Icon(
-                            Icons.search_rounded,
+                prefixIcon: provider.isSearching
+                    ? Padding(
+                        padding: EdgeInsets.all(12.w),
+                        child: SizedBox(
+                          width: 20.w,
+                          height: 20.w,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
                             color: AppColors.primary,
-                            size: 22.sp,
                           ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              Icons.clear_rounded,
-                              color:
-                                  Theme.of(
-                                    context,
-                                  ).textTheme.bodySmall?.color ??
-                                  AppColors.grey400,
-                              size: 20.sp,
-                            ),
-                            onPressed: () {
-                              _searchController.clear();
-                              provider.clearSearch();
-                            },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 16.w,
-                      vertical: 14.h,
-                    ),
-                  ),
+                        ),
+                      )
+                    : Icon(
+                        Icons.search_rounded,
+                        color: AppColors.primary,
+                        size: 22.sp,
+                      ),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: Icon(
+                          Icons.clear_rounded,
+                          color: AppColors.mutedOf(context),
+                          size: 20.sp,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          provider.clearSearch();
+                        },
+                      )
+                    : null,
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 14.h,
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -600,7 +483,9 @@ class _ParentsScreenState extends State<ParentsScreen> {
                 );
               },
               icon: const Icon(Icons.chat_bubble_outline_rounded),
-              label: const Text('Start Chat'),
+              label: Text(
+                AppLocalizations.of(context)!.translate('start_chat'),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -640,8 +525,8 @@ class _ParentsScreenState extends State<ParentsScreen> {
           SizedBox(height: 24.h),
           Text(
             provider.searchQuery.isNotEmpty
-                ? 'No Parents Found'
-                : 'No Parents Available',
+                ? AppLocalizations.of(context)!.translate('no_parents_found')
+                : AppLocalizations.of(context)!.translate('no_parents_available'),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
@@ -653,8 +538,8 @@ class _ParentsScreenState extends State<ParentsScreen> {
           SizedBox(height: 8.h),
           Text(
             provider.searchQuery.isNotEmpty
-                ? 'Try searching with different keywords'
-                : 'Parents list is empty',
+                ? AppLocalizations.of(context)!.translate('no_search_results')
+                : AppLocalizations.of(context)!.translate('parents_list_empty'),
             style: TextStyle(
               fontSize: 14.sp,
               color:
@@ -670,7 +555,9 @@ class _ParentsScreenState extends State<ParentsScreen> {
                 provider.clearSearch();
               },
               icon: const Icon(Icons.clear_rounded),
-              label: const Text('Clear Search'),
+              label: Text(
+                AppLocalizations.of(context)!.translate('clear_search'),
+              ),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.primary,
                 side: BorderSide(color: AppColors.primary),

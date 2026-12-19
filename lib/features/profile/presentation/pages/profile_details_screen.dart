@@ -9,6 +9,7 @@ import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/gradient_button.dart';
 import '../../../auth/data/models/parent_models.dart';
 import '../../../auth/data/models/teacher_models.dart';
 import '../../providers/profile_provider.dart';
@@ -323,14 +324,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                 padding: EdgeInsets.all(4.w),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.primary.withOpacity(0.3),
-                      AppColors.primary.withOpacity(0.1),
-                    ],
-                  ),
+                  color: AppColors.lightSage,
                 ),
                 child: Container(
                   padding: EdgeInsets.all(3.w),
@@ -385,14 +379,10 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.primary,
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withOpacity(0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(
+                      color: AppColors.surfaceOf(context),
+                      width: 3,
+                    ),
                   ),
                   child: Icon(
                     Icons.badge_outlined,
@@ -488,14 +478,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                     Container(
                       padding: EdgeInsets.all(10.w),
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            AppColors.primary.withOpacity(0.15),
-                            AppColors.primary.withOpacity(0.08),
-                          ],
-                        ),
+                        color: AppColors.lightSage,
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       child: Icon(
@@ -551,51 +534,10 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
 
   Widget _buildChangePasswordButton(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
-    return Container(
-      width: double.infinity,
-      height: 52.h,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => context.push('/profile/details/change-password'),
-          borderRadius: BorderRadius.circular(14.r),
-          child: Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.lock_reset_rounded,
-                  color: Colors.white,
-                  size: 20.sp,
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  localizations.translate('change_password'),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return GradientButton(
+      text: localizations.translate('change_password'),
+      icon: Icons.lock_reset_rounded,
+      onPressed: () => context.push('/profile/details/change-password'),
     );
   }
 }

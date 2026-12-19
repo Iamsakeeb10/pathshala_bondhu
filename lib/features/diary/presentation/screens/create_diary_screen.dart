@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
+import '../../../../shared/widgets/gradient_button.dart';
 import '../../../teacher_attendance/data/models/teacher_attendance_models.dart';
 import '../../data/models/teacher_diary_model.dart';
 import '../../provider/teacher_diary_provider.dart';
@@ -209,7 +211,10 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
           _selectedSubject == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Please select Class, Session and Subject'),
+            content: Text(
+              AppLocalizations.of(context)!
+                  .translate('please_select_class_session_subject'),
+            ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
@@ -246,8 +251,10 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
             SnackBar(
               content: Text(
                 _isEditing
-                    ? 'Diary updated successfully!'
-                    : 'Diary created successfully!',
+                    ? AppLocalizations.of(context)!
+                        .translate('diary_updated_successfully')
+                    : AppLocalizations.of(context)!
+                        .translate('diary_created_successfully'),
               ),
               backgroundColor: AppColors.success,
               behavior: SnackBarBehavior.floating,
@@ -262,7 +269,9 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error: ${e.toString()}'),
+              content: Text(
+                '${AppLocalizations.of(context)!.translate('error')}: ${e.toString()}',
+              ),
               backgroundColor: AppColors.error,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -277,13 +286,16 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 
       body: Column(
         children: [
           CustomAppBar(
-            title: _isEditing ? 'Edit Diary' : 'Create Diary',
+            title: _isEditing
+                ? l10n.translate('edit_diary')
+                : l10n.translate('create_diary'),
             showBackButton: true,
           ),
           Expanded(
@@ -302,7 +314,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                         ),
                         SizedBox(height: 16.h),
                         Text(
-                          'Loading form data...',
+                          l10n.translate('loading_form_data'),
                           style: TextStyle(
                             fontSize: 14.sp,
                             color:
@@ -330,14 +342,14 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                         ],
                         SizedBox(height: 24.h),
                         _buildFormCard(
-                          title: 'Basic Information',
+                          title: l10n.translate('basic_information'),
                           icon: Icons.info_outline_rounded,
                           children: [
                             _buildDropdown<TeacherClass>(
-                              label: 'Select Class',
+                              label: l10n.translate('select_class'),
                               value: _selectedClass,
                               items: provider.classes,
-                              hint: 'Choose Class',
+                              hint: l10n.translate('choose_class'),
                               icon: Icons.class_outlined,
                               onChanged: (val) =>
                                   setState(() => _selectedClass = val),
@@ -345,12 +357,12 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                             ),
                             SizedBox(height: 16.h),
                             _buildDropdown<DiarySubject>(
-                              label: 'Subject',
+                              label: l10n.translate('subject'),
                               value: _selectedSubject,
                               items: provider.subjects,
                               hint: provider.subjects.isEmpty
-                                  ? 'No subjects available'
-                                  : 'Choose Subject',
+                                  ? l10n.translate('no_subjects_available')
+                                  : l10n.translate('choose_subject'),
                               icon: Icons.book_outlined,
                               onChanged: provider.subjects.isEmpty
                                   ? null
@@ -362,7 +374,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                                 !provider.isLoading) ...[
                               SizedBox(height: 8.h),
                               Text(
-                                'No subjects found. Please ensure your routines have subjects assigned.',
+                                l10n.translate('no_subjects_assigned'),
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   color: AppColors.warning,
@@ -372,10 +384,10 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                             ],
                             SizedBox(height: 16.h),
                             _buildDropdown<TeacherAcademicSession>(
-                              label: 'Academic Session',
+                              label: l10n.translate('academic_session'),
                               value: _selectedSession,
                               items: provider.sessions,
-                              hint: 'Choose Session',
+                              hint: l10n.translate('choose_session'),
                               icon: Icons.school_outlined,
                               onChanged: (val) =>
                                   setState(() => _selectedSession = val),
@@ -385,15 +397,15 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                         ),
                         SizedBox(height: 16.h),
                         _buildFormCard(
-                          title: 'Dates',
+                          title: l10n.translate('dates'),
                           icon: Icons.calendar_today_outlined,
                           children: [
                             Row(
                               children: [
                                 Expanded(
                                   child: CustomTextField(
-                                    label: 'Diary Date',
-                                    hint: 'Select Date',
+                                    label: l10n.translate('diary_date'),
+                                    hint: l10n.translate('select_date'),
                                     controller: _diaryDateController,
                                     readOnly: true,
                                     onTap: () => _selectDate(context, true),
@@ -407,8 +419,8 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                                 SizedBox(width: 12.w),
                                 Expanded(
                                   child: CustomTextField(
-                                    label: 'Submission Date',
-                                    hint: 'Select Date',
+                                    label: l10n.translate('submission_date'),
+                                    hint: l10n.translate('select_date'),
                                     controller: _submissionDateController,
                                     readOnly: true,
                                     onTap: () => _selectDate(context, false),
@@ -425,12 +437,12 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                         ),
                         SizedBox(height: 16.h),
                         _buildFormCard(
-                          title: 'Content',
+                          title: l10n.translate('content'),
                           icon: Icons.description_outlined,
                           children: [
                             CustomTextField(
-                              label: 'Title',
-                              hint: 'Enter topic or chapter name',
+                              label: l10n.translate('title'),
+                              hint: l10n.translate('enter_topic_chapter'),
                               controller: _titleController,
                               prefixIcon: Icon(
                                 Icons.title_rounded,
@@ -438,24 +450,24 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                                 size: 20.sp,
                               ),
                               validator: (v) => v?.isEmpty == true
-                                  ? 'Title is required'
+                                  ? l10n.translate('title_required')
                                   : null,
                             ),
                             SizedBox(height: 16.h),
                             CustomTextField(
-                              label: 'Description',
-                              hint: 'Enter detailed description',
+                              label: l10n.translate('description'),
+                              hint: l10n.translate('enter_detailed_description'),
                               controller: _descriptionController,
                               maxLines: 5,
                               validator: (v) => v?.isEmpty == true
-                                  ? 'Description is required'
+                                  ? l10n.translate('description_required')
                                   : null,
                             ),
                           ],
                         ),
                         SizedBox(height: 16.h),
                         _buildFormCard(
-                          title: 'Status',
+                          title: l10n.translate('status'),
                           icon: Icons.toggle_on_outlined,
                           children: [_buildStatusSelector()],
                         ),
@@ -475,72 +487,14 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
   }
 
   Widget _buildFormHeader() {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary.withOpacity(0.1),
-            AppColors.primaryLight.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: AppColors.primary.withOpacity(0.2),
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withOpacity(0.15),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Icon(
-              _isEditing
-                  ? Icons.edit_note_rounded
-                  : Icons.add_circle_outline_rounded,
-              color: AppColors.primary,
-              size: 24.sp,
-            ),
-          ),
-          SizedBox(width: 14.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _isEditing ? 'Edit Diary Entry' : 'New Diary Entry',
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.bold,
-                    color:
-                        Theme.of(context).textTheme.titleLarge?.color ??
-                        AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  _isEditing
-                      ? 'Update your class diary information below.'
-                      : 'Fill in the details to create a new class diary.',
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color:
-                        Theme.of(context).textTheme.bodySmall?.color ??
-                        AppColors.textSecondary,
-                    fontWeight: FontWeight.w500,
-                    height: 1.3,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+    final l10n = AppLocalizations.of(context)!;
+    return Text(
+      _isEditing
+          ? l10n.translate('update_diary_info')
+          : l10n.translate('create_new_diary'),
+      style: TextStyle(
+        fontSize: 14.sp,
+        color: AppColors.mutedOf(context),
       ),
     );
   }
@@ -737,174 +691,75 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
   }
 
   Widget _buildStatusSelector() {
+    final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
         Expanded(
-          child: GestureDetector(
+          child: _statusChoice(
+            selected: _status == 'published',
+            label: l10n.translate('published'),
+            color: AppColors.primary,
             onTap: () => setState(() => _status = 'published'),
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 14.h),
-              decoration: BoxDecoration(
-                gradient: _status == 'published'
-                    ? LinearGradient(
-                        colors: [
-                          AppColors.success.withOpacity(0.15),
-                          AppColors.success.withOpacity(0.08),
-                        ],
-                      )
-                    : null,
-                color: _status == 'published' ? null : Colors.white,
-                border: Border.all(
-                  color: _status == 'published'
-                      ? AppColors.success
-                      : AppColors.grey300,
-                  width: _status == 'published' ? 2 : 1.2,
-                ),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_status == 'published')
-                    Container(
-                      width: 6.w,
-                      height: 6.w,
-                      margin: EdgeInsets.only(right: 8.w),
-                      decoration: BoxDecoration(
-                        color: AppColors.success,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  Text(
-                    'Published',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: _status == 'published'
-                          ? AppColors.success
-                          : AppColors.grey600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
         SizedBox(width: 12.w),
         Expanded(
-          child: GestureDetector(
+          child: _statusChoice(
+            selected: _status == 'draft',
+            label: l10n.translate('draft'),
+            color: AppColors.mutedGreenGray,
             onTap: () => setState(() => _status = 'draft'),
-            child: Container(
-              padding: EdgeInsets.symmetric(vertical: 14.h),
-              decoration: BoxDecoration(
-                gradient: _status == 'draft'
-                    ? LinearGradient(
-                        colors: [
-                          AppColors.warning.withOpacity(0.15),
-                          AppColors.warning.withOpacity(0.08),
-                        ],
-                      )
-                    : null,
-                color: _status == 'draft' ? null : Colors.white,
-                border: Border.all(
-                  color: _status == 'draft'
-                      ? AppColors.warning
-                      : AppColors.grey300,
-                  width: _status == 'draft' ? 2 : 1.2,
-                ),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (_status == 'draft')
-                    Container(
-                      width: 6.w,
-                      height: 6.w,
-                      margin: EdgeInsets.only(right: 8.w),
-                      decoration: BoxDecoration(
-                        color: AppColors.warning,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  Text(
-                    'Draft',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.bold,
-                      color: _status == 'draft'
-                          ? AppColors.warning
-                          : AppColors.grey600,
-                      letterSpacing: 0.3,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ),
       ],
     );
   }
 
+  Widget _statusChoice({
+    required bool selected,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 48.h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected
+              ? color.withValues(alpha: 0.12)
+              : AppColors.surfaceOf(context),
+          border: Border.all(
+            color: selected
+                ? color
+                : (Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.borderDark
+                      : AppColors.border),
+            width: selected ? 2 : 1,
+          ),
+          borderRadius: BorderRadius.circular(10.r),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 15.sp,
+            fontWeight: FontWeight.w600,
+            color: selected ? color : AppColors.mutedOf(context),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSubmitButton(TeacherDiaryProvider provider) {
-    return Container(
-      width: double.infinity,
-      height: 52.h,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.3),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: provider.isLoading ? null : _submitDiary,
-          borderRadius: BorderRadius.circular(14.r),
-          child: Center(
-            child: provider.isLoading
-                ? SizedBox(
-                    width: 24.w,
-                    height: 24.w,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2.5,
-                    ),
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        _isEditing
-                            ? Icons.check_circle_outline_rounded
-                            : Icons.publish_rounded,
-                        color: Colors.white,
-                        size: 22.sp,
-                      ),
-                      SizedBox(width: 8.w),
-                      Text(
-                        _isEditing ? 'Update Diary' : 'Publish Diary',
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      ),
+    final l10n = AppLocalizations.of(context)!;
+    return GradientButton(
+      text: _isEditing
+          ? l10n.translate('update_diary')
+          : l10n.translate('publish_diary'),
+      onPressed: provider.isLoading ? null : _submitDiary,
+      isLoading: provider.isLoading,
     );
   }
 }

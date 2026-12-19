@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/network/dio_client.dart';
-import '../../../core/network/token_storage.dart';
 import '../../auth/data/models/parent_models.dart';
 import '../../auth/data/services/auth_service.dart';
 
-/// Provider for managing student selection (Parent flow only)
-/// Student selection is in-memory only and resets on logout/app restart
+/// Provider for managing student selection (Parent flow only).
 class StudentProvider extends ChangeNotifier {
+  static const String _selectedStudentKey = 'selected_student_id';
+
   final AuthService _authService;
 
   List<StudentInfo> _students = [];
@@ -17,7 +17,6 @@ class StudentProvider extends ChangeNotifier {
 
   StudentProvider() : _authService = AuthService();
 
-  // Getters
   List<StudentInfo> get students => _students;
   StudentInfo? get selectedStudent => _selectedStudent;
   bool get isLoading => _isLoading;
@@ -26,8 +25,7 @@ class StudentProvider extends ChangeNotifier {
   bool get hasSingleStudent => _students.length == 1;
   bool get hasNoStudents => _students.isEmpty;
 
-  /// Fetch students list from API
-  /// Call this after parent login
+  /// Fetch students list from API and restore the last selected child.
   Future<void> fetchStudents() async {
     _isLoading = true;
     _errorMessage = null;
@@ -36,12 +34,7 @@ class StudentProvider extends ChangeNotifier {
     try {
       final response = await _authService.getParentStudents();
       _students = response.students;
-
-      // Auto-select if only one student
-      if (_students.length == 1) {
-        _selectedStudent = _students.first;
-      }
-
+      await _restoreSelection();
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -51,27 +44,51 @@ class StudentProvider extends ChangeNotifier {
     }
   }
 
-  /// Select a student
-  void selectStudent(StudentInfo student) {
-    _selectedStudent = student;
-    notifyListeners();
+  Future<void> _restoreSelection() async {
+    if (_students.isEmpty) {
+      _selectedStudent = null;
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final savedId = prefs.getString(_selectedStudentKey);
+    StudentInfo? match;
+    if (savedId != null) {
+      for (final student in _students) {
+        if (student.studentId == savedId) {
+          match = student;
+          break;
+        }
+      }
+    }
+
+    _selectedStudent = match ?? _students.first;
+    await prefs.setString(_selectedStudentKey, _selectedStudent!.studentId);
   }
 
-  /// Clear selection (used when switching categories or logging out)
+  /// Select a student and persist the choice.
+  Future<void> selectStudent(StudentInfo student) async {
+    _selectedStudent = student;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_selectedStudentKey, student.studentId);
+  }
+
   void clearSelection() {
     _selectedStudent = null;
     notifyListeners();
   }
 
-  /// Clear all data (call on logout)
-  void clearAll() {
+  /// Clear all data (call on logout).
+  Future<void> clearAll() async {
     _students = [];
     _selectedStudent = null;
     _errorMessage = null;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_selectedStudentKey);
   }
 
-  /// Get display name for student (name + class + roll)
   String getStudentDisplayName(StudentInfo student) {
     return '${student.classInfo.name} (Roll: ${student.rollNo})';
   }

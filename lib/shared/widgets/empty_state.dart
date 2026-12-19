@@ -3,8 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../utils/app_colors.dart';
 
-/// Generic empty state widget
-/// Use when API returns empty data
+/// Generic empty state widget used when an API returns no data.
 class EmptyState extends StatelessWidget {
   final IconData? icon;
   final String message;
@@ -31,8 +30,8 @@ class EmptyState extends StatelessWidget {
           children: [
             Icon(
               icon ?? Icons.inbox_outlined,
-              size: 80.sp,
-              color: AppColors.grey400,
+              size: 48.sp,
+              color: AppColors.mutedOf(context),
             ),
             SizedBox(height: 16.h),
             Text(
@@ -41,7 +40,7 @@ class EmptyState extends StatelessWidget {
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
+                color: AppColors.inkOf(context),
               ),
             ),
             if (subMessage != null) ...[
@@ -51,8 +50,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 14.sp,
-                  fontWeight: FontWeight.w400,
-                  color: AppColors.textSecondary,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
             ],
@@ -60,24 +58,7 @@ class EmptyState extends StatelessWidget {
               SizedBox(height: 24.h),
               ElevatedButton(
                 onPressed: onAction,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 32.w,
-                    vertical: 14.h,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                ),
-                child: Text(
-                  actionLabel!,
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                child: Text(actionLabel!),
               ),
             ],
           ],

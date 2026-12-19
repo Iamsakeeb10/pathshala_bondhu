@@ -7,15 +7,19 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../app/theme/providers/auth_provider.dart';
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../students/provider/student_provider.dart';
 import '../models/notification_model.dart';
 import '../providers/notification_provider.dart';
 import '../widgets/notification_shimmer.dart';
 
 class NotificationScreen extends StatefulWidget {
-  const NotificationScreen({super.key});
+  final bool asTab;
+
+  const NotificationScreen({super.key, this.asTab = false});
 
   @override
   State<NotificationScreen> createState() => _NotificationScreenState();
@@ -23,8 +27,6 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
   final ScrollController _scrollController = ScrollController();
-
-  bool _autoMarked = false;
 
   @override
   void initState() {
@@ -37,35 +39,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
       // Load notifications
       provider.fetchNotifications(refresh: true);
 
-      // Auto-mark after 5 seconds (only once per screen-open)
-      Future.delayed(const Duration(seconds: 5), () async {
-        if (mounted && !_autoMarked) {
-          _autoMarked = true;
-
-          try {
-            await provider.markAllAsRead();
-
-            if (mounted) {
-              final localizations = AppLocalizations.of(context)!;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    localizations.translate('all_notifications_marked_read'),
-                  ),
-                  backgroundColor: AppColors.primary,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            }
-          } catch (_) {
-            // ignore errors to keep experience smooth
-          }
-        }
-      });
     });
   }
 
@@ -73,6 +46,37 @@ class _NotificationScreenState extends State<NotificationScreen> {
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
       context.read<NotificationProvider>().loadMore();
+    }
+  }
+
+  void _openNotification(NotificationModel notification) {
+    context.read<NotificationProvider>().markNotificationAsRead(notification.id);
+    final type = notification.type.toLowerCase();
+    final route = notification.data?['route'] as String?;
+    if (route != null && route.isNotEmpty) {
+      context.push(route.startsWith('/') ? route : '/$route');
+      return;
+    }
+    if (type.contains('fee')) {
+      context.push('/fees');
+    } else if (type.contains('attendance')) {
+      context.push('/attendance');
+    } else if (type.contains('diary') || type.contains('homework')) {
+      final isTeacher = context.read<AuthProvider>().isTeacher;
+      if (isTeacher) {
+        context.push('/teacher/diaries');
+      } else {
+        final studentId =
+            context.read<StudentProvider>().selectedStudent?.studentId ?? '';
+        context.push(
+          Uri(
+            path: '/parent/diaries',
+            queryParameters: {'studentId': studentId},
+          ).toString(),
+        );
+      }
+    } else if (type.contains('result') || type.contains('exam')) {
+      context.push('/results');
     }
   }
 
@@ -185,7 +189,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
         body: Column(
           children: [
             CustomAppBar(
-              title: localizations.translate('notifications'),
+              title: localizations.translate('notices'),
+              showBackButton: !widget.asTab,
               height: 60.h,
               actions: [
                 Consumer<NotificationProvider>(
@@ -419,7 +424,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 child: _NotificationCard(
                                   notification: notification,
                                   onTap: () {
-                                    // Handle tap if needed
+                                    _openNotification(notification);
                                   },
                                 ),
                               ),
@@ -454,7 +459,9 @@ class _NotificationCard extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: Text(
+              '${AppLocalizations.of(context)?.translate('error') ?? 'Error'}: ${e.toString()}',
+            ),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
@@ -573,14 +580,7 @@ class _NotificationCard extends StatelessWidget {
                   width: 48.w,
                   height: 48.w,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        color.withOpacity(isDark ? 0.25 : 0.15),
-                        color.withOpacity(isDark ? 0.15 : 0.08),
-                      ],
-                    ),
+                    color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Icon(

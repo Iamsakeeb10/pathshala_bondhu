@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
 
 class MessageInputField extends StatefulWidget {
@@ -61,10 +62,12 @@ class _MessageInputFieldState extends State<MessageInputField> {
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: const BoxDecoration(
-        color: Color(0xFF111827), // input container
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
         border: Border(
-          top: BorderSide(color: Color.fromRGBO(255, 255, 255, 0.05)),
+          top: BorderSide(
+            color: isDark ? AppColors.borderDark : AppColors.border,
+          ),
         ),
       ),
       child: SafeArea(
@@ -76,7 +79,7 @@ class _MessageInputFieldState extends State<MessageInputField> {
               child: Container(
                 constraints: BoxConstraints(maxHeight: 120.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1F2937),
+                  color: isDark ? AppColors.borderDark : AppColors.lightSage,
                   borderRadius: BorderRadius.circular(100.r),
                 ),
                 child: TextField(
@@ -93,7 +96,9 @@ class _MessageInputFieldState extends State<MessageInputField> {
                         : AppColors.textPrimary.withOpacity(0.95),
                   ),
                   decoration: InputDecoration(
-                    hintText: 'Type a message...',
+                    hintText:
+                        AppLocalizations.of(context)?.translate('type_message') ??
+                        'Type a message...',
                     hintStyle: TextStyle(
                       fontSize: 15.sp,
                       color: isDark
@@ -132,7 +137,9 @@ class _MessageInputFieldState extends State<MessageInputField> {
                 width: 44.w,
                 height: 44.w,
                 decoration: BoxDecoration(
-                  color: _hasText ? AppColors.primary : const Color(0xFF374151),
+                  color: _hasText
+                      ? AppColors.primary
+                      : (isDark ? AppColors.borderDark : AppColors.grey200),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(

@@ -3,8 +3,10 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../utils/app_colors.dart';
 
-/// Reusable gradient button widget
-/// Supports loading state, custom gradient colors, icons, and border radius
+/// Primary action button.
+///
+/// Kept as [GradientButton] so existing call sites compile. Fill is solid
+/// primary green; gradient parameters are ignored.
 class GradientButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -53,100 +55,55 @@ class GradientButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveStartColor = startColor ?? AppColors.primary;
-    final effectiveEndColor = endColor ?? AppColors.primaryDark;
-    final effectiveTextColor = textColor ?? Colors.white;
-    final effectiveHeight = height ?? 54.h;
-    final effectiveWidth = width ?? double.infinity;
-    final effectiveBorderRadius = borderRadius ?? BorderRadius.circular(16.r);
-    final effectiveFontSize = fontSize ?? 17.sp;
-    final effectiveFontWeight = fontWeight ?? FontWeight.bold;
-    final effectiveIconSize = iconSize ?? 24.sp;
-    final effectiveIconSpacing = iconSpacing ?? 10.w;
+    final fill = startColor ?? AppColors.primary;
+    final labelColor = textColor ?? AppColors.onPrimary;
+    final radius = borderRadius ?? BorderRadius.circular(10.r);
 
-    return Container(
-      width: effectiveWidth,
-      height: effectiveHeight,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: gradientBegin ?? Alignment.topLeft,
-          end: gradientEnd ?? Alignment.bottomRight,
-          colors: [effectiveStartColor, effectiveEndColor],
+    return SizedBox(
+      width: width ?? double.infinity,
+      height: height ?? 52.h,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: fill,
+          foregroundColor: labelColor,
+          disabledBackgroundColor: AppColors.grey300,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: radius),
         ),
-        borderRadius: effectiveBorderRadius,
-        boxShadow: enableShadow
-            ? [
-                BoxShadow(
-                  color: effectiveStartColor.withOpacity(shadowOpacity ?? 0.4),
-                  blurRadius: shadowBlurRadius ?? 16,
-                  offset: shadowOffset ?? const Offset(0, 8),
-                  spreadRadius: 0,
+        child: isLoading
+            ? SizedBox(
+                width: 22.w,
+                height: 22.w,
+                child: CircularProgressIndicator(
+                  color: labelColor,
+                  strokeWidth: 2.5,
                 ),
-              ]
-            : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isLoading ? null : onPressed,
-          borderRadius: effectiveBorderRadius,
-          child: Center(
-            child: isLoading
-                ? SizedBox(
-                    width: 24.w,
-                    height: 24.w,
-                    child: CircularProgressIndicator(
-                      color: effectiveTextColor,
-                      strokeWidth: 2.5,
-                    ),
-                  )
-                : _buildContent(
-                    effectiveTextColor,
-                    effectiveFontSize,
-                    effectiveFontWeight,
-                    effectiveIconSize,
-                    effectiveIconSpacing,
-                  ),
-          ),
-        ),
+              )
+            : _content(labelColor),
       ),
     );
   }
 
-  Widget _buildContent(
-    Color textColor,
-    double fontSize,
-    FontWeight fontWeight,
-    double iconSize,
-    double iconSpacing,
-  ) {
-    if (icon != null) {
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(icon, color: textColor, size: iconSize),
-          SizedBox(width: iconSpacing),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: fontSize,
-              fontWeight: fontWeight,
-              color: textColor,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Text(
+  Widget _content(Color labelColor) {
+    final label = Text(
       text,
       style: TextStyle(
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: textColor,
-        letterSpacing: 0.5,
+        fontSize: fontSize ?? 16.sp,
+        fontWeight: fontWeight ?? FontWeight.w600,
+        color: labelColor,
       ),
+    );
+
+    if (icon == null) return label;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, color: labelColor, size: iconSize ?? 20.sp),
+        SizedBox(width: iconSpacing ?? 8.w),
+        label,
+      ],
     );
   }
 }

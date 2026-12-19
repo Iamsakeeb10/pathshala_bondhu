@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../features/auth/data/models/parent_models.dart';
+import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 
-/// Reusable modal bottom sheet for student selection
-/// Shows list of students with name, class, and roll number
+/// Modal sheet for choosing which child a parent is viewing.
 class StudentSelectionBottomSheet extends StatelessWidget {
   final List<StudentInfo> students;
   final Function(StudentInfo) onStudentSelected;
@@ -18,18 +18,17 @@ class StudentSelectionBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(24.r),
-          topRight: Radius.circular(24.r),
-        ),
+        color: AppColors.surfaceOf(context),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Handle bar
           Container(
             margin: EdgeInsets.only(top: 12.h),
             width: 40.w,
@@ -39,206 +38,96 @@ class StudentSelectionBottomSheet extends StatelessWidget {
               borderRadius: BorderRadius.circular(2.r),
             ),
           ),
-
-          // Title with icon
           Padding(
-            padding: EdgeInsets.all(20.w),
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 8.h),
             child: Column(
               children: [
-                Icon(
-                  Icons.person_search,
-                  size: 36.sp,
-                  color: AppColors.primary,
-                ),
-                SizedBox(height: 8.h),
                 Text(
-                  'Select a Student',
+                  l10n.translate('select_student'),
                   style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
                   ),
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  'Choose which student\'s data to view',
+                  l10n.translate('choose_child_data'),
                   style: TextStyle(
-                    fontSize: 13.sp,
-                    color: AppColors.textSecondary,
+                    fontSize: 14.sp,
+                    color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
             ),
           ),
-
-          // Student list
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
             itemCount: students.length,
-            separatorBuilder: (context, index) => SizedBox(height: 12.h),
+            separatorBuilder: (_, __) => SizedBox(height: 8.h),
             itemBuilder: (context, index) {
               final student = students[index];
-              return _buildStudentCard(context, student);
+              return Material(
+                color: isDark ? AppColors.backgroundDark : AppColors.softGreenBg,
+                borderRadius: BorderRadius.circular(12.r),
+                child: InkWell(
+                  onTap: () {
+                    onStudentSelected(student);
+                    Navigator.of(context).pop();
+                  },
+                  borderRadius: BorderRadius.circular(12.r),
+                  child: Padding(
+                    padding: EdgeInsets.all(14.w),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: AppColors.lightSage,
+                          child: Icon(
+                            Icons.person_outline,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                student.user?.name ?? student.studentId,
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.inkOf(context),
+                                ),
+                              ),
+                              Text(
+                                '${student.classInfo.name} · ${l10n.translate('roll')} ${student.rollNo}',
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: AppColors.mutedOf(context),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
             },
           ),
-
-          SizedBox(height: 24.h),
         ],
       ),
     );
   }
 
-  Widget _buildStudentCard(BuildContext context, StudentInfo student) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          onStudentSelected(student);
-          Navigator.of(context).pop();
-        },
-        borderRadius: BorderRadius.circular(16.r),
-        child: Container(
-          padding: EdgeInsets.all(16.w),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16.r),
-            border: Border.all(color: AppColors.grey200, width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              // Avatar with gradient
-              Container(
-                width: 56.w,
-                height: 56.w,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [AppColors.primary, AppColors.primaryDark],
-                  ),
-                  borderRadius: BorderRadius.circular(14.r),
-                ),
-                child: Center(
-                  child: Icon(
-                    Icons.person_rounded,
-                    size: 28.sp,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-
-              SizedBox(width: 14.w),
-
-              // Student details
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Student ID as main identifier
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.badge_outlined,
-                          size: 16.sp,
-                          color: AppColors.primary,
-                        ),
-                        SizedBox(width: 6.w),
-                        Text(
-                          student.user?.name ?? 'ID: ${student.studentId}',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (student.user?.name != null) ...[
-                      SizedBox(height: 4.h),
-                      Text(
-                        'ID: ${student.studentId}',
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                    SizedBox(height: 8.h),
-
-                    // Class and Roll info
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10.w,
-                        vertical: 5.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8.r),
-                      ),
-                      child: Text(
-                        '${student.classInfo.name} • Roll: ${student.rollNo}',
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 6.h),
-
-                    // Session info
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 14.sp,
-                          color: AppColors.textSecondary,
-                        ),
-                        SizedBox(width: 4.w),
-                        Text(
-                          'Session: ${student.academicSession.title}',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-
-              // Arrow icon
-              Container(
-                padding: EdgeInsets.all(8.w),
-                decoration: BoxDecoration(
-                  color: AppColors.grey100,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_ios,
-                  size: 14.sp,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Show the bottom sheet
   static Future<void> show(
     BuildContext context, {
     required List<StudentInfo> students,

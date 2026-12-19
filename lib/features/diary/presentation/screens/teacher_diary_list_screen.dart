@@ -13,7 +13,9 @@ import '../../data/models/teacher_diary_model.dart';
 import '../../provider/teacher_diary_provider.dart';
 
 class TeacherDiaryListScreen extends StatefulWidget {
-  const TeacherDiaryListScreen({super.key});
+  final bool asTab;
+
+  const TeacherDiaryListScreen({super.key, this.asTab = false});
 
   @override
   State<TeacherDiaryListScreen> createState() => _TeacherDiaryListScreenState();
@@ -117,7 +119,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
         children: [
           CustomAppBar(
             title: localizations.translate('class_diary'),
-            showBackButton: true,
+            showBackButton: !widget.asTab,
           ),
           _buildHeader(context, localizations),
           Expanded(
@@ -214,101 +216,39 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
     return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [AppColors.primary, AppColors.primaryDark, AppColors.accent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24.r),
-          bottomRight: Radius.circular(24.r),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.2),
-            offset: Offset(0, 2.h),
-            blurRadius: 20.r,
-            spreadRadius: 4.r,
-          ),
-        ],
-      ),
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Stats Card
           Consumer<TeacherDiaryProvider>(
             builder: (context, provider, child) {
               if (provider.diaries.isEmpty && !provider.isLoading) {
                 return const SizedBox.shrink();
               }
 
-              return Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.2),
-                    width: 1,
+              return Padding(
+                padding: EdgeInsets.only(bottom: 12.h),
+                child: Text(
+                  '${provider.diaries.length} · ${localizations.translate('total_class_diaries')}',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.mutedOf(context),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(8.w),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(
-                        Icons.book_rounded,
-                        color: Colors.white,
-                        size: 20.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${provider.diaries.length} ${localizations.translate('diaries')}',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          'Total class diaries',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: Colors.white.withOpacity(0.85),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
                 ),
               );
             },
           ),
-
-          SizedBox(height: 16.h),
-
-          // Search Bar
           Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(12.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(10.r),
+              border: Border.all(
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? AppColors.borderDark
+                    : AppColors.border,
+              ),
             ),
             child: TextField(
               controller: _searchController,
@@ -319,12 +259,10 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
               },
               style: TextStyle(
                 fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodyLarge?.color ??
-                    AppColors.textPrimary,
+                color: AppColors.inkOf(context),
               ),
               decoration: InputDecoration(
-                hintText: 'Search diaries by title, subject or class...',
+                hintText: localizations.translate('search_diaries'),
                 hintStyle: TextStyle(
                   fontSize: 14.sp,
                   color:
@@ -565,14 +503,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
   Widget _buildOptionsMenu(TeacherDiary diary) {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.primary.withOpacity(0.15),
-            AppColors.primary.withOpacity(0.08),
-          ],
-        ),
+        color: AppColors.lightSage,
         borderRadius: BorderRadius.circular(10.r),
       ),
       child: PopupMenuButton<String>(

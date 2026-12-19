@@ -74,7 +74,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
         children: [
           CustomAppBar(
             title: localizations.translate('teachers'),
-            showBackButton: false,
+            showBackButton: true,
           ),
           _buildHeader(context, localizations),
           Expanded(
@@ -129,180 +129,62 @@ class _TeachersScreenState extends State<TeachersScreen> {
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final gradientColors = isDark
-        ? [
-            AppColors.borderDark.withOpacity(0.8),
-            AppColors.borderDark.withOpacity(0.6),
-            AppColors.borderDark.withOpacity(0.4),
-          ]
-        : [AppColors.primary, AppColors.primaryDark, AppColors.accent];
-    final shadowColor = isDark
-        ? Colors.transparent
-        : AppColors.primary.withOpacity(0.2);
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: gradientColors,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(24.r),
-          bottomRight: Radius.circular(24.r),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: shadowColor,
-            offset: Offset(0, 2.h),
-            blurRadius: 20.r,
-            spreadRadius: 4.r,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(10.r),
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.borderDark
+                : AppColors.border,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Stats Card
-          Consumer<TeachersProvider>(
-            builder: (context, provider, child) {
-              if (provider.teachers.isEmpty) return const SizedBox.shrink();
-
-              final isDark = Theme.of(context).brightness == Brightness.dark;
-              final cardBackgroundColor = isDark
-                  ? AppColors.surfaceDark.withOpacity(0.4)
-                  : Colors.white.withOpacity(0.15);
-              final borderColor = isDark
-                  ? AppColors.borderDark.withOpacity(0.5)
-                  : Colors.white.withOpacity(0.2);
-              final iconContainerColor = isDark
-                  ? AppColors.teacher.withOpacity(0.2)
-                  : Colors.white.withOpacity(0.2);
-              final iconColor = isDark ? AppColors.teacher : Colors.white;
-              final textColor = isDark ? AppColors.textDark : Colors.white;
-              final subtitleColor = isDark
-                  ? AppColors.textDarkSecondary
-                  : Colors.white.withOpacity(0.85);
-
-              return Container(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                decoration: BoxDecoration(
-                  color: cardBackgroundColor,
-                  borderRadius: BorderRadius.circular(12.r),
-                  border: Border.all(color: borderColor, width: 1),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(8.w),
-                      decoration: BoxDecoration(
-                        color: iconContainerColor,
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(
-                        Icons.people_rounded,
-                        color: iconColor,
-                        size: 20.sp,
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${provider.teachers.length} ${localizations.translate('teachers')}',
-                          style: TextStyle(
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                        Text(
-                          'Available to connect',
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: subtitleColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
+        ),
+        child: TextField(
+          controller: _searchController,
+          onChanged: (value) {
+            setState(() {
+              _searchQuery = value;
+            });
+          },
+          style: TextStyle(
+            fontSize: 16.sp,
+            color: AppColors.inkOf(context),
           ),
-
-          SizedBox(height: 16.h),
-
-          // Search Bar
-          Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(12.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+          decoration: InputDecoration(
+            hintText: localizations.translate('search_teacher'),
+            hintStyle: TextStyle(
+              fontSize: 14.sp,
+              color: AppColors.mutedOf(context),
             ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
-              style: TextStyle(
-                fontSize: 14.sp,
-                color:
-                    Theme.of(context).textTheme.bodyLarge?.color ??
-                    AppColors.textPrimary,
-              ),
-              decoration: InputDecoration(
-                hintText: 'Search teachers by name or department...',
-                hintStyle: TextStyle(
-                  fontSize: 14.sp,
-                  color:
-                      Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.color?.withOpacity(0.6) ??
-                      AppColors.grey400,
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: AppColors.primary,
-                  size: 22.sp,
-                ),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(
-                          Icons.clear_rounded,
-                          color:
-                              Theme.of(context).textTheme.bodySmall?.color ??
-                              AppColors.grey400,
-                          size: 20.sp,
-                        ),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                          });
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.symmetric(
-                  horizontal: 16.w,
-                  vertical: 14.h,
-                ),
-              ),
+            prefixIcon: Icon(
+              Icons.search_rounded,
+              color: AppColors.primary,
+              size: 22.sp,
+            ),
+            suffixIcon: _searchQuery.isNotEmpty
+                ? IconButton(
+                    icon: Icon(
+                      Icons.clear_rounded,
+                      color: AppColors.mutedOf(context),
+                      size: 20.sp,
+                    ),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {
+                        _searchQuery = '';
+                      });
+                    },
+                  )
+                : null,
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.symmetric(
+              horizontal: 16.w,
+              vertical: 14.h,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -489,7 +371,9 @@ class _TeachersScreenState extends State<TeachersScreen> {
                 );
               },
               icon: const Icon(Icons.chat_bubble_outline_rounded),
-              label: const Text('Start Chat'),
+              label: Text(
+                AppLocalizations.of(context)!.translate('start_chat'),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
@@ -525,7 +409,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
           ),
           SizedBox(height: 24.h),
           Text(
-            'No Teachers Found',
+            AppLocalizations.of(context)!.translate('no_teachers_found'),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
@@ -536,7 +420,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
           ),
           SizedBox(height: 8.h),
           Text(
-            'Try searching with different keywords',
+            AppLocalizations.of(context)!.translate('try_different_keywords'),
             style: TextStyle(
               fontSize: 14.sp,
               color:

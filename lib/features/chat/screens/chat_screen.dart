@@ -190,17 +190,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           children: [
                                             Container(
                                               padding: EdgeInsets.all(32.r),
-                                              decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  colors: [
-                                                    AppColors.primary
-                                                        .withOpacity(0.1),
-                                                    AppColors.primaryDark
-                                                        .withOpacity(0.05),
-                                                  ],
-                                                  begin: Alignment.topLeft,
-                                                  end: Alignment.bottomRight,
-                                                ),
+                                              decoration: const BoxDecoration(
+                                                color: AppColors.lightSage,
                                                 shape: BoxShape.circle,
                                               ),
                                               child: Icon(
@@ -411,15 +402,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Widget buildChatAppBar(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primary,
-            AppColors.primaryDark,
-            AppColors.primaryDark.withOpacity(0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppColors.primary,
       ),
       child: SafeArea(
         bottom: false,
@@ -624,16 +607,7 @@ class UserActivityStatus extends StatelessWidget {
           height: 6.w,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: isActive ? const Color(0xFF31A24C) : Colors.white60,
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFF31A24C).withOpacity(0.4),
-                      blurRadius: 4.r,
-                      spreadRadius: 1.r,
-                    ),
-                  ]
-                : null,
+            color: isActive ? AppColors.lightSage : Colors.white60,
           ),
         ),
         SizedBox(width: 5.w),
@@ -735,7 +709,7 @@ class _MessageSeenIndicatorState extends State<MessageSeenIndicator>
               child: Icon(
                 Icons.visibility_rounded,
                 size: 16.sp,
-                color: const Color(0xFF0084FF),
+                color: AppColors.lightSage,
               ),
             )
           else

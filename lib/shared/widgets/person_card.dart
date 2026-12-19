@@ -42,7 +42,7 @@ class PersonCard extends StatelessWidget {
     this.subtitle,
     this.chips = const [],
     this.avatarUrl,
-    this.accentColor = const Color(0xFFEFC45D),
+    this.accentColor = AppColors.primary,
     this.onTap,
     this.actionIcon,
     this.onActionTap,
@@ -182,16 +182,7 @@ class PersonCard extends StatelessWidget {
       width: 56.w,
       height: 56.w,
       decoration: BoxDecoration(
-        gradient: hasAvatar
-            ? null
-            : LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  accentColor.withOpacity(0.25),
-                  accentColor.withOpacity(0.12),
-                ],
-              ),
+        color: hasAvatar ? null : AppColors.lightSage,
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: accentColor.withOpacity(0.2), width: 2),
         boxShadow: [
@@ -210,14 +201,7 @@ class PersonCard extends StatelessWidget {
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        accentColor.withOpacity(0.25),
-                        accentColor.withOpacity(0.12),
-                      ],
-                    ),
+                    color: AppColors.lightSage,
                   ),
                   child: Center(
                     child: SizedBox(
@@ -232,14 +216,7 @@ class PersonCard extends StatelessWidget {
                 ),
                 errorWidget: (context, url, error) => Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        accentColor.withOpacity(0.25),
-                        accentColor.withOpacity(0.12),
-                      ],
-                    ),
+                    color: AppColors.lightSage,
                   ),
                   child: Center(
                     child: Text(
@@ -270,11 +247,7 @@ class PersonCard extends StatelessWidget {
   Widget _buildActionButton() {
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primary, AppColors.primaryDark],
-        ),
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(12.r),
         boxShadow: [
           BoxShadow(

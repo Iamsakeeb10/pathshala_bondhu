@@ -158,18 +158,21 @@ class _TeacherAttendanceListScreenState
     return Container(
       padding: EdgeInsets.all(12.w),
       decoration: BoxDecoration(
-        color: Colors.orange.shade100,
+        color: AppColors.softRed.withValues(alpha: 0.35),
         borderRadius: BorderRadius.circular(8.r),
-        border: Border.all(color: Colors.orange.shade300),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
-          Icon(Icons.info_outline, color: Colors.orange.shade700, size: 20.sp),
+          Icon(Icons.info_outline, color: AppColors.error, size: 20.sp),
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
               localizations.translate('past_record_warning'),
-              style: TextStyle(fontSize: 13.sp, color: Colors.orange.shade700),
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: AppColors.inkOf(context),
+              ),
             ),
           ),
         ],
@@ -422,28 +425,23 @@ class _TeacherAttendanceListScreenState
 
     return Container(
       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color: AppColors.primary.withOpacity(0.3),
-          width: 1.5,
+          color: Theme.of(context).brightness == Brightness.dark
+              ? AppColors.borderDark
+              : AppColors.border,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
           Container(
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
             decoration: BoxDecoration(
-              color: AppColors.primary,
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? AppColors.borderDark
+                  : AppColors.lightSage,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(12.r),
                 topRight: Radius.circular(12.r),
@@ -452,19 +450,15 @@ class _TeacherAttendanceListScreenState
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.person, color: Colors.white, size: 20.sp),
-                    SizedBox(width: 8.w),
-                    Text(
-                      attendance.teacher.fullName,
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
+                Expanded(
+                  child: Text(
+                    attendance.teacher.fullName,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.inkOf(context),
                     ),
-                  ],
+                  ),
                 ),
                 _buildStatusBadge(attendance, localizations),
               ],
@@ -533,7 +527,7 @@ class _TeacherAttendanceListScreenState
                 label,
                 style: TextStyle(
                   fontSize: 12.sp,
-                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                  color: AppColors.mutedOf(context),
                 ),
               ),
               SizedBox(height: 2.h),
@@ -542,7 +536,7 @@ class _TeacherAttendanceListScreenState
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
-                  color: isDark ? Colors.white : Colors.black87,
+                  color: AppColors.inkOf(context),
                 ),
               ),
             ],
@@ -568,17 +562,18 @@ class _TeacherAttendanceListScreenState
       statusText = localizations.translate('pending');
     }
 
+    final positive = attendance.isPresent;
+    final color = attendance.isAbsent ? AppColors.error : AppColors.primary;
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(12.r),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8.r),
       ),
       child: Text(
         statusText,
         style: TextStyle(
-          color: Colors.white,
+          color: positive ? AppColors.primary : color,
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
         ),

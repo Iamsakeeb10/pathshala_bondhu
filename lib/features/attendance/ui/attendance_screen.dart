@@ -3,11 +3,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/child_chip.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
-import '../../../shared/widgets/custom_appbar.dart';
 import '../../students/provider/student_provider.dart';
 import '../data/models/attendance_models.dart';
 import '../provider/attendance_provider.dart';
@@ -20,6 +22,21 @@ class AttendanceScreen extends StatefulWidget {
 }
 
 class _AttendanceScreenState extends State<AttendanceScreen> {
+  static const _monthKeys = [
+    'january',
+    'february',
+    'march',
+    'april',
+    'may',
+    'june',
+    'july',
+    'august',
+    'september',
+    'october',
+    'november',
+    'december',
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -28,24 +45,49 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     });
   }
 
+  String _statusLabel(String status, AppLocalizations l10n) {
+    switch (status.toLowerCase()) {
+      case 'present':
+        return l10n.translate('present');
+      case 'absent':
+        return l10n.translate('absent');
+      case 'late':
+        return l10n.translate('late');
+      default:
+        return status;
+    }
+  }
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'present':
+        return AppColors.primary;
+      case 'absent':
+        return AppColors.error;
+      default:
+        return AppColors.mutedGreenGray;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       body: Column(
         children: [
-          CustomAppBar(
-            title: 'Attendance',
-            showBackButton: true, // optional, default is true
+          CustomAppBar(title: l10n.translate('attendance')),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
+            child: const ChildChip(),
           ),
           Expanded(
             child: Consumer<AttendanceProvider>(
               builder: (context, provider, child) {
                 return Column(
                   children: [
-                    _buildFilters(provider),
-                    Expanded(child: _buildContent(provider)),
+                    _filters(provider, l10n),
+                    Expanded(child: _content(provider, l10n)),
                   ],
                 );
               },
@@ -56,101 +98,42 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _buildFilters(AttendanceProvider provider) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        border: Theme.of(context).brightness == Brightness.dark
-            ? Border.all(color: AppColors.borderDark, width: 1.2)
-            : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(
-              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.05,
-            ),
-            blurRadius: 5,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
+  Widget _filters(AttendanceProvider provider, AppLocalizations l10n) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
       child: Row(
         children: [
           Expanded(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey300,
-                ),
-                borderRadius: BorderRadius.circular(10.r),
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.surfaceDark
-                    : Colors.transparent,
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: provider.selectedMonth,
-                  isExpanded: true,
-                  items: List.generate(12, (index) {
-                    final monthNum = index + 1;
-                    final monthName = AttendanceProvider.months[index];
-                    return DropdownMenuItem(
-                      value: monthNum,
-                      child: Text(
-                        monthName,
-                        style: TextStyle(
-                          color: Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.textPrimary,
-                        ),
-                      ),
-                    );
-                  }),
-                  onChanged: (value) {
-                    if (value != null) provider.setMonth(value);
-                  },
-                ),
-              ),
+            child: DropdownButton<int>(
+              value: provider.selectedMonth,
+              isExpanded: true,
+              items: List.generate(12, (index) {
+                return DropdownMenuItem(
+                  value: index + 1,
+                  child: Text(l10n.translate(_monthKeys[index])),
+                );
+              }),
+              onChanged: (value) {
+                if (value != null) provider.setMonth(value);
+              },
             ),
           ),
           SizedBox(width: 12.w),
           Expanded(
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: Theme.of(context).brightness == Brightness.dark
-                      ? AppColors.borderDark
-                      : AppColors.grey300,
-                ),
-                borderRadius: BorderRadius.circular(10.r),
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? AppColors.surfaceDark
-                    : Colors.transparent,
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  value: provider.selectedYear,
-                  isExpanded: true,
-                  items: List.generate(5, (i) => DateTime.now().year - 2 + i)
-                      .map((year) {
-                        return DropdownMenuItem(
-                          value: year,
-                          child: Text(
-                            year.toString(),
-                            style: TextStyle(
-                              color: Theme.of(context).textTheme.bodyLarge?.color ?? AppColors.textPrimary,
-                            ),
-                          ),
-                        );
-                      })
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) provider.setYear(value);
-                  },
-                ),
-              ),
+            child: DropdownButton<int>(
+              value: provider.selectedYear,
+              isExpanded: true,
+              items: List.generate(5, (i) => DateTime.now().year - 2 + i)
+                  .map(
+                    (year) => DropdownMenuItem(
+                      value: year,
+                      child: Text(year.toString()),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) provider.setYear(value);
+              },
             ),
           ),
         ],
@@ -158,246 +141,143 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
   }
 
-  Widget _buildContent(AttendanceProvider provider) {
+  Widget _content(AttendanceProvider provider, AppLocalizations l10n) {
     if (provider.isLoading) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 4),
       );
     }
-
     if (provider.errorMessage != null) {
       return ErrorState(
         message: provider.errorMessage!,
         onRetry: provider.retry,
       );
     }
-
     if (provider.isEmpty) {
-      return RefreshIndicator(
-        onRefresh: () async {
-          await provider.fetchAttendance();
-        },
-        color: AppColors.primary,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * 0.6,
-            child: const EmptyState(
-              icon: Icons.event_available,
-              message: 'No attendance records',
-              subMessage: 'No records for selected month and year.',
-            ),
-          ),
-        ),
+      return EmptyState(
+        icon: Icons.event_available_outlined,
+        message: l10n.translate('no_classes_scheduled'),
       );
     }
+    if (!provider.hasData) return const SizedBox.shrink();
 
-    if (provider.hasData) {
-      return _buildAttendanceList(provider.data!);
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildAttendanceList(AttendanceResponse data) {
-    final studentProvider = context.watch<StudentProvider>();
-    final selectedStudent = studentProvider.selectedStudent;
-
-    List<ChildAttendance> attendanceToShow = data.childrenAttendance;
-    if (selectedStudent != null && studentProvider.hasMultipleStudents) {
-      attendanceToShow = data.childrenAttendance
-          .where((a) => a.studentId == selectedStudent.studentId)
+    final selected = context.watch<StudentProvider>().selectedStudent;
+    var children = provider.data!.childrenAttendance;
+    if (selected != null) {
+      children = children
+          .where((a) => a.studentId == selected.studentId)
           .toList();
     }
 
     return RefreshIndicator(
-      onRefresh: () async {
-        await context.read<AttendanceProvider>().fetchAttendance();
-      },
       color: AppColors.primary,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+      onRefresh: provider.fetchAttendance,
+      child: ListView(
         padding: EdgeInsets.all(16.w),
-        child: Column(
-          children: attendanceToShow
-              .map((child) => _buildStudentCard(child))
-              .toList(),
-        ),
+        children: children.map((child) => _childBlock(child, l10n)).toList(),
       ),
     );
   }
 
-  Widget _buildStudentCard(ChildAttendance child) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 16.h),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? AppColors.borderDark
-              : Colors.transparent,
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(
-              Theme.of(context).brightness == Brightness.dark ? 0.3 : 0.05,
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: EdgeInsets.all(16.w),
-            decoration: BoxDecoration(
-              color: AppColors.primaryLight.withOpacity(0.1),
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(16.r),
-                topRight: Radius.circular(16.r),
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.person, color: AppColors.primary, size: 20.sp),
-                SizedBox(width: 8.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        child.studentName,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).textTheme.titleLarge?.color ?? AppColors.textPrimary,
-                        ),
-                      ),
-                      Text(
-                        '${child.classInfo} • ID: ${child.studentId}',
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: Theme.of(context).textTheme.bodySmall?.color ?? AppColors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _buildSummaryRow(child.summary),
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.all(12.w),
-            itemCount: child.attendanceLog.length,
-            itemBuilder: (context, index) =>
-                _buildLogItem(child.attendanceLog[index]),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryRow(AttendanceSummary summary) {
-    return Container(
-      padding: EdgeInsets.all(16.w),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildSummaryItem(
-            'Present',
-            summary.present.toString(),
-            Colors.green,
-          ),
-          _buildSummaryItem('Absent', summary.absent.toString(), Colors.red),
-          _buildSummaryItem('Late', summary.late.toString(), Colors.orange),
-          _buildSummaryItem('Rate', summary.attendanceRate, AppColors.primary),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryItem(String label, String value, Color color) {
+  Widget _childBlock(ChildAttendance child, AppLocalizations l10n) {
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 20.sp,
-            fontWeight: FontWeight.bold,
-            color: color,
+        Container(
+          padding: EdgeInsets.all(16.w),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _stat(l10n.translate('present'), '${child.summary.present}'),
+              _stat(l10n.translate('absent'), '${child.summary.absent}'),
+              _stat(l10n.translate('late'), '${child.summary.late}'),
+              _stat(l10n.translate('attendance'), child.summary.attendanceRate),
+            ],
           ),
         ),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.sp,
-            color: Theme.of(context).textTheme.bodySmall?.color ?? AppColors.textSecondary,
+        SizedBox(height: 12.h),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < child.attendanceLog.length; i++) ...[
+                _logRow(child.attendanceLog[i], l10n, today),
+                if (i != child.attendanceLog.length - 1)
+                  const Divider(height: 1),
+              ],
+            ],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildLogItem(AttendanceLog log) {
+  Widget _stat(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 20.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkOf(context),
+          ),
+        ),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12.sp, color: AppColors.mutedOf(context)),
+        ),
+      ],
+    );
+  }
+
+  Widget _logRow(AttendanceLog log, AppLocalizations l10n, String today) {
     DateTime? date;
     try {
       date = DateTime.parse(log.date);
     } catch (_) {}
-
-    Color statusColor = log.status == 'Present'
-        ? Colors.green
-        : log.status == 'Absent'
-        ? Colors.red
-        : Colors.orange;
+    final isToday = log.date.startsWith(today);
+    final color = _statusColor(log.status);
 
     return Container(
-      margin: EdgeInsets.only(bottom: 8.h),
-      padding: EdgeInsets.all(12.w),
-      decoration: BoxDecoration(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? statusColor.withOpacity(0.15)
-            : statusColor.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10.r),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? statusColor.withOpacity(0.4)
-              : statusColor.withOpacity(0.3),
-        ),
-      ),
+      color: isToday ? AppColors.lightSage.withValues(alpha: 0.5) : null,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       child: Row(
         children: [
           Icon(
-            log.status == 'Present' ? Icons.check_circle : Icons.cancel,
-            color: statusColor,
-            size: 24.sp,
+            log.status.toLowerCase() == 'present'
+                ? Icons.check_circle_outline
+                : Icons.cancel_outlined,
+            color: color,
           ),
           SizedBox(width: 12.w),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  date != null
-                      ? DateFormat('MMM dd, yyyy').format(date)
-                      : log.date,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Theme.of(context).textTheme.titleMedium?.color ?? AppColors.textPrimary,
-                  ),
-                ),
-                Text(
-                  log.status,
-                  style: TextStyle(fontSize: 13.sp, color: statusColor),
-                ),
-              ],
+            child: Text(
+              date != null ? DateFormat('d MMMM yyyy').format(date) : log.date,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: isToday ? FontWeight.w600 : FontWeight.w500,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+          ),
+          Text(
+            _statusLabel(log.status, l10n),
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              color: color,
             ),
           ),
         ],
