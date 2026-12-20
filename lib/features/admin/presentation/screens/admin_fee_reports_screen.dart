@@ -1,0 +1,637 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_filter_chip.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/custom_button.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../data/services/admin_fees_service.dart';
+import '../../data/services/admin_students_service.dart';
+import '../../models/admin_form_models.dart';
+import '../../models/admin_session.dart';
+import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
+import '../../../../core/network/api_exception.dart';
+import '../../providers/admin_fees_providers.dart';
+import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_module_access.dart';
+import '../widgets/admin_fee_widgets.dart';
+import '../widgets/admin_form_widgets.dart';
+
+class _FinanceVisibility extends InheritedWidget {
+  const _FinanceVisibility({required this.visible, required super.child});
+
+  final bool visible;
+
+  static bool of(BuildContext context) {
+    return context
+            .dependOnInheritedWidgetOfExactType<_FinanceVisibility>()
+            ?.visible ??
+        true;
+  }
+
+  @override
+  bool updateShouldNotify(_FinanceVisibility oldWidget) =>
+      oldWidget.visible != visible;
+}
+
+String _visibleMoney(BuildContext context, num value) {
+  if (!_FinanceVisibility.of(context)) return '—';
+  return adminMoney(value);
+}
+
+class AdminFeeReportsScreen extends StatefulWidget {
+  final AdminSession session;
+  final AdminFeesService? service;
+  final String? initialStudentId;
+  final String? initialStudentName;
+  final bool studentOnly;
+
+  const AdminFeeReportsScreen({
+    super.key,
+    required this.session,
+    this.service,
+    this.initialStudentId,
+    this.initialStudentName,
+    this.studentOnly = false,
+  });
+
+  @override
+  State<AdminFeeReportsScreen> createState() => _AdminFeeReportsScreenState();
+}
+
+class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
+  late final AdminFeesService _service;
+  late final AdminFeeReportsProvider _provider;
+  String _mode = 'class';
+  String? _classId;
+  final _studentController = TextEditingController();
+  String? _studentId;
+  String? _studentName;
+  int _year = DateTime.now().year;
+
+  AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
+  bool get _canView => canManageFees(_policy, AdminAction.view);
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? AdminFeesService();
+    _provider = AdminFeeReportsProvider(service: _service);
+    _studentId = widget.initialStudentId?.trim();
+    _studentName = widget.initialStudentName?.trim();
+    if (widget.studentOnly || (_studentId?.isNotEmpty ?? false)) {
+      _mode = 'student';
+      _studentController.text = _studentId ?? '';
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_canView) {
+        _provider.loadFilterOptions();
+        if ((_studentId?.isNotEmpty ?? false)) {
+          _provider.loadStudentReport(studentId: _studentId!, year: _year);
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _provider.dispose();
+    _studentController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadReport() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_mode == 'class') {
+      if (_classId == null || _classId!.isEmpty) {
+        showAdminSnack(context, l10n.translate('admin_select_class_first'));
+        return;
+      }
+      await _provider.loadClassReport(classId: _classId!, year: _year);
+    } else {
+      final studentId = (_studentId ?? _studentController.text).trim();
+      if (studentId.isEmpty) {
+        showAdminSnack(context, l10n.translate('admin_student_required'));
+        return;
+      }
+      await _provider.loadStudentReport(studentId: studentId, year: _year);
+    }
+  }
+
+  Future<void> _copyReport(AppLocalizations l10n) async {
+    final report = _provider.report;
+    if (report == null) return;
+    final title = l10n.translate(
+      _provider.mode == 'student'
+          ? 'admin_report_student'
+          : 'admin_report_class',
+    );
+    final text = feeReportShareText(
+      l10n,
+      report,
+      title,
+      widget.session.school.name,
+      showAmounts: widget.session.canSeeFinance,
+    );
+    await shareAdminText(
+      context,
+      text,
+      copiedMessage: l10n.translate('admin_report_copied'),
+    );
+  }
+
+  Future<void> _pickStudent() async {
+    final selected = await showModalBottomSheet<AdminOption>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (_) => const _ReportStudentPicker(),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _studentId = selected.id;
+      _studentName = selected.label;
+      _studentController.text = selected.id;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return _FinanceVisibility(
+      visible: widget.session.canSeeFinance,
+      child: ChangeNotifierProvider<AdminFeeReportsProvider>.value(
+        value: _provider,
+        child: Consumer<AdminFeeReportsProvider>(
+          builder: (context, provider, _) {
+            return Scaffold(
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              body: Column(
+                children: [
+                  CustomAppBar(
+                    title: l10n.translate('admin_reports'),
+                    actions: [
+                      if (provider.report != null)
+                        AppBarCircleButton(
+                          icon: Icons.ios_share_rounded,
+                          tooltip: l10n.translate('admin_share_report'),
+                          onTap: () => _copyReport(l10n),
+                        ),
+                    ],
+                  ),
+                  Expanded(
+                    child: !_canView
+                        ? EmptyState(
+                            icon: Icons.lock_outline,
+                            message: l10n.translate('admin_permission_denied'),
+                          )
+                        : _content(context, provider, l10n),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    AdminFeeReportsProvider provider,
+    AppLocalizations l10n,
+  ) {
+    final years = [for (var year = 2020; year <= 2099; year++) year];
+    final classes = provider.classes;
+    final report = provider.report;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+      children: [
+        AdminFormCard(
+          children: [
+            AdminLabeledField(
+              label: l10n.translate('admin_reports'),
+              child: Wrap(
+                spacing: 8.w,
+                children: [
+                  if (!widget.studentOnly)
+                    AppFilterChip(
+                      label: l10n.translate('admin_report_class'),
+                      selected: _mode == 'class',
+                      onTap: () => setState(() => _mode = 'class'),
+                    ),
+                  AppFilterChip(
+                    label: l10n.translate('admin_report_student'),
+                    selected: _mode == 'student',
+                    onTap: () => setState(() => _mode = 'student'),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(height: 16.h),
+            if (_mode == 'class')
+              AdminFormDropdown<String>(
+                label: l10n.translate('admin_class_batch'),
+                value: _classId,
+                hint: l10n.translate('admin_select_class'),
+                items: classes
+                    .map(
+                      (option) => DropdownMenuItem<String>(
+                        value: option.id,
+                        child: Text(
+                          option.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+                onChanged: (value) => setState(() => _classId = value),
+              )
+            else
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    (_studentName?.isNotEmpty ?? false)
+                        ? _studentName!
+                        : l10n.translate('admin_select_student'),
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.inkOf(context),
+                    ),
+                  ),
+                  SizedBox(height: 8.h),
+                  if (!widget.studentOnly)
+                    CustomButton(
+                      key: const ValueKey('admin_report_pick_student'),
+                      text: l10n.translate('admin_select_student'),
+                      icon: Icons.search_rounded,
+                      isOutlined: true,
+                      onPressed: _pickStudent,
+                    ),
+                ],
+              ),
+            SizedBox(height: 16.h),
+            AdminFormDropdown<int>(
+              label: l10n.translate('admin_report_year'),
+              value: _year,
+              items: years
+                  .map(
+                    (year) => DropdownMenuItem<int>(
+                      value: year,
+                      child: Text('$year'),
+                    ),
+                  )
+                  .toList(growable: false),
+              onChanged: (value) {
+                if (value != null) setState(() => _year = value);
+              },
+            ),
+            SizedBox(height: 16.h),
+            CustomButton(
+              text: l10n.translate('admin_generate_report'),
+              icon: Icons.assessment_outlined,
+              isLoading: provider.isLoading,
+              onPressed: _loadReport,
+            ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        if (provider.hasError)
+          ErrorState(
+            message: localizeAdminError(context, provider.errorMessage!),
+            onRetry: _loadReport,
+          )
+        else if (report == null)
+          EmptyState(
+            icon: Icons.bar_chart_outlined,
+            message: l10n.translate('admin_no_report'),
+            subMessage: l10n.translate('admin_no_report_hint'),
+          )
+        else
+          AdminFormCard(
+            children: [
+              Text(
+                l10n.translate(
+                  provider.mode == 'student'
+                      ? 'admin_report_student'
+                      : 'admin_report_class',
+                ),
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.inkOf(context),
+                ),
+              ),
+              SizedBox(height: 8.h),
+              if ((report.className ?? '').isNotEmpty)
+                AdminFeeInfoRow(
+                  label: l10n.translate('admin_class_batch'),
+                  value: report.className!,
+                ),
+              if ((report.studentName ?? '').isNotEmpty)
+                AdminFeeInfoRow(
+                  label: l10n.translate('admin_student'),
+                  value: report.studentName!,
+                ),
+              if (report.totalAmount != null)
+                AdminFeeInfoRow(
+                  label: l10n.translate('admin_report_total'),
+                  value: _visibleMoney(context, report.totalAmount!),
+                ),
+              if (report.paidAmount != null)
+                AdminFeeInfoRow(
+                  label: l10n.translate('admin_report_paid'),
+                  value: _visibleMoney(context, report.paidAmount!),
+                ),
+              if (report.dueAmount != null)
+                AdminFeeInfoRow(
+                  label: l10n.translate('admin_report_due'),
+                  value: _visibleMoney(context, report.dueAmount!),
+                  valueColor: AppColors.error,
+                ),
+              Divider(color: AppColors.borderOf(context)),
+              if (report.rows.isEmpty)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8.h),
+                  child: Text(
+                    l10n.translate('admin_no_report_rows'),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                )
+              else
+                for (final row in report.rows)
+                  Container(
+                    padding: EdgeInsets.symmetric(vertical: 8.h),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: AppColors.borderOf(context)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                row.label,
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.inkOf(context),
+                                ),
+                              ),
+                              if (row.month != null && row.studentName != null)
+                                Text(
+                                  row.studentName!,
+                                  style: TextStyle(
+                                    fontSize: 12.sp,
+                                    color: AppColors.mutedOf(context),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            if (row.amount != null)
+                              Text(
+                                _visibleMoney(context, row.amount!),
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.inkOf(context),
+                                ),
+                              ),
+                            if (row.status != null)
+                              AdminFeeStatusBadge(status: row.status!),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _ReportStudentPicker extends StatefulWidget {
+  const _ReportStudentPicker();
+
+  @override
+  State<_ReportStudentPicker> createState() => _ReportStudentPickerState();
+}
+
+class _ReportStudentPickerState extends State<_ReportStudentPicker> {
+  final _service = AdminStudentsService();
+  final _controller = TextEditingController();
+  final List<AdminOption> _students = [];
+  Timer? _debounce;
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = false;
+  int _page = 1;
+  int _generation = 0;
+  String _query = '';
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      _query = value.trim();
+      _load();
+    });
+  }
+
+  Future<void> _load({bool more = false}) async {
+    final generation = ++_generation;
+    setState(() {
+      if (more) {
+        _loadingMore = true;
+      } else {
+        _loading = true;
+      }
+      _error = null;
+    });
+    try {
+      final pageNumber = more ? _page + 1 : 1;
+      final page = await _service.getStudents(
+        search: _query,
+        status: 'current',
+        page: pageNumber,
+      );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        if (!more) _students.clear();
+        final ids = _students.map((item) => item.id).toSet();
+        for (final student in page.items) {
+          if (!ids.add(student.id)) continue;
+          final details = [
+            if (student.displayId.trim().isNotEmpty) student.displayId.trim(),
+            if ((student.className ?? '').trim().isNotEmpty)
+              student.className!.trim(),
+          ];
+          _students.add(
+            AdminOption(
+              id: student.id,
+              label: student.name.trim().isEmpty
+                  ? student.displayId
+                  : student.name.trim(),
+              subtitle: details.isEmpty ? null : details.join(' · '),
+            ),
+          );
+        }
+        _page = page.page;
+        _hasMore = page.hasMore;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+        _error = error.message;
+      });
+    } catch (_) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+        _error = AppLocalizations.of(
+          context,
+        )!.translate('admin_unexpected_error');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.72,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.translate('admin_select_student'),
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: AppSearchField(
+                controller: _controller,
+                hintText: l10n.translate('admin_search_students'),
+                onChanged: _onChanged,
+                onClear: () => _onChanged(''),
+                isBusy: _loading,
+              ),
+            ),
+            SizedBox(height: 8.h),
+            Expanded(
+              child: _loading && _students.isEmpty
+                  ? Padding(
+                      padding: EdgeInsets.all(16.w),
+                      child: LoadingShimmer.list(itemCount: 5, itemHeight: 56),
+                    )
+                  : _error != null && _students.isEmpty
+                  ? ErrorState(
+                      message: localizeAdminError(context, _error),
+                      onRetry: _load,
+                    )
+                  : _students.isEmpty
+                  ? EmptyState(
+                      message: l10n.translate('admin_no_students'),
+                      icon: Icons.person_search_outlined,
+                    )
+                  : ListView(
+                      padding: EdgeInsets.fromLTRB(16.w, 8.w, 16.w, 24.h),
+                      children: [
+                        if (_error != null)
+                          Padding(
+                            padding: EdgeInsets.only(bottom: 8.h),
+                            child: Text(
+                              localizeAdminError(context, _error),
+                              style: TextStyle(color: AppColors.error),
+                            ),
+                          ),
+                        AppGroupedCard(
+                          children: [
+                            for (final option in _students)
+                              AppListRow(
+                                icon: Icons.person_outline_rounded,
+                                title: option.label,
+                                subtitle: option.subtitle,
+                                onTap: () => Navigator.of(context).pop(option),
+                              ),
+                          ],
+                        ),
+                        if (_hasMore) ...[
+                          SizedBox(height: 12.h),
+                          CustomButton(
+                            text: l10n.translate('admin_load_more'),
+                            isOutlined: true,
+                            isLoading: _loadingMore,
+                            onPressed: () => _load(more: true),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

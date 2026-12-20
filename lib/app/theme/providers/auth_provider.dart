@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/network/token_storage.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../features/admin/data/admin_session_store.dart';
+import '../../../features/admin/data/services/admin_auth_service.dart';
 import '../../../features/auth/data/services/auth_service.dart';
 import '../../constants/user_role.dart';
 
@@ -54,16 +57,31 @@ class User {
 class AuthProvider extends ChangeNotifier {
   final SharedPreferences _prefs;
   final AuthService _authService;
+  final AdminAuthService _adminAuthService;
+  final Future<String?> Function() _deviceTokenProvider;
+  late final Future<void> _authReady;
 
   bool _isLoading = false;
   String? _errorMessage;
+  Map<String, List<String>> _fieldErrors = const {};
+
+  Map<String, List<String>> get fieldErrors => _fieldErrors;
   User? _currentUser;
 
-  AuthProvider(this._prefs) : _authService = AuthService() {
-    _checkAuthStatus();
+  AuthProvider(
+    this._prefs, {
+    AuthService? authService,
+    AdminAuthService? adminAuthService,
+    Future<String?> Function()? deviceTokenProvider,
+  }) : _authService = authService ?? AuthService(),
+       _adminAuthService = adminAuthService ?? AdminAuthService(),
+       _deviceTokenProvider =
+           deviceTokenProvider ?? NotificationService.getDeviceToken {
+    _authReady = _checkAuthStatus();
   }
 
   // Getters
+  Future<void> get authReady => _authReady;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   User? get currentUser => _currentUser;
@@ -71,6 +89,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _currentUser != null;
   bool get isParent => _currentUser?.role == UserRole.parent;
   bool get isTeacher => _currentUser?.role == UserRole.teacher;
+  bool get isAdmin => _currentUser?.role == UserRole.admin;
 
   /// Check authentication status on app launch
   Future<void> _checkAuthStatus() async {
@@ -123,7 +142,9 @@ class AuthProvider extends ChangeNotifier {
       String? fcmToken;
       try {
         fcmToken = await _getFcmToken();
-        debugPrint('📱 FCM Token obtained: ${fcmToken?.substring(0, 20)}...');
+        if (fcmToken != null && fcmToken.isNotEmpty) {
+          debugPrint('📱 FCM token available for login');
+        }
       } catch (e) {
         debugPrint('⚠️ Failed to get FCM token: $e');
         // Continue without FCM token - login should still work
@@ -184,7 +205,9 @@ class AuthProvider extends ChangeNotifier {
       String? fcmToken;
       try {
         fcmToken = await _getFcmToken();
-        debugPrint('📱 FCM Token obtained: ${fcmToken?.substring(0, 20)}...');
+        if (fcmToken != null && fcmToken.isNotEmpty) {
+          debugPrint('📱 FCM token available for login');
+        }
       } catch (e) {
         debugPrint('⚠️ Failed to get FCM token: $e');
         // Continue without FCM token - login should still work
@@ -231,13 +254,80 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// Admin login
+  ///
+  /// Fetches FCM token and includes it in the login request.
+  Future<bool> loginAsAdmin({
+    required String email,
+    required String password,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    _fieldErrors = const {};
+    notifyListeners();
+
+    try {
+      String? fcmToken;
+      try {
+        fcmToken = await _getFcmToken();
+        if (fcmToken != null && fcmToken.isNotEmpty) {
+          debugPrint('📱 FCM token available for admin login');
+        }
+      } catch (e) {
+        debugPrint('⚠️ Failed to get FCM token: $e');
+      }
+
+      final response = await _adminAuthService.login(
+        email: email,
+        password: password,
+        deviceId: fcmToken,
+      );
+      final adminUser = response.session.user;
+
+      await TokenStorage.saveToken(response.token);
+      await TokenStorage.saveUserRole(UserRole.admin);
+      await TokenStorage.saveUserInfo(
+        id: adminUser.id,
+        name: adminUser.name,
+        email: adminUser.email,
+        avatar: adminUser.avatarUrl,
+      );
+      await AdminSessionStore.save(response.session);
+
+      _currentUser = User(
+        id: adminUser.id,
+        name: adminUser.name,
+        email: adminUser.email,
+        role: UserRole.admin,
+        avatarUrl: adminUser.avatarUrl,
+      );
+
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      _fieldErrors = error.fieldErrors;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      _errorMessage = 'Something went wrong. Please try again.';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
   /// Generic login method (for backward compatibility with login screen)
   Future<bool> login(String identifier, String password, UserRole role) async {
     if (role == UserRole.parent) {
       return loginAsParent(parentId: identifier, password: password);
-    } else {
+    }
+    if (role == UserRole.teacher) {
       return loginAsTeacher(email: identifier, password: password);
     }
+    return loginAsAdmin(email: identifier, password: password);
   }
 
   /// Logout user
@@ -246,6 +336,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     await TokenStorage.clearAll();
+    await AdminSessionStore.clear();
     _currentUser = null;
     _errorMessage = null;
 
@@ -253,10 +344,11 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Force logout (called by API interceptor on 401/403)
+  /// Force logout (called by API interceptor on 401)
   /// Does NOT set loading state to avoid UI flicker
   Future<void> forceLogout() async {
     await TokenStorage.clearAll();
+    await AdminSessionStore.clear();
     _currentUser = null;
     _errorMessage = 'Session expired. Please login again.';
     notifyListeners();
@@ -296,7 +388,7 @@ class AuthProvider extends ChangeNotifier {
   ///
   /// Returns null if token cannot be obtained (no permission, not initialized, etc.)
   Future<String?> _getFcmToken() async {
-    return NotificationService.getDeviceToken();
+    return _deviceTokenProvider();
   }
 
   /// Fetch extended profile information (e.g. parent job, teacher details)

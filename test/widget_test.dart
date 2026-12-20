@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:pathshala_bondhu/main.dart';
+import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('localizations include admin strings in English and Bangla', () {
+    final english = AppLocalizations(const Locale('en'));
+    final bangla = AppLocalizations(const Locale('bn'));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(english.translate('admin'), 'Admin');
+    expect(english.translate('role_admin'), 'Admin');
+    expect(english.translate('admin_login'), 'Admin Login');
+    expect(
+      english.translate('admin_permission_denied'),
+      'You do not have permission to do this.',
+    );
+    expect(english.translate('admin_session_unavailable'), contains('session'));
+    expect(bangla.translate('admin'), 'অ্যাডমিন');
+    expect(bangla.translate('role_admin'), 'অ্যাডমিন');
+    expect(bangla.translate('admin_panel'), 'অ্যাডমিন প্যানেল');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('MyApp type remains available', () {
+    expect(const MyApp(), isA<MyApp>());
   });
 }

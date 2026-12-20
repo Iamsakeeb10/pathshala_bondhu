@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +15,9 @@ import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/modern_alert.dart';
+import '../../../admin/providers/admin_session_provider.dart';
+import '../../../admin/presentation/widgets/admin_form_widgets.dart';
+import '../../utils/login_validators.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -36,6 +41,15 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  String? _adminFieldError(AuthProvider provider, List<String> fields) {
+    if (_selectedRole != UserRole.admin) return null;
+    for (final field in fields) {
+      final errors = provider.fieldErrors[field];
+      if (errors != null && errors.isNotEmpty) return errors.first;
+    }
+    return null;
   }
 
   void _switchRole(UserRole role) {
@@ -66,14 +80,30 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
-      context.go(AppRouter.dashboard);
+      if (_selectedRole == UserRole.admin) {
+        final adminSession = context.read<AdminSessionProvider>();
+        await adminSession.restoreCachedSession();
+        unawaited(adminSession.syncDeviceToken());
+        if (!mounted) return;
+        context.go(AppRouter.admin);
+      } else {
+        context.go(AppRouter.dashboard);
+      }
+    } else if (_selectedRole == UserRole.admin &&
+        authProvider.fieldErrors.keys.any(
+          (field) => const ['email', 'login', 'password'].contains(field),
+        )) {
+      setState(() {});
+      _formKey.currentState?.validate();
     } else if (authProvider.errorMessage != null) {
       final l10n = AppLocalizations.of(context)!;
       ModernAlert.show(
         context: context,
         type: AlertType.error,
         title: l10n.translate('login_failed'),
-        message: authProvider.errorMessage!,
+        message: _selectedRole == UserRole.admin
+            ? localizeAdminError(context, authProvider.errorMessage)
+            : authProvider.errorMessage!,
         confirmText: l10n.translate('ok'),
       );
     }
@@ -146,15 +176,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       message: localizations.translate('parent_id_help'),
                       confirmText: localizations.translate('ok'),
                     ),
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return localizations.translate('parent_id_required');
-                      }
-                      if (value.length < 3) {
-                        return localizations.translate('parent_id_min');
-                      }
-                      return null;
-                    },
+                    validator: (value) =>
+                        LoginValidators.parentId(value, localizations),
                   ),
                 ] else
                   CustomTextField(
@@ -163,18 +186,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     hint: localizations.translate('enter_email'),
                     prefixIcon: Icon(Icons.email_outlined, size: 22.sp),
                     keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return localizations.translate('email_required');
-                      }
-                      final emailRegex = RegExp(
-                        r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                      );
-                      if (!emailRegex.hasMatch(value)) {
-                        return localizations.translate('email_invalid');
-                      }
-                      return null;
-                    },
+                    validator: (value) =>
+                        _adminFieldError(authProvider, const [
+                          'email',
+                          'login',
+                        ]) ??
+                        LoginValidators.email(value, localizations),
                   ),
                 SizedBox(height: 16.h),
                 CustomTextField(
@@ -183,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   hint: localizations.translate('enter_password'),
                   prefixIcon: Icon(Icons.lock_outline, size: 22.sp),
                   obscureText: !_isPasswordVisible,
-                  maxLength: 10,
+                  maxLength: _selectedRole == UserRole.admin ? null : 10,
                   onInfoPressed: () => _showFieldInfo(
                     title: localizations.translate('password'),
                     message: localizations.translate('forgot_password_help'),
@@ -199,18 +216,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       setState(() => _isPasswordVisible = !_isPasswordVisible);
                     },
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return localizations.translate('password_required');
-                    }
-                    if (value.length < 8) {
-                      return localizations.translate('password_min');
-                    }
-                    if (value.length > 10) {
-                      return localizations.translate('password_max');
-                    }
-                    return null;
-                  },
+                  validator: (value) =>
+                      (_selectedRole == UserRole.admin
+                          ? _adminFieldError(authProvider, const ['password'])
+                          : null) ??
+                      LoginValidators.password(
+                        value,
+                        _selectedRole,
+                        localizations,
+                      ),
                 ),
                 SizedBox(height: 4.h),
                 Align(
@@ -258,12 +272,20 @@ class _LoginScreenState extends State<LoginScreen> {
             icon: Icons.family_restroom_outlined,
           ),
         ),
-        SizedBox(width: 12.w),
+        SizedBox(width: 8.w),
         Expanded(
           child: _roleCard(
             role: UserRole.teacher,
             label: localizations.translate('role_teacher'),
             icon: Icons.school_outlined,
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Expanded(
+          child: _roleCard(
+            role: UserRole.admin,
+            label: localizations.translate('role_admin'),
+            icon: Icons.admin_panel_settings_outlined,
           ),
         ),
       ],
@@ -296,18 +318,24 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               Icon(
                 icon,
-                size: 20.sp,
-                color: selected ? AppColors.primary : AppColors.mutedOf(context),
+                size: 18.sp,
+                color: selected
+                    ? AppColors.primary
+                    : AppColors.mutedOf(context),
               ),
-              SizedBox(width: 8.w),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 15.sp,
-                  fontWeight: FontWeight.w600,
-                  color: selected
-                      ? AppColors.primary
-                      : AppColors.inkOf(context),
+              SizedBox(width: 5.w),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: selected
+                        ? AppColors.primary
+                        : AppColors.inkOf(context),
+                  ),
                 ),
               ),
             ],
@@ -320,7 +348,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _consent(AppLocalizations localizations) {
     final muted = AppColors.mutedOf(context);
     Widget link(String text, String url) => InkWell(
-      onTap: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      onTap: () =>
+          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
       child: Text(
         text,
         style: TextStyle(

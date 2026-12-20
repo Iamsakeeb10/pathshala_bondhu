@@ -5,6 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/router/app_router.dart';
 import '../../app/theme/providers/auth_provider.dart';
+import '../../features/admin/providers/admin_dashboard_provider.dart';
+import '../../features/admin/providers/admin_session_provider.dart';
+import '../../features/admin/data/admin_session_store.dart';
+import '../../app/constants/user_role.dart';
 import '../../features/attendance/provider/attendance_provider.dart';
 import '../../features/books/provider/books_provider.dart';
 import '../../features/chat/providers/chat_provider.dart';
@@ -44,6 +48,19 @@ class LogoutService {
   /// Then navigates to login screen preventing back navigation.
   static Future<void> logout(BuildContext context) async {
     try {
+      if (context.mounted) {
+        final auth = context.read<AuthProvider>();
+        final role = await TokenStorage.getUserRole();
+        final cachedAdmin = await AdminSessionStore.read();
+        final adminSession = context.read<AdminSessionProvider>();
+        if (auth.isAdmin ||
+            adminSession.hasSession ||
+            role == UserRole.admin ||
+            (role == null && cachedAdmin != null)) {
+          await adminSession.signOut();
+        }
+      }
+
       // 1. Clear all persistent storage (including chat caches)
       await TokenStorage.clearAll();
       await UserStorage.clearUserData();
@@ -85,6 +102,12 @@ class LogoutService {
 
       // Notification data
       context.read<NotificationProvider>().reset();
+
+      await context.read<AdminSessionProvider>().clear();
+
+      try {
+        await context.read<AdminDashboardProvider>().reset();
+      } catch (_) {}
 
       // Books data - uses clearCache()
       context.read<BooksProvider>().clearCache();

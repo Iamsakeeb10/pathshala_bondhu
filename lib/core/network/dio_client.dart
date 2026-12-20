@@ -32,19 +32,6 @@ class DioClient {
 
     // 2. Add auth token and handle auth errors
     dio.interceptors.add(ApiInterceptor());
-
-    // 3. Log requests (optional - remove in production for better performance)
-    dio.interceptors.add(
-      LogInterceptor(
-        request: true,
-        requestHeader: true,
-        requestBody: true,
-        responseBody: true,
-        responseHeader: false,
-        error: true,
-        logPrint: (obj) => print(obj),
-      ),
-    );
   }
 
   /// GET request
@@ -119,6 +106,61 @@ class DioClient {
       data: data,
       queryParameters: queryParameters,
       options: options,
+    );
+  }
+
+  static FormData buildMultipartFormData({
+    required Map<String, dynamic> fields,
+    Map<String, Object> files = const {},
+    String? methodOverride,
+  }) {
+    final entries = <String, dynamic>{};
+
+    fields.forEach((key, value) {
+      if (value == null) return;
+      if (value is Iterable && value is! String) {
+        entries[key] = value
+            .where((item) => item != null)
+            .map((item) => item.toString())
+            .toList(growable: false);
+      } else {
+        entries[key] = value.toString();
+      }
+    });
+
+    if (methodOverride != null && methodOverride.isNotEmpty) {
+      entries['_method'] = methodOverride.toUpperCase();
+    }
+
+    files.forEach((key, value) {
+      if (value is MultipartFile) {
+        entries[key] = value;
+      } else if (value is Iterable) {
+        final multipartFiles = value.whereType<MultipartFile>().toList();
+        if (multipartFiles.isNotEmpty) entries[key] = multipartFiles;
+      }
+    });
+
+    return FormData.fromMap(entries);
+  }
+
+  Future<Response> postMultipart(
+    String path, {
+    required Map<String, dynamic> fields,
+    Map<String, Object> files = const {},
+    String? methodOverride,
+    CancelToken? cancelToken,
+  }) async {
+    final data = buildMultipartFormData(
+      fields: fields,
+      files: files,
+      methodOverride: methodOverride,
+    );
+    return await dio.post(
+      path,
+      data: data,
+      cancelToken: cancelToken,
+      options: Options(contentType: Headers.multipartFormDataContentType),
     );
   }
 }

@@ -118,6 +118,18 @@ class AppColors {
   }
 
   /// Hairline that follows the current theme brightness.
+  static Color warningContainerOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF3D3218)
+        : warningContainer;
+  }
+
+  static Color onWarningContainerOf(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFF6D98B)
+        : onWarningContainer;
+  }
+
   static Color borderOf(BuildContext context) {
     return Theme.of(context).brightness == Brightness.dark
         ? borderDark

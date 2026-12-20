@@ -9,6 +9,7 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../admin/providers/admin_session_provider.dart';
 import '../../../chat/providers/chat_provider.dart';
 import '../../../chat/providers/conversations_provider.dart';
 
@@ -34,25 +35,33 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     final hasSeenOnboarding = prefs.getBool(_hasSeenOnboardingKey) ?? false;
     final authProvider = context.read<AuthProvider>();
+    await authProvider.authReady;
+    if (!mounted) return;
 
     if (authProvider.isAuthenticated) {
-      if (mounted) {
-        try {
-          final wasUpdated = await AppUpdateService()
-              .checkIfAppRecentlyUpdated();
-          if (wasUpdated && mounted) {
-            context.read<ChatProvider>().softReset();
-            context.read<ConversationsProvider>().softReset();
-          }
-        } catch (e) {
-          debugPrint('Error during update check/reset: $e');
+      try {
+        final wasUpdated = await AppUpdateService().checkIfAppRecentlyUpdated();
+        if (wasUpdated && mounted) {
+          context.read<ChatProvider>().softReset();
+          context.read<ConversationsProvider>().softReset();
         }
+      } catch (e) {
+        debugPrint('Error during update check/reset: $e');
+      }
+
+      if (!mounted) return;
+      if (authProvider.isAdmin) {
+        await context.read<AdminSessionProvider>().restoreCachedSession();
+        if (!mounted) return;
       }
 
       if (mounted) {
-        context.go(AppRouter.dashboard);
+        context.go(
+          authProvider.isAdmin ? AppRouter.admin : AppRouter.dashboard,
+        );
       }
     } else if (hasSeenOnboarding) {
       if (mounted) {

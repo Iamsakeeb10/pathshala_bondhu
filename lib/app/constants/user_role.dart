@@ -1,1 +1,1 @@
-enum UserRole { parent, teacher }
+enum UserRole { parent, teacher, admin }

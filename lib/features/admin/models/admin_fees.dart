@@ -1,0 +1,1302 @@
+import 'dart:math' as math;
+
+import 'admin_form_models.dart';
+import 'admin_json.dart';
+
+class AdminFeeLine {
+  final String? feeTypeId;
+  final String? feeTypeName;
+  final num amount;
+
+  const AdminFeeLine({this.feeTypeId, this.feeTypeName, this.amount = 0});
+
+  factory AdminFeeLine.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final feeType = root['fee_type'] is Map
+        ? AdminJson.map(root['fee_type'])
+        : const <String, dynamic>{};
+    return AdminFeeLine(
+      feeTypeId:
+          AdminJson.firstString(root, const ['fee_type_id', 'feeTypeId']) ??
+          AdminJson.firstString(feeType, const ['id']) ??
+          (int.tryParse(root['fee_type']?.toString() ?? '') != null
+              ? root['fee_type'].toString()
+              : null),
+      feeTypeName:
+          AdminJson.firstString(root, const [
+            'fee_type_name',
+            'fee_type',
+            'name',
+            'title',
+          ]) ??
+          AdminJson.firstString(feeType, const ['name', 'title']),
+      amount:
+          AdminJson.number(
+            AdminJson.firstValue(root, const ['amount', 'fee_amount', 'price']),
+          ) ??
+          0,
+    );
+  }
+}
+
+String _normalizeStatus(String? value) {
+  final normalized = (value ?? '').trim().toLowerCase();
+  return normalized.isEmpty ? 'pending' : normalized;
+}
+
+class AdminMonthlyFee {
+  final String id;
+  final String? studentId;
+  final String? studentName;
+  final String? classId;
+  final String? className;
+  final String? rollNo;
+  final String? parentPhone;
+  final String? month;
+  final int? paymentYear;
+  final num amount;
+  final num discount;
+  final String status;
+  final String? paidDate;
+  final String? notes;
+  final Map<String, dynamic> raw;
+
+  const AdminMonthlyFee({
+    required this.id,
+    this.studentId,
+    this.studentName,
+    this.classId,
+    this.className,
+    this.rollNo,
+    this.parentPhone,
+    this.month,
+    this.paymentYear,
+    this.amount = 0,
+    this.discount = 0,
+    this.status = 'pending',
+    this.paidDate,
+    this.notes,
+    this.raw = const {},
+  });
+
+  num get payable => math.max(amount - discount, 0);
+  bool get isPaid => status == 'paid';
+  bool get isPending => status == 'pending';
+  bool get isCancelled => status == 'cancelled';
+
+  factory AdminMonthlyFee.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final rawFee = root['monthly_fee'] is Map
+        ? AdminJson.map(root['monthly_fee'])
+        : root;
+    final studentRaw = _firstNonEmptyMap([rawFee, root], const ['student']);
+    final userRaw = AdminJson.firstMap(studentRaw, const ['user', 'account']);
+    final parentRaw = _firstNonEmptyMap(
+      [studentRaw, rawFee, root],
+      const ['parent', 'guardian'],
+    );
+    final classRaw = _firstNonEmptyMap(
+      [studentRaw, rawFee, root],
+      const ['class', 'school_class', 'batch', 'class_batch'],
+    );
+    final yearValue = AdminJson.firstValue(rawFee, const [
+      'payment_year',
+      'year',
+    ]);
+
+    return AdminMonthlyFee(
+      id:
+          AdminJson.firstString(rawFee, const [
+            'id',
+            'monthly_fee_id',
+            'monthlyFeeId',
+          ]) ??
+          AdminJson.firstString(root, const ['id', 'monthly_fee_id']) ??
+          '',
+      studentId:
+          AdminJson.firstString(rawFee, const ['student_id', 'studentId']) ??
+          AdminJson.firstString(studentRaw, const ['id']) ??
+          AdminJson.idOf(rawFee['student']),
+      studentName:
+          AdminJson.firstString(rawFee, const [
+            'student_name',
+            'studentName',
+          ]) ??
+          AdminJson.firstString(studentRaw, const [
+            'name',
+            'student_name',
+            'full_name',
+          ]) ??
+          AdminJson.firstString(userRaw, const ['name']),
+      classId:
+          AdminJson.firstString(rawFee, const [
+            'class_id',
+            'classId',
+            'batch_id',
+          ]) ??
+          AdminJson.firstString(studentRaw, const [
+            'class_id',
+            'classId',
+            'batch_id',
+          ]) ??
+          AdminJson.firstString(classRaw, const ['id']) ??
+          AdminJson.idOf(rawFee['class']),
+      className:
+          AdminJson.firstString(rawFee, const [
+            'class_name',
+            'className',
+            'batch_name',
+          ]) ??
+          AdminJson.firstString(studentRaw, const [
+            'class_name',
+            'className',
+            'batch_name',
+          ]) ??
+          AdminJson.firstString(classRaw, const ['name', 'title', 'label']),
+      rollNo:
+          AdminJson.firstString(rawFee, const ['roll_no', 'rollNo', 'roll']) ??
+          AdminJson.firstString(studentRaw, const [
+            'roll_no',
+            'rollNo',
+            'roll',
+          ]),
+      parentPhone:
+          AdminJson.firstString(rawFee, const [
+            'parent_phone',
+            'guardian_phone',
+            'phone',
+          ]) ??
+          AdminJson.firstString(studentRaw, const [
+            'parent_phone',
+            'guardian_phone',
+            'phone',
+          ]) ??
+          AdminJson.firstString(parentRaw, const [
+            'phone',
+            'parent_phone',
+            'phone_number',
+            'mobile',
+          ]),
+      month:
+          AdminJson.firstString(rawFee, const [
+            'month',
+            'month_name',
+            'payment_month',
+          ]) ??
+          AdminJson.firstString(root, const ['month', 'month_name']),
+      paymentYear:
+          AdminJson.integer(yearValue) ??
+          AdminJson.integer(
+            AdminJson.firstValue(root, const ['payment_year', 'year']),
+          ),
+      amount:
+          AdminJson.number(
+            AdminJson.firstValue(rawFee, const [
+              'amount',
+              'monthly_fee_amount',
+              'fee_amount',
+              'payable_amount',
+            ]),
+          ) ??
+          0,
+      discount:
+          AdminJson.number(
+            AdminJson.firstValue(rawFee, const ['discount', 'discount_amount']),
+          ) ??
+          0,
+      status: _normalizeStatus(
+        AdminJson.firstString(rawFee, const ['status', 'payment_status']),
+      ),
+      paidDate: AdminJson.firstString(rawFee, const [
+        'paid_date',
+        'payment_date',
+        'paid_at',
+      ]),
+      notes: AdminJson.firstString(rawFee, const ['notes', 'note']),
+      raw: root.isEmpty ? rawFee : root,
+    );
+  }
+
+  static List<AdminMonthlyFee> listFromPayload(dynamic payload) {
+    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
+    for (final key in const [
+      'monthly_fees',
+      'unpaid_fees',
+      'unpaid_monthly_fees',
+      'dues',
+      'fees',
+      'items',
+      'records',
+      'results',
+      'data',
+    ]) {
+      final value = root[key];
+      if (value is List) {
+        return value
+            .whereType<Map>()
+            .map(AdminMonthlyFee.fromJson)
+            .toList(growable: false);
+      }
+      if (value is Map) {
+        final nested = AdminJson.map(value);
+        for (final nestedKey in const [
+          'data',
+          'items',
+          'monthly_fees',
+          'unpaid_fees',
+          'dues',
+          'records',
+          'results',
+        ]) {
+          final nestedValue = nested[nestedKey];
+          if (nestedValue is List) {
+            return nestedValue
+                .whereType<Map>()
+                .map(AdminMonthlyFee.fromJson)
+                .toList(growable: false);
+          }
+        }
+      }
+    }
+    if (payload is List) {
+      return payload
+          .whereType<Map>()
+          .map(AdminMonthlyFee.fromJson)
+          .toList(growable: false);
+    }
+    return const [];
+  }
+
+  static Map<String, dynamic> _firstNonEmptyMap(
+    List<Map<String, dynamic>> sources,
+    List<String> keys,
+  ) {
+    for (final source in sources) {
+      final map = AdminJson.firstMap(source, keys);
+      if (map.isNotEmpty) return map;
+    }
+    return const {};
+  }
+}
+
+class AdminMonthlyFeePage {
+  final List<AdminMonthlyFee> items;
+  final int page;
+  final int? total;
+  final int? lastPage;
+  final bool hasMore;
+
+  const AdminMonthlyFeePage({
+    this.items = const [],
+    this.page = 1,
+    this.total,
+    this.lastPage,
+    this.hasMore = false,
+  });
+
+  factory AdminMonthlyFeePage.fromPayload(dynamic payload, {int page = 1}) {
+    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
+    final items = AdminMonthlyFee.listFromPayload(payload);
+    final meta = _findMeta(root);
+    final currentPage =
+        AdminJson.integer(
+          AdminJson.firstValue(meta, const ['current_page', 'page']),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(root, const ['current_page', 'page']),
+        ) ??
+        page;
+    final lastPage =
+        AdminJson.integer(
+          AdminJson.firstValue(meta, const [
+            'last_page',
+            'lastPage',
+            'total_pages',
+          ]),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(root, const ['last_page', 'total_pages']),
+        );
+    final total =
+        AdminJson.integer(
+          AdminJson.firstValue(meta, const ['total', 'count']),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(root, const ['total', 'total_count', 'count']),
+        );
+    final nextPageUrl = AdminJson.firstString(meta, const [
+      'next_page_url',
+      'nextPageUrl',
+    ]);
+    final explicitHasMore = AdminJson.firstValue(meta, const ['has_more']);
+    var hasMore = false;
+    if (explicitHasMore != null) {
+      hasMore = AdminJson.boolean(explicitHasMore);
+    } else if (lastPage != null) {
+      hasMore = currentPage < lastPage;
+    } else if (nextPageUrl != null) {
+      hasMore = true;
+    }
+    return AdminMonthlyFeePage(
+      items: items,
+      page: currentPage,
+      total: total,
+      lastPage: lastPage,
+      hasMore: hasMore,
+    );
+  }
+
+  static Map<String, dynamic> _findMeta(Map<String, dynamic> root) {
+    for (final key in const ['meta', 'pagination', 'page_info']) {
+      final value = root[key];
+      if (value is Map) return AdminJson.map(value);
+    }
+    final data = root['data'];
+    if (data is Map) {
+      final map = AdminJson.map(data);
+      for (final key in const ['meta', 'pagination']) {
+        final value = map[key];
+        if (value is Map) return AdminJson.map(value);
+      }
+      return map;
+    }
+    return const {};
+  }
+}
+
+class AdminMonthlyFeeOptions {
+  final List<AdminOption> classes;
+  final List<AdminOption> students;
+  final Map<String, dynamic> currentValues;
+  final Map<String, dynamic> raw;
+
+  const AdminMonthlyFeeOptions({
+    this.classes = const [],
+    this.students = const [],
+    this.currentValues = const {},
+    this.raw = const {},
+  });
+
+  factory AdminMonthlyFeeOptions.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    final merged = <String, dynamic>{...data, ...root};
+
+    List<AdminOption> optionsFor(List<String> keys) {
+      for (final key in keys) {
+        final options = AdminOption.listFrom(merged[key]);
+        if (options.isNotEmpty) return options;
+      }
+      return const [];
+    }
+
+    final current = <String, dynamic>{};
+    final currentRaw = merged['current'] ?? merged['values'];
+    if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
+    final nested = merged['monthly_fee'] ?? merged['record'];
+    if (nested is Map) {
+      final map = AdminJson.map(nested);
+      for (final entry in map.entries) {
+        current.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
+    for (final key in const [
+      'id',
+      'student_id',
+      'month',
+      'payment_year',
+      'amount',
+      'discount',
+      'status',
+      'paid_date',
+      'notes',
+    ]) {
+      if (merged.containsKey(key) && merged[key] != null) {
+        current.putIfAbsent(key, () => merged[key]);
+      }
+    }
+
+    return AdminMonthlyFeeOptions(
+      classes: optionsFor(const [
+        'classes',
+        'class_list',
+        'class_batches',
+        'batches',
+      ]),
+      students: optionsFor(const [
+        'students',
+        'student_list',
+        'existing_students',
+      ]),
+      currentValues: current,
+      raw: merged,
+    );
+  }
+}
+
+class AdminFeeCollectionOptions {
+  final List<AdminOption> classes;
+  final List<AdminOption> feeTypes;
+  final List<AdminOption> students;
+  final Map<String, dynamic> currentValues;
+  final List<AdminFeeLine> currentFees;
+  final Map<String, dynamic> raw;
+
+  const AdminFeeCollectionOptions({
+    this.classes = const [],
+    this.feeTypes = const [],
+    this.students = const [],
+    this.currentValues = const {},
+    this.currentFees = const [],
+    this.raw = const {},
+  });
+
+  factory AdminFeeCollectionOptions.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    final merged = <String, dynamic>{...data, ...root};
+
+    List<AdminOption> optionsFor(List<String> keys) {
+      for (final key in keys) {
+        final options = AdminOption.listFrom(merged[key]);
+        if (options.isNotEmpty) return options;
+      }
+      return const [];
+    }
+
+    final current = <String, dynamic>{};
+    final currentRaw = merged['current'] ?? merged['values'];
+    if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
+    final nested = merged['finance'] ?? merged['record'];
+    Map<String, dynamic> nestedMap = const {};
+    if (nested is Map) {
+      nestedMap = AdminJson.map(nested);
+      for (final entry in nestedMap.entries) {
+        current.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
+    for (final key in const ['id', 'student_id', 'class_id', 'date', 'notes']) {
+      if (merged.containsKey(key) && merged[key] != null) {
+        current.putIfAbsent(key, () => merged[key]);
+      }
+    }
+
+    final lines = <AdminFeeLine>[];
+    final rawFees =
+        current['fees'] ??
+        current['fee_items'] ??
+        nestedMap['fees'] ??
+        nestedMap['fee_items'] ??
+        merged['fees'] ??
+        merged['fee_items'];
+    if (rawFees is List) {
+      for (final item in rawFees) {
+        if (item is Map) lines.add(AdminFeeLine.fromJson(item));
+      }
+    }
+    if (lines.isEmpty &&
+        (current.containsKey('fee_type_id') ||
+            current['fee_type'] is Map ||
+            current.containsKey('fee_type_name'))) {
+      lines.add(AdminFeeLine.fromJson(current));
+    }
+
+    return AdminFeeCollectionOptions(
+      classes: optionsFor(const [
+        'classes',
+        'class_list',
+        'class_batches',
+        'batches',
+      ]),
+      feeTypes: optionsFor(const ['fee_types', 'feetypes', 'fee_categories']),
+      students: optionsFor(const [
+        'students',
+        'student_list',
+        'existing_students',
+      ]),
+      currentValues: current,
+      currentFees: lines,
+      raw: merged,
+    );
+  }
+}
+
+class AdminOtherFeeReceipt {
+  final String id;
+  final String? studentId;
+  final String? studentName;
+  final String? classId;
+  final String? className;
+  final String? date;
+  final List<AdminFeeLine> feeLines;
+  final num totalAmount;
+  final String? notes;
+  final List<String> recordIds;
+  final Map<String, dynamic> raw;
+
+  const AdminOtherFeeReceipt({
+    required this.id,
+    this.studentId,
+    this.studentName,
+    this.classId,
+    this.className,
+    this.date,
+    this.feeLines = const [],
+    this.totalAmount = 0,
+    this.notes,
+    this.recordIds = const [],
+    this.raw = const {},
+  });
+
+  String get groupKey {
+    final student = (studentId ?? studentName ?? '').trim();
+    final day = (date ?? '').trim();
+    if (student.isEmpty || day.isEmpty) return 'id:$id';
+    final parsed = DateTime.tryParse(day);
+    final normalizedDay = parsed == null
+        ? day
+        : '${parsed.year}-${parsed.month.toString().padLeft(2, '0')}-${parsed.day.toString().padLeft(2, '0')}';
+    return '$student|$normalizedDay';
+  }
+
+  static List<AdminOtherFeeReceipt> groupByStudentAndDate(
+    List<AdminOtherFeeReceipt> records,
+  ) {
+    final groups = <String, List<AdminOtherFeeReceipt>>{};
+    for (final record in records) {
+      groups.putIfAbsent(record.groupKey, () => []).add(record);
+    }
+    return [
+      for (final group in groups.values)
+        if (group.length == 1 && group.first.recordIds.isNotEmpty)
+          group.first
+        else
+          AdminOtherFeeReceipt(
+            id: group.first.id,
+            studentId: group.first.studentId,
+            studentName: group.first.studentName,
+            classId: group.first.classId,
+            className: group.first.className,
+            date: group.first.date,
+            feeLines: [for (final record in group) ...record.feeLines],
+            totalAmount: group.fold<num>(
+              0,
+              (sum, record) =>
+                  sum +
+                  (record.feeLines.isEmpty
+                      ? record.totalAmount
+                      : record.feeLines.fold<num>(
+                          0,
+                          (lineSum, line) => lineSum + line.amount,
+                        )),
+            ),
+            notes: group
+                .map((record) => record.notes?.trim() ?? '')
+                .firstWhere((note) => note.isNotEmpty, orElse: () => ''),
+            recordIds: [
+              for (final record in group)
+                ...(record.recordIds.isEmpty ? [record.id] : record.recordIds),
+            ],
+            raw: group.first.raw,
+          ),
+    ];
+  }
+
+  factory AdminOtherFeeReceipt.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final rawFinance = root['finance'] is Map
+        ? AdminJson.map(root['finance'])
+        : root;
+    final studentRaw = _firstNonEmptyMap([rawFinance, root], const ['student']);
+    final userRaw = AdminJson.firstMap(studentRaw, const ['user', 'account']);
+    final classRaw = _firstNonEmptyMap(
+      [studentRaw, rawFinance, root],
+      const ['class', 'school_class', 'batch'],
+    );
+    final rawFees =
+        rawFinance['fees'] ??
+        rawFinance['fee_items'] ??
+        rawFinance['items'] ??
+        root['fees'] ??
+        root['fee_items'];
+    final lines = <AdminFeeLine>[];
+    if (rawFees is List) {
+      for (final item in rawFees) {
+        if (item is Map) lines.add(AdminFeeLine.fromJson(item));
+      }
+    }
+    if (lines.isEmpty &&
+        (rawFinance.containsKey('fee_type_id') ||
+            rawFinance['fee_type'] is Map ||
+            rawFinance.containsKey('fee_type_name'))) {
+      lines.add(AdminFeeLine.fromJson(rawFinance));
+    }
+    final computedTotal = lines.fold<num>(
+      0,
+      (total, line) => total + line.amount,
+    );
+    return AdminOtherFeeReceipt(
+      id:
+          AdminJson.firstString(rawFinance, const [
+            'id',
+            'finance_id',
+            'receipt_id',
+          ]) ??
+          AdminJson.firstString(root, const ['id', 'finance_id']) ??
+          '',
+      studentId:
+          AdminJson.firstString(rawFinance, const [
+            'student_id',
+            'studentId',
+          ]) ??
+          AdminJson.firstString(studentRaw, const ['id']) ??
+          AdminJson.idOf(rawFinance['student']),
+      studentName:
+          AdminJson.firstString(rawFinance, const [
+            'student_name',
+            'studentName',
+          ]) ??
+          AdminJson.firstString(studentRaw, const [
+            'name',
+            'student_name',
+            'full_name',
+          ]) ??
+          AdminJson.firstString(userRaw, const ['name']),
+      classId:
+          AdminJson.firstString(rawFinance, const ['class_id', 'classId']) ??
+          AdminJson.firstString(studentRaw, const ['class_id', 'classId']) ??
+          AdminJson.firstString(classRaw, const ['id']) ??
+          AdminJson.idOf(rawFinance['class']),
+      className:
+          AdminJson.firstString(rawFinance, const [
+            'class_name',
+            'className',
+            'batch_name',
+          ]) ??
+          AdminJson.firstString(studentRaw, const [
+            'class_name',
+            'className',
+          ]) ??
+          AdminJson.firstString(classRaw, const ['name', 'title', 'label']),
+      date:
+          AdminJson.firstString(rawFinance, const [
+            'date',
+            'payment_date',
+            'collection_date',
+            'created_at',
+          ]) ??
+          AdminJson.firstString(root, const ['date']),
+      feeLines: lines,
+      totalAmount:
+          AdminJson.number(
+            AdminJson.firstValue(rawFinance, const [
+              'total_amount',
+              'total',
+              'amount',
+            ]),
+          ) ??
+          computedTotal,
+      notes:
+          AdminJson.firstString(rawFinance, const ['notes', 'note']) ??
+          AdminJson.firstString(root, const ['notes', 'note']),
+      raw: root.isEmpty ? rawFinance : root,
+    );
+  }
+
+  static Map<String, dynamic> _firstNonEmptyMap(
+    List<Map<String, dynamic>> sources,
+    List<String> keys,
+  ) {
+    for (final source in sources) {
+      final map = AdminJson.firstMap(source, keys);
+      if (map.isNotEmpty) return map;
+    }
+    return const {};
+  }
+}
+
+class AdminFinancePage {
+  final List<AdminOtherFeeReceipt> items;
+  final int page;
+  final int? total;
+  final int? lastPage;
+  final bool hasMore;
+
+  const AdminFinancePage({
+    this.items = const [],
+    this.page = 1,
+    this.total,
+    this.lastPage,
+    this.hasMore = false,
+  });
+
+  factory AdminFinancePage.fromPayload(dynamic payload, {int page = 1}) {
+    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
+    final items = _listFromPayload(payload);
+    final meta = _findMeta(root);
+    final currentPage =
+        AdminJson.integer(
+          AdminJson.firstValue(meta, const ['current_page', 'page']),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(root, const ['current_page', 'page']),
+        ) ??
+        page;
+    final lastPage =
+        AdminJson.integer(
+          AdminJson.firstValue(meta, const [
+            'last_page',
+            'lastPage',
+            'total_pages',
+          ]),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(root, const ['last_page', 'total_pages']),
+        );
+    final total =
+        AdminJson.integer(
+          AdminJson.firstValue(meta, const ['total', 'count']),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(root, const ['total', 'total_count', 'count']),
+        );
+    final nextPageUrl = AdminJson.firstString(meta, const [
+      'next_page_url',
+      'nextPageUrl',
+    ]);
+    final explicitHasMore = AdminJson.firstValue(meta, const ['has_more']);
+    var hasMore = false;
+    if (explicitHasMore != null) {
+      hasMore = AdminJson.boolean(explicitHasMore);
+    } else if (lastPage != null) {
+      hasMore = currentPage < lastPage;
+    } else if (nextPageUrl != null) {
+      hasMore = true;
+    }
+    return AdminFinancePage(
+      items: items,
+      page: currentPage,
+      total: total,
+      lastPage: lastPage,
+      hasMore: hasMore,
+    );
+  }
+
+  static List<AdminOtherFeeReceipt> _listFromPayload(dynamic payload) {
+    if (payload is List) {
+      return payload
+          .whereType<Map>()
+          .map(AdminOtherFeeReceipt.fromJson)
+          .toList(growable: false);
+    }
+    if (payload is! Map) return const [];
+    final root = AdminJson.map(payload);
+    for (final key in const [
+      'finances',
+      'income',
+      'receipts',
+      'items',
+      'records',
+      'results',
+      'data',
+    ]) {
+      final value = root[key];
+      if (value is List) {
+        return value
+            .whereType<Map>()
+            .map(AdminOtherFeeReceipt.fromJson)
+            .toList(growable: false);
+      }
+      if (value is Map) {
+        final nested = AdminJson.map(value);
+        for (final nestedKey in const [
+          'data',
+          'items',
+          'finances',
+          'income',
+          'receipts',
+          'records',
+          'results',
+        ]) {
+          final list = nested[nestedKey];
+          if (list is List) {
+            return list
+                .whereType<Map>()
+                .map(AdminOtherFeeReceipt.fromJson)
+                .toList(growable: false);
+          }
+        }
+      }
+    }
+    return const [];
+  }
+
+  static Map<String, dynamic> _findMeta(Map<String, dynamic> root) {
+    for (final key in const ['meta', 'pagination', 'page_info']) {
+      final value = root[key];
+      if (value is Map) return AdminJson.map(value);
+    }
+    final data = root['data'];
+    if (data is Map) {
+      final map = AdminJson.map(data);
+      for (final key in const ['meta', 'pagination']) {
+        final value = map[key];
+        if (value is Map) return AdminJson.map(value);
+      }
+      return map;
+    }
+    return const {};
+  }
+}
+
+class AdminFeeType {
+  final String id;
+  final String name;
+  final String? description;
+  final bool isActive;
+  final Map<String, dynamic> raw;
+
+  const AdminFeeType({
+    required this.id,
+    required this.name,
+    this.description,
+    this.isActive = true,
+    this.raw = const {},
+  });
+
+  factory AdminFeeType.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final raw = root['fee_type'] is Map
+        ? AdminJson.map(root['fee_type'])
+        : root;
+    return AdminFeeType(
+      id:
+          AdminJson.firstString(raw, const ['id', 'fee_type_id']) ??
+          AdminJson.firstString(root, const ['id']) ??
+          '',
+      name: AdminJson.firstString(raw, const ['name', 'title', 'label']) ?? '',
+      description: AdminJson.firstString(raw, const ['description', 'notes']),
+      isActive: !raw.containsKey('is_active') && !raw.containsKey('status')
+          ? true
+          : raw.containsKey('status')
+          ? _normalizeStatus(AdminJson.firstString(raw, const ['status'])) ==
+                'active'
+          : AdminJson.boolean(raw['is_active']),
+      raw: root.isEmpty ? raw : root,
+    );
+  }
+
+  static List<AdminFeeType> listFromPayload(dynamic payload) {
+    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
+    dynamic source = payload;
+    if (payload is Map) {
+      for (final key in const ['fee_types', 'feeTypes', 'items', 'data']) {
+        final value = root[key];
+        if (value is List) {
+          source = value;
+          break;
+        }
+        if (value is Map) {
+          final nested = AdminJson.map(value);
+          for (final nestedKey in const ['data', 'items', 'fee_types']) {
+            final list = nested[nestedKey];
+            if (list is List) {
+              source = list;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (source is List) {
+      return source
+          .whereType<Map>()
+          .map(AdminFeeType.fromJson)
+          .toList(growable: false);
+    }
+    return const [];
+  }
+}
+
+class AdminFeeTypeFormOptions {
+  final Map<String, dynamic> currentValues;
+  final Map<String, dynamic> raw;
+
+  const AdminFeeTypeFormOptions({
+    this.currentValues = const {},
+    this.raw = const {},
+  });
+
+  factory AdminFeeTypeFormOptions.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    final merged = <String, dynamic>{...data, ...root};
+    final current = <String, dynamic>{};
+    final currentRaw = merged['current'] ?? merged['values'];
+    if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
+    final nested = merged['fee_type'] ?? merged['record'];
+    if (nested is Map) {
+      final map = AdminJson.map(nested);
+      for (final entry in map.entries) {
+        current.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
+    for (final key in const ['id', 'name', 'description', 'is_active']) {
+      if (merged.containsKey(key) && merged[key] != null) {
+        current.putIfAbsent(key, () => merged[key]);
+      }
+    }
+    return AdminFeeTypeFormOptions(currentValues: current, raw: merged);
+  }
+}
+
+class AdminMonthlyFeeAmount {
+  final String id;
+  final String? classId;
+  final String? className;
+  final num amount;
+  final String status;
+  final Map<String, dynamic> raw;
+
+  const AdminMonthlyFeeAmount({
+    required this.id,
+    this.classId,
+    this.className,
+    this.amount = 0,
+    this.status = 'active',
+    this.raw = const {},
+  });
+
+  bool get isActive => status == 'active';
+
+  factory AdminMonthlyFeeAmount.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final raw = root['monthly_fee_amount'] is Map
+        ? AdminJson.map(root['monthly_fee_amount'])
+        : root;
+    final classRaw = AdminJson.firstMap(raw, const [
+      'class',
+      'school_class',
+      'batch',
+    ]);
+    return AdminMonthlyFeeAmount(
+      id:
+          AdminJson.firstString(raw, const [
+            'id',
+            'monthly_fee_amount_id',
+            'monthlyFeeAmountId',
+          ]) ??
+          AdminJson.firstString(root, const ['id']) ??
+          '',
+      classId:
+          AdminJson.firstString(raw, const ['class_id', 'classId']) ??
+          AdminJson.firstString(classRaw, const ['id']) ??
+          AdminJson.idOf(raw['class']),
+      className:
+          AdminJson.firstString(raw, const [
+            'class_name',
+            'className',
+            'batch_name',
+          ]) ??
+          AdminJson.firstString(classRaw, const ['name', 'title', 'label']),
+      amount:
+          AdminJson.number(
+            AdminJson.firstValue(raw, const [
+              'amount',
+              'monthly_fee_amount',
+              'fee_amount',
+              'monthly_amount',
+            ]),
+          ) ??
+          0,
+      status: _normalizeStatus(
+        AdminJson.firstString(raw, const ['status', 'state']),
+      ),
+      raw: root.isEmpty ? raw : root,
+    );
+  }
+
+  static List<AdminMonthlyFeeAmount> listFromPayload(dynamic payload) {
+    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
+    dynamic source = payload;
+    if (payload is Map) {
+      for (final key in const [
+        'monthly_fee_amounts',
+        'fee_amounts',
+        'items',
+        'data',
+      ]) {
+        final value = root[key];
+        if (value is List) {
+          source = value;
+          break;
+        }
+        if (value is Map) {
+          final nested = AdminJson.map(value);
+          for (final nestedKey in const [
+            'data',
+            'items',
+            'monthly_fee_amounts',
+          ]) {
+            final list = nested[nestedKey];
+            if (list is List) {
+              source = list;
+              break;
+            }
+          }
+        }
+      }
+    }
+    if (source is List) {
+      return source
+          .whereType<Map>()
+          .map(AdminMonthlyFeeAmount.fromJson)
+          .toList(growable: false);
+    }
+    return const [];
+  }
+}
+
+class AdminMonthlyFeeAmountOptions {
+  final List<AdminOption> classes;
+  final Map<String, dynamic> currentValues;
+  final Map<String, dynamic> raw;
+
+  const AdminMonthlyFeeAmountOptions({
+    this.classes = const [],
+    this.currentValues = const {},
+    this.raw = const {},
+  });
+
+  factory AdminMonthlyFeeAmountOptions.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    final merged = <String, dynamic>{...data, ...root};
+    final current = <String, dynamic>{};
+    final currentRaw = merged['current'] ?? merged['values'];
+    if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
+    final nested = merged['monthly_fee_amount'] ?? merged['record'];
+    if (nested is Map) {
+      final map = AdminJson.map(nested);
+      for (final entry in map.entries) {
+        current.putIfAbsent(entry.key, () => entry.value);
+      }
+    }
+    for (final key in const ['id', 'class_id', 'amount', 'status']) {
+      if (merged.containsKey(key) && merged[key] != null) {
+        current.putIfAbsent(key, () => merged[key]);
+      }
+    }
+    List<AdminOption> optionsFor(List<String> keys) {
+      for (final key in keys) {
+        final options = AdminOption.listFrom(merged[key]);
+        if (options.isNotEmpty) return options;
+      }
+      return const [];
+    }
+
+    return AdminMonthlyFeeAmountOptions(
+      classes: optionsFor(const [
+        'classes',
+        'class_list',
+        'class_batches',
+        'batches',
+      ]),
+      currentValues: current,
+      raw: merged,
+    );
+  }
+}
+
+class AdminFeeReportRow {
+  final String label;
+  final String? studentName;
+  final String? month;
+  final num? amount;
+  final num? paidAmount;
+  final num? dueAmount;
+  final String? status;
+  final Map<String, dynamic> raw;
+
+  const AdminFeeReportRow({
+    required this.label,
+    this.studentName,
+    this.month,
+    this.amount,
+    this.paidAmount,
+    this.dueAmount,
+    this.status,
+    this.raw = const {},
+  });
+
+  String get normalizedStatus => _normalizeStatus(status);
+  bool get isPaid => normalizedStatus == 'paid';
+  bool get isPending => normalizedStatus == 'pending';
+
+  factory AdminFeeReportRow.fromJson(dynamic value, {String? fallbackStudent}) {
+    final root = AdminJson.map(value);
+    final month = AdminJson.firstString(root, const [
+      'month',
+      'month_name',
+      'payment_month',
+    ]);
+    final studentName =
+        AdminJson.firstString(root, const [
+          'student_name',
+          'studentName',
+          'father_name',
+        ]) ??
+        AdminJson.firstString(AdminJson.map(root['student']), const [
+          'name',
+          'student_name',
+        ]) ??
+        fallbackStudent;
+    final label =
+        month ??
+        studentName ??
+        AdminJson.firstString(root, const ['name', 'title', 'label']) ??
+        AdminJson.humanizeKey(root.keys.first);
+    return AdminFeeReportRow(
+      label: label,
+      studentName: studentName,
+      month: month,
+      amount: AdminJson.number(
+        AdminJson.firstValue(root, const [
+          'amount',
+          'monthly_fee_amount',
+          'fee_amount',
+          'total_amount',
+          'total',
+        ]),
+      ),
+      paidAmount: AdminJson.number(
+        AdminJson.firstValue(root, const [
+          'paid_amount',
+          'paid',
+          'collected_amount',
+          'collected',
+        ]),
+      ),
+      dueAmount: AdminJson.number(
+        AdminJson.firstValue(root, const [
+          'due_amount',
+          'unpaid_amount',
+          'due',
+        ]),
+      ),
+      status: AdminJson.firstString(root, const ['status', 'payment_status']),
+      raw: root,
+    );
+  }
+}
+
+class AdminFeeReport {
+  final String? className;
+  final String? studentName;
+  final int? year;
+  final num? totalAmount;
+  final num? paidAmount;
+  final num? dueAmount;
+  final List<AdminFeeReportRow> rows;
+  final Map<String, dynamic> raw;
+
+  const AdminFeeReport({
+    this.className,
+    this.studentName,
+    this.year,
+    this.totalAmount,
+    this.paidAmount,
+    this.dueAmount,
+    this.rows = const [],
+    this.raw = const {},
+  });
+
+  factory AdminFeeReport.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    final merged = <String, dynamic>{...data, ...root};
+    final summaryMap = merged['summary'] is Map
+        ? AdminJson.map(merged['summary'])
+        : const <String, dynamic>{};
+    final reportMap = merged['report'] is Map
+        ? AdminJson.map(merged['report'])
+        : const <String, dynamic>{};
+    final sources = [merged, reportMap, summaryMap];
+
+    num? pickNum(List<String> keys) {
+      for (final source in sources) {
+        final value = AdminJson.number(AdminJson.firstValue(source, keys));
+        if (value != null) return value;
+      }
+      return null;
+    }
+
+    String? pickString(List<String> keys) {
+      for (final source in sources) {
+        final value = AdminJson.firstString(source, keys);
+        if (value != null) return value;
+      }
+      return null;
+    }
+
+    final rows = <AdminFeeReportRow>[];
+    dynamic rawRows;
+    for (final source in [merged, reportMap]) {
+      for (final key in const [
+        'monthly_fees',
+        'months',
+        'rows',
+        'fees',
+        'records',
+        'items',
+        'students',
+        'data',
+      ]) {
+        final value = source[key];
+        if (value is List && value.isNotEmpty) {
+          rawRows = value;
+          break;
+        }
+      }
+      if (rawRows != null) break;
+    }
+    if (rawRows is List) {
+      for (final item in rawRows) {
+        if (item is! Map) continue;
+        final map = AdminJson.map(item);
+        final nested = map['monthly_fees'] ?? map['fees'] ?? map['months'];
+        if (nested is List && nested.isNotEmpty) {
+          final name =
+              AdminJson.firstString(map, const ['name', 'student_name']) ??
+              AdminJson.firstString(AdminJson.map(map['student']), const [
+                'name',
+              ]);
+          for (final entry in nested) {
+            if (entry is Map) {
+              rows.add(
+                AdminFeeReportRow.fromJson(entry, fallbackStudent: name),
+              );
+            }
+          }
+        } else {
+          rows.add(AdminFeeReportRow.fromJson(map));
+        }
+      }
+    }
+
+    return AdminFeeReport(
+      className: pickString(const ['class_name', 'className', 'batch_name']),
+      studentName: pickString(const ['student_name', 'studentName', 'name']),
+      year: AdminJson.integer(pickString(const ['year', 'payment_year'])),
+      totalAmount: pickNum(const ['total_amount', 'total', 'amount']),
+      paidAmount: pickNum(const [
+        'paid_amount',
+        'total_paid',
+        'collected_amount',
+      ]),
+      dueAmount: pickNum(const ['due_amount', 'total_due', 'unpaid_amount']),
+      rows: rows,
+      raw: merged,
+    );
+  }
+}

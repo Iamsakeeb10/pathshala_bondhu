@@ -1,0 +1,737 @@
+import '../widgets/admin_form_widgets.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../app/theme/app_radius.dart';
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_list_row.dart'
+    show AppGroupedCard, AppListRow;
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/dashboard_widgets.dart'
+    show
+        AppActionGrid,
+        AppActionTile,
+        AppMetricCard,
+        AppSectionHeader,
+        dashboardCardDecoration;
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../models/admin_dashboard.dart';
+import '../../models/admin_session.dart';
+import '../../providers/admin_dashboard_provider.dart';
+import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_module_access.dart';
+import '../../utils/admin_navigation.dart';
+import '../../utils/admin_role_label.dart';
+
+class AdminHomeScreen extends StatefulWidget {
+  final AdminSession session;
+  final void Function(AdminHomeDestination destination)? onOpenDestination;
+  final void Function(String? admissionId)? onOpenAdmission;
+
+  const AdminHomeScreen({
+    super.key,
+    required this.session,
+    this.onOpenDestination,
+    this.onOpenAdmission,
+  });
+
+  @override
+  State<AdminHomeScreen> createState() => _AdminHomeScreenState();
+}
+
+class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminHomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (jsonEncode(oldWidget.session.toJson()) !=
+        jsonEncode(widget.session.toJson())) {
+      _load();
+    }
+  }
+
+  Future<void> _load({bool force = false}) async {
+    if (!mounted) return;
+    await context.read<AdminDashboardProvider>().load(
+      session: widget.session,
+      force: force,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final admin = context.watch<AdminDashboardProvider>();
+    final policy = AdminAccessPolicy(widget.session);
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Column(
+        children: [
+          _header(context, l10n),
+          Expanded(
+            child: AppRefreshable(
+              onRefresh: () => _load(force: true),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (admin.isLoading && admin.hasDashboard)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 8.h),
+                        child: LinearProgressIndicator(
+                          minHeight: 2.h,
+                          color: AppColors.primary,
+                          backgroundColor: AppColors.borderOf(context),
+                        ),
+                      ),
+                    ..._dashboardSections(context, l10n, admin, policy),
+                    ..._shortcutSection(context, l10n, policy),
+                    ..._moduleSection(context, l10n, policy),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _greeting(AppLocalizations l10n) {
+    final now = DateTime.now();
+    if (now.weekday == DateTime.friday || now.weekday == DateTime.saturday) {
+      return l10n.translate('greeting_weekend');
+    }
+    final hour = now.hour;
+    if (hour < 12) return l10n.translate('greeting_morning');
+    if (hour < 17) return l10n.translate('greeting_afternoon');
+    return l10n.translate('greeting_evening');
+  }
+
+  String _shortDate(BuildContext context) {
+    final locale = Localizations.localeOf(context).toString();
+    try {
+      return DateFormat.MMMEd(locale).format(DateTime.now());
+    } catch (_) {
+      return DateFormat.MMMEd().format(DateTime.now());
+    }
+  }
+
+  Widget _header(BuildContext context, AppLocalizations l10n) {
+    final statusBarHeight = MediaQuery.of(context).padding.top;
+    final name = widget.session.user.name.trim();
+    final greeting = _greeting(l10n);
+    final title = name.isEmpty ? greeting : '$greeting, $name';
+    final schoolName = widget.session.school.name.trim();
+    final subtitle = [
+      _shortDate(context),
+      if (schoolName.isNotEmpty) schoolName else l10n.translate('admin_panel'),
+      adminRoleLabel(l10n, widget.session),
+    ].join(' · ');
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 16.h, 16.w, 12.h),
+      color: AppColors.pageOf(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 26.sp,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+              letterSpacing: -0.4,
+              color: AppColors.inkOf(context),
+            ),
+          ),
+          SizedBox(height: 4.h),
+          Text(
+            subtitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.sp,
+              color: AppColors.mutedOf(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _shortcutSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminAccessPolicy policy,
+  ) {
+    final tiles = <AppActionTile>[
+      if (_canOpenFees(policy) && canManageFees(policy, AdminAction.create))
+        AppActionTile(
+          icon: Icons.payments_outlined,
+          label: l10n.translate('admin_collect_fee'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.collectFee),
+        ),
+      if (_canOpenFees(policy))
+        AppActionTile(
+          icon: Icons.receipt_long_outlined,
+          label: l10n.translate('admin_dues'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.dues),
+        ),
+      if (policy.canViewStudents &&
+          canManageStudents(policy, AdminAction.create))
+        AppActionTile(
+          icon: Icons.person_add_alt_1_outlined,
+          label: l10n.translate('admin_admit_student'),
+          onTap: () => widget.onOpenDestination?.call(
+            AdminHomeDestination.admissionForm,
+          ),
+        ),
+    ];
+    if (tiles.isEmpty) return const [];
+    return [
+      SizedBox(height: 24.h),
+      AppSectionHeader(title: l10n.translate('admin_shortcuts')),
+      SizedBox(height: 12.h),
+      AppActionGrid(tiles: tiles),
+    ];
+  }
+
+  List<Widget> _moduleSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminAccessPolicy policy,
+  ) {
+    final modules = <AdminMenuItem>[];
+    void collect(List<AdminMenuItem> items) {
+      for (final item in items) {
+        final path = normalizeAdminPath(item.apiPath ?? '');
+        final feeLink =
+            path.contains('/monthly-fees') ||
+            path.contains('/fee-collection') ||
+            path.contains('/fee-types') ||
+            path.contains('/monthly-fee-amounts');
+        if (item.isLink &&
+            (item.label == null || item.label!.trim().isNotEmpty) &&
+            !policy.isRouteDenied(path) &&
+            (policy.isMenuLinkAllowed(path) ||
+                (feeLink && _canOpenFees(policy)))) {
+          modules.add(item);
+        }
+        if (item.children.isNotEmpty) collect(item.children);
+      }
+    }
+
+    collect(widget.session.menu);
+    modules.sort((a, b) {
+      final aAttendance = _isAttendance(a);
+      final bAttendance = _isAttendance(b);
+      if (aAttendance == bAttendance) return 0;
+      return aAttendance ? -1 : 1;
+    });
+
+    if (modules.isEmpty) return const [];
+
+    return [
+      SizedBox(height: 24.h),
+      AppSectionHeader(title: l10n.translate('admin_your_modules')),
+      SizedBox(height: 12.h),
+      AppGroupedCard(
+        children: [
+          for (final item in modules)
+            Builder(
+              builder: (context) {
+                final destination = adminDestinationForPath(
+                  normalizeAdminPath(item.apiPath ?? ''),
+                );
+                final allowed =
+                    destination != null &&
+                    _destinationAllowed(destination, policy);
+                return AppListRow(
+                  icon: _iconForMenu(item),
+                  title: item.label ?? l10n.translate('not_available'),
+                  trailing: allowed ? null : const SizedBox.shrink(),
+                  onTap: allowed
+                      ? () => widget.onOpenDestination?.call(destination)
+                      : null,
+                );
+              },
+            ),
+        ],
+      ),
+    ];
+  }
+
+  bool _isAttendance(AdminMenuItem item) {
+    final key = '${item.label ?? ''} ${item.apiPath ?? ''}'.toLowerCase();
+    return key.contains('attendance');
+  }
+
+  bool _canOpenFees(AdminAccessPolicy policy) {
+    if (!canManageFees(policy, AdminAction.view)) return false;
+    if (policy.isRouteDenied('/admin/monthly-fees') &&
+        policy.isRouteDenied('/admin/monthly-fees/unpaid')) {
+      return false;
+    }
+    final features = widget.session.features
+        .map(
+          (feature) =>
+              feature.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''),
+        )
+        .toSet();
+    return const {'feecollection', 'fees'}.any(features.contains);
+  }
+
+  bool _destinationAllowed(
+    AdminHomeDestination destination,
+    AdminAccessPolicy policy,
+  ) {
+    switch (destination) {
+      case AdminHomeDestination.students:
+      case AdminHomeDestination.admissions:
+      case AdminHomeDestination.admissionForm:
+        return policy.canViewStudents;
+      case AdminHomeDestination.parents:
+        return policy.canViewParents;
+      case AdminHomeDestination.monthlyFees:
+      case AdminHomeDestination.dues:
+      case AdminHomeDestination.feeTypes:
+      case AdminHomeDestination.classFees:
+      case AdminHomeDestination.reports:
+      case AdminHomeDestination.collectFee:
+        return _canOpenFees(policy);
+      case AdminHomeDestination.otherFees:
+        return policy.canViewIncomeExpense || policy.canViewFees;
+      case AdminHomeDestination.profile:
+        return true;
+    }
+  }
+
+  List<Widget> _dashboardSections(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+  ) {
+    if (admin.isForbidden) {
+      return _forbiddenSections(context, l10n, admin, policy);
+    }
+
+    if (admin.isLoading && !admin.hasDashboard) {
+      return [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 48.h),
+          child: Center(child: LoadingShimmer.list()),
+        ),
+      ];
+    }
+
+    if (admin.hasError && !admin.hasDashboard) {
+      return [
+        SizedBox(
+          height: 300.h,
+          child: ErrorState(
+            message: localizeAdminError(
+              context,
+              admin.errorMessage ?? l10n.translate('admin_unexpected_error'),
+            ),
+            onRetry: _load,
+          ),
+        ),
+      ];
+    }
+
+    if (!admin.hasDashboard) {
+      return [
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 32.h),
+          child: EmptyState(
+            message: l10n.translate('admin_no_dashboard_data'),
+            icon: Icons.dashboard_outlined,
+          ),
+        ),
+      ];
+    }
+
+    final children = <Widget>[];
+    if (admin.hasError) {
+      children.add(_errorBanner(context, l10n, admin));
+      children.add(SizedBox(height: 12.h));
+    }
+
+    final metrics = _metricCards(context, l10n, admin, policy);
+    if (metrics.isNotEmpty) {
+      children.add(AppSectionHeader(title: l10n.translate('admin_overview')));
+      children.add(SizedBox(height: 8.h));
+      children.add(
+        GridView.builder(
+          shrinkWrap: true,
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12.h,
+            crossAxisSpacing: 12.w,
+            mainAxisExtent: 144.h,
+          ),
+          itemCount: metrics.length,
+          itemBuilder: (context, index) => metrics[index],
+        ),
+      );
+    }
+
+    final recent = admin.recentAdmissions;
+    if (policy.canViewStudents && recent.isNotEmpty) {
+      if (children.isNotEmpty) children.add(SizedBox(height: 20.h));
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_recent_admissions')),
+      );
+      children.add(SizedBox(height: 8.h));
+      children.add(
+        AppGroupedCard(
+          children: [
+            for (final admission in recent.take(5))
+              AppListRow(
+                icon: Icons.person_add_alt_1_outlined,
+                title: admission.name,
+                subtitle: _admissionSubtitle(admission),
+                onTap: () => widget.onOpenAdmission?.call(admission.id),
+              ),
+          ],
+        ),
+      );
+    }
+
+    if (children.isEmpty) {
+      children.add(
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 32.h),
+          child: EmptyState(
+            message: l10n.translate('admin_no_dashboard_data'),
+            icon: Icons.dashboard_outlined,
+          ),
+        ),
+      );
+    }
+    return children;
+  }
+
+  List<Widget> _forbiddenSections(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+  ) {
+    final children = <Widget>[
+      Container(
+        decoration: dashboardCardDecoration(context),
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          children: [
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 40.sp,
+              color: AppColors.mutedOf(context),
+            ),
+            SizedBox(height: 12.h),
+            Text(
+              l10n.translate('admin_access_denied'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 17.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+            if ((admin.errorMessage ?? '').trim().isNotEmpty) ...[
+              SizedBox(height: 6.h),
+              Text(
+                localizeAdminError(context, admin.errorMessage!.trim()),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: AppColors.mutedOf(context),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
+    return children;
+  }
+
+  Widget _errorBanner(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.warningContainerOf(context),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      padding: EdgeInsets.fromLTRB(12.w, 8.h, 8.w, 8.h),
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 18.sp,
+            color: AppColors.onWarningContainerOf(context),
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              localizeAdminError(context, admin.errorMessage ?? ''),
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: AppColors.onWarningContainerOf(context),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: admin.isLoading ? null : () => _load(force: true),
+            child: Text(
+              l10n.translate('retry'),
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onWarningContainerOf(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _metricCards(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+  ) {
+    final cards = <Widget>[];
+    void addCard({
+      required IconData icon,
+      required String label,
+      required String value,
+      String? caption,
+      bool warning = false,
+      VoidCallback? onTap,
+    }) {
+      cards.add(
+        AppMetricCard(
+          icon: icon,
+          label: label,
+          value: value,
+          caption: caption,
+          warning: warning,
+          onTap: onTap,
+        ),
+      );
+    }
+
+    if (policy.canViewStudents && admin.activeStudents != null) {
+      addCard(
+        icon: Icons.groups_outlined,
+        label: l10n.translate('admin_active_students'),
+        value: _count(admin.activeStudents!),
+      );
+    }
+    if (policy.canViewTeachers && admin.activeTeachers != null) {
+      addCard(
+        icon: Icons.school_outlined,
+        label: l10n.translate('admin_active_teachers'),
+        value: _count(admin.activeTeachers!),
+      );
+    }
+
+    final studentAttendance = admin.todayStudentAttendance;
+    if (policy.canViewStudentAttendance &&
+        studentAttendance != null &&
+        studentAttendance.hasValue) {
+      final value = _attendanceValue(studentAttendance);
+      if (value != null) {
+        addCard(
+          icon: Icons.fact_check_outlined,
+          label: l10n.translate('admin_student_attendance_today'),
+          value: value,
+          caption: _attendanceCaption(studentAttendance, l10n),
+        );
+      }
+    }
+
+    final teacherAttendance = admin.todayTeacherAttendance;
+    if (policy.canViewTeacherAttendance &&
+        teacherAttendance != null &&
+        teacherAttendance.hasValue) {
+      final value = _attendanceValue(teacherAttendance);
+      if (value != null) {
+        addCard(
+          icon: Icons.how_to_reg_outlined,
+          label: l10n.translate('admin_teacher_attendance_today'),
+          value: value,
+          caption: _attendanceCaption(teacherAttendance, l10n),
+        );
+      }
+    }
+
+    if (policy.canViewFees) {
+      if (admin.todayFeesCollected != null) {
+        addCard(
+          icon: Icons.payments_outlined,
+          label: l10n.translate('admin_fees_today'),
+          value: _money(admin.todayFeesCollected!),
+        );
+      }
+      if (admin.monthFeesCollected != null) {
+        addCard(
+          icon: Icons.account_balance_wallet_outlined,
+          label: l10n.translate('admin_fees_this_month'),
+          value: _money(admin.monthFeesCollected!),
+        );
+      }
+      final unpaidCount = admin.unpaidFeesCount;
+      final unpaidAmount = admin.unpaidFeesAmount;
+      if (unpaidCount != null || unpaidAmount != null) {
+        addCard(
+          icon: Icons.receipt_long_outlined,
+          label: l10n.translate('admin_unpaid_fees'),
+          value: unpaidCount != null
+              ? _count(unpaidCount)
+              : _money(unpaidAmount!),
+          caption: unpaidCount != null && unpaidAmount != null
+              ? _money(unpaidAmount)
+              : null,
+          warning: true,
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.dues),
+        );
+      }
+    }
+
+    if (policy.canViewIncomeExpense) {
+      if (admin.monthIncome != null) {
+        addCard(
+          icon: Icons.trending_up_rounded,
+          label: l10n.translate('admin_income_month'),
+          value: _money(admin.monthIncome!),
+        );
+      }
+      if (admin.monthExpense != null) {
+        addCard(
+          icon: Icons.trending_down_rounded,
+          label: l10n.translate('admin_expense_month'),
+          value: _money(admin.monthExpense!),
+          warning: true,
+        );
+      }
+    }
+
+    if (policy.canViewLeaves && admin.pendingLeaves != null) {
+      addCard(
+        icon: Icons.event_busy_outlined,
+        label: l10n.translate('admin_pending_leaves'),
+        value: _count(admin.pendingLeaves!),
+        warning: true,
+      );
+    }
+
+    return cards;
+  }
+
+  static String? _attendanceValue(AdminAttendanceSummary summary) {
+    if (summary.present != null && summary.total != null) {
+      return '${summary.present}/${summary.total}';
+    }
+    if (summary.count != null) return _count(summary.count!);
+    if (summary.present != null) return _count(summary.present!);
+    if (summary.percentage != null) return '${_number(summary.percentage!)}%';
+    return null;
+  }
+
+  static String? _attendanceCaption(
+    AdminAttendanceSummary summary,
+    AppLocalizations l10n,
+  ) {
+    final present = l10n.translate('admin_present');
+    if (summary.percentage != null &&
+        summary.present != null &&
+        summary.total != null) {
+      return '${_number(summary.percentage!)}% $present';
+    }
+    return present;
+  }
+
+  static String? _admissionSubtitle(AdminRecentAdmission admission) {
+    final parts = [admission.className, admission.date]
+        .whereType<String>()
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false);
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
+  static IconData _iconForMenu(AdminMenuItem item) {
+    final key = '${item.label ?? ''} ${item.icon ?? ''} ${item.apiPath ?? ''}'
+        .toLowerCase();
+    if (key.contains('student') || key.contains('admission')) {
+      return Icons.groups_outlined;
+    }
+    if (key.contains('teacher') || key.contains('employee')) {
+      return Icons.school_outlined;
+    }
+    if (key.contains('attendance')) return Icons.fact_check_outlined;
+    if (key.contains('fee') || key.contains('due')) {
+      return Icons.payments_outlined;
+    }
+    if (key.contains('expense') || key.contains('finance')) {
+      return Icons.account_balance_outlined;
+    }
+    if (key.contains('leave')) return Icons.event_busy_outlined;
+    if (key.contains('parent')) return Icons.family_restroom_outlined;
+    if (key.contains('exam') || key.contains('result')) {
+      return Icons.assignment_outlined;
+    }
+    if (key.contains('notice') || key.contains('notification')) {
+      return Icons.notifications_outlined;
+    }
+    if (key.contains('dashboard')) return Icons.dashboard_outlined;
+    if (key.contains('profile') || key.contains('account')) {
+      return Icons.person_outline;
+    }
+    return Icons.apps_outlined;
+  }
+
+  static String _count(int value) =>
+      NumberFormat.decimalPattern('en').format(value);
+
+  static String _money(num value) {
+    return '৳${NumberFormat('#,##0.##', 'en').format(value)}';
+  }
+
+  static String _number(num value) {
+    return NumberFormat('#,##0.##', 'en').format(value);
+  }
+}

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/date_symbol_data_local.dart';
+
+/// Language used for admin date labels.
+String adminDateLocale = 'bn';
 
 class LanguageProvider extends ChangeNotifier {
   static const String _languageKey = 'selected_language';
@@ -7,10 +11,7 @@ class LanguageProvider extends ChangeNotifier {
 
   Locale get currentLocale => _currentLocale;
 
-  static const List<Locale> supportedLocales = [
-    Locale('en'),
-    Locale('bn'),
-  ];
+  static const List<Locale> supportedLocales = [Locale('en'), Locale('bn')];
 
   static String getLanguageName(String code) {
     switch (code) {
@@ -28,7 +29,15 @@ class LanguageProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     final savedLanguage = prefs.getString(_languageKey) ?? 'bn';
     _currentLocale = Locale(savedLanguage);
+    await _applyDateLocale(savedLanguage);
     notifyListeners();
+  }
+
+  Future<void> _applyDateLocale(String code) async {
+    try {
+      await initializeDateFormatting(code);
+      adminDateLocale = code;
+    } catch (_) {}
   }
 
   /// Change language and persist to SharedPreferences
@@ -37,6 +46,7 @@ class LanguageProvider extends ChangeNotifier {
       _currentLocale = locale;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_languageKey, locale.languageCode);
+      await _applyDateLocale(locale.languageCode);
       notifyListeners();
     }
   }

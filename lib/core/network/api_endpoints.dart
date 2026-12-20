@@ -36,6 +36,163 @@ class ApiEndpoints {
   /// Body: { "name": "...", ... }
   static const String teacherProfileUpdate = '/teacher/profile';
 
+  // ========== Admin Endpoints ==========
+
+  /// Admin, accountant, and staff login
+  /// POST: { "email": "string", "password": "string", "device_id": "string" }
+  static const String adminLogin = '/admin/login';
+
+  /// Get admin/accountant/staff profile, school, features, access, and menu
+  /// GET with Bearer token
+  static const String adminMe = '/admin/me';
+
+  /// Revoke current admin session token
+  /// POST with Bearer token
+  static const String adminLogout = '/admin/logout';
+
+  /// Get admin/accountant/staff profile
+  /// GET with Bearer token
+  static const String adminProfile = '/admin/profile';
+
+  /// Update admin/accountant/staff profile
+  /// PATCH with Bearer token
+  static const String adminProfileUpdate = '/admin/profile';
+
+  /// Change admin/accountant/staff password
+  /// PUT with Bearer token
+  static const String adminPassword = '/admin/password';
+
+  /// Register FCM device token for admin push notifications
+  /// POST with Bearer token
+  static const String adminDeviceToken = '/admin/device-token';
+
+  /// Admin dashboard summary
+  /// GET with Bearer token
+  static const String adminDashboard = '/admin/dashboard';
+
+  /// Admin student attendance list
+  /// GET with Bearer token
+  static const String adminStudentAttendance = '/admin/student-attendance';
+
+  /// Admin teacher attendance list
+  /// GET with Bearer token
+  static const String adminTeacherAttendance = '/admin/teacher-attendance';
+
+  /// Admin leave applications
+  /// GET with Bearer token
+  static const String adminLeaves = '/admin/leaves';
+
+  /// Admin unpaid monthly fees (dues)
+  /// GET with Bearer token
+  static const String adminUnpaidMonthlyFees = '/admin/monthly-fees/unpaid';
+
+  /// Admin students list and create
+  /// GET: search, class_id, status (current | left), page
+  /// POST multipart: admit a student with parent
+  static const String adminStudents = '/admin/students';
+
+  /// Admin student form options for a new admission
+  static const String adminStudentCreateOptions = '/admin/students/create';
+
+  /// Admin student detail, update, and edit form options
+  static String adminStudent(String student) => '/admin/students/$student';
+  static String adminStudentEditOptions(String student) =>
+      '/admin/students/$student/edit';
+
+  /// Search existing parents while admitting a sibling
+  static const String adminStudentSearchParents =
+      '/admin/students/search-parents';
+
+  /// Typed-row bulk import
+  static const String adminStudentImportGrid = '/admin/students/import/grid';
+
+  /// Admin admissions list and create
+  static const String adminAdmissions = '/admin/admissions';
+
+  /// Admin admission form options
+  static const String adminAdmissionCreateOptions = '/admin/admissions/create';
+
+  /// Admin admission detail, update, and edit form options
+  static String adminAdmission(String admission) =>
+      '/admin/admissions/$admission';
+  static String adminAdmissionEditOptions(String admission) =>
+      '/admin/admissions/$admission/edit';
+
+  /// Admin parents list and create
+  static const String adminParents = '/admin/parents';
+
+  /// Admin parent create form options
+  static const String adminParentCreateOptions = '/admin/parents/create';
+
+  /// Admin parent detail and update
+  static String adminParent(String parent) => '/admin/parents/$parent';
+
+  /// Admin parent edit form: current values and form options
+  static String adminParentEditOptions(String parent) =>
+      '/admin/parents/$parent/edit';
+
+  /// Admin class list
+  static const String adminClasses = '/admin/classes';
+
+  /// Admin monthly fee payments list and record
+  static const String adminMonthlyFees = '/admin/monthly-fees';
+
+  /// Admin monthly fee form options
+  static const String adminMonthlyFeeCreateOptions =
+      '/admin/monthly-fees/create';
+
+  /// Admin monthly fees class and student reports
+  static const String adminMonthlyFeesClassReport =
+      '/admin/monthly-fees/class-report';
+  static const String adminMonthlyFeesStudentReport =
+      '/admin/monthly-fees/student-report';
+
+  /// Admin monthly fee detail, update, edit options, and receipt
+  static String adminMonthlyFee(String id) => '/admin/monthly-fees/$id';
+  static String adminMonthlyFeeEditOptions(String id) =>
+      '/admin/monthly-fees/$id/edit';
+  static String adminMonthlyFeeReceipt(String id) =>
+      '/admin/monthly-fees/$id/pdf';
+
+  /// Admin class monthly tuition amounts
+  static const String adminMonthlyFeeAmounts = '/admin/monthly-fee-amounts';
+  static const String adminMonthlyFeeAmountCreateOptions =
+      '/admin/monthly-fee-amounts/create';
+  static const String adminMonthlyFeeAmountLookup =
+      '/admin/monthly-fee-amounts/get-amount';
+  static String adminMonthlyFeeAmount(String id) =>
+      '/admin/monthly-fee-amounts/$id';
+  static String adminMonthlyFeeAmountEditOptions(String id) =>
+      '/admin/monthly-fee-amounts/$id/edit';
+
+  /// Admin other fee collection form and students
+  static const String adminFeeCollections = '/admin/fee-collections';
+  static const String adminFeeCollectionCreateOptions =
+      '/admin/fee-collections/create';
+  static const String adminFeeCollectionStudents =
+      '/admin/fee-collections/get-students';
+
+  /// Admin fee types list and form
+  static const String adminFeeTypes = '/admin/fee-types';
+  static const String adminFeeTypeCreateOptions = '/admin/fee-types/create';
+  static String adminFeeType(String id) => '/admin/fee-types/$id';
+  static String adminFeeTypeEditOptions(String id) =>
+      '/admin/fee-types/$id/edit';
+
+  /// Admin income records (other fee receipts)
+  static const String adminFinances = '/admin/finances';
+  static const String adminFinancesPdf = '/admin/finances/pdf';
+  static String adminFinance(String id) => '/admin/finances/$id';
+  static String adminFinanceEditOptions(String id) =>
+      '/admin/finances/$id/edit';
+
+  /// Admin students of a class for fee screens
+  static const String adminStudentsByClass = '/admin/students-by-class';
+
+  /// Admin send notification (fee reminders)
+  static const String adminNotificationsSend = '/admin/notifications/send';
+  static const String adminNotificationOptions = '/admin/notifications';
+
   // ========== Parent Endpoints ==========
 
   /// Get parent's students list

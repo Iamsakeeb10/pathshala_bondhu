@@ -5,6 +5,7 @@ import '../../core/network/token_storage.dart';
 import '../../shared/localization/app_localizations.dart';
 import '../../shared/widgets/custom_appbar.dart';
 import '../../shared/widgets/error_state.dart';
+import '../../features/admin/presentation/screens/admin_shell_screen.dart';
 import '../../features/attendance/ui/attendance_screen.dart';
 import '../../features/auth/presentation/pages/login_screen.dart';
 import '../../features/auth/presentation/pages/onboarding_screen.dart';
@@ -45,15 +46,17 @@ import '../../features/teacher_attendance/screens/mark_attendance_screen.dart';
 import '../../features/teacher_attendance/screens/teacher_attendance_list_screen.dart';
 import '../../features/teacher_attendance/ui/teacher_attendance_screen.dart';
 import 'root_navigator_key.dart';
+import 'route_guard.dart';
 
 /// Centralized routing configuration using GoRouter
 /// Handles all navigation throughout the app
 class AppRouter {
   // Route names as constants for type-safe navigation
-  static const String splash = '/';
-  static const String onboarding = '/onboarding';
-  static const String login = '/login';
-  static const String dashboard = '/dashboard';
+  static const String splash = RouteGuard.splash;
+  static const String onboarding = RouteGuard.onboarding;
+  static const String login = RouteGuard.login;
+  static const String dashboard = RouteGuard.dashboard;
+  static const String admin = RouteGuard.admin;
   static const String settings = '/settings';
 
   // Private constructor
@@ -91,6 +94,13 @@ class AppRouter {
         path: dashboard,
         name: 'dashboard',
         builder: (context, state) => const DashboardScreen(),
+      ),
+
+      // Admin Shell
+      GoRoute(
+        path: admin,
+        name: 'admin',
+        builder: (context, state) => const AdminShellScreen(),
       ),
 
       // Settings Screen
@@ -429,34 +439,20 @@ class AppRouter {
     // Redirect logic for authentication
     redirect: (context, state) async {
       final hasToken = await TokenStorage.hasToken();
-      final isGoingToLogin = state.matchedLocation == login;
-      final isGoingToSplash = state.matchedLocation == splash;
-      final isGoingToOnboarding = state.matchedLocation == onboarding;
+      final role = hasToken ? await TokenStorage.getUserRole() : null;
+      final location = state.matchedLocation;
 
-      // Chat is disabled in v1
       if (!AppFeatures.chatEnabled &&
-          (state.matchedLocation.startsWith('/conversations') ||
-              state.matchedLocation.startsWith('/chat'))) {
-        return dashboard;
+          (location.startsWith('/conversations') ||
+              location.startsWith('/chat'))) {
+        return hasToken ? RouteGuard.homeForRole(role) : RouteGuard.login;
       }
 
-      // Allow splash and onboarding without auth check
-      if (isGoingToSplash || isGoingToOnboarding) {
-        return null;
-      }
-
-      // If no token and not going to login, redirect to login
-      if (!hasToken && !isGoingToLogin) {
-        return login;
-      }
-
-      // If has token and going to login, redirect to dashboard
-      if (hasToken && isGoingToLogin) {
-        return dashboard;
-      }
-
-      // No redirect needed
-      return null;
+      return RouteGuard.redirect(
+        hasToken: hasToken,
+        role: role,
+        location: location,
+      );
     },
 
     // Error page

@@ -1,0 +1,561 @@
+import '../../../../shared/widgets/loading_shimmer.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
+
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/custom_button.dart';
+import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../data/services/admin_parents_service.dart';
+import '../../data/services/admin_students_service.dart';
+import '../../models/admin_parent.dart';
+import '../../models/admin_session.dart';
+import '../../models/admin_student.dart';
+import '../../providers/admin_student_detail_provider.dart';
+import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_module_access.dart';
+import '../widgets/admin_form_widgets.dart';
+import 'admin_fee_reports_screen.dart';
+import 'admin_parent_detail_screen.dart';
+import 'admin_student_edit_screen.dart';
+
+class AdminStudentDetailScreen extends StatefulWidget {
+  final String studentId;
+  final AdminSession session;
+  final AdminStudentsService? service;
+
+  const AdminStudentDetailScreen({
+    super.key,
+    required this.studentId,
+    required this.session,
+    this.service,
+  });
+
+  @override
+  State<AdminStudentDetailScreen> createState() =>
+      _AdminStudentDetailScreenState();
+}
+
+class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
+  late final AdminStudentsService _service;
+  late final AdminStudentDetailProvider _provider;
+  AdminParent? _linkedParent;
+  String? _linkedParentId;
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? AdminStudentsService();
+    _provider = AdminStudentDetailProvider(service: _service);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  @override
+  void didUpdateWidget(covariant AdminStudentDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.studentId != widget.studentId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _load(force: true));
+    }
+  }
+
+  @override
+  void dispose() {
+    _provider.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool force = false}) async {
+    if (!mounted) return;
+    await _provider.load(widget.studentId, force: force);
+    await _loadLinkedParent();
+  }
+
+  Future<void> _loadLinkedParent() async {
+    final student = _provider.student;
+    if (student == null || !mounted) return;
+    final parentId = student.parentId?.trim() ?? '';
+    final phone = student.contactPhone?.trim() ?? '';
+    if (parentId.isEmpty || phone.isNotEmpty) return;
+    if (!AdminAccessPolicy(widget.session).canViewParents) return;
+    if (_linkedParentId == parentId && _linkedParent != null) return;
+    try {
+      final parent = await AdminParentsService().getParent(parentId);
+      if (!mounted) return;
+      setState(() {
+        _linkedParent = parent;
+        _linkedParentId = parentId;
+      });
+    } catch (_) {
+      // The student details remain available when the parent cannot be loaded.
+    }
+  }
+
+  Future<void> _openFeeHistory(AdminStudent student) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AdminFeeReportsScreen(
+          session: widget.session,
+          initialStudentId: student.id,
+          initialStudentName: student.name,
+          studentOnly: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _edit(AdminStudent student) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AdminStudentEditScreen(
+          studentId: student.id,
+          session: widget.session,
+          service: _service,
+        ),
+      ),
+    );
+    if (changed == true && mounted) {
+      await _provider.refresh();
+      if (mounted) {
+        showAdminSnack(
+          context,
+          AppLocalizations.of(context)!.translate('admin_student_updated'),
+        );
+      }
+    }
+  }
+
+  Future<void> _openParent(String parentId) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AdminParentDetailScreen(
+          parentId: parentId,
+          session: widget.session,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider<AdminStudentDetailProvider>.value(
+      value: _provider,
+      child: Consumer<AdminStudentDetailProvider>(
+        builder: (context, provider, _) {
+          final l10n = AppLocalizations.of(context)!;
+          final policy = AdminAccessPolicy(widget.session);
+          final student = provider.student;
+          final canEdit =
+              canManageStudents(policy, AdminAction.edit) &&
+              !provider.isForbidden;
+          final canViewParents = policy.canViewParents;
+
+          Widget body;
+          if (provider.isLoading && student == null) {
+            body = Center(child: LoadingShimmer.list());
+          } else if ((provider.hasError || provider.isForbidden) &&
+              student == null) {
+            body = ErrorState(
+              message: localizeAdminError(
+                context,
+                provider.errorMessage ??
+                    l10n.translate('admin_unexpected_error'),
+              ),
+              onRetry: () => _load(force: true),
+            );
+          } else if (student == null) {
+            body = EmptyState(
+              message: l10n.translate('admin_no_students'),
+              icon: Icons.person_off_outlined,
+            );
+          } else {
+            body = AppRefreshable(
+              onRefresh: () => _load(force: true),
+              child: _content(
+                context,
+                l10n,
+                student,
+                canEdit: canEdit,
+                canViewParents: canViewParents,
+              ),
+            );
+          }
+
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            body: Column(
+              children: [
+                CustomAppBar(
+                  title: l10n.translate('admin_student_profile'),
+                  subtitle: student?.name.trim().isNotEmpty == true
+                      ? student!.name.trim()
+                      : null,
+                  actions: [
+                    if (student != null && canEdit)
+                      IconAction(
+                        icon: Icons.edit_outlined,
+                        tooltip: l10n.translate('admin_edit_student'),
+                        onTap: () => _edit(student),
+                      ),
+                  ],
+                ),
+                Expanded(child: body),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminStudent student, {
+    required bool canEdit,
+    required bool canViewParents,
+  }) {
+    final name = student.name.trim().isEmpty
+        ? l10n.translate('not_available')
+        : student.name.trim();
+    final classText = _valueOrNA(l10n, student.className);
+    final rollText = _valueOrNA(l10n, student.rollNo);
+    final sessionText = _valueOrNA(l10n, student.sessionName);
+    final studentPhone = student.contactPhone?.trim() ?? '';
+    final linkedPhone = _linkedParentId == student.parentId?.trim()
+        ? (_linkedParent?.phone?.trim() ?? '')
+        : '';
+    final phone = studentPhone.isNotEmpty ? studentPhone : linkedPhone;
+    final guardianName = (student.parentName?.trim().isNotEmpty ?? false)
+        ? student.parentName
+        : _linkedParent?.displayName;
+    final policy = AdminAccessPolicy(widget.session);
+    final canViewFees =
+        policy.canViewFees &&
+        policy.canSeeFinance &&
+        canManageFees(policy, AdminAction.view);
+    final statusLabel = student.isLeft
+        ? l10n.translate('admin_left')
+        : l10n.translate('admin_current');
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 28.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: AppColors.borderOf(context)),
+            ),
+            child: Row(
+              children: [
+                _StudentAvatar(student: student, name: name),
+                SizedBox(width: 14.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: TextStyle(
+                          fontSize: 19.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.inkOf(context),
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      Text(
+                        '$classText · ${l10n.translate('roll')} $rollText',
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                      if (student.sessionName?.trim().isNotEmpty == true) ...[
+                        SizedBox(height: 2.h),
+                        Text(
+                          '${l10n.translate('admin_session')}: ${student.sessionName!.trim()}',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.mutedOf(context),
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: 8.h),
+                      AppStatusChip(
+                        label: statusLabel,
+                        positive: !student.isLeft,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              if (canEdit) ...[
+                Expanded(
+                  child: CustomButton(
+                    text: l10n.translate('admin_edit_student'),
+                    icon: Icons.edit_outlined,
+                    isOutlined: true,
+                    onPressed: () => _edit(student),
+                  ),
+                ),
+                if (phone.isNotEmpty) SizedBox(width: 10.w),
+              ],
+              if (phone.isNotEmpty)
+                Expanded(
+                  child: CustomButton(
+                    text: l10n.translate('admin_call_guardian'),
+                    icon: Icons.call_outlined,
+                    onPressed: () => openAdminPhone(
+                      context,
+                      phone,
+                      l10n.translate('admin_call_unavailable'),
+                      l10n.translate('admin_call_failed'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (canViewFees) ...[
+            SizedBox(height: 10.h),
+            CustomButton(
+              key: const ValueKey('admin_student_fee_history'),
+              text: l10n.translate('admin_fee_history'),
+              icon: Icons.receipt_long_outlined,
+              isOutlined: true,
+              onPressed: () => _openFeeHistory(student),
+            ),
+          ],
+          if (canEdit) ...[
+            SizedBox(height: 10.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: AppColors.warningContainerOf(
+                  context,
+                ).withValues(alpha: 0.55),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.swap_horiz_rounded,
+                    size: 18.sp,
+                    color: AppColors.onWarningContainerOf(context),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      l10n.translate('admin_move_class_hint'),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: AppColors.onWarningContainerOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          SizedBox(height: 18.h),
+          AppSectionHeader(title: l10n.translate('admin_admission_details')),
+          AppGroupedCard(
+            children: [
+              _row(
+                context,
+                l10n,
+                icon: Icons.badge_outlined,
+                label: l10n.translate('admin_student_id'),
+                value: _valueOrNA(l10n, student.displayId),
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.class_outlined,
+                label: l10n.translate('admin_class_batch'),
+                value: classText,
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.format_list_numbered_rounded,
+                label: l10n.translate('roll'),
+                value: rollText,
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.event_note_outlined,
+                label: l10n.translate('admin_session'),
+                value: sessionText,
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.wc_outlined,
+                label: l10n.translate('admin_gender'),
+                value: _gender(l10n, student.gender),
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.cake_outlined,
+                label: l10n.translate('admin_date_of_birth'),
+                value: _dateOrNA(l10n, student.dateOfBirth),
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.event_available_outlined,
+                label: l10n.translate('admin_admission_date'),
+                value: _dateOrNA(l10n, student.admissionDate),
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.flag_outlined,
+                label: l10n.translate('admin_student_status'),
+                value: statusLabel,
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.family_restroom_outlined,
+                label: l10n.translate('admin_guardian'),
+                value: _valueOrNA(l10n, guardianName),
+                onTap:
+                    canViewParents &&
+                        (student.parentId?.trim().isNotEmpty ?? false)
+                    ? () => _openParent(student.parentId!.trim())
+                    : null,
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.phone_outlined,
+                label: l10n.translate('admin_guardian_phone'),
+                value: _valueOrNA(l10n, phone),
+                onTap: phone.isEmpty
+                    ? null
+                    : () => openAdminPhone(
+                        context,
+                        phone,
+                        l10n.translate('admin_call_unavailable'),
+                        l10n.translate('admin_call_failed'),
+                      ),
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.home_outlined,
+                label: l10n.translate('address'),
+                value: _valueOrNA(l10n, student.address),
+              ),
+              _row(
+                context,
+                l10n,
+                icon: Icons.mail_outline_rounded,
+                label: l10n.translate('email'),
+                value: _valueOrNA(l10n, student.email ?? student.parentEmail),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required IconData icon,
+    required String label,
+    required String value,
+    VoidCallback? onTap,
+  }) {
+    return AppListRow(
+      icon: icon,
+      title: label,
+      subtitle: value,
+      onTap: onTap,
+      trailing: onTap == null
+          ? const SizedBox.shrink()
+          : Icon(
+              Icons.chevron_right_rounded,
+              color: AppColors.mutedOf(context),
+            ),
+    );
+  }
+
+  static String _valueOrNA(AppLocalizations l10n, String? value) {
+    final trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? l10n.translate('not_available') : trimmed;
+  }
+
+  static String _dateOrNA(AppLocalizations l10n, String? raw) {
+    final formatted = adminDateDisplay(raw);
+    return formatted.isEmpty ? l10n.translate('not_available') : formatted;
+  }
+
+  static String _gender(AppLocalizations l10n, String? raw) {
+    final value = raw?.trim().toLowerCase() ?? '';
+    if (value.isEmpty) return l10n.translate('not_available');
+    if (value == 'male') return l10n.translate('admin_male');
+    if (value == 'female') return l10n.translate('admin_female');
+    if (value == 'other') return l10n.translate('admin_other_gender');
+    return raw!.trim();
+  }
+}
+
+class _StudentAvatar extends StatelessWidget {
+  final AdminStudent student;
+  final String name;
+
+  const _StudentAvatar({required this.student, required this.name});
+
+  @override
+  Widget build(BuildContext context) {
+    final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
+    final fallback = Container(
+      width: 64.w,
+      height: 64.w,
+      alignment: Alignment.center,
+      color: AppColors.lightSage,
+      child: Text(
+        initial,
+        style: TextStyle(
+          fontSize: 24.sp,
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+    final url = ImageUrlHelper.resolveAvatarUrl(student.avatarUrl);
+    return ClipOval(
+      child: SizedBox(
+        width: 64.w,
+        height: 64.w,
+        child: url.isEmpty
+            ? fallback
+            : Image.network(
+                url,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => fallback,
+              ),
+      ),
+    );
+  }
+}

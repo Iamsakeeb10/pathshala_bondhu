@@ -23,6 +23,8 @@ import 'core/services/connectivity_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/widgets/no_internet_overlay.dart';
 // 🔹 Feature providers
+import 'features/admin/providers/admin_dashboard_provider.dart';
+import 'features/admin/providers/admin_session_provider.dart';
 import 'features/attendance/provider/attendance_provider.dart';
 import 'features/books/provider/books_provider.dart';
 import 'features/chat/providers/chat_background_provider.dart';
@@ -139,6 +141,8 @@ Future<void> _appMain() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: AuthProvider(prefs)),
+        ChangeNotifierProvider(create: (_) => AdminSessionProvider()),
+        ChangeNotifierProvider(create: (_) => AdminDashboardProvider()),
         ChangeNotifierProvider.value(value: themeProvider),
         ChangeNotifierProvider.value(value: languageProvider),
         ChangeNotifierProvider.value(value: notificationPermissionProvider),

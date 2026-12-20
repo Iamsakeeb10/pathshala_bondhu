@@ -1,0 +1,204 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pathshala_bondhu/core/network/api_exception.dart';
+import 'package:pathshala_bondhu/features/admin/data/services/admin_dashboard_service.dart';
+import 'package:pathshala_bondhu/features/admin/models/admin_dashboard.dart';
+
+class _StubResponse {
+  const _StubResponse(this.statusCode, this.data);
+
+  final int statusCode;
+  final dynamic data;
+}
+
+class _RecordingAdapter implements HttpClientAdapter {
+  _RecordingAdapter(this.responses);
+
+  final List<_StubResponse> responses;
+  final List<RequestOptions> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    requests.add(options);
+    final response = responses.length > 1
+        ? responses.removeAt(0)
+        : responses.first;
+    return ResponseBody.fromString(
+      jsonEncode(response.data),
+      response.statusCode,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+AdminDashboardService _service(HttpClientAdapter adapter, {DateTime? now}) {
+  final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
+  dio.httpClientAdapter = adapter;
+  return AdminDashboardService(
+    dio: dio,
+    retryDelays: const [Duration.zero, Duration.zero],
+    sleep: (_) async {},
+    now: () => now ?? DateTime(2026, 12, 21),
+  );
+}
+
+void main() {
+  test('parses flat and nested dashboard fields with aliases', () {
+    final dashboard = AdminDashboard.fromJson({
+      'stats': {
+        'active_students': '120',
+        'active_teachers': 8,
+        'today_student_attendance': {
+          'present': 100,
+          'total': 110,
+          'percentage': 90.9,
+        },
+      },
+      'attendance': {
+        'teacher': {'present_count': 6, 'total_teachers': 8},
+      },
+      'fee_collection': {
+        'today': '1,500.50',
+        'month': 25000,
+        'unpaid_fees': {'count': 12, 'total_amount': '18,000'},
+      },
+      'income_expense': {'income': 40000, 'expense': 30000},
+      'leaves': {'pending': 3},
+      'recent_admissions': {
+        'data': [
+          {
+            'student_name': 'Amina',
+            'class_name': 'Class 5',
+            'admission_date': '2026-12-20',
+          },
+        ],
+      },
+    });
+
+    expect(dashboard.activeStudents, 120);
+    expect(dashboard.activeTeachers, 8);
+    expect(dashboard.todayStudentAttendance?.present, 100);
+    expect(dashboard.todayStudentAttendance?.total, 110);
+    expect(dashboard.todayStudentAttendance?.percentage, 90.9);
+    expect(dashboard.todayTeacherAttendance?.present, 6);
+    expect(dashboard.todayTeacherAttendance?.total, 8);
+    expect(dashboard.todayFeesCollected, 1500.5);
+    expect(dashboard.monthFeesCollected, 25000);
+    expect(dashboard.unpaidFeesCount, 12);
+    expect(dashboard.unpaidFeesAmount, 18000);
+    expect(dashboard.monthIncome, 40000);
+    expect(dashboard.monthExpense, 30000);
+    expect(dashboard.pendingLeaves, 3);
+    expect(dashboard.recentAdmissions, hasLength(1));
+    expect(dashboard.recentAdmissions.single.name, 'Amina');
+    expect(dashboard.recentAdmissions.single.className, 'Class 5');
+    expect(dashboard.hasSummaryData, isTrue);
+  });
+
+  test('fetches and unwraps the dashboard envelope', () async {
+    final adapter = _RecordingAdapter([
+      _StubResponse(200, {
+        'success': true,
+        'data': {
+          'active_students': 42,
+          'active_teachers': 5,
+          'today_fee_collection': 750,
+        },
+      }),
+    ]);
+    final service = _service(adapter);
+
+    final dashboard = await service.getDashboard();
+
+    expect(dashboard.activeStudents, 42);
+    expect(dashboard.activeTeachers, 5);
+    expect(dashboard.todayFeesCollected, 750);
+    expect(adapter.requests, hasLength(1));
+    expect(adapter.requests.single.path, '/admin/dashboard');
+  });
+
+  test('does not retry forbidden dashboard responses', () async {
+    final adapter = _RecordingAdapter([
+      _StubResponse(403, {
+        'success': false,
+        'message': 'You do not have permission to view the dashboard.',
+      }),
+    ]);
+    final service = _service(adapter);
+
+    await expectLater(
+      service.getDashboard(),
+      throwsA(
+        isA<ApiException>()
+            .having((error) => error.isForbidden, 'isForbidden', isTrue)
+            .having(
+              (error) => error.message,
+              'message',
+              'You do not have permission to view the dashboard.',
+            ),
+      ),
+    );
+    expect(adapter.requests, hasLength(1));
+  });
+
+  test('loads fallback summaries with expected paths and queries', () async {
+    final adapter = _RecordingAdapter([
+      _StubResponse(200, {
+        'success': true,
+        'data': {
+          'attendances': [
+            {'id': 1},
+            {'id': 2},
+          ],
+        },
+      }),
+      _StubResponse(200, {
+        'success': true,
+        'data': [
+          {'id': 1},
+          {'id': 2},
+          {'id': 3},
+        ],
+      }),
+      _StubResponse(200, {
+        'success': true,
+        'data': {'total': 5, 'data': <dynamic>[]},
+      }),
+      _StubResponse(200, {
+        'success': true,
+        'data': [
+          {'amount': 100},
+          {'due_amount': '200'},
+        ],
+      }),
+    ]);
+    final service = _service(adapter);
+
+    expect(await service.getStudentAttendanceCount(), 2);
+    expect(await service.getTeacherAttendanceCount(), 3);
+    expect(await service.getPendingLeavesCount(), 5);
+    final dues = await service.getUnpaidFeesSummary();
+    expect(dues.count, 2);
+    expect(dues.amount, 300);
+
+    expect(adapter.requests[0].path, '/admin/student-attendance');
+    expect(adapter.requests[0].queryParameters, {'date': '2026-12-21'});
+    expect(adapter.requests[1].path, '/admin/teacher-attendance');
+    expect(adapter.requests[1].queryParameters, {'date': '2026-12-21'});
+    expect(adapter.requests[2].path, '/admin/leaves');
+    expect(adapter.requests[2].queryParameters, {'status': 'pending'});
+    expect(adapter.requests[3].path, '/admin/monthly-fees/unpaid');
+  });
+}
