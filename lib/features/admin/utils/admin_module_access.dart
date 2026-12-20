@@ -71,3 +71,51 @@ bool canManageFinances(AdminAccessPolicy policy, AdminAction action) =>
 
 bool canSendNotifications(AdminAccessPolicy policy, AdminAction action) =>
     canAdminAction(policy, adminNotificationsModules, action);
+
+const List<String> adminStudentAttendanceModules = [
+  'student_attendance',
+  'studentattendance',
+  'attendance',
+  'student attendance',
+];
+
+const List<String> adminTeacherAttendanceModules = [
+  'teacher_attendance',
+  'teacherattendance',
+  'attendance',
+  'teacher attendance',
+];
+
+const List<String> adminLeaveModules = [
+  'leave_management',
+  'leavemanagement',
+  'leaves',
+  'leave',
+  'leave management',
+];
+
+bool canManageStudentAttendance(AdminAccessPolicy policy, AdminAction action) =>
+    canAdminAction(policy, adminStudentAttendanceModules, action);
+
+bool canManageTeacherAttendance(AdminAccessPolicy policy, AdminAction action) =>
+    canAdminAction(policy, adminTeacherAttendanceModules, action);
+
+bool canManageLeaves(AdminAccessPolicy policy, AdminAction action) =>
+    canAdminAction(policy, adminLeaveModules, action);
+
+bool canViewNotifications(AdminAccessPolicy policy) {
+  if (!canSendNotifications(policy, AdminAction.view)) return false;
+  if (policy.isRouteDenied('/admin/notifications') &&
+      policy.isRouteDenied('/admin/notifications/history') &&
+      policy.isRouteDenied('/admin/notifications/send')) {
+    return false;
+  }
+  if (!policy.features.matchesAny(const [
+    'sms_notifications',
+    'SMS & notifications',
+    'notifications',
+  ])) {
+    return false;
+  }
+  return true;
+}

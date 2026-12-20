@@ -18,8 +18,12 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_navigation.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../../providers/admin_dashboard_provider.dart';
+import 'admin_attendance_screen.dart';
 import 'admin_fees_screen.dart';
 import 'admin_home_screen.dart';
+import 'admin_leave_screen.dart';
+import 'admin_notices_screen.dart';
 import 'admin_profile_screen.dart';
 import 'admin_students_screen.dart';
 
@@ -103,10 +107,73 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     });
   }
 
+  Future<void> _openPushed(Widget page) async {
+    final session = _sessionProvider?.session;
+    await Navigator.of(
+      context,
+    ).push<Object?>(MaterialPageRoute(builder: (_) => page));
+    if (!mounted || session == null) return;
+    await context.read<AdminDashboardProvider>().load(
+      session: _sessionProvider?.session ?? session,
+      force: true,
+    );
+  }
+
+  bool _openDailyDestination(AdminHomeDestination destination) {
+    final session = _sessionProvider?.session;
+    if (session == null) return true;
+    final policy = AdminAccessPolicy(session);
+    switch (destination) {
+      case AdminHomeDestination.studentAttendance:
+        _openPushed(
+          AdminAttendanceScreen(
+            session: session,
+            initialKind: AdminAttendanceKind.student,
+          ),
+        );
+        return true;
+      case AdminHomeDestination.teacherAttendance:
+        _openPushed(
+          AdminAttendanceScreen(
+            session: session,
+            initialKind: AdminAttendanceKind.teacher,
+          ),
+        );
+        return true;
+      case AdminHomeDestination.attendance:
+        _openPushed(
+          AdminAttendanceScreen(
+            session: session,
+            initialKind: policy.canViewStudentAttendance
+                ? AdminAttendanceKind.student
+                : AdminAttendanceKind.teacher,
+          ),
+        );
+        return true;
+      case AdminHomeDestination.leaves:
+        _openPushed(AdminLeaveScreen(session: session));
+        return true;
+      case AdminHomeDestination.sendNotice:
+        _openPushed(
+          AdminNoticesScreen(
+            session: session,
+            historyOnly: !canSendNotifications(policy, AdminAction.create),
+          ),
+        );
+        return true;
+      case AdminHomeDestination.sentHistory:
+        _openPushed(AdminNoticesScreen(session: session, historyOnly: true));
+        return true;
+      default:
+        return false;
+    }
+  }
+
   void _openDestination(
     AdminHomeDestination destination, {
     String? admissionId,
   }) {
+    if (_openDailyDestination(destination)) return;
     final tabs = _sessionProvider?.session == null
         ? const <_AdminTab>[]
         : _tabs(_sessionProvider!.session!, AppLocalizations.of(context)!);
@@ -150,6 +217,13 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         section = 'collect';
       case AdminHomeDestination.profile:
         tab = 'profile';
+      case AdminHomeDestination.studentAttendance:
+      case AdminHomeDestination.teacherAttendance:
+      case AdminHomeDestination.attendance:
+      case AdminHomeDestination.leaves:
+      case AdminHomeDestination.sendNotice:
+      case AdminHomeDestination.sentHistory:
+        return;
     }
     final index = tabs.indexWhere((item) => item.key == tab);
     if (index < 0) return;

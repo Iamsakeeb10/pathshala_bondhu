@@ -24,6 +24,9 @@ import '../widgets/admin_form_widgets.dart';
 import 'admin_fee_reports_screen.dart';
 import 'admin_parent_detail_screen.dart';
 import 'admin_student_edit_screen.dart';
+import 'admin_attendance_screen.dart';
+import 'admin_leave_screen.dart';
+import '../../providers/admin_dashboard_provider.dart';
 
 class AdminStudentDetailScreen extends StatefulWidget {
   final String studentId;
@@ -128,6 +131,47 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
         );
       }
     }
+  }
+
+  Future<void> _refreshDashboard() async {
+    if (!mounted) return;
+    try {
+      await context.read<AdminDashboardProvider>().load(
+        session: widget.session,
+        force: true,
+      );
+    } catch (_) {
+      // The dashboard refreshes again when Home is opened.
+    }
+  }
+
+  Future<void> _openAttendance(AdminStudent student) async {
+    await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => AdminAttendanceScreen(
+          session: widget.session,
+          initialKind: AdminAttendanceKind.student,
+          initialSection: 'records',
+          initialStudentId: student.id,
+          initialStudentName: student.name,
+          initialClassId: student.classId,
+        ),
+      ),
+    );
+    await _refreshDashboard();
+  }
+
+  Future<void> _openLeaves(AdminStudent student) async {
+    await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => AdminLeaveScreen(
+          session: widget.session,
+          initialStudentId: student.id,
+          initialStudentName: student.name,
+        ),
+      ),
+    );
+    await _refreshDashboard();
   }
 
   Future<void> _openParent(String parentId) async {
@@ -337,6 +381,26 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               icon: Icons.receipt_long_outlined,
               isOutlined: true,
               onPressed: () => _openFeeHistory(student),
+            ),
+          ],
+          if (policy.canViewStudentAttendance) ...[
+            SizedBox(height: 10.h),
+            CustomButton(
+              key: const ValueKey('admin_student_attendance_records'),
+              text: l10n.translate('admin_attendance_records'),
+              icon: Icons.fact_check_outlined,
+              isOutlined: true,
+              onPressed: () => _openAttendance(student),
+            ),
+          ],
+          if (policy.canViewLeaves) ...[
+            SizedBox(height: 10.h),
+            CustomButton(
+              key: const ValueKey('admin_student_leave_requests'),
+              text: l10n.translate('admin_leave_requests'),
+              icon: Icons.event_busy_outlined,
+              isOutlined: true,
+              onPressed: () => _openLeaves(student),
             ),
           ],
           if (canEdit) ...[

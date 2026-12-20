@@ -193,6 +193,39 @@ class ApiEndpoints {
   static const String adminNotificationsSend = '/admin/notifications/send';
   static const String adminNotificationOptions = '/admin/notifications';
 
+  /// Admin notification recipients and sent history
+  static const String adminNotificationStudents =
+      '/admin/notifications/get-students';
+  static const String adminNotificationTeachers =
+      '/admin/notifications/get-teachers';
+  static const String adminNotificationHistory = '/admin/notifications/history';
+
+  /// Admin student attendance sheet, records, correction, and monthly report
+  static const String adminStudentAttendanceCreate =
+      '/admin/student-attendance/create';
+  static const String adminStudentAttendanceMonthlyReport =
+      '/admin/student-attendance/report/monthly';
+  static String adminStudentAttendanceRecord(String id) =>
+      '/admin/student-attendance/$id';
+  static String adminStudentAttendanceEditOptions(String id) =>
+      '/admin/student-attendance/$id/edit';
+
+  /// Admin teacher attendance sheet, records, correction, and monthly report
+  static const String adminTeacherAttendanceCreate =
+      '/admin/teacher-attendance/create';
+  static const String adminTeacherAttendanceMonthlyReport =
+      '/admin/teacher-attendance/report/monthly';
+  static String adminTeacherAttendanceRecord(String id) =>
+      '/admin/teacher-attendance/$id';
+  static String adminTeacherAttendanceEditOptions(String id) =>
+      '/admin/teacher-attendance/$id/edit';
+
+  /// Admin leave requests, entry, decisions, balances, and types
+  static const String adminLeaveCreateOptions = '/admin/leaves/create';
+  static const String adminLeaveBalances = '/admin/leaves/balances';
+  static const String adminLeaveTypes = '/admin/leaves/types';
+  static String adminLeaveDecide(String id) => '/admin/leaves/$id/decide';
+
   // ========== Parent Endpoints ==========
 
   /// Get parent's students list

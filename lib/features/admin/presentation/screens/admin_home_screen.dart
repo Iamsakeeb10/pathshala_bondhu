@@ -20,6 +20,7 @@ import '../../../../shared/widgets/dashboard_widgets.dart'
         AppMetricCard,
         AppSectionHeader,
         dashboardCardDecoration;
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../models/admin_dashboard.dart';
@@ -147,31 +148,48 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 16.h, 16.w, 12.h),
       color: AppColors.pageOf(context),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 26.sp,
-              fontWeight: FontWeight.w700,
-              height: 1.2,
-              letterSpacing: -0.4,
-              color: AppColors.inkOf(context),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 26.sp,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                    letterSpacing: -0.4,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 4.h),
-          Text(
-            subtitle,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: AppColors.mutedOf(context),
+          if (canViewNotifications(AdminAccessPolicy(widget.session))) ...[
+            SizedBox(width: 8.w),
+            AppBarCircleButton(
+              icon: Icons.notifications_outlined,
+              tooltip: l10n.translate('admin_sent_history'),
+              onTap: () => widget.onOpenDestination?.call(
+                AdminHomeDestination.sentHistory,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -183,6 +201,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     AdminAccessPolicy policy,
   ) {
     final tiles = <AppActionTile>[
+      if (policy.canViewStudentAttendance || policy.canViewTeacherAttendance)
+        AppActionTile(
+          icon: Icons.fact_check_outlined,
+          label: l10n.translate('attendance'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.attendance),
+        ),
       if (_canOpenFees(policy) && canManageFees(policy, AdminAction.create))
         AppActionTile(
           icon: Icons.payments_outlined,
@@ -205,6 +230,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           onTap: () => widget.onOpenDestination?.call(
             AdminHomeDestination.admissionForm,
           ),
+        ),
+      if (policy.canViewLeaves)
+        AppActionTile(
+          icon: Icons.event_available_outlined,
+          label: l10n.translate('admin_approve_leave'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.leaves),
+        ),
+      if (canViewNotifications(policy) &&
+          canSendNotifications(policy, AdminAction.create))
+        AppActionTile(
+          icon: Icons.campaign_outlined,
+          label: l10n.translate('admin_send_notice'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.sendNotice),
         ),
     ];
     if (tiles.isEmpty) return const [];
@@ -323,6 +363,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         return policy.canViewIncomeExpense || policy.canViewFees;
       case AdminHomeDestination.profile:
         return true;
+      case AdminHomeDestination.studentAttendance:
+        return policy.canViewStudentAttendance;
+      case AdminHomeDestination.teacherAttendance:
+        return policy.canViewTeacherAttendance;
+      case AdminHomeDestination.attendance:
+        return policy.canViewStudentAttendance ||
+            policy.canViewTeacherAttendance;
+      case AdminHomeDestination.leaves:
+        return policy.canViewLeaves;
+      case AdminHomeDestination.sendNotice:
+      case AdminHomeDestination.sentHistory:
+        return canViewNotifications(policy);
     }
   }
 
@@ -578,6 +630,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_student_attendance_today'),
           value: value,
           caption: _attendanceCaption(studentAttendance, l10n),
+          onTap: () => widget.onOpenDestination?.call(
+            AdminHomeDestination.studentAttendance,
+          ),
         );
       }
     }
@@ -593,6 +648,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_teacher_attendance_today'),
           value: value,
           caption: _attendanceCaption(teacherAttendance, l10n),
+          onTap: () => widget.onOpenDestination?.call(
+            AdminHomeDestination.teacherAttendance,
+          ),
         );
       }
     }
@@ -655,6 +713,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         label: l10n.translate('admin_pending_leaves'),
         value: _count(admin.pendingLeaves!),
         warning: true,
+        onTap: () =>
+            widget.onOpenDestination?.call(AdminHomeDestination.leaves),
       );
     }
 

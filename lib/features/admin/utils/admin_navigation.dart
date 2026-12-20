@@ -28,12 +28,35 @@ enum AdminHomeDestination {
   admissionForm,
   collectFee,
   profile,
+  studentAttendance,
+  teacherAttendance,
+  attendance,
+  leaves,
+  sendNotice,
+  sentHistory,
 }
 
 /// Maps a menu `api_path` to a destination that already has a screen.
 AdminHomeDestination? adminDestinationForPath(String path) {
   final value = path.toLowerCase();
   if (value.contains('/transfer-certificate')) return null;
+  if (value.contains('/smart-attendance')) return null;
+  if (value.contains('/student-attendance')) {
+    return AdminHomeDestination.studentAttendance;
+  }
+  if (value.contains('/teacher-attendance')) {
+    return AdminHomeDestination.teacherAttendance;
+  }
+  if (value.contains('/leaves/types')) return null;
+  if (value.contains('/leaves') || value.endsWith('/leave')) {
+    return AdminHomeDestination.leaves;
+  }
+  if (value.contains('/notifications/history')) {
+    return AdminHomeDestination.sentHistory;
+  }
+  if (value.contains('/notifications') || value.contains('/notice')) {
+    return AdminHomeDestination.sendNotice;
+  }
   if (value.contains('/students/import')) return null;
   if (value.contains('/monthly-fees/unpaid')) return AdminHomeDestination.dues;
   if (value.contains('/monthly-fees/class-report') ||
