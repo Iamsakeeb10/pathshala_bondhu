@@ -885,7 +885,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     AdminMonthlyFeesProvider provider,
     AppLocalizations l10n,
   ) {
-    if (provider.isLoading && !provider.isInitialized) {
+    if (!provider.isInitialized && !provider.hasError) {
       return Center(child: LoadingShimmer.list());
     }
     if (provider.hasError && provider.isForbidden) {
@@ -986,7 +986,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     AdminUnpaidFeesProvider provider,
     AppLocalizations l10n,
   ) {
-    if (provider.isLoading && !provider.isInitialized) {
+    if (!provider.isInitialized && !provider.hasError) {
       return Center(child: LoadingShimmer.list());
     }
     if (provider.hasError && provider.isForbidden) {
@@ -1083,7 +1083,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Expanded(
-          child: provider.isLoading && !provider.isInitialized
+          child: !provider.isInitialized && !provider.hasError
               ? Center(child: LoadingShimmer.list())
               : provider.hasError && provider.isForbidden && receipts.isEmpty
               ? ErrorState(
@@ -1147,7 +1147,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Expanded(
-          child: provider.isLoading && !provider.isInitialized
+          child: !provider.isInitialized && !provider.hasError
               ? Center(child: LoadingShimmer.list())
               : provider.hasError && types.isEmpty
               ? ErrorState(
@@ -1196,7 +1196,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Expanded(
-          child: provider.isLoading && !provider.isInitialized
+          child: !provider.isInitialized && !provider.hasError
               ? Center(child: LoadingShimmer.list())
               : provider.hasError && amounts.isEmpty
               ? ErrorState(

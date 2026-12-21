@@ -73,6 +73,7 @@ class _AdminOtherFeeReceiptScreenState
     super.initState();
     _service = widget.service ?? AdminFeesService();
     _receipt = widget.initialReceipt;
+    _isLoading = _receipt == null;
     _financeId = widget.financeId;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }

@@ -270,7 +270,12 @@ class _ConversationsScreenState extends State<ConversationsScreen>
 
             // Main content
             Expanded(
-              child: conversationsProvider.isLoading
+              child:
+                  conversationsProvider.isLoading ||
+                      (!conversationsProvider.hasLoaded &&
+                          conversationsProvider.conversations.isEmpty &&
+                          conversationsProvider.error == null &&
+                          authProvider.currentUser != null)
                   ? const ConversationsShimmer()
                   : conversationsProvider.error != null
                   ? _buildErrorState(authProvider, conversationsProvider)

@@ -487,7 +487,9 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
           final canViewParents = policy.canViewParents;
 
           Widget body;
-          if (provider.isLoading && student == null) {
+          if ((student != null && student.id != widget.studentId.trim()) ||
+              ((provider.isLoading || !provider.isInitialized) &&
+                  student == null)) {
             body = Center(child: LoadingShimmer.list());
           } else if ((provider.hasError || provider.isForbidden) &&
               student == null) {

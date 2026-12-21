@@ -392,7 +392,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   }
 
   Widget _incomeBody(AppLocalizations l10n) {
-    if (_incomeLoading && !_incomeLoaded) {
+    if (!_incomeLoaded && _canViewIncome) {
       return AdminAsyncBody(
         loading: true,
         hasData: false,

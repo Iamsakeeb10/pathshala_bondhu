@@ -252,7 +252,9 @@ class _AdminStudentEditScreenState extends State<AdminStudentEditScreen> {
           final title = l10n.translate('admin_edit_student');
 
           Widget body;
-          if (provider.isLoading && student == null) {
+          if ((student != null && student.id != widget.studentId.trim()) ||
+              ((provider.isLoading || !provider.isInitialized) &&
+                  student == null)) {
             body = Center(child: LoadingShimmer.list());
           } else if ((provider.hasError || provider.isForbidden) &&
               student == null) {

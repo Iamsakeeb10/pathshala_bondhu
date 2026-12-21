@@ -24,6 +24,38 @@ import 'package:pathshala_bondhu/features/admin/providers/admin_leave_providers.
 import 'package:pathshala_bondhu/features/admin/utils/admin_navigation.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 import 'package:pathshala_bondhu/shared/widgets/error_state.dart';
+import 'package:pathshala_bondhu/shared/widgets/loading_shimmer.dart';
+
+class _DelayedStudentRecordsService extends _FakeAttendanceService {
+  final Completer<void> classesGate = Completer<void>();
+  final Completer<void> recordsGate = Completer<void>();
+
+  @override
+  Future<List<AdminOption>> getClasses() async {
+    await classesGate.future;
+    return super.getClasses();
+  }
+
+  @override
+  Future<AdminAttendanceRecordPage> getStudentRecords({
+    String? classId,
+    String? date,
+    String? studentId,
+    int page = 1,
+  }) async {
+    await recordsGate.future;
+    return const AdminAttendanceRecordPage(
+      items: [
+        AdminAttendanceEntry(
+          id: 'record-1',
+          personId: '1',
+          name: 'Rahim',
+          status: 'present',
+        ),
+      ],
+    );
+  }
+}
 
 class _StubResponse {
   const _StubResponse(this.statusCode, this.data);
@@ -811,6 +843,45 @@ void main() {
       expect(find.text('Save attendance'), findsNothing);
       expect(find.text('Mark'), findsNothing);
     });
+
+    testWidgets(
+      'student attendance records show loading until the first request finishes',
+      (tester) async {
+        _viewport(tester);
+        final service = _DelayedStudentRecordsService();
+        await tester.pumpWidget(
+          _app(
+            AdminAttendanceScreen(
+              session: _session(),
+              initialKind: AdminAttendanceKind.student,
+              initialSection: 'records',
+              initialStudentId: '1',
+              initialStudentName: 'Rahim',
+              initialClassId: '3',
+              service: service,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('No attendance records found.'), findsNothing);
+        expect(find.byType(LoadingShimmer), findsWidgets);
+
+        service.classesGate.complete();
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('No attendance records found.'), findsNothing);
+        expect(find.byType(LoadingShimmer), findsWidgets);
+
+        service.recordsGate.complete();
+        await tester.pumpAndSettle();
+
+        expect(find.text('No attendance records found.'), findsNothing);
+        expect(find.text('Rahim'), findsWidgets);
+        expect(find.byType(LoadingShimmer), findsNothing);
+      },
+    );
 
     testWidgets('attendance filter sheet opens and applies section', (
       tester,

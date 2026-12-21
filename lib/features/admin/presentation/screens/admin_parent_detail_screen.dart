@@ -115,7 +115,9 @@ class _AdminParentDetailScreenState extends State<AdminParentDetailScreen> {
               !provider.isForbidden;
 
           Widget body;
-          if (provider.isLoading && parent == null) {
+          if ((parent != null && parent.id != widget.parentId.trim()) ||
+              ((provider.isLoading || !provider.isInitialized) &&
+                  parent == null)) {
             body = Center(child: LoadingShimmer.list());
           } else if ((provider.hasError || provider.isForbidden) &&
               parent == null) {

@@ -568,7 +568,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         icon: Icons.class_outlined,
         message: l10n.translate('admin_no_classes'),
       );
-    } else if (!_teacher && (sheet.classId ?? '').isEmpty && !sheet.isLoading) {
+    } else if (!_teacher &&
+        (sheet.classId ?? '').isEmpty &&
+        !sheet.isLoading &&
+        sheet.isInitialized &&
+        !sheet.classesLoading) {
       content = EmptyState(
         icon: Icons.class_outlined,
         message: sheet.classes.isEmpty
@@ -577,7 +581,8 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       );
     } else {
       content = AdminAsyncBody(
-        loading: sheet.isLoading || sheet.classesLoading,
+        loading:
+            sheet.isLoading || sheet.classesLoading || !sheet.isInitialized,
         hasData: sheet.entries.isNotEmpty,
         forbidden: sheet.isForbidden,
         error: sheet.errorMessage,
@@ -926,7 +931,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                   ),
                 )
               : AdminAsyncBody(
-                  loading: records.isLoading,
+                  loading: records.isLoading || !records.isInitialized,
                   hasData: records.items.isNotEmpty,
                   forbidden: records.isForbidden,
                   error: records.errorMessage,
@@ -1134,7 +1139,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         ),
         Expanded(
           child:
-              !_teacher && (report.classId ?? '').isEmpty && !report.isLoading
+              !_teacher &&
+                  (report.classId ?? '').isEmpty &&
+                  !report.isLoading &&
+                  report.isInitialized
               ? EmptyState(
                   icon: Icons.class_outlined,
                   message: report.classes.isEmpty
@@ -1142,7 +1150,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                       : l10n.translate('admin_select_class_first'),
                 )
               : AdminAsyncBody(
-                  loading: report.isLoading,
+                  loading: report.isLoading || !report.isInitialized,
                   hasData: report.rows.isNotEmpty,
                   forbidden: report.isForbidden,
                   error: report.errorMessage,

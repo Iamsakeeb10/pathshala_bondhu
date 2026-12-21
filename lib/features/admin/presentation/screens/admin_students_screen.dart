@@ -464,7 +464,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     AppLocalizations l10n,
     AdminStudentsProvider provider,
   ) {
-    if (provider.isLoading && provider.students.isEmpty) {
+    if ((provider.isLoading || !provider.isInitialized) &&
+        provider.students.isEmpty) {
       return Center(child: LoadingShimmer.list());
     }
     if ((provider.hasError || provider.isForbidden) &&
@@ -562,7 +563,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     AppLocalizations l10n,
     AdminAdmissionsProvider provider,
   ) {
-    if (provider.isLoading && provider.admissions.isEmpty) {
+    if ((provider.isLoading || !provider.isInitialized) &&
+        provider.admissions.isEmpty) {
       return Center(child: LoadingShimmer.list());
     }
     if ((provider.hasError || provider.isForbidden) &&
@@ -664,7 +666,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     AppLocalizations l10n,
     AdminParentsProvider provider,
   ) {
-    if (provider.isLoading && provider.parents.isEmpty) {
+    if ((provider.isLoading || !provider.isInitialized) &&
+        provider.parents.isEmpty) {
       return Center(child: LoadingShimmer.list());
     }
     if ((provider.hasError || provider.isForbidden) &&

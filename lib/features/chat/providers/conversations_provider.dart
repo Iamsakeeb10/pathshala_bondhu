@@ -23,10 +23,14 @@ class ConversationsProvider extends ChangeNotifier {
 
   List<Conversation> _conversations = [];
   bool _isLoading = false;
+  bool _hasLoaded = false;
   String? _error;
 
   List<Conversation> get conversations => _conversations;
   bool get isLoading => _isLoading;
+
+  /// Whether a conversation request has finished at least once.
+  bool get hasLoaded => _hasLoaded;
   String? get error => _error;
   bool get hasConversations => _conversations.isNotEmpty;
   bool get isSocketConnected => _isSocketConnected;
@@ -368,6 +372,7 @@ class ConversationsProvider extends ChangeNotifier {
       final fetchedConversations = await _service.getConversations(userId);
       _conversations = fetchedConversations;
       debugPrint('✅ Loaded ${_conversations.length} conversations');
+      _hasLoaded = true;
 
       // PRE-FETCH: Load user details from cache immediately (Synchronous-like speed)
       // This is crucial to prevent "User ID" flash (FOUC)
@@ -388,10 +393,13 @@ class ConversationsProvider extends ChangeNotifier {
       _error = null;
     } catch (e) {
       debugPrint('❌ Error loading conversations: $e');
+      _hasLoaded = true;
       if (_conversations.isEmpty) {
         _error = e.toString();
         _conversations = [];
         _isLoading = false;
+        notifyListeners();
+      } else {
         notifyListeners();
       }
     }
@@ -500,6 +508,7 @@ class ConversationsProvider extends ChangeNotifier {
     _locallyReadConversations.clear();
     _error = null;
     _isLoading = false;
+    _hasLoaded = false;
     notifyListeners();
   }
 

@@ -569,7 +569,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
       children: [
         _classSelector(),
         AdminAsyncBody(
-          loading: _examLoading && !_examLoaded,
+          loading: _examLoading || !_examLoaded,
           hasData: routines.isNotEmpty,
           forbidden: _examForbidden,
           error: _examError,
@@ -675,7 +675,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
       children: [
         _classSelector(),
         AdminAsyncBody(
-          loading: _diaryLoading && !_diaryLoaded,
+          loading: _diaryLoading || !_diaryLoaded,
           hasData: diaries.isNotEmpty,
           forbidden: _diaryForbidden,
           error: _diaryError,

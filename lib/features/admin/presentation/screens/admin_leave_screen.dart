@@ -230,7 +230,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
                   ),
                 )
               : AdminAsyncBody(
-                  loading: list.isLoading,
+                  loading: list.isLoading || !list.isInitialized,
                   hasData: list.items.isNotEmpty,
                   forbidden: list.isForbidden,
                   error: list.errorMessage,
@@ -343,7 +343,7 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
     AdminLeaveBalanceProvider balances,
   ) {
     return AdminAsyncBody(
-      loading: balances.isLoading,
+      loading: balances.isLoading || !balances.isInitialized,
       hasData: balances.items.isNotEmpty,
       forbidden: balances.isForbidden,
       error: balances.errorMessage,

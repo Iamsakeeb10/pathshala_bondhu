@@ -736,7 +736,7 @@ class _AdminNoticesScreenState extends State<AdminNoticesScreen> {
 
   Widget _historyBody(AppLocalizations l10n) {
     return AdminAsyncBody(
-      loading: _historyLoading,
+      loading: _historyLoading || !_historyInitialized,
       hasData: _history.isNotEmpty,
       forbidden: _historyForbidden,
       error: _historyError,

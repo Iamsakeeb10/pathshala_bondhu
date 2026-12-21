@@ -92,6 +92,9 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   // NEW: More accurate loading state
   bool get isLoadingMessages => _isLoadingMessages;
 
+  /// User whose conversation is currently held in [messages].
+  int? get otherUserId => _otherUserId;
+
   // Activity getters
   UserActivity? get otherUserActivity => _otherUserActivity;
   bool get isOtherUserTyping => _isOtherUserTyping;
@@ -197,6 +200,10 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
     _otherUserId = otherUserId;
 
     // LOAD CACHE IMMEDIATELY
+    if (_messages.isEmpty) {
+      _isLoadingMessages = true;
+      notifyListeners();
+    }
     await _loadCachedMessages(otherUserId);
 
     // After loading cache, check if we have messages to determine loading state

@@ -517,8 +517,12 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
               : canManageStudents(policy, AdminAction.create);
 
           Widget body;
-          if (provider.isLoading &&
-              (provider.admission == null || !widget.isEdit)) {
+          if ((widget.isEdit &&
+                  provider.admission != null &&
+                  provider.admission!.id !=
+                      (widget.admissionId ?? '').trim()) ||
+              ((provider.isLoading || !provider.isInitialized) &&
+                  (provider.admission == null || !widget.isEdit))) {
             body = Center(child: LoadingShimmer.list());
           } else if ((provider.hasError || provider.isForbidden) &&
               (provider.admission == null || !widget.isEdit)) {

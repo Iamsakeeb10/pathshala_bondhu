@@ -929,7 +929,7 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
 
   Widget _resultsSection(AppLocalizations l10n) {
     return AdminAsyncBody(
-      loading: _resultsLoading && !_resultsLoaded,
+      loading: !_resultsLoaded && (_resultsLoading || _classId != null),
       hasData: _results.isNotEmpty,
       forbidden: _resultsForbidden,
       error: _resultsError,
@@ -989,7 +989,7 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
   Widget _publishSection(AppLocalizations l10n) {
     final canPublish = _can(AdminAction.edit);
     return AdminAsyncBody(
-      loading: _publishLoading && !_publishLoaded,
+      loading: !_publishLoaded && (_publishLoading || _classId != null),
       hasData: _publishRows.isNotEmpty,
       forbidden: _publishForbidden,
       error: _publishError,

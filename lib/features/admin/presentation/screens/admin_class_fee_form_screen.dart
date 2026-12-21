@@ -161,7 +161,7 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
                   ),
                 ),
                 Expanded(
-                  child: provider.isLoading && !provider.isInitialized
+                  child: !provider.isInitialized && !provider.hasError
                       ? Center(child: LoadingShimmer.list())
                       : provider.hasError && provider.options == null
                       ? ErrorState(

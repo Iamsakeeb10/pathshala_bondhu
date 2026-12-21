@@ -201,7 +201,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       children.add(SizedBox(height: 12.h));
     }
 
-    if (admin.isLoading && !admin.hasDashboard) {
+    if ((admin.isLoading || !admin.isInitialized) && !admin.hasDashboard) {
       children.add(_dashboardShimmer());
     }
 
@@ -259,7 +259,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       children.addAll(shortcuts);
     }
 
-    if (admin.isLoading && !admin.hasDashboard) {
+    if ((admin.isLoading || !admin.isInitialized) && !admin.hasDashboard) {
       return children;
     }
 

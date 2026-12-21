@@ -40,6 +40,7 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final ScrollController _scrollController = ScrollController();
   bool _isInitialized = false;
+  bool _initialLoadFinished = false;
   late ChatProvider _chatProvider;
   ConversationsProvider? _conversationsProvider;
   int? _currentUserId;
@@ -86,6 +87,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (_currentUserId == null) {
         if (mounted) _showError('User not authenticated');
         _isInitialized = false;
+        if (mounted) setState(() => _initialLoadFinished = true);
         return;
       }
 
@@ -110,6 +112,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _showError('Failed to initialize chat');
       }
       _isInitialized = false;
+    } finally {
+      if (mounted) setState(() => _initialLoadFinished = true);
     }
   }
 
@@ -177,12 +181,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               return bgProvider.buildBackground(
                                 child: Builder(
                                   builder: (context) {
-                                    if (chatProvider.isLoadingMessages &&
-                                        chatProvider.messages.isEmpty) {
+                                    final conversationReady =
+                                        chatProvider.otherUserId ==
+                                        widget.otherUserId;
+                                    if ((!conversationReady &&
+                                            !_initialLoadFinished) ||
+                                        (conversationReady &&
+                                            chatProvider.isLoadingMessages &&
+                                            chatProvider.messages.isEmpty)) {
                                       return const ChatShimmer();
                                     }
 
-                                    if (chatProvider.messages.isEmpty) {
+                                    if (!conversationReady ||
+                                        chatProvider.messages.isEmpty) {
                                       return Center(
                                         child: Column(
                                           mainAxisAlignment:

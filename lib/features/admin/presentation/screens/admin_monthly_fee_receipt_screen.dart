@@ -71,6 +71,7 @@ class _AdminMonthlyFeeReceiptScreenState
     super.initState();
     _service = widget.service ?? AdminFeesService();
     _fee = widget.initialFee;
+    _isLoading = _fee == null;
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 

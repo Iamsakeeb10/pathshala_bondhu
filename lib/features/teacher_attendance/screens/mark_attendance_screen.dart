@@ -39,10 +39,12 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   bool _isSubmitting = false;
   TeacherAttendanceModel? _attendance;
   bool _isLoadingAttendance = false;
+  bool _waitingForInitialLoad = false;
 
   @override
   void initState() {
     super.initState();
+    _waitingForInitialLoad = widget.attendanceId != null;
     // Defer async operations to after build phase
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _ensureProfileLoaded();
@@ -84,7 +86,10 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       // Continue without attendance data
     } finally {
       if (mounted) {
-        setState(() => _isLoadingAttendance = false);
+        setState(() {
+          _isLoadingAttendance = false;
+          _waitingForInitialLoad = false;
+        });
       }
     }
   }
@@ -121,7 +126,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   Widget build(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
 
-    if (_isLoadingAttendance) {
+    if (_isLoadingAttendance || _waitingForInitialLoad) {
       return Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: Column(

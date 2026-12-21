@@ -217,7 +217,11 @@ class _AdminParentFormScreenState extends State<AdminParentFormScreen> {
           );
 
           Widget body;
-          if (provider.isLoading && parent == null) {
+          if ((widget.isEdit &&
+                  parent != null &&
+                  parent.id != (widget.parentId ?? '').trim()) ||
+              ((provider.isLoading || !provider.isInitialized) &&
+                  (parent == null || !widget.isEdit))) {
             body = Center(child: LoadingShimmer.list());
           } else if ((provider.hasError || provider.isForbidden) &&
               parent == null) {
