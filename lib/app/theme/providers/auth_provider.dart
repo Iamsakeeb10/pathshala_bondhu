@@ -257,6 +257,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> loginAsTeacher({
     required String email,
     required String password,
+    bool finishLoading = true,
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -305,15 +306,54 @@ class AuthProvider extends ChangeNotifier {
         avatarUrl: response.user.avatar,
       );
 
-      _isLoading = false;
+      _isLoading = !finishLoading;
       notifyListeners();
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _isLoading = !finishLoading;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Signs in a teacher, admin, accountant, or staff account from one form.
+  ///
+  /// Teacher login is tried first. When that account is rejected, the same
+  /// email and password are tried on admin login, which accepts school admins,
+  /// accountants, and staff who were given access.
+  Future<bool> loginAsTeacherOrAdmin({
+    required String email,
+    required String password,
+  }) async {
+    _fieldErrors = const {};
+    final teacherSuccess = await loginAsTeacher(
+      email: email,
+      password: password,
+      finishLoading: false,
+    );
+    if (teacherSuccess) {
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    }
+
+    if (_isConnectionFailure(_errorMessage)) {
       _isLoading = false;
       notifyListeners();
       return false;
     }
+
+    return loginAsAdmin(email: email, password: password);
+  }
+
+  bool _isConnectionFailure(String? message) {
+    if (message == null) return false;
+    final text = message.toLowerCase();
+    return text.contains('internet') ||
+        text.contains('timeout') ||
+        text.contains('too long') ||
+        text.contains('connection');
   }
 
   /// Admin login

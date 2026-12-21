@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -303,24 +304,15 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
 
   Future<void> _resetQr(AdminQrCard card) async {
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AnimatedDialog.show<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.translate('admin_reset_qr')),
-        content: Text(
+      title: l10n.translate('admin_reset_qr'),
+      message:
           '${l10n.translate('admin_reset_qr_confirm')} ${card.name.isEmpty ? '' : card.name}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.translate('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.translate('confirm')),
-          ),
-        ],
-      ),
+      icon: Icons.qr_code_2_outlined,
+      isDestructive: true,
+      confirmText: l10n.translate('confirm'),
+      cancelText: l10n.translate('cancel'),
     );
     if (confirmed != true || !mounted) return;
     try {

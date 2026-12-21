@@ -10,6 +10,8 @@ import 'package:pathshala_bondhu/features/admin/data/services/admin_auth_service
 import 'package:pathshala_bondhu/features/admin/models/admin_auth_result.dart';
 import 'package:pathshala_bondhu/features/admin/models/admin_session.dart';
 import 'package:pathshala_bondhu/features/admin/providers/admin_session_provider.dart';
+import 'package:pathshala_bondhu/features/auth/data/models/teacher_models.dart';
+import 'package:pathshala_bondhu/features/auth/data/services/auth_service.dart';
 import 'package:pathshala_bondhu/features/auth/presentation/pages/login_screen.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -73,6 +75,20 @@ class _FakeAdminAuthService implements AdminAuthService {
   }
 }
 
+class _RejectingTeacherAuthService extends AuthService {
+  int teacherLoginCalls = 0;
+
+  @override
+  Future<TeacherLoginResponse> teacherLogin({
+    required String email,
+    required String password,
+    String? deviceId,
+  }) async {
+    teacherLoginCalls++;
+    throw Exception('Access denied. You do not have permission.');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -86,9 +102,11 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     final fake = _FakeAdminAuthService();
+    final teacherAuth = _RejectingTeacherAuthService();
     final prefs = await SharedPreferences.getInstance();
     final auth = AuthProvider(
       prefs,
+      authService: teacherAuth,
       adminAuthService: fake,
       deviceTokenProvider: () async => null,
     );
@@ -135,11 +153,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Parent'), findsOneWidget);
-    expect(find.text('Teacher'), findsOneWidget);
-    expect(find.text('Admin'), findsOneWidget);
+    expect(find.text('Teacher / Admin'), findsOneWidget);
+    expect(find.text('Teacher'), findsNothing);
+    expect(find.text('Admin'), findsNothing);
     expect(find.text('Parent ID'), findsOneWidget);
 
-    await tester.tap(find.text('Admin'));
+    await tester.tap(find.text('Teacher / Admin'));
     await tester.pumpAndSettle();
 
     expect(find.text('Parent ID'), findsNothing);
@@ -150,6 +169,7 @@ void main() {
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
+    expect(teacherAuth.teacherLoginCalls, 1);
     expect(fake.lastEmail, 'manager@example.com');
     expect(fake.lastPassword, 'this-is-a-long-admin-password');
     expect(admin.hasSession, isTrue);

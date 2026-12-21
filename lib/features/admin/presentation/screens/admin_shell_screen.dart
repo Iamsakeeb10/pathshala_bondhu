@@ -410,6 +410,11 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     final session = admin.session;
 
     if (session == null) {
+      if (LogoutService.isLoggingOut.value) {
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        );
+      }
       if (admin.hasError && admin.isInitialized && !admin.isLoading) {
         return _messageScaffold(
           l10n,

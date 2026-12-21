@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/app_dialog_shell.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
@@ -501,56 +502,40 @@ class _RemarksDialogState extends State<_RemarksDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-      child: Padding(
-        padding: EdgeInsets.all(20.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.translate('add_remarks'),
-              style: TextStyle(
-                fontSize: 18.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.inkOf(context),
+    return AppDialogShell(
+      padding: EdgeInsets.all(20.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppDialogTitle(
+            l10n.translate('add_remarks'),
+            textAlign: TextAlign.start,
+          ),
+          SizedBox(height: 4.h),
+          AppDialogMessage(
+            widget.student.user.name,
+            textAlign: TextAlign.start,
+          ),
+          SizedBox(height: 16.h),
+          Flexible(
+            child: SingleChildScrollView(
+              child: CustomTextField(
+                label: l10n.translate('absence_reason'),
+                hint: l10n.translate('absence_reason_hint'),
+                controller: _remarksController,
+                maxLines: 4,
               ),
             ),
-            SizedBox(height: 4.h),
-            Text(
-              widget.student.user.name,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: AppColors.mutedOf(context),
-              ),
-            ),
-            SizedBox(height: 16.h),
-            CustomTextField(
-              label: l10n.translate('absence_reason'),
-              hint: l10n.translate('absence_reason_hint'),
-              controller: _remarksController,
-              maxLines: 4,
-            ),
-            SizedBox(height: 16.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: _handleClear,
-                  child: Text(l10n.translate('clear')),
-                ),
-                SizedBox(width: 8.w),
-                GradientButton(
-                  text: l10n.translate('save'),
-                  onPressed: _handleSave,
-                  width: 100.w,
-                  height: 48.h,
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+          SizedBox(height: 20.h),
+          AppDialogActions(
+            confirmText: l10n.translate('save'),
+            onConfirm: _handleSave,
+            cancelText: l10n.translate('clear'),
+            onCancel: _handleClear,
+          ),
+        ],
       ),
     );
   }

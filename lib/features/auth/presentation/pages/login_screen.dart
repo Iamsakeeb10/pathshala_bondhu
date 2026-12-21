@@ -33,6 +33,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   UserRole _selectedRole = UserRole.parent;
+
+  /// The second login tab covers teachers, admins, accountants, and staff.
+  bool get _isStaffTab => _selectedRole != UserRole.parent;
   bool _isPasswordVisible = false;
 
   @override
@@ -44,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String? _adminFieldError(AuthProvider provider, List<String> fields) {
-    if (_selectedRole != UserRole.admin) return null;
+    if (!_isStaffTab) return null;
     for (final field in fields) {
       final errors = provider.fieldErrors[field];
       if (errors != null && errors.isNotEmpty) return errors.first;
@@ -69,18 +72,20 @@ class _LoginScreenState extends State<LoginScreen> {
     final authProvider = context.read<AuthProvider>();
     authProvider.clearError();
 
-    final success = await authProvider.login(
-      _selectedRole == UserRole.parent
-          ? _parentIdController.text
-          : _emailController.text,
-      _passwordController.text,
-      _selectedRole,
-    );
+    final success = _selectedRole == UserRole.parent
+        ? await authProvider.loginAsParent(
+            parentId: _parentIdController.text,
+            password: _passwordController.text,
+          )
+        : await authProvider.loginAsTeacherOrAdmin(
+            email: _emailController.text,
+            password: _passwordController.text,
+          );
 
     if (!mounted) return;
 
     if (success) {
-      if (_selectedRole == UserRole.admin) {
+      if (authProvider.isAdmin) {
         final adminSession = context.read<AdminSessionProvider>();
         await adminSession.restoreCachedSession();
         unawaited(adminSession.syncDeviceToken());
@@ -89,7 +94,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         context.go(AppRouter.dashboard);
       }
-    } else if (_selectedRole == UserRole.admin &&
+    } else if (_isStaffTab &&
         authProvider.fieldErrors.keys.any(
           (field) => const ['email', 'login', 'password'].contains(field),
         )) {
@@ -101,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
         context: context,
         type: AlertType.error,
         title: l10n.translate('login_failed'),
-        message: _selectedRole == UserRole.admin
+        message: _isStaffTab
             ? localizeAdminError(context, authProvider.errorMessage)
             : authProvider.errorMessage!,
         confirmText: l10n.translate('ok'),
@@ -200,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   hint: localizations.translate('enter_password'),
                   prefixIcon: Icon(Icons.lock_outline, size: 22.sp),
                   obscureText: !_isPasswordVisible,
-                  maxLength: _selectedRole == UserRole.admin ? null : 10,
+                  maxLength: _isStaffTab ? null : 10,
                   onInfoPressed: () => _showFieldInfo(
                     title: localizations.translate('password'),
                     message: localizations.translate('forgot_password_help'),
@@ -217,12 +222,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   validator: (value) =>
-                      (_selectedRole == UserRole.admin
+                      (_isStaffTab
                           ? _adminFieldError(authProvider, const ['password'])
                           : null) ??
                       LoginValidators.password(
                         value,
-                        _selectedRole,
+                        _isStaffTab ? UserRole.admin : _selectedRole,
                         localizations,
                       ),
                 ),
@@ -276,16 +281,8 @@ class _LoginScreenState extends State<LoginScreen> {
         Expanded(
           child: _roleCard(
             role: UserRole.teacher,
-            label: localizations.translate('role_teacher'),
+            label: localizations.translate('role_teacher_admin'),
             icon: Icons.school_outlined,
-          ),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          child: _roleCard(
-            role: UserRole.admin,
-            label: localizations.translate('role_admin'),
-            icon: Icons.admin_panel_settings_outlined,
           ),
         ),
       ],
@@ -297,7 +294,9 @@ class _LoginScreenState extends State<LoginScreen> {
     required String label,
     required IconData icon,
   }) {
-    final selected = _selectedRole == role;
+    final selected = role == UserRole.parent
+        ? _selectedRole == UserRole.parent
+        : _isStaffTab;
     return Material(
       color: selected ? AppColors.lightSage : AppColors.surfaceOf(context),
       borderRadius: BorderRadius.circular(12.r),

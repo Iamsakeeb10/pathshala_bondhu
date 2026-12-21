@@ -8,6 +8,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -379,22 +380,13 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               ));
       if (!mounted) return;
       if (!acceptDues && (mentionsDues || isValidation)) {
-        final proceed = await showDialog<bool>(
+        final proceed = await AnimatedDialog.show<bool>(
           context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: Text(l10n.translate('admin_student_left')),
-            content: Text(l10n.translate('admin_student_left_dues_warning')),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(l10n.translate('cancel')),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(l10n.translate('confirm')),
-              ),
-            ],
-          ),
+          title: l10n.translate('admin_student_left'),
+          message: l10n.translate('admin_student_left_dues_warning'),
+          icon: Icons.warning_amber_rounded,
+          confirmText: l10n.translate('confirm'),
+          cancelText: l10n.translate('cancel'),
         );
         if (proceed != true || !mounted) return;
         acceptDues = true;

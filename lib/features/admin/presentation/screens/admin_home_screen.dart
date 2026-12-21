@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/theme/app_radius.dart';
 import '../../../notifications/providers/notification_provider.dart';
@@ -49,12 +50,24 @@ class AdminHomeScreen extends StatefulWidget {
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
   bool _moreOverviewOpen = false;
+  bool _moreOverviewChoiceMade = false;
   bool _classesShownAbove = false;
   bool _admissionsShownInMonth = false;
+
+  /// Local preference for whether “More overview” is expanded.
+  /// Stored per account so one user’s choice does not change another’s.
+  String get _moreOverviewKey =>
+      'admin_more_overview_open_${widget.session.user.id}_${widget.session.school.id}';
+
+  /// Staff and other restricted accounts have fewer sections above this one,
+  /// so the overview starts expanded until the user chooses otherwise.
+  bool get _moreOverviewOpenByDefault => widget.session.access != null;
 
   @override
   void initState() {
     super.initState();
+    _moreOverviewOpen = _moreOverviewOpenByDefault;
+    _restoreMoreOverview();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _load();
       _loadUnreadCount();
@@ -67,6 +80,42 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (jsonEncode(oldWidget.session.toJson()) !=
         jsonEncode(widget.session.toJson())) {
       _load();
+    }
+    if (oldWidget.session.user.id != widget.session.user.id ||
+        oldWidget.session.school.id != widget.session.school.id) {
+      _moreOverviewChoiceMade = false;
+      _moreOverviewOpen = _moreOverviewOpenByDefault;
+      _restoreMoreOverview();
+    }
+  }
+
+  Future<void> _restoreMoreOverview() async {
+    final key = _moreOverviewKey;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool(key);
+      if (!mounted || _moreOverviewChoiceMade || key != _moreOverviewKey) {
+        return;
+      }
+      if (saved != null && saved != _moreOverviewOpen) {
+        setState(() => _moreOverviewOpen = saved);
+      }
+    } catch (_) {
+      // Keep the default when local storage cannot be read.
+    }
+  }
+
+  Future<void> _toggleMoreOverview() async {
+    final open = !_moreOverviewOpen;
+    setState(() {
+      _moreOverviewOpen = open;
+      _moreOverviewChoiceMade = true;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_moreOverviewKey, open);
+    } catch (_) {
+      // The section still follows the choice for this visit.
     }
   }
 
@@ -163,7 +212,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         );
         children.add(SizedBox(height: 12.h));
         children.add(_metricGrid(today));
-        children.add(SizedBox(height: 24.h));
       }
 
       final attention = _attentionCards(
@@ -174,6 +222,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         admin.dashboard!,
       );
       if (attention.isNotEmpty) {
+        if (today.isNotEmpty) children.add(SizedBox(height: 24.h));
         children.add(
           AppSectionHeader(title: l10n.translate('admin_needs_attention')),
         );
@@ -254,7 +303,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       canShowFinance,
     );
     if (overview.isNotEmpty) {
-      children.add(SizedBox(height: 24.h));
+      children.add(SizedBox(height: 8.h));
       children.add(_moreOverviewSection(context, l10n, overview));
     }
 
@@ -618,9 +667,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           color: Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            onTap: () => setState(() => _moreOverviewOpen = !_moreOverviewOpen),
+            onTap: _toggleMoreOverview,
             child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: 48.h),
+              constraints: BoxConstraints(minHeight: 32.h),
               child: Row(
                 children: [
                   Expanded(

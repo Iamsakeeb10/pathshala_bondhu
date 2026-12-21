@@ -74,6 +74,7 @@ class AppLocalizations {
       'settings': 'Settings',
       'about': 'About',
       'logout': 'Logout',
+      'logging_out': 'Logging out...',
       'cancel': 'Cancel',
       'dark_mode': 'Dark Mode',
       'language': 'Language',
@@ -460,6 +461,7 @@ class AppLocalizations {
       'role_parent': 'Parent',
       'role_teacher': 'Teacher',
       'role_admin': 'Admin',
+      'role_teacher_admin': 'Teacher / Admin',
       'parent_id_help':
           'Use the Parent ID given by the school. Ask the office if you do not have it.',
       'forgot_password_help':
@@ -1388,6 +1390,7 @@ class AppLocalizations {
       'settings': 'সেটিংস',
       'about': 'সম্পর্কে',
       'logout': 'লগআউট',
+      'logging_out': 'লগআউট হচ্ছে...',
       'cancel': 'বাতিল',
       'dark_mode': 'ডার্ক মোড',
       'language': 'ভাষা',
@@ -1776,6 +1779,7 @@ class AppLocalizations {
       'role_parent': 'অভিভাবক',
       'role_teacher': 'শিক্ষক',
       'role_admin': 'অ্যাডমিন',
+      'role_teacher_admin': 'শিক্ষক / অ্যাডমিন',
       'parent_id_help':
           'স্কুল থেকে দেওয়া প্যারেন্ট আইডি ব্যবহার করুন। না থাকলে অফিসে জিজ্ঞাসা করুন।',
       'forgot_password_help':

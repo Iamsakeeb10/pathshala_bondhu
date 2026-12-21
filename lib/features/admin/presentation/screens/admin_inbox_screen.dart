@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -122,22 +123,14 @@ class _AdminInboxScreenState extends State<AdminInboxScreen> {
   Future<void> _delete(AdminReceivedNotification item) async {
     if (item.id.isEmpty || _deletingId != null) return;
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AnimatedDialog.show<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.translate('admin_delete_notification')),
-        content: Text(l10n.translate('admin_delete_notification_confirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.translate('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.translate('delete')),
-          ),
-        ],
-      ),
+      title: l10n.translate('admin_delete_notification'),
+      message: l10n.translate('admin_delete_notification_confirm'),
+      icon: Icons.delete_outline_rounded,
+      isDestructive: true,
+      confirmText: l10n.translate('delete'),
+      cancelText: l10n.translate('cancel'),
     );
     if (confirmed != true || !mounted) return;
     setState(() => _deletingId = item.id);

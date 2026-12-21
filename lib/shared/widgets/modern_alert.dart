@@ -1,9 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../utils/app_colors.dart';
+import 'app_dialog_shell.dart';
 
 enum AlertType { success, warning, error, info }
 
@@ -22,14 +21,16 @@ class ModernAlert {
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Alert',
-      barrierColor: Colors.black.withOpacity(0.5),
-      transitionDuration: const Duration(milliseconds: 300),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      transitionDuration: const Duration(milliseconds: 200),
       pageBuilder: (context, animation1, animation2) => const SizedBox.shrink(),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
-        return ScaleTransition(
-          scale: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-          child: FadeTransition(
-            opacity: animation,
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            ),
             child: _ModernAlertDialog(
               type: type,
               title: title,
@@ -46,7 +47,7 @@ class ModernAlert {
   }
 }
 
-class _ModernAlertDialog extends StatefulWidget {
+class _ModernAlertDialog extends StatelessWidget {
   final AlertType type;
   final String title;
   final String message;
@@ -66,237 +67,79 @@ class _ModernAlertDialog extends StatefulWidget {
   });
 
   @override
-  State<_ModernAlertDialog> createState() => _ModernAlertDialogState();
-}
-
-class _ModernAlertDialogState extends State<_ModernAlertDialog>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _rotateAnimation;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-
-    _scaleAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
-
-    _rotateAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final config = _getAlertConfig(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final config = _getAlertConfig();
 
-    return Center(
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 28.w),
-        constraints: BoxConstraints(maxWidth: 380.w),
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
-          borderRadius: BorderRadius.circular(24.r),
-          boxShadow: [
-            BoxShadow(
-              color: config.color.withOpacity(0.15),
-              blurRadius: 30,
-              offset: const Offset(0, 15),
-            ),
-            BoxShadow(
-              color: Colors.black.withOpacity(isDark ? 0.3 : 0.08),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(24.r),
-          child: Padding(
-            padding: EdgeInsets.all(24.w),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Animated Icon
-                AnimatedBuilder(
-                  animation: _controller,
-                  builder: (context, child) {
-                    return Transform.scale(
-                      scale: _scaleAnimation.value,
-                      child: Transform.rotate(
-                        angle: _rotateAnimation.value * math.pi * 0.1,
-                        child: Container(
-                          width: 80.w,
-                          height: 80.w,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: config.color,
-                            boxShadow: [
-                              BoxShadow(
-                                color: config.color.withOpacity(0.3),
-                                blurRadius: 20,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            config.icon,
-                            color: Colors.white,
-                            size: 40.sp,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-
-                SizedBox(height: 24.h),
-
-                // Title
-                Text(
-                  widget.title,
-                  style: TextStyle(
-                    fontSize: 22.sp,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.textDark : AppColors.textPrimary,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-
-                SizedBox(height: 12.h),
-
-                // Message
-                Text(
-                  widget.message,
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    color: isDark
-                        ? AppColors.textDarkSecondary
-                        : AppColors.textSecondary,
-                    height: 1.5,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-
-                SizedBox(height: 28.h),
-
-                // Buttons
-                Row(
-                  children: [
-                    if (widget.cancelText != null) ...[
-                      Expanded(
-                        child: _buildButton(
-                          text: widget.cancelText!,
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                            widget.onCancel?.call();
-                          },
-                          isPrimary: false,
-                          color: config.color,
-                          isDark: isDark,
-                        ),
-                      ),
-                      SizedBox(width: 12.w),
-                    ],
-                    Expanded(
-                      child: _buildButton(
-                        text: widget.confirmText ?? 'ঠিক আছে',
-                        onPressed: () {
-                          Navigator.of(context).pop();
-                          widget.onConfirm?.call();
-                        },
-                        isPrimary: true,
-                        color: config.color,
-                        isDark: isDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildButton({
-    required String text,
-    required VoidCallback onPressed,
-    required bool isPrimary,
-    required Color color,
-    required bool isDark,
-  }) {
-    return Material(
-      color: isPrimary ? color : Colors.transparent,
-      borderRadius: BorderRadius.circular(12.r),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(12.r),
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 14.h),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.r),
-            border: !isPrimary
-                ? Border.all(
-                    color: isDark ? AppColors.borderDark : AppColors.border,
-                    width: 1.5,
-                  )
+    return AppDialogShell(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppDialogIcon(
+            icon: config.icon,
+            color: config.color,
+            backgroundColor: type == AlertType.warning
+                ? AppColors.warningContainerOf(context)
+                : type == AlertType.error
+                ? AppColors.error.withValues(alpha: isDark ? 0.22 : 0.10)
                 : null,
           ),
-          child: Center(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 15.sp,
-                fontWeight: FontWeight.w600,
-                color: isPrimary
-                    ? Colors.white
-                    : (isDark
-                          ? AppColors.textDarkSecondary
-                          : AppColors.textSecondary),
+          SizedBox(height: 16.h),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppDialogTitle(title),
+                  SizedBox(height: 8.h),
+                  AppDialogMessage(message),
+                ],
               ),
             ),
           ),
-        ),
+          SizedBox(height: 24.h),
+          AppDialogActions(
+            confirmText: confirmText ?? 'ঠিক আছে',
+            confirmColor: type == AlertType.error ? AppColors.error : null,
+            onConfirm: () {
+              Navigator.of(context).pop();
+              onConfirm?.call();
+            },
+            cancelText: cancelText,
+            onCancel: cancelText == null
+                ? null
+                : () {
+                    Navigator.of(context).pop();
+                    onCancel?.call();
+                  },
+          ),
+        ],
       ),
     );
   }
 
-  _AlertConfig _getAlertConfig() {
-    switch (widget.type) {
+  _AlertConfig _getAlertConfig(BuildContext context) {
+    switch (type) {
       case AlertType.success:
         return _AlertConfig(
           color: AppColors.success,
-          icon: Icons.check_circle_rounded,
+          icon: Icons.check_circle_outline_rounded,
         );
       case AlertType.warning:
         return _AlertConfig(
-          color: AppColors.warning,
-          icon: Icons.warning_rounded,
+          color: AppColors.onWarningContainerOf(context),
+          icon: Icons.warning_amber_rounded,
         );
       case AlertType.error:
-        return _AlertConfig(color: AppColors.error, icon: Icons.error_rounded);
+        return _AlertConfig(
+          color: AppColors.error,
+          icon: Icons.error_outline_rounded,
+        );
       case AlertType.info:
-        return _AlertConfig(color: AppColors.primary, icon: Icons.info_rounded);
+        return _AlertConfig(
+          color: AppColors.primary,
+          icon: Icons.info_outline_rounded,
+        );
     }
   }
 }

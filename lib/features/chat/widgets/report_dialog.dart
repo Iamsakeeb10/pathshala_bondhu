@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_links.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/utils/app_colors.dart';
+import '../../../shared/widgets/app_dialog_shell.dart';
 
 /// Google Play UGC policy: lets users report abusive chat content / users.
 /// The report is sent to the support mailbox for moderation.
@@ -27,54 +31,74 @@ Future<void> showReportDialog(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        title: Text(
-          messageText == null
-              ? t('report_user', 'Report user')
-              : t('report_message', 'Report message'),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                t('reporting_user', 'Reporting $reportedUserName. Select a reason:')
-                    .replaceAll('{name}', reportedUserName),
+      builder: (ctx, setState) => AppDialogShell(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: AppDialogIcon(
+                icon: Icons.flag_outlined,
+                color: AppColors.error,
               ),
-              RadioGroup<String>(
-                groupValue: selected,
-                onChanged: (v) => setState(() => selected = v ?? selected),
+            ),
+            SizedBox(height: 16.h),
+            AppDialogTitle(
+              messageText == null
+                  ? t('report_user', 'Report user')
+                  : t('report_message', 'Report message'),
+            ),
+            SizedBox(height: 8.h),
+            Flexible(
+              child: SingleChildScrollView(
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final r in reasonKeys)
-                      RadioListTile<String>(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          t(
-                            r,
-                            r,
-                          ),
-                        ),
-                        value: r,
+                    AppDialogMessage(
+                      t(
+                        'reporting_user',
+                        'Reporting $reportedUserName. Select a reason:',
+                      ).replaceAll('{name}', reportedUserName),
+                      textAlign: TextAlign.start,
+                    ),
+                    RadioGroup<String>(
+                      groupValue: selected,
+                      onChanged: (v) =>
+                          setState(() => selected = v ?? selected),
+                      child: Column(
+                        children: [
+                          for (final r in reasonKeys)
+                            RadioListTile<String>(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              activeColor: AppColors.primary,
+                              title: Text(
+                                t(r, r),
+                                style: TextStyle(
+                                  fontSize: 14.sp,
+                                  color: AppColors.inkOf(ctx),
+                                ),
+                              ),
+                              value: r,
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+            SizedBox(height: 20.h),
+            AppDialogActions(
+              confirmText: t('report', 'Report'),
+              cancelText: t('cancel', 'Cancel'),
+              isDestructive: true,
+              onCancel: () => Navigator.pop(ctx, false),
+              onConfirm: () => Navigator.pop(ctx, true),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(t('cancel', 'Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(t('report', 'Report')),
-          ),
-        ],
       ),
     ),
   );

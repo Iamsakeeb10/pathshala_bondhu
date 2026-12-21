@@ -3,6 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
+import '../../../../shared/widgets/app_dialog_shell.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -432,30 +434,19 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
         : (publish
               ? 'admin_publish_results_confirm'
               : 'admin_unpublish_results_confirm');
-    final confirmed = await showDialog<bool>(
+    final confirmed = await AnimatedDialog.show<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.translate(titleKey)),
-        content: Text(
-          [
-            l10n.translate(confirmKey),
-            if (selectedStudents)
-              l10n
-                  .translate('admin_selected_count')
-                  .replaceAll('{count}', '${studentIds.length}'),
-          ].join('\n\n'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.translate('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(l10n.translate('confirm')),
-          ),
-        ],
-      ),
+      title: l10n.translate(titleKey),
+      message: [
+        l10n.translate(confirmKey),
+        if (selectedStudents)
+          l10n
+              .translate('admin_selected_count')
+              .replaceAll('{count}', '${studentIds.length}'),
+      ].join('\n\n'),
+      icon: Icons.fact_check_outlined,
+      confirmText: l10n.translate('confirm'),
+      cancelText: l10n.translate('cancel'),
     );
     if (confirmed != true || !mounted) return;
     setState(() => _publishing = true);
@@ -603,28 +594,36 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.translate('admin_edit_mark')),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: l10n.translate('admin_marks')),
+      builder: (dialogContext) => AppDialogShell(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppDialogTitle(l10n.translate('admin_edit_mark')),
+            SizedBox(height: 16.h),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: l10n.translate('admin_marks'),
+              ),
+            ),
+            SizedBox(height: 24.h),
+            AppDialogActions(
+              confirmText: l10n.translate('save'),
+              cancelText: l10n.translate('cancel'),
+              onCancel: () => Navigator.of(dialogContext).pop(false),
+              onConfirm: () {
+                final value = num.tryParse(controller.text.trim());
+                if (value == null || value < 0 || value > 100) return;
+                Navigator.of(dialogContext).pop(true);
+              },
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.translate('cancel')),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = num.tryParse(controller.text.trim());
-              if (value == null || value < 0 || value > 100) return;
-              Navigator.of(dialogContext).pop(true);
-            },
-            child: Text(l10n.translate('save')),
-          ),
-        ],
       ),
     );
     final value = num.tryParse(controller.text.trim());
