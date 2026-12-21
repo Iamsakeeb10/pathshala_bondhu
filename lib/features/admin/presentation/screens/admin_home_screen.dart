@@ -1596,31 +1596,31 @@ class _AdminShortcutTile extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: 84.h),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 11.h),
               child: Row(
                 children: [
                   Container(
-                    width: 40.w,
-                    height: 40.w,
+                    width: 38.w,
+                    height: 38.w,
                     decoration: BoxDecoration(
                       color: isDark
                           ? AppColors.borderDark
                           : AppColors.lightSage,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
                     ),
-                    child: Icon(icon, size: 20.sp, color: AppColors.primary),
+                    child: Icon(icon, size: 19.sp, color: AppColors.primary),
                   ),
-                  SizedBox(width: 12.w),
+                  SizedBox(width: 10.w),
                   Expanded(
                     child: Text(
                       label,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14.sp,
+                        fontSize: 13.5.sp,
                         fontWeight: FontWeight.w600,
                         color: AppColors.inkOf(context),
-                        height: 1.2,
+                        height: 1.25,
                       ),
                     ),
                   ),

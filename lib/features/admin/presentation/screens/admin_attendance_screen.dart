@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
-import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/app_surface_dropdown.dart';
@@ -21,6 +20,7 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 import 'admin_attendance_edit_screen.dart';
 import 'admin_notices_screen.dart';
 
@@ -157,20 +157,35 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     return result == true;
   }
 
-  Future<void> _switchKind(AdminAttendanceKind kind) async {
-    if (kind == _kind) return;
-    if (!await _confirmDiscard()) return;
-    setState(() {
-      _kind = kind;
-      if (_section == 'mark' && !_canAdd(_teacher)) _section = 'records';
-      _createProviders();
-    });
-  }
-
-  Future<void> _switchSection(String section) async {
-    if (section == _section) return;
-    if (!await _confirmDiscard()) return;
-    setState(() => _section = section);
+  Future<void> _openFilters(AppLocalizations l10n) async {
+    final result = await showAdminFilterSheet<_AttendanceFilterResult>(
+      context: context,
+      builder: (_) => _AdminAttendanceFilterSheet(
+        canStudent: _canStudent,
+        canTeacher: _canTeacher,
+        canMarkStudent: _canAdd(false),
+        canMarkTeacher: _canAdd(true),
+        initialTeacher: _teacher,
+        initialSection: _section,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final nextTeacher = result.teacher;
+    final nextSection = result.section;
+    if (nextTeacher == _teacher && nextSection == _section) return;
+    if (!await _confirmDiscard() || !mounted) return;
+    if (nextTeacher != _teacher) {
+      setState(() {
+        _kind = nextTeacher
+            ? AdminAttendanceKind.teacher
+            : AdminAttendanceKind.student;
+        _section = nextSection;
+        if (_section == 'mark' && !_canAdd(_teacher)) _section = 'records';
+        _createProviders();
+      });
+      return;
+    }
+    setState(() => _section = nextSection);
     await _loadSection();
   }
 
@@ -312,73 +327,20 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                   Navigator.of(context).pop(changed);
                 }
               },
+              actions: [
+                if (allowed)
+                  AdminFilterButton(
+                    key: const ValueKey('admin_attendance_filter_button'),
+                    tooltip: l10n.translate('admin_filters'),
+                    active: _teacher || _section != 'mark',
+                    onTap: () => _openFilters(l10n),
+                  ),
+              ],
             ),
             Expanded(
               child: !allowed
                   ? const AdminForbiddenState()
-                  : Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 0),
-                          child: Column(
-                            children: [
-                              if (_canStudent && _canTeacher)
-                                AppFilterChipRow(
-                                  children: [
-                                    AppFilterChip(
-                                      label: l10n.translate(
-                                        'admin_student_attendance',
-                                      ),
-                                      selected: !_teacher,
-                                      onTap: () => _switchKind(
-                                        AdminAttendanceKind.student,
-                                      ),
-                                    ),
-                                    AppFilterChip(
-                                      label: l10n.translate(
-                                        'admin_teacher_attendance',
-                                      ),
-                                      selected: _teacher,
-                                      onTap: () => _switchKind(
-                                        AdminAttendanceKind.teacher,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              if (_canStudent && _canTeacher)
-                                SizedBox(height: 8.h),
-                              AppFilterChipRow(
-                                children: [
-                                  if (_canAdd(_teacher))
-                                    AppFilterChip(
-                                      label: l10n.translate(
-                                        'admin_mark_attendance',
-                                      ),
-                                      selected: _section == 'mark',
-                                      onTap: () => _switchSection('mark'),
-                                    ),
-                                  AppFilterChip(
-                                    label: l10n.translate(
-                                      'admin_attendance_records',
-                                    ),
-                                    selected: _section == 'records',
-                                    onTap: () => _switchSection('records'),
-                                  ),
-                                  AppFilterChip(
-                                    label: l10n.translate(
-                                      'admin_monthly_report',
-                                    ),
-                                    selected: _section == 'report',
-                                    onTap: () => _switchSection('report'),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        Expanded(child: _sectionBody(l10n)),
-                      ],
-                    ),
+                  : _sectionBody(l10n),
             ),
           ],
         ),
@@ -1376,6 +1338,116 @@ class _RemarksSheetState extends State<_RemarksSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _AttendanceFilterResult {
+  final bool teacher;
+  final String section;
+
+  const _AttendanceFilterResult({required this.teacher, required this.section});
+}
+
+class _AdminAttendanceFilterSheet extends StatefulWidget {
+  final bool canStudent;
+  final bool canTeacher;
+  final bool canMarkStudent;
+  final bool canMarkTeacher;
+  final bool initialTeacher;
+  final String initialSection;
+
+  const _AdminAttendanceFilterSheet({
+    required this.canStudent,
+    required this.canTeacher,
+    required this.canMarkStudent,
+    required this.canMarkTeacher,
+    required this.initialTeacher,
+    required this.initialSection,
+  });
+
+  @override
+  State<_AdminAttendanceFilterSheet> createState() =>
+      _AdminAttendanceFilterSheetState();
+}
+
+class _AdminAttendanceFilterSheetState
+    extends State<_AdminAttendanceFilterSheet> {
+  late bool _teacher;
+  late String _section;
+
+  bool get _canMark => _teacher ? widget.canMarkTeacher : widget.canMarkStudent;
+
+  @override
+  void initState() {
+    super.initState();
+    _teacher = widget.initialTeacher;
+    _section = widget.initialSection;
+    if (_section == 'mark' && !_canMark) _section = 'records';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      subtitle: l10n.translate(
+        _teacher ? 'admin_teacher_attendance' : 'admin_student_attendance',
+      ),
+      onApply: () => Navigator.of(
+        context,
+      ).pop(_AttendanceFilterResult(teacher: _teacher, section: _section)),
+      children: [
+        if (widget.canStudent && widget.canTeacher) ...[
+          AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              AdminFilterChipOption(
+                key: const ValueKey('admin_attendance_student'),
+                label: l10n.translate('admin_student_attendance'),
+                selected: !_teacher,
+                onTap: () => setState(() {
+                  _teacher = false;
+                  if (_section == 'mark' && !_canMark) _section = 'records';
+                }),
+              ),
+              AdminFilterChipOption(
+                key: const ValueKey('admin_attendance_teacher'),
+                label: l10n.translate('admin_teacher_attendance'),
+                selected: _teacher,
+                onTap: () => setState(() {
+                  _teacher = true;
+                  if (_section == 'mark' && !_canMark) _section = 'records';
+                }),
+              ),
+            ],
+          ),
+          SizedBox(height: 18.h),
+        ],
+        AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+        SizedBox(height: 8.h),
+        AdminFilterChipWrap(
+          children: [
+            if (_canMark)
+              AdminFilterChipOption(
+                label: l10n.translate('admin_mark_attendance'),
+                selected: _section == 'mark',
+                onTap: () => setState(() => _section = 'mark'),
+              ),
+            AdminFilterChipOption(
+              label: l10n.translate('admin_attendance_records'),
+              selected: _section == 'records',
+              onTap: () => setState(() => _section = 'records'),
+            ),
+            AdminFilterChipOption(
+              label: l10n.translate('admin_monthly_report'),
+              selected: _section == 'report',
+              onTap: () => setState(() => _section = 'report'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
-import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -16,6 +15,7 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 import '../../utils/admin_v1_flags.dart';
 import 'admin_leave_detail_screen.dart';
 import 'admin_leave_form_screen.dart';
@@ -104,11 +104,49 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
     }
   }
 
+  Future<void> _openFilters(AppLocalizations l10n) async {
+    final sections = <String>[
+      'requests',
+      if (AdminV1Flags.leaveBalances) 'balances',
+    ];
+    final result = await showAdminFilterSheet<_LeaveFilterResult>(
+      context: context,
+      builder: (_) => _AdminLeaveFilterSheet(
+        sections: sections,
+        initialSection: _section,
+        initialStatus: _list.status,
+        initialWho: _list.who,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final sectionChanged = result.section != _section;
+    if (sectionChanged) {
+      setState(() => _section = result.section);
+      if (result.section == 'balances' && !_balances.isInitialized) {
+        _balances.load();
+      }
+    }
+    if (result.section == 'requests') {
+      if (result.status != _list.status || result.who != _list.who) {
+        _list.status = result.status;
+        _list.who = result.who;
+        _list.items = const [];
+        await _list.load();
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final allowed = _policy.canViewLeaves;
     final canAdd = canManageLeaves(_policy, AdminAction.create);
+    final defaultStatus = widget.initialStudentId != null
+        ? 'all'
+        : widget.initialStatus;
+    final defaultWho = widget.initialStudentId != null ? 'student' : 'all';
+    final hasActiveFilters =
+        _list.status != defaultStatus || _list.who != defaultWho;
 
     return PopScope(
       canPop: false,
@@ -118,68 +156,49 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         floatingActionButton: allowed && canAdd && _section == 'requests'
-            ? FloatingActionButton.extended(
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.onPrimary,
+            ? AdminCircularFab(
+                key: const ValueKey('admin_leave_add_button'),
+                tooltip: l10n.translate('admin_enter_leave'),
                 onPressed: _enter,
-                icon: const Icon(Icons.add),
-                label: Text(l10n.translate('admin_enter_leave')),
               )
             : null,
         body: Column(
           children: [
             CustomAppBar(
-              title: l10n.translate('admin_leave_requests'),
+              title: l10n.translate(
+                _section == 'balances'
+                    ? 'admin_leave_balances'
+                    : 'admin_leave_requests',
+              ),
               subtitle: widget.initialStudentName,
               onBackPressed: () => Navigator.of(context).pop(_changed),
+              actions: [
+                if (allowed)
+                  AdminFilterButton(
+                    key: const ValueKey('admin_leave_filter_button'),
+                    tooltip: l10n.translate('admin_filters'),
+                    active: _section == 'requests' && hasActiveFilters,
+                    onTap: () => _openFilters(l10n),
+                  ),
+              ],
             ),
             Expanded(
               child: !allowed
                   ? const AdminForbiddenState()
-                  : Column(
-                      children: [
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 0),
-                          child: AppFilterChipRow(
-                            children: [
-                              AppFilterChip(
-                                label: l10n.translate('admin_leave_requests'),
-                                selected: _section == 'requests',
-                                onTap: () =>
-                                    setState(() => _section = 'requests'),
-                              ),
-                              if (AdminV1Flags.leaveBalances)
-                                AppFilterChip(
-                                  label: l10n.translate('admin_leave_balances'),
-                                  selected: _section == 'balances',
-                                  onTap: () {
-                                    setState(() => _section = 'balances');
-                                    if (!_balances.isInitialized) {
-                                      _balances.load();
-                                    }
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
-                        Expanded(
-                          child: _section == 'balances'
-                              ? ChangeNotifierProvider.value(
-                                  value: _balances,
-                                  child: Consumer<AdminLeaveBalanceProvider>(
-                                    builder: (context, provider, _) =>
-                                        _balanceBody(l10n, provider),
-                                  ),
-                                )
-                              : ChangeNotifierProvider.value(
-                                  value: _list,
-                                  child: Consumer<AdminLeaveListProvider>(
-                                    builder: (context, provider, _) =>
-                                        _listBody(l10n, provider),
-                                  ),
-                                ),
-                        ),
-                      ],
+                  : _section == 'balances'
+                  ? ChangeNotifierProvider.value(
+                      value: _balances,
+                      child: Consumer<AdminLeaveBalanceProvider>(
+                        builder: (context, provider, _) =>
+                            _balanceBody(l10n, provider),
+                      ),
+                    )
+                  : ChangeNotifierProvider.value(
+                      value: _list,
+                      child: Consumer<AdminLeaveListProvider>(
+                        builder: (context, provider, _) =>
+                            _listBody(l10n, provider),
+                      ),
                     ),
             ),
           ],
@@ -196,54 +215,6 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
         (list.studentId ?? '').isNotEmpty;
     return Column(
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 0),
-          child: AppFilterChipRow(
-            children: [
-              for (final status in const [
-                'all',
-                'pending',
-                'approved',
-                'rejected',
-                'cancelled',
-              ])
-                AppFilterChip(
-                  label: status == 'all'
-                      ? l10n.translate('admin_all')
-                      : adminStatusLabel(l10n, status),
-                  selected: list.status == status,
-                  onTap: () {
-                    if (list.status == status) return;
-                    list.status = status;
-                    list.items = const [];
-                    list.load();
-                  },
-                ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-          child: AppFilterChipRow(
-            children: [
-              for (final who in const ['all', 'student', 'teacher'])
-                AppFilterChip(
-                  label: who == 'all'
-                      ? l10n.translate('admin_students_and_teachers')
-                      : who == 'student'
-                      ? l10n.translate('admin_students')
-                      : l10n.translate('admin_teachers'),
-                  selected: list.who == who,
-                  onTap: () {
-                    if (list.who == who) return;
-                    list.who = who;
-                    list.items = const [];
-                    list.load();
-                  },
-                ),
-            ],
-          ),
-        ),
         Expanded(
           child:
               visible.isEmpty &&
@@ -469,6 +440,130 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LeaveFilterResult {
+  final String section;
+  final String status;
+  final String who;
+
+  const _LeaveFilterResult({
+    required this.section,
+    required this.status,
+    required this.who,
+  });
+}
+
+class _AdminLeaveFilterSheet extends StatefulWidget {
+  final List<String> sections;
+  final String initialSection;
+  final String initialStatus;
+  final String initialWho;
+
+  const _AdminLeaveFilterSheet({
+    required this.sections,
+    required this.initialSection,
+    required this.initialStatus,
+    required this.initialWho,
+  });
+
+  @override
+  State<_AdminLeaveFilterSheet> createState() => _AdminLeaveFilterSheetState();
+}
+
+class _AdminLeaveFilterSheetState extends State<_AdminLeaveFilterSheet> {
+  late String _section;
+  late String _status;
+  late String _who;
+
+  @override
+  void initState() {
+    super.initState();
+    _section = widget.initialSection;
+    _status = widget.initialStatus;
+    _who = widget.initialWho;
+  }
+
+  bool get _hasFilters =>
+      _section == 'requests' && (_status != 'all' || _who != 'all');
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      onClear: _hasFilters
+          ? () => setState(() {
+              _status = 'all';
+              _who = 'all';
+            })
+          : null,
+      onApply: () => Navigator.of(
+        context,
+      ).pop(_LeaveFilterResult(section: _section, status: _status, who: _who)),
+      children: [
+        if (widget.sections.length > 1) ...[
+          AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              for (final section in widget.sections)
+                AdminFilterChipOption(
+                  key: ValueKey('admin_leave_filter_section_$section'),
+                  label: l10n.translate(
+                    section == 'balances'
+                        ? 'admin_leave_balances'
+                        : 'admin_leave_requests',
+                  ),
+                  selected: _section == section,
+                  onTap: () => setState(() => _section = section),
+                ),
+            ],
+          ),
+          SizedBox(height: 18.h),
+        ],
+        if (_section == 'requests') ...[
+          AdminFilterSectionLabel(l10n.translate('admin_status')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              for (final status in const [
+                'all',
+                'pending',
+                'approved',
+                'rejected',
+                'cancelled',
+              ])
+                AdminFilterChipOption(
+                  label: status == 'all'
+                      ? l10n.translate('admin_all')
+                      : adminStatusLabel(l10n, status),
+                  selected: _status == status,
+                  onTap: () => setState(() => _status = status),
+                ),
+            ],
+          ),
+          SizedBox(height: 18.h),
+          AdminFilterSectionLabel(l10n.translate('admin_leave_for')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              for (final who in const ['all', 'student', 'teacher'])
+                AdminFilterChipOption(
+                  label: who == 'all'
+                      ? l10n.translate('admin_students_and_teachers')
+                      : who == 'student'
+                      ? l10n.translate('admin_students')
+                      : l10n.translate('admin_teachers'),
+                  selected: _who == who,
+                  onTap: () => setState(() => _who = who),
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }

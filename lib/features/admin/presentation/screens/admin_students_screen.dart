@@ -10,7 +10,6 @@ import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
-import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/app_surface_dropdown.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_button.dart';
@@ -31,6 +30,7 @@ import '../../utils/admin_module_access.dart';
 import '../../utils/admin_navigation.dart';
 import '../widgets/admin_drawer_scope.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 import '../widgets/admin_menu_button.dart';
 import 'admin_admission_form_screen.dart';
 import 'admin_admission_receipt_screen.dart';
@@ -308,32 +308,21 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
   Widget _searchBar(AppLocalizations l10n, String activeSection) {
     final supportsSearch =
         activeSection == 'students' || activeSection == 'parents';
-    final showing = _showSearch && supportsSearch;
-    return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topCenter,
-      child: !showing
-          ? const SizedBox(width: double.infinity, height: 0)
-          : Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 8.h),
-              child: AppSearchField(
-                controller: activeSection == 'students'
-                    ? _studentSearchController
-                    : _parentSearchController,
-                focusNode: activeSection == 'students'
-                    ? _studentSearchFocus
-                    : _parentSearchFocus,
-                hintText: activeSection == 'students'
-                    ? l10n.translate('admin_search_students')
-                    : l10n.translate('admin_search_parent_hint'),
-                onChanged: activeSection == 'students'
-                    ? _onStudentSearchChanged
-                    : _onParentSearchChanged,
-                isBusy:
-                    activeSection == 'students' && _studentsProvider.isLoading,
-              ),
-            ),
+    return AdminCollapsibleSearch(
+      visible: _showSearch && supportsSearch,
+      controller: activeSection == 'students'
+          ? _studentSearchController
+          : _parentSearchController,
+      focusNode: activeSection == 'students'
+          ? _studentSearchFocus
+          : _parentSearchFocus,
+      hintText: activeSection == 'students'
+          ? l10n.translate('admin_search_students')
+          : l10n.translate('admin_search_parent_hint'),
+      onChanged: activeSection == 'students'
+          ? _onStudentSearchChanged
+          : _onParentSearchChanged,
+      isBusy: activeSection == 'students' && _studentsProvider.isLoading,
     );
   }
 
@@ -347,34 +336,11 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
         activeSection == 'students' &&
         (_studentsProvider.status != 'current' ||
             _studentsProvider.classId != null);
-    final button = AppBarCircleButton(
+    return AdminFilterButton(
       key: const ValueKey('admin_students_filter_button'),
-      icon: Icons.tune_rounded,
       tooltip: l10n.translate('admin_filters'),
+      active: hasActiveFilters,
       onTap: () => _openFilters(l10n, activeSection, sections),
-    );
-    if (!hasActiveFilters) return button;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        button,
-        Positioned(
-          right: 3.w,
-          top: 3.w,
-          child: Container(
-            width: 9.w,
-            height: 9.w,
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                width: 1.5,
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -431,25 +397,17 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           Widget? fab;
           if (activeSection == 'students' || activeSection == 'admissions') {
             if (canCreateStudent) {
-              fab = FloatingActionButton(
+              fab = AdminCircularFab(
                 key: const ValueKey('admin_admit_student_button'),
                 tooltip: l10n.translate('admin_admit_student'),
-                backgroundColor: AppColors.primary,
-                foregroundColor: AppColors.onPrimary,
-                shape: const CircleBorder(),
                 onPressed: _openAdmissionCreate,
-                child: Icon(Icons.add_rounded, size: 26.sp),
               );
             }
           } else if (activeSection == 'parents' && canCreateParent) {
-            fab = FloatingActionButton(
+            fab = AdminCircularFab(
               key: const ValueKey('admin_add_parent_button'),
               tooltip: l10n.translate('admin_add_parent'),
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              shape: const CircleBorder(),
               onPressed: _openParentCreate,
-              child: Icon(Icons.add_rounded, size: 26.sp),
             );
           }
 

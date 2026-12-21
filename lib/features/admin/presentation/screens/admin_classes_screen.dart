@@ -17,6 +17,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminClassesScreen extends StatefulWidget {
   final AdminSession session;
@@ -249,19 +250,16 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
     final canEdit = _canEdit(AdminAction.edit);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: canCreate
+          ? AdminCircularFab(
+              key: const ValueKey('admin_classes_add_button'),
+              tooltip: l10n.translate('admin_new_class'),
+              onPressed: _createClass,
+            )
+          : null,
       body: Column(
         children: [
-          CustomAppBar(
-            title: l10n.translate('admin_classes_batches'),
-            actions: [
-              if (canCreate)
-                IconButton(
-                  tooltip: l10n.translate('admin_new_class'),
-                  onPressed: _createClass,
-                  icon: const Icon(Icons.add_rounded),
-                ),
-            ],
-          ),
+          CustomAppBar(title: l10n.translate('admin_classes_batches')),
           Expanded(
             child: AdminAsyncBody(
               loading: _loading,
@@ -276,7 +274,7 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
                 onRefresh: _load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
                   children: [
                     if (_error != null)
                       Padding(

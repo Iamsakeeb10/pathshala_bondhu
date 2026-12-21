@@ -243,7 +243,7 @@ class _AdminInboxScreenState extends State<AdminInboxScreen> {
                         onRefresh: _load,
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
                           children: [
                             if (_error != null)
                               Padding(

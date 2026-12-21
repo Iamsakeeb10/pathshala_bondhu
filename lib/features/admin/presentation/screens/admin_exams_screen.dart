@@ -14,6 +14,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 import 'admin_results_screen.dart';
 
 class AdminExamsScreen extends StatefulWidget {
@@ -175,19 +176,16 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
     final canEdit = _can(AdminAction.edit);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: canCreate
+          ? AdminCircularFab(
+              key: const ValueKey('admin_exams_add_button'),
+              tooltip: l10n.translate('admin_new_exam'),
+              onPressed: () => _editExam(),
+            )
+          : null,
       body: Column(
         children: [
-          CustomAppBar(
-            title: l10n.translate('admin_exams_results'),
-            actions: [
-              if (canCreate)
-                IconButton(
-                  tooltip: l10n.translate('admin_new_exam'),
-                  onPressed: () => _editExam(),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-            ],
-          ),
+          CustomAppBar(title: l10n.translate('admin_exams_results')),
           Expanded(
             child: AdminAsyncBody(
               loading: _loading,
@@ -202,7 +200,7 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
                 onRefresh: _load,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
                   children: [
                     if (_error != null)
                       Padding(

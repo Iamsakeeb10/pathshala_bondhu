@@ -19,6 +19,7 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminNoticesScreen extends StatefulWidget {
   final AdminSession session;
@@ -403,6 +404,31 @@ class _AdminNoticesScreenState extends State<AdminNoticesScreen> {
     }
   }
 
+  void _selectSection(String section) {
+    if (_section == section) return;
+    setState(() => _section = section);
+    if (section == 'send') {
+      if (_classes.isEmpty && !_optionsLoading) _loadOptions();
+    } else if (!_historyInitialized) {
+      _loadHistory();
+    }
+  }
+
+  Future<void> _openFilters(AppLocalizations l10n) async {
+    final selected = await showAdminFilterSheet<String>(
+      context: context,
+      builder: (_) => _AdminNoticesFilterSheet(
+        initialSection: _section,
+        labels: {
+          'send': l10n.translate('admin_send_notice'),
+          'history': l10n.translate('admin_sent_history'),
+        },
+      ),
+    );
+    if (selected == null || !mounted) return;
+    _selectSection(selected);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -414,45 +440,22 @@ class _AdminNoticesScreenState extends State<AdminNoticesScreen> {
             title: _section == 'history'
                 ? l10n.translate('admin_sent_history')
                 : l10n.translate('admin_send_notice'),
+            actions: [
+              if (_canSend)
+                AdminFilterButton(
+                  key: const ValueKey('admin_notices_filter_button'),
+                  tooltip: l10n.translate('admin_filters'),
+                  active: _section == 'history',
+                  onTap: () => _openFilters(l10n),
+                ),
+            ],
           ),
           Expanded(
             child: !_canView
                 ? const AdminForbiddenState()
-                : Column(
-                    children: [
-                      if (_canSend)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 0),
-                          child: AppFilterChipRow(
-                            children: [
-                              AppFilterChip(
-                                label: l10n.translate('admin_send_notice'),
-                                selected: _section == 'send',
-                                onTap: () {
-                                  setState(() => _section = 'send');
-                                  if (_classes.isEmpty && !_optionsLoading) {
-                                    _loadOptions();
-                                  }
-                                },
-                              ),
-                              AppFilterChip(
-                                label: l10n.translate('admin_sent_history'),
-                                selected: _section == 'history',
-                                onTap: () {
-                                  setState(() => _section = 'history');
-                                  if (!_historyInitialized) _loadHistory();
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      Expanded(
-                        child: _section == 'history'
-                            ? _historyBody(l10n)
-                            : _sendBody(l10n),
-                      ),
-                    ],
-                  ),
+                : _section == 'history'
+                ? _historyBody(l10n)
+                : _sendBody(l10n),
           ),
         ],
       ),
@@ -882,6 +885,54 @@ class _AdminNoticesScreenState extends State<AdminNoticesScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AdminNoticesFilterSheet extends StatefulWidget {
+  final String initialSection;
+  final Map<String, String> labels;
+
+  const _AdminNoticesFilterSheet({
+    required this.initialSection,
+    required this.labels,
+  });
+
+  @override
+  State<_AdminNoticesFilterSheet> createState() =>
+      _AdminNoticesFilterSheetState();
+}
+
+class _AdminNoticesFilterSheetState extends State<_AdminNoticesFilterSheet> {
+  late String _section;
+
+  @override
+  void initState() {
+    super.initState();
+    _section = widget.initialSection;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      onApply: () => Navigator.of(context).pop(_section),
+      children: [
+        AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+        SizedBox(height: 8.h),
+        AdminFilterChipWrap(
+          children: [
+            for (final section in const ['send', 'history'])
+              AdminFilterChipOption(
+                key: ValueKey('admin_notices_filter_$section'),
+                label: widget.labels[section] ?? section,
+                selected: _section == section,
+                onTap: () => setState(() => _section = section),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

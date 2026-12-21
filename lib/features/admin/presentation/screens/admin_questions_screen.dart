@@ -16,6 +16,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminQuestionsScreen extends StatefulWidget {
   final AdminSession session;
@@ -30,6 +31,8 @@ class AdminQuestionsScreen extends StatefulWidget {
 class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
   late final AdminV1Service _service;
   final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  bool _showSearch = false;
   bool _loading = true;
   bool _loadingMore = false;
   bool _forbidden = false;
@@ -134,7 +137,55 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _toggleSearch() {
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      FocusScope.of(context).unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
+  }
+
+  Future<void> _openFilters(AppLocalizations l10n) async {
+    final typeOptions = [
+      for (final type in _questionTypes)
+        AdminOption(id: type, label: _questionTypeLabel(l10n, type)),
+    ];
+    final difficultyOptions = [
+      for (final level in _difficulties)
+        AdminOption(id: level, label: _difficultyLabel(l10n, level)),
+    ];
+    final result = await showAdminFilterSheet<_QuestionFilterResult>(
+      context: context,
+      builder: (_) => _AdminQuestionsFilterSheet(
+        classes: _classes,
+        subjects: _subjects,
+        exams: _exams,
+        types: typeOptions,
+        difficulties: difficultyOptions,
+        initialClassId: _classId,
+        initialSubjectId: _subjectId,
+        initialExamId: _examId,
+        initialType: _questionType,
+        initialDifficulty: _difficulty,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _classId = result.classId;
+      _subjectId = result.subjectId;
+      _examId = result.examId;
+      _questionType = result.type;
+      _difficulty = result.difficulty;
+      _applyLocalFilters();
+    });
   }
 
   Future<void> _load({bool more = false}) async {
@@ -207,12 +258,15 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     final query = _search.text.trim().toLowerCase();
     _items = _allItems
         .where((item) {
-          if (_classId != null && (item.classId ?? '') != _classId)
+          if (_classId != null && (item.classId ?? '') != _classId) {
             return false;
+          }
           if (_subjectId != null && (item.subjectId ?? '') != _subjectId) {
             return false;
           }
-          if (_examId != null && (item.examId ?? '') != _examId) return false;
+          if (_examId != null && (item.examId ?? '') != _examId) {
+            return false;
+          }
           if (_questionType != null && (item.type ?? '') != _questionType) {
             return false;
           }
@@ -230,25 +284,6 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
           ].join(' ').toLowerCase().contains(query);
         })
         .toList(growable: false);
-  }
-
-  void _applyFilter(VoidCallback update) {
-    setState(() {
-      update();
-      _applyLocalFilters();
-    });
-  }
-
-  void _clearFilters() {
-    setState(() {
-      _classId = null;
-      _subjectId = null;
-      _examId = null;
-      _questionType = null;
-      _difficulty = null;
-      _search.clear();
-      _applyLocalFilters();
-    });
   }
 
   String _questionTypeLabel(AppLocalizations l10n, String? raw) {
@@ -494,117 +529,6 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     );
   }
 
-  Widget _filterDropdown({
-    required String? value,
-    required String allLabel,
-    required List<AdminOption> options,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return AppSurfaceDropdown<String>(
-      value: value ?? '',
-      hint: allLabel,
-      items: [
-        DropdownMenuItem(value: '', child: Text(allLabel)),
-        for (final option in options)
-          DropdownMenuItem(
-            value: option.id,
-            child: Text(
-              option.label.isEmpty ? option.id : option.label,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-      ],
-      onChanged: (selected) =>
-          onChanged((selected ?? '').isEmpty ? null : selected),
-    );
-  }
-
-  Widget _filterPanel(AppLocalizations l10n) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _filterDropdown(
-                  value: _classId,
-                  allLabel: l10n.translate('admin_all_class_batches'),
-                  options: _classes,
-                  onChanged: (value) => _applyFilter(() => _classId = value),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: _filterDropdown(
-                  value: _subjectId,
-                  allLabel: l10n.translate('admin_subject'),
-                  options: _subjects,
-                  onChanged: (value) => _applyFilter(() => _subjectId = value),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Row(
-            children: [
-              Expanded(
-                child: _filterDropdown(
-                  value: _examId,
-                  allLabel: l10n.translate('admin_all_exams'),
-                  options: _exams,
-                  onChanged: (value) => _applyFilter(() => _examId = value),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: _filterDropdown(
-                  value: _questionType,
-                  allLabel: l10n.translate('admin_all_question_types'),
-                  options: [
-                    for (final type in _questionTypes)
-                      AdminOption(
-                        id: type,
-                        label: _questionTypeLabel(l10n, type),
-                      ),
-                  ],
-                  onChanged: (value) =>
-                      _applyFilter(() => _questionType = value),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Row(
-            children: [
-              Expanded(
-                child: _filterDropdown(
-                  value: _difficulty,
-                  allLabel: l10n.translate('admin_all_difficulties'),
-                  options: [
-                    for (final level in _difficulties)
-                      AdminOption(
-                        id: level,
-                        label: _difficultyLabel(l10n, level),
-                      ),
-                  ],
-                  onChanged: (value) => _applyFilter(() => _difficulty = value),
-                ),
-              ),
-              if (_hasActiveFilters) ...[
-                SizedBox(width: 8.w),
-                TextButton(
-                  onPressed: _clearFilters,
-                  child: Text(l10n.translate('admin_clear_filters')),
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -612,29 +536,30 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('admin_question_bank')),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-            child: TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _load(),
-              decoration: InputDecoration(
-                hintText: l10n.translate('admin_search_questions'),
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () {
-                          _search.clear();
-                          setState(_applyLocalFilters);
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+          CustomAppBar(
+            title: l10n.translate('admin_question_bank'),
+            actions: [
+              AppBarCircleButton(
+                key: const ValueKey('admin_questions_search_button'),
+                icon: _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                tooltip: l10n.translate('admin_search'),
+                onTap: _toggleSearch,
               ),
-            ),
+              AdminFilterButton(
+                key: const ValueKey('admin_questions_filter_button'),
+                tooltip: l10n.translate('admin_filters'),
+                active: _hasActiveFilters,
+                onTap: () => _openFilters(l10n),
+              ),
+            ],
           ),
-          _filterPanel(l10n),
+          AdminCollapsibleSearch(
+            visible: _showSearch,
+            controller: _search,
+            focusNode: _searchFocus,
+            hintText: l10n.translate('admin_search_questions'),
+            onChanged: (_) => setState(_applyLocalFilters),
+          ),
           Expanded(
             child: AdminAsyncBody(
               loading: _loading,
@@ -705,6 +630,168 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _QuestionFilterResult {
+  final String? classId;
+  final String? subjectId;
+  final String? examId;
+  final String? type;
+  final String? difficulty;
+
+  const _QuestionFilterResult({
+    this.classId,
+    this.subjectId,
+    this.examId,
+    this.type,
+    this.difficulty,
+  });
+}
+
+class _AdminQuestionsFilterSheet extends StatefulWidget {
+  final List<AdminOption> classes;
+  final List<AdminOption> subjects;
+  final List<AdminOption> exams;
+  final List<AdminOption> types;
+  final List<AdminOption> difficulties;
+  final String? initialClassId;
+  final String? initialSubjectId;
+  final String? initialExamId;
+  final String? initialType;
+  final String? initialDifficulty;
+
+  const _AdminQuestionsFilterSheet({
+    required this.classes,
+    required this.subjects,
+    required this.exams,
+    required this.types,
+    required this.difficulties,
+    this.initialClassId,
+    this.initialSubjectId,
+    this.initialExamId,
+    this.initialType,
+    this.initialDifficulty,
+  });
+
+  @override
+  State<_AdminQuestionsFilterSheet> createState() =>
+      _AdminQuestionsFilterSheetState();
+}
+
+class _AdminQuestionsFilterSheetState
+    extends State<_AdminQuestionsFilterSheet> {
+  String? _classId;
+  String? _subjectId;
+  String? _examId;
+  String? _type;
+  String? _difficulty;
+
+  @override
+  void initState() {
+    super.initState();
+    _classId = widget.initialClassId;
+    _subjectId = widget.initialSubjectId;
+    _examId = widget.initialExamId;
+    _type = widget.initialType;
+    _difficulty = widget.initialDifficulty;
+  }
+
+  bool get _hasFilters =>
+      _classId != null ||
+      _subjectId != null ||
+      _examId != null ||
+      _type != null ||
+      _difficulty != null;
+
+  Widget _dropdown({
+    required String? value,
+    required String allLabel,
+    required List<AdminOption> options,
+    required ValueChanged<String?> onChanged,
+  }) {
+    final valid = value != null && options.any((option) => option.id == value);
+    return AppSurfaceDropdown<String>(
+      value: valid ? value : '',
+      hint: allLabel,
+      items: [
+        DropdownMenuItem(value: '', child: Text(allLabel)),
+        for (final option in options)
+          DropdownMenuItem(
+            value: option.id,
+            child: Text(
+              option.label.isEmpty ? option.id : option.label,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (selected) {
+        final normalized = (selected ?? '').trim();
+        onChanged(normalized.isEmpty ? null : normalized);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      onClear: _hasFilters
+          ? () => setState(() {
+              _classId = null;
+              _subjectId = null;
+              _examId = null;
+              _type = null;
+              _difficulty = null;
+            })
+          : null,
+      onApply: () => Navigator.of(context).pop(
+        _QuestionFilterResult(
+          classId: _classId,
+          subjectId: _subjectId,
+          examId: _examId,
+          type: _type,
+          difficulty: _difficulty,
+        ),
+      ),
+      children: [
+        _dropdown(
+          value: _classId,
+          allLabel: l10n.translate('admin_all_class_batches'),
+          options: widget.classes,
+          onChanged: (value) => setState(() => _classId = value),
+        ),
+        SizedBox(height: 12.h),
+        _dropdown(
+          value: _subjectId,
+          allLabel: l10n.translate('admin_subject'),
+          options: widget.subjects,
+          onChanged: (value) => setState(() => _subjectId = value),
+        ),
+        SizedBox(height: 12.h),
+        _dropdown(
+          value: _examId,
+          allLabel: l10n.translate('admin_all_exams'),
+          options: widget.exams,
+          onChanged: (value) => setState(() => _examId = value),
+        ),
+        SizedBox(height: 12.h),
+        _dropdown(
+          value: _type,
+          allLabel: l10n.translate('admin_all_question_types'),
+          options: widget.types,
+          onChanged: (value) => setState(() => _type = value),
+        ),
+        SizedBox(height: 12.h),
+        _dropdown(
+          value: _difficulty,
+          allLabel: l10n.translate('admin_all_difficulties'),
+          options: widget.difficulties,
+          onChanged: (value) => setState(() => _difficulty = value),
+        ),
+      ],
     );
   }
 }

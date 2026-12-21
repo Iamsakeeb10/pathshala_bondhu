@@ -14,6 +14,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 enum AdminStaffKind { teacher, employee }
 
@@ -36,6 +37,8 @@ class AdminStaffListScreen extends StatefulWidget {
 class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
   late final AdminV1Service _service;
   final TextEditingController _search = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  bool _showSearch = false;
   bool _loading = true;
   bool _loadingMore = false;
   bool _forbidden = false;
@@ -61,7 +64,20 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _toggleSearch() {
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      FocusScope.of(context).unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
   }
 
   Future<void> _load({bool more = false}) async {
@@ -264,27 +280,24 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: title),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-            child: TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => setState(_applyFilter),
-              decoration: InputDecoration(
-                hintText: l10n.translate('admin_search'),
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _search.text.isEmpty
-                    ? null
-                    : IconButton(
-                        onPressed: () {
-                          _search.clear();
-                          setState(_applyFilter);
-                        },
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+          CustomAppBar(
+            title: title,
+            actions: [
+              AppBarCircleButton(
+                key: const ValueKey('admin_staff_search_button'),
+                icon: _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                tooltip: l10n.translate('admin_search'),
+                onTap: _toggleSearch,
               ),
-            ),
+            ],
+          ),
+          AdminCollapsibleSearch(
+            visible: _showSearch,
+            controller: _search,
+            focusNode: _searchFocus,
+            hintText: l10n.translate('admin_search'),
+            padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
+            onChanged: (_) => setState(_applyFilter),
           ),
           Expanded(
             child: AdminAsyncBody(

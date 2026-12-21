@@ -5,9 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
-import '../../../../shared/widgets/app_filter_chip.dart';
-import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/custom_button.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/app_surface_dropdown.dart';
 import '../../models/admin_form_models.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -24,6 +23,7 @@ import '../widgets/admin_drawer_scope.dart';
 import '../widgets/admin_fee_widgets.dart';
 import '../widgets/admin_menu_button.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 import 'admin_class_fee_form_screen.dart';
 import 'admin_fee_collect_screen.dart';
 import 'admin_fee_reminder_screen.dart';
@@ -86,8 +86,12 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
   final _monthlySearchController = TextEditingController();
   final _duesSearchController = TextEditingController();
   final _otherSearchController = TextEditingController();
+  final _monthlySearchFocus = FocusNode();
+  final _duesSearchFocus = FocusNode();
+  final _otherSearchFocus = FocusNode();
 
   String _section = 'monthly';
+  bool _showSearch = false;
   bool _monthlyInitialized = false;
   bool _duesInitialized = false;
   bool _otherInitialized = false;
@@ -253,6 +257,9 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     _monthlySearchController.dispose();
     _duesSearchController.dispose();
     _otherSearchController.dispose();
+    _monthlySearchFocus.dispose();
+    _duesSearchFocus.dispose();
+    _otherSearchFocus.dispose();
     _monthlyProvider.dispose();
     _unpaidProvider.dispose();
     _otherProvider.dispose();
@@ -314,12 +321,6 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         }
         break;
     }
-  }
-
-  Future<void> _selectSection(String section) async {
-    if (section == _section) return;
-    setState(() => _section = section);
-    await _ensureSectionLoaded(section);
   }
 
   Future<void> _openCollect({
@@ -502,6 +503,148 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     );
   }
 
+  String _sectionTitle(AppLocalizations l10n, String section) {
+    return l10n.translate(_sectionLabelKey(section));
+  }
+
+  TextEditingController _searchController(String section) {
+    if (section == 'monthly') return _monthlySearchController;
+    if (section == 'dues') return _duesSearchController;
+    return _otherSearchController;
+  }
+
+  FocusNode _searchFocus(String section) {
+    if (section == 'monthly') return _monthlySearchFocus;
+    if (section == 'dues') return _duesSearchFocus;
+    return _otherSearchFocus;
+  }
+
+  void _toggleSearch(String section) {
+    if (section != 'monthly' && section != 'dues' && section != 'other') {
+      return;
+    }
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      FocusScope.of(context).unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _searchFocus(section).requestFocus();
+    });
+  }
+
+  void _onSearchChanged(String section, String value) {
+    if (section == 'monthly') {
+      _monthlyProvider.setSearch(value);
+    } else if (section == 'dues') {
+      _unpaidProvider.setSearch(value);
+    } else {
+      _otherProvider.setSearch(value);
+    }
+  }
+
+  List<AdminOption> _filterClasses(String section) {
+    if (section == 'monthly') {
+      return _monthlyProvider.classes.isNotEmpty
+          ? _monthlyProvider.classes
+          : _classesFromFees(_monthlyProvider.fees);
+    }
+    if (section == 'dues') return _unpaidProvider.classes;
+    return const [];
+  }
+
+  Future<void> _openFilters(
+    AppLocalizations l10n,
+    String activeSection,
+    List<String> sections,
+  ) async {
+    final result = await showAdminFilterSheet<_FeesFilterResult>(
+      context: context,
+      builder: (_) => _AdminFeesFilterSheet(
+        sections: sections,
+        initialSection: activeSection,
+        initialStatus: _monthlyProvider.status,
+        initialClassId: activeSection == 'dues'
+            ? _unpaidProvider.classId
+            : _monthlyProvider.classId,
+        initialMonth: activeSection == 'dues'
+            ? _unpaidProvider.month
+            : _monthlyProvider.month,
+        initialYear: activeSection == 'dues'
+            ? _unpaidProvider.year
+            : _monthlyProvider.year,
+        classOptions: _filterClasses(activeSection),
+      ),
+    );
+    if (result == null || !mounted) return;
+    final sectionChanged = result.section != activeSection;
+    if (sectionChanged) {
+      setState(() {
+        _section = result.section;
+        _showSearch = false;
+      });
+      FocusScope.of(context).unfocus();
+      await _ensureSectionLoaded(result.section);
+    }
+    if (!mounted) return;
+    if (result.section == 'monthly') {
+      await _monthlyProvider.updateFilters(
+        classId: result.classId,
+        status: result.status,
+        month: result.month,
+        year: result.year,
+      );
+    } else if (result.section == 'dues') {
+      _unpaidProvider.updateFilters(
+        classId: result.classId,
+        month: result.month,
+        year: result.year,
+      );
+    }
+  }
+
+  Widget? _sectionFab(
+    BuildContext context,
+    AppLocalizations l10n,
+    String section,
+  ) {
+    switch (section) {
+      case 'monthly':
+      case 'dues':
+        if (!_canAddFees) return null;
+        return AdminCircularFab(
+          key: const ValueKey('admin_fees_collect_button'),
+          tooltip: l10n.translate('admin_collect_fee'),
+          onPressed: _openCollect,
+        );
+      case 'other':
+        if (!_canAddFinance) return null;
+        return AdminCircularFab(
+          key: const ValueKey('admin_fees_other_button'),
+          tooltip: l10n.translate('admin_new_other_fee'),
+          onPressed: _openOtherForm,
+        );
+      case 'types':
+        if (!AdminV1Flags.feeTypeForm || !_canAddFees) return null;
+        return AdminCircularFab(
+          key: const ValueKey('admin_fees_type_button'),
+          tooltip: l10n.translate('admin_new_fee_type'),
+          onPressed: _openTypeForm,
+        );
+      case 'class_fees':
+        if (!AdminV1Flags.classFeeForm || !_canAddFees) return null;
+        return AdminCircularFab(
+          key: const ValueKey('admin_fees_class_fee_button'),
+          tooltip: l10n.translate('admin_new_class_fee'),
+          onPressed: _openClassFeeForm,
+        );
+      default:
+        return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -509,106 +652,100 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     if (sections.isNotEmpty && !sections.contains(_section)) {
       _section = sections.first;
     }
+    final activeSection = _section;
+    final supportsSearch =
+        activeSection == 'monthly' ||
+        activeSection == 'dues' ||
+        activeSection == 'other';
+    final hasActiveFilters = activeSection == 'monthly'
+        ? (_monthlyProvider.classId != null ||
+              _monthlyProvider.status != null ||
+              _monthlyProvider.month != null ||
+              _monthlyProvider.year != null)
+        : activeSection == 'dues'
+        ? (_unpaidProvider.classId != null ||
+              _unpaidProvider.month != null ||
+              _unpaidProvider.year != null)
+        : false;
+    final searchHint = activeSection == 'dues'
+        ? l10n.translate('admin_search_dues')
+        : l10n.translate('admin_search_fees');
+
     return _FinanceVisibility(
       visible: widget.session.canSeeFinance,
-      child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        body: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              color: Theme.of(context).scaffoldBackgroundColor,
-              padding: EdgeInsets.fromLTRB(
-                16.w,
-                MediaQuery.of(context).padding.top + 16.h,
-                16.w,
-                8.h,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (AdminDrawerScope.maybeOf(context) != null) ...[
-                        const AdminMenuButton(),
-                        SizedBox(width: 12.w),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              l10n.translate('fees'),
-                              style: TextStyle(
-                                fontSize: 22.sp,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.inkOf(context),
-                              ),
-                            ),
-                            SizedBox(height: 2.h),
-                            Text(
-                              l10n.translate('admin_fees_subtitle'),
-                              style: TextStyle(
-                                fontSize: 12.sp,
-                                color: AppColors.mutedOf(context),
-                              ),
-                            ),
-                          ],
-                        ),
+      child: Builder(
+        builder: (context) {
+          return Scaffold(
+            backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            floatingActionButton: sections.isEmpty
+                ? null
+                : _sectionFab(context, l10n, activeSection),
+            body: Column(
+              children: [
+                CustomAppBar(
+                  title: sections.isEmpty
+                      ? l10n.translate('fees')
+                      : _sectionTitle(l10n, activeSection),
+                  subtitle: l10n.translate('admin_fees_subtitle'),
+                  showBackButton: false,
+                  leading: AdminDrawerScope.maybeOf(context) == null
+                      ? null
+                      : const AdminMenuButton(),
+                  actions: [
+                    if (supportsSearch)
+                      AppBarCircleButton(
+                        key: const ValueKey('admin_fees_search_button'),
+                        icon: _showSearch
+                            ? Icons.close_rounded
+                            : Icons.search_rounded,
+                        tooltip: l10n.translate('admin_search'),
+                        onTap: () => _toggleSearch(activeSection),
                       ),
-                    ],
-                  ),
-                  if (sections.isNotEmpty) ...[
-                    SizedBox(height: 12.h),
-                    Wrap(
-                      spacing: 8.w,
-                      runSpacing: 8.h,
-                      children: [
-                        if (_canAddFees)
-                          AppFilterChip(
-                            label: l10n.translate('admin_collect_fee'),
-                            selected: false,
-                            onTap: () => _openCollect(),
-                          ),
-                        if (_canRemind && _canViewFees)
-                          AppFilterChip(
-                            label: l10n.translate('admin_send_reminder'),
-                            selected: false,
-                            onTap: () => _openReminder(),
-                          ),
-                      ],
-                    ),
-                    SizedBox(height: 12.h),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          for (final section in sections) ...[
-                            AppFilterChip(
-                              label: l10n.translate(_sectionLabelKey(section)),
-                              selected: _section == section,
-                              onTap: () => _selectSection(section),
-                            ),
-                            SizedBox(width: 8.w),
-                          ],
-                        ],
+                    if (sections.length > 1 ||
+                        activeSection == 'monthly' ||
+                        activeSection == 'dues')
+                      AdminFilterButton(
+                        key: const ValueKey('admin_fees_filter_button'),
+                        tooltip: l10n.translate('admin_filters'),
+                        active: hasActiveFilters,
+                        onTap: () =>
+                            _openFilters(l10n, activeSection, sections),
                       ),
-                    ),
+                    if (_canRemind && _canViewFees)
+                      AppBarCircleButton(
+                        key: const ValueKey('admin_fees_reminder_button'),
+                        icon: Icons.send_rounded,
+                        tooltip: l10n.translate('admin_send_reminder'),
+                        onTap: _openReminder,
+                      ),
                   ],
-                ],
-              ),
+                ),
+                if (sections.isNotEmpty)
+                  AdminCollapsibleSearch(
+                    visible: _showSearch && supportsSearch,
+                    controller: _searchController(activeSection),
+                    focusNode: _searchFocus(activeSection),
+                    hintText: searchHint,
+                    onChanged: (value) =>
+                        _onSearchChanged(activeSection, value),
+                    isBusy: activeSection == 'monthly'
+                        ? _monthlyProvider.isLoading
+                        : activeSection == 'other'
+                        ? _otherProvider.isLoading
+                        : false,
+                  ),
+                Expanded(
+                  child: sections.isEmpty
+                      ? EmptyState(
+                          icon: Icons.lock_outline,
+                          message: l10n.translate('admin_permission_denied'),
+                        )
+                      : _sectionBody(context, l10n),
+                ),
+              ],
             ),
-            Expanded(
-              child: sections.isEmpty
-                  ? EmptyState(
-                      icon: Icons.lock_outline,
-                      message: l10n.translate('admin_permission_denied'),
-                    )
-                  : _sectionBody(context, l10n),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -736,78 +873,30 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-          child: AppSearchField(
-            controller: _monthlySearchController,
-            hintText: l10n.translate('admin_search_fees'),
-            isBusy: provider.isLoading,
-            onChanged: (value) {
-              provider.setSearch(value);
-            },
-            onClear: () {
-              _monthlySearchController.clear();
-              provider.setSearch('');
-            },
-          ),
-        ),
-        SizedBox(
-          height: 36.h,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            children: [
-              for (final status in const [
-                null,
-                'paid',
-                'pending',
-                'cancelled',
-              ]) ...[
-                AppFilterChip(
-                  label: status == null
-                      ? l10n.translate('admin_all_status')
-                      : adminFeeStatusLabel(l10n, status),
-                  selected: provider.status == status,
-                  onTap: () => provider.setStatusFilter(status),
-                ),
-                SizedBox(width: 8.w),
-              ],
-            ],
-          ),
-        ),
-        _feeFilters(
-          l10n,
-          classes: provider.classes.isNotEmpty
-              ? provider.classes
-              : _classesFromFees(fees),
-          classId: provider.classId,
-          month: provider.month,
-          year: provider.year,
-          onClass: provider.setClassFilter,
-          onMonth: provider.setMonthFilter,
-          onYear: provider.setYearFilter,
-        ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton.icon(
-            onPressed: fees.isEmpty
-                ? null
-                : () => shareAdminText(
-                    context,
-                    [
-                      l10n.translate('admin_monthly_fees'),
-                      for (final fee in fees)
-                        [
-                          fee.studentName ?? '',
-                          fee.className ?? '',
-                          '${adminMonthLabel(l10n, fee.month)} ${fee.paymentYear ?? ''}',
-                          _visibleMoney(context, fee.payable),
-                          adminFeeStatusLabel(l10n, fee.status),
-                        ].where((part) => part.trim().isNotEmpty).join(' · '),
-                    ].join('\n'),
-                    copiedMessage: l10n.translate('admin_fee_list_copied'),
-                  ),
-            icon: const Icon(Icons.share_outlined, size: 16),
-            label: Text(l10n.translate('admin_share_fee_list')),
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: fees.isEmpty
+                  ? null
+                  : () => shareAdminText(
+                      context,
+                      [
+                        l10n.translate('admin_monthly_fees'),
+                        for (final fee in fees)
+                          [
+                            fee.studentName ?? '',
+                            fee.className ?? '',
+                            '${adminMonthLabel(l10n, fee.month)} ${fee.paymentYear ?? ''}',
+                            _visibleMoney(context, fee.payable),
+                            adminFeeStatusLabel(l10n, fee.status),
+                          ].where((part) => part.trim().isNotEmpty).join(' · '),
+                      ].join('\n'),
+                      copiedMessage: l10n.translate('admin_fee_list_copied'),
+                    ),
+              icon: const Icon(Icons.share_outlined, size: 16),
+              label: Text(l10n.translate('admin_share_fee_list')),
+            ),
           ),
         ),
         Expanded(
@@ -867,87 +956,6 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     ];
   }
 
-  Widget _feeFilters(
-    AppLocalizations l10n, {
-    required List<AdminOption> classes,
-    required String? classId,
-    required String? month,
-    required int? year,
-    required ValueChanged<String?> onClass,
-    required ValueChanged<String?> onMonth,
-    required ValueChanged<int?> onYear,
-  }) {
-    final years = [for (var value = 2020; value <= 2099; value++) value];
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-      child: Column(
-        children: [
-          AppSurfaceDropdown<String>(
-            value: classId ?? '',
-            hint: l10n.translate('admin_all_class_batches'),
-            items: [
-              DropdownMenuItem(
-                value: '',
-                child: Text(l10n.translate('admin_all_class_batches')),
-              ),
-              for (final option in classes)
-                DropdownMenuItem(
-                  value: option.id,
-                  child: Text(option.label, overflow: TextOverflow.ellipsis),
-                ),
-              if (classId != null &&
-                  classId.isNotEmpty &&
-                  !classes.any((option) => option.id == classId))
-                DropdownMenuItem(value: classId, child: Text(classId)),
-            ],
-            onChanged: (value) => onClass((value ?? '').isEmpty ? null : value),
-          ),
-          SizedBox(height: 8.h),
-          Row(
-            children: [
-              Expanded(
-                child: AppSurfaceDropdown<String>(
-                  value: month ?? '',
-                  hint: l10n.translate('admin_all_months'),
-                  items: [
-                    DropdownMenuItem(
-                      value: '',
-                      child: Text(l10n.translate('admin_all_months')),
-                    ),
-                    for (final value in kAdminFeeMonths)
-                      DropdownMenuItem(
-                        value: value,
-                        child: Text(adminMonthLabel(l10n, value)),
-                      ),
-                  ],
-                  onChanged: (value) =>
-                      onMonth((value ?? '').isEmpty ? null : value),
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: AppSurfaceDropdown<int>(
-                  value: year ?? 0,
-                  hint: l10n.translate('admin_all_years'),
-                  items: [
-                    DropdownMenuItem(
-                      value: 0,
-                      child: Text(l10n.translate('admin_all_years')),
-                    ),
-                    for (final value in years)
-                      DropdownMenuItem(value: value, child: Text('$value')),
-                  ],
-                  onChanged: (value) =>
-                      onYear(value == null || value == 0 ? null : value),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _duesBody(
     BuildContext context,
     AdminUnpaidFeesProvider provider,
@@ -966,30 +974,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-          child: AppSearchField(
-            controller: _duesSearchController,
-            hintText: l10n.translate('admin_search_dues'),
-            isBusy: provider.isLoading,
-            onChanged: provider.setSearch,
-            onClear: () {
-              _duesSearchController.clear();
-              provider.setSearch('');
-            },
-          ),
-        ),
-        _feeFilters(
-          l10n,
-          classes: provider.classes,
-          classId: provider.classId,
-          month: provider.month,
-          year: provider.year,
-          onClass: provider.setClassFilter,
-          onMonth: provider.setMonthFilter,
-          onYear: provider.setYearFilter,
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
           child: Row(
             children: [
               Expanded(
@@ -1072,33 +1057,6 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     final receipts = provider.filteredReceipts;
     return Column(
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-          child: Row(
-            children: [
-              Expanded(
-                child: AppSearchField(
-                  controller: _otherSearchController,
-                  hintText: l10n.translate('admin_search_fees'),
-                  isBusy: provider.isLoading,
-                  onChanged: provider.setSearch,
-                  onClear: () {
-                    _otherSearchController.clear();
-                    provider.setSearch('');
-                  },
-                ),
-              ),
-              if (_canAddFinance) ...[
-                SizedBox(width: 8.w),
-                IconButton.filled(
-                  tooltip: l10n.translate('admin_new_other_fee'),
-                  onPressed: () => _openOtherForm(),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-              ],
-            ],
-          ),
-        ),
         Expanded(
           child: provider.isLoading && !provider.isInitialized
               ? Center(child: LoadingShimmer.list())
@@ -1163,20 +1121,6 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     final types = provider.feeTypes;
     return Column(
       children: [
-        if (AdminV1Flags.feeTypeForm && _canAddFees)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: CustomButton(
-                text: l10n.translate('admin_new_fee_type'),
-                icon: Icons.add_rounded,
-                width: 180.w,
-                height: 42.h,
-                onPressed: () => _openTypeForm(),
-              ),
-            ),
-          ),
         Expanded(
           child: provider.isLoading && !provider.isInitialized
               ? Center(child: LoadingShimmer.list())
@@ -1226,20 +1170,6 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     final amounts = provider.amounts;
     return Column(
       children: [
-        if (AdminV1Flags.classFeeForm && _canAddFees)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: CustomButton(
-                text: l10n.translate('admin_new_class_fee'),
-                icon: Icons.add_rounded,
-                width: 200.w,
-                height: 42.h,
-                onPressed: () => _openClassFeeForm(),
-              ),
-            ),
-          ),
         Expanded(
           child: provider.isLoading && !provider.isInitialized
               ? Center(child: LoadingShimmer.list())
@@ -1540,6 +1470,232 @@ class _SimpleTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FeesFilterResult {
+  final String section;
+  final String? status;
+  final String? classId;
+  final String? month;
+  final int? year;
+
+  const _FeesFilterResult({
+    required this.section,
+    this.status,
+    this.classId,
+    this.month,
+    this.year,
+  });
+}
+
+class _AdminFeesFilterSheet extends StatefulWidget {
+  final List<String> sections;
+  final String initialSection;
+  final String? initialStatus;
+  final String? initialClassId;
+  final String? initialMonth;
+  final int? initialYear;
+  final List<AdminOption> classOptions;
+
+  const _AdminFeesFilterSheet({
+    required this.sections,
+    required this.initialSection,
+    this.initialStatus,
+    this.initialClassId,
+    this.initialMonth,
+    this.initialYear,
+    required this.classOptions,
+  });
+
+  @override
+  State<_AdminFeesFilterSheet> createState() => _AdminFeesFilterSheetState();
+}
+
+class _AdminFeesFilterSheetState extends State<_AdminFeesFilterSheet> {
+  late String _section;
+  String? _status;
+  String? _classId;
+  String? _month;
+  int? _year;
+
+  @override
+  void initState() {
+    super.initState();
+    _section = widget.initialSection;
+    _status = widget.initialStatus;
+    _classId = widget.initialClassId;
+    _month = widget.initialMonth;
+    _year = widget.initialYear;
+  }
+
+  String _sectionLabel(AppLocalizations l10n, String section) {
+    switch (section) {
+      case 'monthly':
+        return l10n.translate('admin_monthly_fees');
+      case 'dues':
+        return l10n.translate('admin_dues');
+      case 'other':
+        return l10n.translate('admin_other_fees');
+      case 'accounting':
+        return l10n.translate('admin_income_expenses');
+      case 'types':
+        return l10n.translate('admin_fee_types');
+      case 'class_fees':
+        return l10n.translate('admin_class_fees');
+      default:
+        return l10n.translate('admin_reports');
+    }
+  }
+
+  bool get _showsStudentFilters => _section == 'monthly' || _section == 'dues';
+
+  bool get _hasFilters =>
+      _showsStudentFilters &&
+      (_status != null || _classId != null || _month != null || _year != null);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final years = [for (var value = 2020; value <= 2099; value++) value];
+    final classOptions = widget.classOptions;
+    final hasSelectedClass = classOptions.any(
+      (option) => option.id == _classId,
+    );
+
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      subtitle: _sectionLabel(l10n, _section),
+      onClear: _hasFilters
+          ? () => setState(() {
+              _status = null;
+              _classId = null;
+              _month = null;
+              _year = null;
+            })
+          : null,
+      onApply: () => Navigator.of(context).pop(
+        _FeesFilterResult(
+          section: _section,
+          status: _status,
+          classId: _classId,
+          month: _month,
+          year: _year,
+        ),
+      ),
+      children: [
+        if (widget.sections.length > 1) ...[
+          AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              for (final section in widget.sections)
+                AdminFilterChipOption(
+                  key: ValueKey('admin_fees_filter_section_$section'),
+                  label: _sectionLabel(l10n, section),
+                  selected: _section == section,
+                  onTap: () => setState(() {
+                    if (_section == section) return;
+                    _section = section;
+                    _status = null;
+                    _classId = null;
+                    _month = null;
+                    _year = null;
+                  }),
+                ),
+            ],
+          ),
+          SizedBox(height: 18.h),
+        ],
+        if (_section == 'monthly') ...[
+          AdminFilterSectionLabel(l10n.translate('admin_status')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              for (final status in const [null, 'paid', 'pending', 'cancelled'])
+                AdminFilterChipOption(
+                  label: status == null
+                      ? l10n.translate('admin_all_status')
+                      : adminFeeStatusLabel(l10n, status),
+                  selected: _status == status,
+                  onTap: () => setState(() => _status = status),
+                ),
+            ],
+          ),
+          SizedBox(height: 18.h),
+        ],
+        if (_showsStudentFilters) ...[
+          AdminFilterSectionLabel(l10n.translate('admin_class_batch')),
+          SizedBox(height: 8.h),
+          AppSurfaceDropdown<String>(
+            value: hasSelectedClass ? _classId : '',
+            hint: l10n.translate('admin_all_class_batches'),
+            items: [
+              DropdownMenuItem(
+                value: '',
+                child: Text(l10n.translate('admin_all_class_batches')),
+              ),
+              for (final option in classOptions)
+                DropdownMenuItem(
+                  value: option.id,
+                  child: Text(
+                    option.label.isEmpty ? option.id : option.label,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (value) => setState(() {
+              final normalized = (value ?? '').trim();
+              _classId = normalized.isEmpty ? null : normalized;
+            }),
+          ),
+          SizedBox(height: 18.h),
+          Row(
+            children: [
+              Expanded(
+                child: AppSurfaceDropdown<String>(
+                  value: _month ?? '',
+                  hint: l10n.translate('admin_all_months'),
+                  items: [
+                    DropdownMenuItem(
+                      value: '',
+                      child: Text(l10n.translate('admin_all_months')),
+                    ),
+                    for (final value in kAdminFeeMonths)
+                      DropdownMenuItem(
+                        value: value,
+                        child: Text(adminMonthLabel(l10n, value)),
+                      ),
+                  ],
+                  onChanged: (value) => setState(() {
+                    final normalized = (value ?? '').trim();
+                    _month = normalized.isEmpty ? null : normalized;
+                  }),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: AppSurfaceDropdown<int>(
+                  value: _year ?? 0,
+                  hint: l10n.translate('admin_all_years'),
+                  items: [
+                    DropdownMenuItem(
+                      value: 0,
+                      child: Text(l10n.translate('admin_all_years')),
+                    ),
+                    for (final value in years)
+                      DropdownMenuItem(value: value, child: Text('$value')),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _year = value == 0 ? null : value),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 4.h),
+        ],
+      ],
     );
   }
 }

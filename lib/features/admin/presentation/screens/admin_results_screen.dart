@@ -7,6 +7,7 @@ import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_dialog_shell.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/app_surface_dropdown.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_form_models.dart';
@@ -17,6 +18,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminResultsScreen extends StatefulWidget {
   final AdminSession session;
@@ -259,6 +261,35 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
     await _loadSheet();
     if (_tab == 'results') await _loadResults();
     if (_tab == 'publish') await _loadPublish();
+  }
+
+  Future<void> _selectTab(String tab) async {
+    if (_tab == tab) return;
+    setState(() => _tab = tab);
+    if (tab == 'results' && !_resultsLoaded) await _loadResults();
+    if (tab == 'publish' && !_publishLoaded) await _loadPublish();
+  }
+
+  Future<void> _openFilters(AppLocalizations l10n) async {
+    final result = await showAdminFilterSheet<_ResultFilterResult>(
+      context: context,
+      builder: (_) => _AdminResultsFilterSheet(
+        classes: _classes,
+        initialClassId: _classId,
+        initialTab: _tab,
+        tabLabels: {
+          'entry': l10n.translate('admin_marks_entry'),
+          'results': l10n.translate('admin_results'),
+          'publish': l10n.translate('admin_publish'),
+        },
+      ),
+    );
+    if (result == null || !mounted) return;
+    if (result.classId != null && result.classId != _classId) {
+      await _selectClass(result.classId);
+    }
+    if (!mounted) return;
+    await _selectTab(result.tab);
   }
 
   Future<void> _saveMarks() async {
@@ -655,6 +686,14 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
         children: [
           CustomAppBar(
             title: '${l10n.translate('admin_results')} · ${widget.exam.name}',
+            actions: [
+              AdminFilterButton(
+                key: const ValueKey('admin_results_filter_button'),
+                tooltip: l10n.translate('admin_filters'),
+                active: _tab != 'entry',
+                onTap: () => _openFilters(l10n),
+              ),
+            ],
           ),
           Expanded(
             child: AdminAsyncBody(
@@ -667,53 +706,8 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
               emptyIcon: Icons.class_outlined,
               onRetry: _loadClasses,
               child: ListView(
-                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
                 children: [
-                  DropdownButtonFormField<String>(
-                    value: _classId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.translate('admin_class_batch'),
-                    ),
-                    items: [
-                      for (final option in _classes)
-                        DropdownMenuItem(
-                          value: option.id,
-                          child: Text(
-                            option.label.isEmpty ? option.id : option.label,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: _selectClass,
-                  ),
-                  SizedBox(height: 12.h),
-                  AppFilterChipRow(
-                    children: [
-                      AppFilterChip(
-                        label: l10n.translate('admin_marks_entry'),
-                        selected: _tab == 'entry',
-                        onTap: () => setState(() => _tab = 'entry'),
-                      ),
-                      AppFilterChip(
-                        label: l10n.translate('admin_results'),
-                        selected: _tab == 'results',
-                        onTap: () {
-                          setState(() => _tab = 'results');
-                          if (!_resultsLoaded) _loadResults();
-                        },
-                      ),
-                      AppFilterChip(
-                        label: l10n.translate('admin_publish'),
-                        selected: _tab == 'publish',
-                        onTap: () {
-                          setState(() => _tab = 'publish');
-                          if (!_publishLoaded) _loadPublish();
-                        },
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 12.h),
                   if (_tab == 'entry') _entrySection(l10n),
                   if (_tab == 'results') _resultsSection(l10n),
                   if (_tab == 'publish') _publishSection(l10n),
@@ -1117,6 +1111,93 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ResultFilterResult {
+  final String tab;
+  final String? classId;
+
+  const _ResultFilterResult({required this.tab, this.classId});
+}
+
+class _AdminResultsFilterSheet extends StatefulWidget {
+  final List<AdminOption> classes;
+  final String? initialClassId;
+  final String initialTab;
+  final Map<String, String> tabLabels;
+
+  const _AdminResultsFilterSheet({
+    required this.classes,
+    required this.initialClassId,
+    required this.initialTab,
+    required this.tabLabels,
+  });
+
+  @override
+  State<_AdminResultsFilterSheet> createState() =>
+      _AdminResultsFilterSheetState();
+}
+
+class _AdminResultsFilterSheetState extends State<_AdminResultsFilterSheet> {
+  String? _classId;
+  late String _tab;
+
+  @override
+  void initState() {
+    super.initState();
+    _classId = widget.initialClassId;
+    _tab = widget.initialTab;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final validClass =
+        _classId != null &&
+        widget.classes.any((option) => option.id == _classId);
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      onApply: () => Navigator.of(
+        context,
+      ).pop(_ResultFilterResult(tab: _tab, classId: _classId)),
+      children: [
+        AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+        SizedBox(height: 8.h),
+        AdminFilterChipWrap(
+          children: [
+            for (final tab in const ['entry', 'results', 'publish'])
+              AdminFilterChipOption(
+                key: ValueKey('admin_results_filter_$tab'),
+                label: widget.tabLabels[tab] ?? tab,
+                selected: _tab == tab,
+                onTap: () => setState(() => _tab = tab),
+              ),
+          ],
+        ),
+        SizedBox(height: 18.h),
+        AdminFilterSectionLabel(l10n.translate('admin_class_batch')),
+        SizedBox(height: 8.h),
+        AppSurfaceDropdown<String>(
+          value: validClass ? _classId : '',
+          hint: l10n.translate('admin_select_class'),
+          items: [
+            for (final option in widget.classes)
+              DropdownMenuItem(
+                value: option.id,
+                child: Text(
+                  option.label.isEmpty ? option.id : option.label,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (value) => setState(() {
+            final normalized = (value ?? '').trim();
+            _classId = normalized.isEmpty ? null : normalized;
+          }),
+        ),
+      ],
     );
   }
 }

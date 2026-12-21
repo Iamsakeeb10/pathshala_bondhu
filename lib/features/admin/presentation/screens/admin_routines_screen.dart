@@ -16,6 +16,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminRoutinesScreen extends StatefulWidget {
   final AdminSession session;
@@ -292,6 +293,46 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
         .toList(growable: false);
   }
 
+  Future<void> _selectTab(String tab) async {
+    if (_tab == tab) return;
+    setState(() => _tab = tab);
+    if (tab == 'class' && _classRoutines.isEmpty) {
+      await _loadClassRoutines();
+    } else if (tab == 'exam' && !_examLoaded) {
+      await _loadExamRoutines();
+    } else if (tab == 'diary' && !_diaryLoaded) {
+      await _loadDiaries();
+    }
+  }
+
+  Future<void> _openFilters(
+    AppLocalizations l10n, {
+    required bool showClass,
+    required bool showExam,
+    required bool showDiary,
+  }) async {
+    final tabs = <String>[
+      if (showClass) 'class',
+      if (showExam) 'exam',
+      if (showDiary) 'diary',
+    ];
+    if (tabs.length <= 1) return;
+    final selected = await showAdminFilterSheet<String>(
+      context: context,
+      builder: (_) => _AdminRoutineFilterSheet(
+        tabs: tabs,
+        initialTab: _tab,
+        labels: {
+          'class': l10n.translate('admin_class_routine'),
+          'exam': l10n.translate('admin_exam_routine'),
+          'diary': l10n.translate('admin_class_diary'),
+        },
+      ),
+    );
+    if (selected == null || !mounted) return;
+    await _selectTab(selected);
+  }
+
   Future<void> _openRoutineForm([AdminRoutinePeriod? period]) async {
     AdminRoutineOptions options;
     try {
@@ -406,58 +447,39 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
     final showClass = _canClass(AdminAction.view);
     final showExam = _canExam(AdminAction.view);
     final showDiary = _canDiary(AdminAction.view);
+    final tabsCount = [showClass, showExam, showDiary].where((v) => v).length;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: _tab == 'class' && canCreate
+          ? AdminCircularFab(
+              key: const ValueKey('admin_routines_add_button'),
+              tooltip: l10n.translate('admin_new_period'),
+              onPressed: () => _openRoutineForm(),
+            )
+          : null,
       body: Column(
         children: [
           CustomAppBar(
             title: l10n.translate('admin_routines_diary'),
             actions: [
-              if (_tab == 'class' && canCreate)
-                IconButton(
-                  tooltip: l10n.translate('admin_new_period'),
-                  onPressed: () => _openRoutineForm(),
-                  icon: const Icon(Icons.add_rounded),
+              if (tabsCount > 1)
+                AdminFilterButton(
+                  key: const ValueKey('admin_routines_filter_button'),
+                  tooltip: l10n.translate('admin_filters'),
+                  active: _tab != 'class',
+                  onTap: () => _openFilters(
+                    l10n,
+                    showClass: showClass,
+                    showExam: showExam,
+                    showDiary: showDiary,
+                  ),
                 ),
             ],
           ),
           Expanded(
             child: ListView(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
               children: [
-                if (showClass || showExam || showDiary)
-                  AppFilterChipRow(
-                    children: [
-                      if (showClass)
-                        AppFilterChip(
-                          label: l10n.translate('admin_class_routine'),
-                          selected: _tab == 'class',
-                          onTap: () {
-                            setState(() => _tab = 'class');
-                            if (_classRoutines.isEmpty) _loadClassRoutines();
-                          },
-                        ),
-                      if (showExam)
-                        AppFilterChip(
-                          label: l10n.translate('admin_exam_routine'),
-                          selected: _tab == 'exam',
-                          onTap: () {
-                            setState(() => _tab = 'exam');
-                            if (!_examLoaded) _loadExamRoutines();
-                          },
-                        ),
-                      if (showDiary)
-                        AppFilterChip(
-                          label: l10n.translate('admin_class_diary'),
-                          selected: _tab == 'diary',
-                          onTap: () {
-                            setState(() => _tab = 'diary');
-                            if (!_diaryLoaded) _loadDiaries();
-                          },
-                        ),
-                    ],
-                  ),
-                SizedBox(height: 12.h),
                 if (_tab == 'class' && showClass)
                   _classRoutineSection(l10n, canEdit)
                 else if (_tab == 'exam' && showExam)
@@ -1074,6 +1096,56 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AdminRoutineFilterSheet extends StatefulWidget {
+  final List<String> tabs;
+  final String initialTab;
+  final Map<String, String> labels;
+
+  const _AdminRoutineFilterSheet({
+    required this.tabs,
+    required this.initialTab,
+    required this.labels,
+  });
+
+  @override
+  State<_AdminRoutineFilterSheet> createState() =>
+      _AdminRoutineFilterSheetState();
+}
+
+class _AdminRoutineFilterSheetState extends State<_AdminRoutineFilterSheet> {
+  late String _tab;
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = widget.initialTab;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      onApply: () => Navigator.of(context).pop(_tab),
+      children: [
+        AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+        SizedBox(height: 8.h),
+        AdminFilterChipWrap(
+          children: [
+            for (final tab in widget.tabs)
+              AdminFilterChipOption(
+                key: ValueKey('admin_routines_filter_$tab'),
+                label: widget.labels[tab] ?? tab,
+                selected: _tab == tab,
+                onTap: () => setState(() => _tab = tab),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

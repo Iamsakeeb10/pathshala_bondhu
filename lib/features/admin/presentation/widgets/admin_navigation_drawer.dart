@@ -176,52 +176,73 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
     final userName = widget.session.user.name.trim();
     final logoUrl = widget.session.school.logoUrl?.trim();
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 14.h),
-      child: Row(
-        children: [
-          SchoolLogo(logoUrl: logoUrl, size: 44),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  schoolName.isEmpty
-                      ? l10n.translate('admin_panel')
-                      : schoolName,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(context),
-                  ),
-                ),
-                if (userName.isNotEmpty) ...[
-                  SizedBox(height: 2.h),
+      padding: EdgeInsets.fromLTRB(12.w, 12.h, 12.w, 10.h),
+      child: Container(
+        padding: EdgeInsets.all(12.w),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(18.r),
+          border: Border.all(color: AppColors.borderOf(context)),
+        ),
+        child: Row(
+          children: [
+            SchoolLogo(logoUrl: logoUrl, size: 44),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    userName,
-                    maxLines: 1,
+                    schoolName.isEmpty
+                        ? l10n.translate('admin_panel')
+                        : schoolName,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.inkOf(context),
                     ),
                   ),
-                ],
-                Text(
-                  adminRoleLabel(l10n, widget.session),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: AppColors.mutedOf(context),
+                  if (userName.isNotEmpty) ...[
+                    SizedBox(height: 3.h),
+                    Text(
+                      userName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                  ],
+                  SizedBox(height: 3.h),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 8.w,
+                      vertical: 2.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(999.r),
+                    ),
+                    child: Text(
+                      adminRoleLabel(l10n, widget.session),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -367,7 +388,13 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
         color: selected
             ? (isDark ? AppColors.borderDark : AppColors.lightSage)
             : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: selected
+              ? BorderSide(color: AppColors.primary.withValues(alpha: 0.18))
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.lg),

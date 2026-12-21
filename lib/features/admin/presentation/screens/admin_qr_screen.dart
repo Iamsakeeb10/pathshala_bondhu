@@ -352,7 +352,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                 onRefresh: _loadCards,
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
                   children: [
                     AdminFormCard(
                       children: [

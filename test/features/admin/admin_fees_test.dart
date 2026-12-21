@@ -400,13 +400,22 @@ void main() {
 
     expect(find.text('Monthly fees'), findsWidgets);
     expect(find.text('Rahim'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey('admin_fees_collect_button')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('admin_fees_reminder_button')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('admin_fees_filter_button')));
+    await tester.pumpAndSettle();
     expect(find.text('Dues'), findsOneWidget);
     expect(find.text('Other fees'), findsOneWidget);
     expect(find.text('Income & Expenses'), findsOneWidget);
     expect(find.text('Fee types'), findsOneWidget);
     expect(find.text('Class fees'), findsOneWidget);
-    expect(find.text('Collect fee'), findsOneWidget);
-    expect(find.text('Send reminder'), findsOneWidget);
   });
 
   testWidgets('fees screen hides actions for view-only staff', (tester) async {
@@ -425,8 +434,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Monthly fees'), findsWidgets);
-    expect(find.text('Collect fee'), findsNothing);
-    expect(find.text('Send reminder'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('admin_fees_collect_button')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('admin_fees_reminder_button')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('admin_fees_filter_button')));
+    await tester.pumpAndSettle();
     expect(find.text('Other fees'), findsNothing);
     expect(find.text('Income & Expenses'), findsNothing);
   });

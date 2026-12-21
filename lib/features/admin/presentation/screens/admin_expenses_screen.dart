@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
-import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/app_surface_dropdown.dart';
@@ -20,6 +19,7 @@ import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_fee_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminExpensesScreen extends StatefulWidget {
   final AdminSession session;
@@ -179,16 +179,30 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
     }
   }
 
-  void _setMonth(int? value) {
-    if (_month == value) return;
-    setState(() => _month = value);
-    if (_tab == 'expenses') _loadExpenses();
-  }
-
-  void _setYear(int? value) {
-    if (_year == value) return;
-    setState(() => _year = value);
-    if (_tab == 'expenses') _loadExpenses();
+  Future<void> _openFilters(AppLocalizations l10n) async {
+    final showIncomeTab = _canViewIncome;
+    final result = await showAdminFilterSheet<_ExpenseFilterResult>(
+      context: context,
+      builder: (_) => _AdminExpensesFilterSheet(
+        initialTab: _tab,
+        initialMonth: _month,
+        initialYear: _year,
+        showIncomeTab: showIncomeTab,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final tabChanged = result.tab != _tab;
+    final filtersChanged = result.month != _month || result.year != _year;
+    setState(() {
+      _tab = result.tab;
+      _month = result.month;
+      _year = result.year;
+    });
+    if (result.tab == 'income') {
+      if (!_incomeLoaded) await _loadIncome();
+    } else if (tabChanged || filtersChanged) {
+      await _loadExpenses();
+    }
   }
 
   Future<void> _openForm({AdminExpense? expense}) async {
@@ -230,107 +244,55 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final showIncomeTab = _canViewIncome;
+    final hasActiveFilters =
+        _tab != 'expenses' || _month != null || _year != null;
     final content = Column(
       children: [
-        if (!widget.embedded)
-          CustomAppBar(
-            title: l10n.translate('admin_income_expenses'),
-            actions: [
-              if (_tab == 'expenses' && _canManageExpenses)
-                IconButton(
-                  tooltip: l10n.translate('admin_add_expense'),
-                  onPressed: () => _openForm(),
-                  icon: const Icon(Icons.add_rounded),
-                ),
-            ],
-          ),
-        if (showIncomeTab)
+        if (widget.embedded)
           Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 2.h),
             child: Align(
-              alignment: Alignment.centerLeft,
-              child: AppFilterChipRow(
-                children: [
-                  AppFilterChip(
-                    label: l10n.translate('admin_expenses'),
-                    selected: _tab == 'expenses',
-                    onTap: () {
-                      if (_tab == 'expenses') return;
-                      setState(() => _tab = 'expenses');
-                      _loadExpenses();
-                    },
-                  ),
-                  AppFilterChip(
-                    label: l10n.translate('admin_income'),
-                    selected: _tab == 'income',
-                    onTap: () {
-                      setState(() => _tab = 'income');
-                      if (!_incomeLoaded) _loadIncome();
-                    },
-                  ),
-                ],
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                key: const ValueKey('admin_expenses_filter_button'),
+                onPressed: () => _openFilters(l10n),
+                icon: const Icon(Icons.tune_rounded, size: 18),
+                label: Text(l10n.translate('admin_filters')),
               ),
             ),
           ),
-        _filters(l10n),
         _summary(l10n),
         Expanded(
           child: _tab == 'income' ? _incomeBody(l10n) : _expensesBody(l10n),
         ),
       ],
     );
-    if (widget.embedded) return content;
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: content,
-    );
-  }
-
-  Widget _filters(AppLocalizations l10n) {
-    final years = [for (var value = 2020; value <= 2099; value++) value];
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-      child: Row(
+      backgroundColor: widget.embedded
+          ? Colors.transparent
+          : Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: _tab == 'expenses' && _canManageExpenses
+          ? AdminCircularFab(
+              key: const ValueKey('admin_expenses_add_button'),
+              tooltip: l10n.translate('admin_add_expense'),
+              onPressed: () => _openForm(),
+            )
+          : null,
+      body: Column(
         children: [
-          Expanded(
-            child: AppSurfaceDropdown<int>(
-              value: _month ?? 0,
-              hint: l10n.translate('admin_all_months'),
-              items: [
-                DropdownMenuItem(
-                  value: 0,
-                  child: Text(l10n.translate('admin_all_months')),
+          if (!widget.embedded)
+            CustomAppBar(
+              title: l10n.translate('admin_income_expenses'),
+              actions: [
+                AdminFilterButton(
+                  key: const ValueKey('admin_expenses_filter_button'),
+                  tooltip: l10n.translate('admin_filters'),
+                  active: hasActiveFilters,
+                  onTap: () => _openFilters(l10n),
                 ),
-                for (var month = 1; month <= 12; month++)
-                  DropdownMenuItem(
-                    value: month,
-                    child: Text(
-                      adminMonthLabel(l10n, kAdminFeeMonths[month - 1]),
-                    ),
-                  ),
               ],
-              onChanged: (value) =>
-                  _setMonth(value == null || value == 0 ? null : value),
             ),
-          ),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: AppSurfaceDropdown<int>(
-              value: _year ?? 0,
-              hint: l10n.translate('admin_all_years'),
-              items: [
-                DropdownMenuItem(
-                  value: 0,
-                  child: Text(l10n.translate('admin_all_years')),
-                ),
-                for (final value in years)
-                  DropdownMenuItem(value: value, child: Text('$value')),
-              ],
-              onChanged: (value) =>
-                  _setYear(value == null || value == 0 ? null : value),
-            ),
-          ),
+          Expanded(child: widget.embedded ? content : content),
         ],
       ),
     );
@@ -818,4 +780,124 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
   }
 
   static Object _idValue(String id) => int.tryParse(id) ?? id;
+}
+
+class _ExpenseFilterResult {
+  final String tab;
+  final int? month;
+  final int? year;
+
+  const _ExpenseFilterResult({required this.tab, this.month, this.year});
+}
+
+class _AdminExpensesFilterSheet extends StatefulWidget {
+  final String initialTab;
+  final int? initialMonth;
+  final int? initialYear;
+  final bool showIncomeTab;
+
+  const _AdminExpensesFilterSheet({
+    required this.initialTab,
+    this.initialMonth,
+    this.initialYear,
+    required this.showIncomeTab,
+  });
+
+  @override
+  State<_AdminExpensesFilterSheet> createState() =>
+      _AdminExpensesFilterSheetState();
+}
+
+class _AdminExpensesFilterSheetState extends State<_AdminExpensesFilterSheet> {
+  late String _tab;
+  int? _month;
+  int? _year;
+
+  @override
+  void initState() {
+    super.initState();
+    _tab = widget.showIncomeTab ? widget.initialTab : 'expenses';
+    _month = widget.initialMonth;
+    _year = widget.initialYear;
+  }
+
+  bool get _hasFilters => _tab != 'expenses' || _month != null || _year != null;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final years = [for (var value = 2020; value <= 2099; value++) value];
+    return AdminFilterSheetFrame(
+      title: l10n.translate('admin_filters'),
+      onClear: _hasFilters
+          ? () => setState(() {
+              _tab = 'expenses';
+              _month = null;
+              _year = null;
+            })
+          : null,
+      onApply: () => Navigator.of(
+        context,
+      ).pop(_ExpenseFilterResult(tab: _tab, month: _month, year: _year)),
+      children: [
+        if (widget.showIncomeTab) ...[
+          AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
+          SizedBox(height: 8.h),
+          AdminFilterChipWrap(
+            children: [
+              AdminFilterChipOption(
+                key: const ValueKey('admin_expenses_filter_tab_expenses'),
+                label: l10n.translate('admin_expenses'),
+                selected: _tab == 'expenses',
+                onTap: () => setState(() => _tab = 'expenses'),
+              ),
+              AdminFilterChipOption(
+                key: const ValueKey('admin_expenses_filter_tab_income'),
+                label: l10n.translate('admin_income'),
+                selected: _tab == 'income',
+                onTap: () => setState(() => _tab = 'income'),
+              ),
+            ],
+          ),
+          SizedBox(height: 18.h),
+        ],
+        AdminFilterSectionLabel(l10n.translate('admin_month')),
+        SizedBox(height: 8.h),
+        AppSurfaceDropdown<int>(
+          value: _month ?? 0,
+          hint: l10n.translate('admin_all_months'),
+          items: [
+            DropdownMenuItem(
+              value: 0,
+              child: Text(l10n.translate('admin_all_months')),
+            ),
+            for (var month = 1; month <= 12; month++)
+              DropdownMenuItem(
+                value: month,
+                child: Text(adminMonthLabel(l10n, kAdminFeeMonths[month - 1])),
+              ),
+          ],
+          onChanged: (value) =>
+              setState(() => _month = value == 0 ? null : value),
+        ),
+        SizedBox(height: 18.h),
+        AdminFilterSectionLabel(l10n.translate('admin_year')),
+        SizedBox(height: 8.h),
+        AppSurfaceDropdown<int>(
+          value: _year ?? 0,
+          hint: l10n.translate('admin_all_years'),
+          items: [
+            DropdownMenuItem(
+              value: 0,
+              child: Text(l10n.translate('admin_all_years')),
+            ),
+            for (final value in years)
+              DropdownMenuItem(value: value, child: Text('$value')),
+          ],
+          onChanged: (value) =>
+              setState(() => _year = value == 0 ? null : value),
+        ),
+      ],
+    );
+  }
 }

@@ -812,6 +812,48 @@ void main() {
       expect(find.text('Mark'), findsNothing);
     });
 
+    testWidgets('attendance filter sheet opens and applies section', (
+      tester,
+    ) async {
+      _viewport(tester);
+      await tester.pumpWidget(
+        _app(
+          AdminAttendanceScreen(
+            session: _session(),
+            initialKind: AdminAttendanceKind.student,
+            service: _FakeAttendanceService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('admin_attendance_filter_button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Filters'), findsOneWidget);
+      expect(find.text('Student attendance'), findsWidgets);
+      await tester.tap(find.text('Records'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply filters'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('leave filter sheet opens', (tester) async {
+      _viewport(tester);
+      await tester.pumpWidget(
+        _app(
+          AdminLeaveScreen(session: _session(), service: _FakeLeaveService()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('admin_leave_filter_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Filters'), findsOneWidget);
+      expect(find.text('Pending'), findsWidgets);
+    });
+
     testWidgets('leave list shows empty state for no requests', (tester) async {
       _viewport(tester);
       final service = _FakeLeaveService()..leaves = const [];

@@ -169,25 +169,53 @@ void main() {
 
       expect(find.text('Total expenses: ৳700'), findsOneWidget);
 
-      await tester.tap(find.text('Income'));
+      await tester.tap(
+        find.byKey(const ValueKey('admin_expenses_filter_button')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('admin_expenses_filter_tab_income')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply filters'));
       await tester.pumpAndSettle();
 
       expect(feesService.financePages, [1, 2]);
       expect(find.text('Total income: ৳400'), findsOneWidget);
 
+      await tester.tap(
+        find.byKey(const ValueKey('admin_expenses_filter_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(AppSurfaceDropdown<int>).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('2026').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply filters'));
+      await tester.pumpAndSettle();
       expect(find.text('Total income: ৳400'), findsOneWidget);
 
+      await tester.tap(
+        find.byKey(const ValueKey('admin_expenses_filter_button')),
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(AppSurfaceDropdown<int>).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('December').last);
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply filters'));
+      await tester.pumpAndSettle();
       expect(find.text('Total income: ৳150'), findsOneWidget);
 
-      await tester.tap(find.text('Expenses'));
+      await tester.tap(
+        find.byKey(const ValueKey('admin_expenses_filter_button')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('admin_expenses_filter_tab_expenses')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Apply filters'));
       await tester.pumpAndSettle();
       expect(find.text('Total expenses: ৳100'), findsOneWidget);
       expect(service.expenseCalls.last['month'], 12);

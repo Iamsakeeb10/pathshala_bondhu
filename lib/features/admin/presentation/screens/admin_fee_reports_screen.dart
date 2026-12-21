@@ -217,7 +217,7 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
     final classes = provider.classes;
     final report = provider.report;
     return ListView(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
       children: [
         AdminFormCard(
           children: [

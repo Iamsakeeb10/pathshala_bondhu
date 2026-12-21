@@ -130,6 +130,34 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> updateFilters({
+    String? classId,
+    String? status,
+    String? month,
+    int? year,
+  }) {
+    final nextClass = (classId == null || classId.trim().isEmpty)
+        ? null
+        : classId.trim();
+    final nextStatus = (status == null || status.trim().isEmpty)
+        ? null
+        : status.trim();
+    final nextMonth = (month == null || month.trim().isEmpty)
+        ? null
+        : month.trim();
+    if (nextClass == _classId &&
+        nextStatus == _status &&
+        nextMonth == _month &&
+        year == _year) {
+      return Future.value();
+    }
+    _classId = nextClass;
+    _status = nextStatus;
+    _month = nextMonth;
+    _year = year;
+    return refresh();
+  }
+
   Future<void> clearFilters() async {
     if (_classId == null &&
         _status == null &&
@@ -347,6 +375,20 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   void setYearFilter(int? value) {
     if (value == _year) return;
     _year = value;
+    notifyListeners();
+  }
+
+  void updateFilters({String? classId, String? month, int? year}) {
+    final nextClass = (classId == null || classId.trim().isEmpty)
+        ? null
+        : classId.trim();
+    final nextMonth = (month == null || month.trim().isEmpty)
+        ? null
+        : month.trim();
+    if (nextClass == _classId && nextMonth == _month && year == _year) return;
+    _classId = nextClass;
+    _month = nextMonth;
+    _year = year;
     notifyListeners();
   }
 }
