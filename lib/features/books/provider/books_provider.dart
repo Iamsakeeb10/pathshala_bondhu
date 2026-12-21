@@ -20,7 +20,8 @@ class BooksProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasData => _cachedData != null;
-  bool get isEmpty => _cachedData != null && _cachedData!.childrenBookLists.isEmpty;
+  bool get isEmpty =>
+      _cachedData != null && _cachedData!.childrenBookLists.isEmpty;
 
   /// Fetch book list
   /// Uses cache if available

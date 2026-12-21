@@ -24,6 +24,7 @@ class TeacherRoutineScreen extends StatefulWidget {
 class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _waitingForInitialLoad = true;
 
   List<String> _getDays(BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
@@ -41,8 +42,12 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 6, vsync: this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherRoutineProvider>().fetchRoutines();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<TeacherRoutineProvider>().fetchRoutines();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -273,7 +278,8 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     final localizations = AppLocalizations.of(context)!;
     return Consumer<TeacherRoutineProvider>(
       builder: (context, provider, child) {
-        if (provider.isLoading && provider.routines.isEmpty) {
+        if (_waitingForInitialLoad ||
+            (provider.isLoading && provider.routines.isEmpty)) {
           return Padding(
             padding: EdgeInsets.all(16.w),
             child: LoadingShimmer.list(itemCount: 5, itemHeight: 112),

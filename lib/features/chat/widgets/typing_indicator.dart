@@ -144,7 +144,10 @@ class _TypingIndicatorState extends State<TypingIndicator>
     return AnimatedBuilder(
       animation: _animationController,
       builder: (context, child) {
-        final progress = (_animationController.value * 3 - index).clamp(0.0, 1.0);
+        final progress = (_animationController.value * 3 - index).clamp(
+          0.0,
+          1.0,
+        );
         final scale = 1.0 + (0.4 * (1 - (2 * progress - 1).abs()));
 
         return Transform.scale(

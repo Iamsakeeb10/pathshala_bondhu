@@ -26,11 +26,17 @@ class ResultScreen extends StatefulWidget {
 }
 
 class _ResultScreenState extends State<ResultScreen> {
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ResultProvider>().fetchResults();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<ResultProvider>().fetchResults();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -70,7 +76,8 @@ class _ResultScreenState extends State<ResultScreen> {
     final localizations = AppLocalizations.of(context)!;
     Future<void> refresh() => provider.fetchResults();
 
-    if (provider.isLoading && provider.resultResponse == null) {
+    if (_waitingForInitialLoad ||
+        (provider.isLoading && provider.resultResponse == null)) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 3),

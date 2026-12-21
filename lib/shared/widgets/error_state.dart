@@ -10,12 +10,7 @@ class ErrorState extends StatelessWidget {
   final VoidCallback? onRetry;
   final IconData? icon;
 
-  const ErrorState({
-    super.key,
-    required this.message,
-    this.onRetry,
-    this.icon,
-  });
+  const ErrorState({super.key, required this.message, this.onRetry, this.icon});
 
   @override
   Widget build(BuildContext context) {

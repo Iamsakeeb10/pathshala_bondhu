@@ -25,13 +25,19 @@ class StudentsScreen extends StatefulWidget {
 }
 
 class _StudentsScreenState extends State<StudentsScreen> {
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<StudentProvider>();
-      if (provider.students.isEmpty) {
-        provider.fetchStudents();
+      try {
+        if (provider.students.isEmpty) {
+          await provider.fetchStudents();
+        }
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
       }
     });
   }
@@ -51,7 +57,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
           Expanded(
             child: Consumer<StudentProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading && provider.students.isEmpty) {
+                if ((_waitingForInitialLoad && provider.students.isEmpty) ||
+                    (provider.isLoading && provider.students.isEmpty)) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 3, itemHeight: 88),
@@ -110,8 +117,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedFill = isDark ? AppColors.borderDark : AppColors.lightSage;
     final name = student.user?.name.trim();
-    final displayName =
-        (name != null && name.isNotEmpty) ? name : student.studentId;
+    final displayName = (name != null && name.isNotEmpty)
+        ? name
+        : student.studentId;
     final initial = displayName.isNotEmpty ? displayName[0].toUpperCase() : '?';
 
     return Material(

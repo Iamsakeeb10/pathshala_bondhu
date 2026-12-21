@@ -135,12 +135,15 @@ class ConversationsService {
 
         if (success) {
           final messages = data['messages'] as List<dynamic>? ?? [];
-          debugPrint('✅ Received ${messages.length} messages for new conversation');
+          debugPrint(
+            '✅ Received ${messages.length} messages for new conversation',
+          );
 
           if (messages.isEmpty) return null;
 
-          final messageList =
-              messages.map((m) => m as Map<String, dynamic>).toList();
+          final messageList = messages
+              .map((m) => m as Map<String, dynamic>)
+              .toList();
 
           // Sort messages by date (oldest first)
           messageList.sort((a, b) {

@@ -12,7 +12,7 @@ class ParentDiaryProvider extends ChangeNotifier {
   String? _selectedStudentId;
 
   ParentDiaryProvider({ParentDiaryRepository? repository})
-      : _repository = repository ?? ParentDiaryRepository();
+    : _repository = repository ?? ParentDiaryRepository();
 
   ParentDiaryResponse? get diaryResponse => _diaryResponse;
   bool get isLoading => _isLoading;
@@ -23,7 +23,7 @@ class ParentDiaryProvider extends ChangeNotifier {
   // Get diaries for the specifically selected student
   List<ParentDiaryEntry> get currentStudentDiaries {
     if (_diaryResponse == null || _selectedStudentId == null) return [];
-    
+
     final studentData = _diaryResponse!.childrenDiaries.firstWhere(
       (child) => child.studentId == _selectedStudentId,
       orElse: () => ParentChildDiary(
@@ -34,27 +34,27 @@ class ParentDiaryProvider extends ChangeNotifier {
         diaries: [],
       ),
     );
-    
+
     return studentData.diaries;
   }
-  
+
   // Get student info
   ParentChildDiary? get currentStudentInfo {
     if (_diaryResponse == null || _selectedStudentId == null) return null;
-     try {
-       return _diaryResponse!.childrenDiaries.firstWhere(
+    try {
+      return _diaryResponse!.childrenDiaries.firstWhere(
         (child) => child.studentId == _selectedStudentId,
       );
-     } catch (_) {
-       return null;
-     }
+    } catch (_) {
+      return null;
+    }
   }
 
   void setSelectedDate(DateTime date) {
     _selectedDate = date;
     fetchDiaries();
   }
-  
+
   void setSelectedStudent(String studentId) {
     _selectedStudentId = studentId;
     notifyListeners();
@@ -67,11 +67,11 @@ class ParentDiaryProvider extends ChangeNotifier {
 
     try {
       _diaryResponse = await _repository.fetchDiaries(date: _selectedDate);
-      
+
       // If student ID is not set yet (first load), and we have children, pick the first one?
       // Actually, navigation should set the student ID beforehand or we pick one.
       // But typically, the screen is opened for a specific student.
-      
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {

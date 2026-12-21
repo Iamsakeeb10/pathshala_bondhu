@@ -31,17 +31,21 @@ class TeacherAttendanceScreen extends StatefulWidget {
 class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherAttendanceProvider>().initializeAttendanceScreen(
-        widget.classId,
-        widget.sessionId,
-      );
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context
+            .read<TeacherAttendanceProvider>()
+            .initializeAttendanceScreen(widget.classId, widget.sessionId);
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -115,6 +119,7 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
                   },
                   color: AppColors.primary,
                   child: MarkAttendanceTab(
+                    waitingForInitialLoad: _waitingForInitialLoad,
                     onSubmitted: () {
                       // Switch to history tab after successful submission
                       _tabController.animateTo(1);

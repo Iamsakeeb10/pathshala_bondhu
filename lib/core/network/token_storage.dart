@@ -18,8 +18,49 @@ class TokenStorage {
   static const String _userAvatarKey = 'user_avatar';
   static const String _fcmTokenKey = 'fcm_device_token';
 
+  static String? _cachedToken;
+  static UserRole? _cachedRole;
+  static bool _cacheLoaded = false;
+
+  /// Loads the saved token and role into memory so routing can read them
+  /// without waiting on storage.
+  static Future<void> preload() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _cachedToken = prefs.getString(_tokenKey);
+      _cachedRole = _roleFromString(prefs.getString(_userRoleKey));
+      _cacheLoaded = true;
+    } catch (e) {
+      debugPrint('Error preloading token storage: $e');
+    }
+  }
+
+  /// Whether a non-empty authentication token is currently stored.
+  ///
+  /// Uses the in-memory value loaded by [preload] and updated by saves and
+  /// clears.
+  static bool get hasTokenSync {
+    final token = _cachedToken;
+    return token != null && token.isNotEmpty;
+  }
+
+  /// The stored user role from memory.
+  static UserRole? get userRoleSync => _cachedRole;
+
+  /// Whether [preload] has read the stored session.
+  static bool get isCacheLoaded => _cacheLoaded;
+
+  static UserRole? _roleFromString(String? roleString) {
+    if (roleString == null) return null;
+    for (final role in UserRole.values) {
+      if (role.name == roleString) return role;
+    }
+    return null;
+  }
+
   /// Save authentication token
   static Future<void> saveToken(String token) async {
+    _cachedToken = token;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_tokenKey, token);
@@ -33,7 +74,9 @@ class TokenStorage {
   static Future<String?> getToken() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_tokenKey);
+      final token = prefs.getString(_tokenKey);
+      _cachedToken = token;
+      return token;
     } catch (e) {
       print('❌ Error getting token: $e');
       return null;
@@ -48,6 +91,7 @@ class TokenStorage {
 
   /// Clear authentication token
   static Future<void> clearToken() async {
+    _cachedToken = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
@@ -59,6 +103,7 @@ class TokenStorage {
 
   /// Save user role
   static Future<void> saveUserRole(UserRole role) async {
+    _cachedRole = role;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userRoleKey, role.name);
@@ -73,10 +118,8 @@ class TokenStorage {
     try {
       final prefs = await SharedPreferences.getInstance();
       final roleString = prefs.getString(_userRoleKey);
-
-      if (roleString == null) return null;
-
-      return UserRole.values.firstWhere((role) => role.name == roleString);
+      _cachedRole = _roleFromString(roleString);
+      return _cachedRole;
     } catch (e) {
       print('❌ Error getting user role: $e');
       return null;
@@ -204,6 +247,8 @@ class TokenStorage {
 
   /// Clear all stored data (use on logout)
   static Future<void> clearAll() async {
+    _cachedToken = null;
+    _cachedRole = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);

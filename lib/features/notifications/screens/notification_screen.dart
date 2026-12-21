@@ -31,17 +31,22 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
   final ScrollController _scrollController = ScrollController();
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<NotificationProvider>();
 
       // Load notifications
-      provider.fetchNotifications(refresh: true);
+      try {
+        await provider.fetchNotifications(refresh: true);
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -209,7 +214,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
             Expanded(
               child: Consumer<NotificationProvider>(
                 builder: (context, provider, child) {
-                  if (provider.isLoading && provider.notifications.isEmpty) {
+                  if (_waitingForInitialLoad ||
+                      (provider.isLoading && provider.notifications.isEmpty)) {
                     return const NotificationShimmer();
                   }
 
@@ -422,188 +428,190 @@ class _NotificationCard extends StatelessWidget {
                 : (isDark ? AppColors.borderDark : AppColors.lightSage),
           ),
           child: Padding(
-          padding: EdgeInsets.all(16.w),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon Container with Category
-              Container(
-                width: 44.w,
-                height: 44.w,
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.surfaceDark : AppColors.white,
-                  borderRadius: BorderRadius.circular(12.r),
+            padding: EdgeInsets.all(16.w),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Icon Container with Category
+                Container(
+                  width: 44.w,
+                  height: 44.w,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.surfaceDark : AppColors.white,
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(
+                    _getCategoryIcon(categoryName),
+                    color: color,
+                    size: 24.sp,
+                  ),
                 ),
-                child: Icon(
-                  _getCategoryIcon(categoryName),
-                  color: color,
-                  size: 24.sp,
-                ),
-              ),
 
-              SizedBox(width: 12.w),
+                SizedBox(width: 12.w),
 
-              // Content
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Title and Timestamp Row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  notification.title,
-                                  style: TextStyle(
-                                    fontSize: 15.sp,
-                                    fontWeight: notification.isRead
-                                        ? FontWeight.w600
-                                        : FontWeight.bold,
-                                    color: AppColors.inkOf(context),
-                                    letterSpacing: -0.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (!notification.isRead) ...[
-                                SizedBox(width: 6.w),
-                                Container(
-                                  width: 8.w,
-                                  height: 8.w,
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-
-                        Text(
-                          timeago.format(notification.createdAt),
-                          style: TextStyle(
-                            fontSize: 11.sp,
-                            color: AppColors.mutedOf(context),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    SizedBox(height: 6.h),
-
-                    ExpandableText(
-                      notification.message,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        color: AppColors.mutedOf(context),
-                        height: 1.4,
-                        letterSpacing: -0.1,
-                      ),
-                      maxLines: 2,
-                      expandText: AppLocalizations.of(
-                        context,
-                      )!.translate('read_more'),
-                      collapseText: AppLocalizations.of(
-                        context,
-                      )!.translate('show_less'),
-                      linkColor: AppColors.primary,
-                      linkStyle: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12.sp,
-                      ),
-                      expandOnTextTap: true,
-                      collapseOnTextTap: true,
-                      animation: true,
-                    ),
-
-                    SizedBox(height: 8.h),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Category Tag
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 4.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: isDark ? 0.2 : 0.1),
-                            borderRadius: BorderRadius.circular(6.r),
-                          ),
-                          child: Text(
-                            categoryName,
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              color: color,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-
-                        // Mark as Read Button
-                        if (!notification.isRead)
-                          InkWell(
-                            onTap: () => _markAsRead(context),
-                            borderRadius: BorderRadius.circular(8.r),
-                            child: Container(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 10.w,
-                                vertical: 6.h,
-                              ),
-                              decoration: BoxDecoration(
-                                color: color.withValues(
-                                  alpha: isDark ? 0.2 : 0.1,
-                                ),
-                                borderRadius: BorderRadius.circular(8.r),
-                                border: Border.all(
-                                  color: color.withValues(
-                                    alpha: isDark ? 0.4 : 0.3,
-                                  ),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.check_rounded,
-                                    size: 14.sp,
-                                    color: color,
-                                  ),
-                                  SizedBox(width: 4.w),
-                                  Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    )!.translate('mark_as_read'),
+                // Content
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title and Timestamp Row
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    notification.title,
                                     style: TextStyle(
-                                      fontSize: 11.sp,
+                                      fontSize: 15.sp,
+                                      fontWeight: notification.isRead
+                                          ? FontWeight.w600
+                                          : FontWeight.bold,
+                                      color: AppColors.inkOf(context),
+                                      letterSpacing: -0.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (!notification.isRead) ...[
+                                  SizedBox(width: 6.w),
+                                  Container(
+                                    width: 8.w,
+                                    height: 8.w,
+                                    decoration: BoxDecoration(
                                       color: color,
-                                      fontWeight: FontWeight.w600,
+                                      shape: BoxShape.circle,
                                     ),
                                   ),
                                 ],
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+
+                          Text(
+                            timeago.format(notification.createdAt),
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: AppColors.mutedOf(context),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 6.h),
+
+                      ExpandableText(
+                        notification.message,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.mutedOf(context),
+                          height: 1.4,
+                          letterSpacing: -0.1,
+                        ),
+                        maxLines: 2,
+                        expandText: AppLocalizations.of(
+                          context,
+                        )!.translate('read_more'),
+                        collapseText: AppLocalizations.of(
+                          context,
+                        )!.translate('show_less'),
+                        linkColor: AppColors.primary,
+                        linkStyle: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12.sp,
+                        ),
+                        expandOnTextTap: true,
+                        collapseOnTextTap: true,
+                        animation: true,
+                      ),
+
+                      SizedBox(height: 8.h),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          // Category Tag
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 8.w,
+                              vertical: 4.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: color.withValues(
+                                alpha: isDark ? 0.2 : 0.1,
+                              ),
+                              borderRadius: BorderRadius.circular(6.r),
+                            ),
+                            child: Text(
+                              categoryName,
+                              style: TextStyle(
+                                fontSize: 11.sp,
+                                color: color,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
                               ),
                             ),
                           ),
-                      ],
-                    ),
-                  ],
+
+                          // Mark as Read Button
+                          if (!notification.isRead)
+                            InkWell(
+                              onTap: () => _markAsRead(context),
+                              borderRadius: BorderRadius.circular(8.r),
+                              child: Container(
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 10.w,
+                                  vertical: 6.h,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: color.withValues(
+                                    alpha: isDark ? 0.2 : 0.1,
+                                  ),
+                                  borderRadius: BorderRadius.circular(8.r),
+                                  border: Border.all(
+                                    color: color.withValues(
+                                      alpha: isDark ? 0.4 : 0.3,
+                                    ),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.check_rounded,
+                                      size: 14.sp,
+                                      color: color,
+                                    ),
+                                    SizedBox(width: 4.w),
+                                    Text(
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.translate('mark_as_read'),
+                                      style: TextStyle(
+                                        fontSize: 11.sp,
+                                        color: color,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );

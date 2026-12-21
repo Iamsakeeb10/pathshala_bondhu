@@ -167,6 +167,11 @@ class _AdminLeaveDetailScreenState extends State<AdminLeaveDetailScreen> {
     }
   }
 
+  static String _initial(String name) {
+    final trimmed = name.trim();
+    return trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -212,24 +217,79 @@ class _AdminLeaveDetailScreenState extends State<AdminLeaveDetailScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          leave.personName.isEmpty
-                              ? l10n.translate('not_available')
-                              : leave.personName,
-                          style: TextStyle(
-                            fontSize: 20.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.inkOf(context),
+                  Container(
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceOf(context),
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(color: AppColors.borderOf(context)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 56.w,
+                          height: 56.w,
+                          alignment: Alignment.center,
+                          decoration: const BoxDecoration(
+                            color: AppColors.lightSage,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            _initial(
+                              leave.personName.isEmpty
+                                  ? l10n.translate('not_available')
+                                  : leave.personName,
+                            ),
+                            style: TextStyle(
+                              fontSize: 22.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
-                      ),
-                      AdminStatusLabel(status: leave.status),
-                    ],
+                        SizedBox(width: 14.w),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                leave.personName.isEmpty
+                                    ? l10n.translate('not_available')
+                                    : leave.personName,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 19.sp,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                  color: AppColors.inkOf(context),
+                                ),
+                              ),
+                              SizedBox(height: 4.h),
+                              Text(
+                                [
+                                  whoLabel,
+                                  if ((leave.className ?? '').trim().isNotEmpty)
+                                    leave.className!.trim(),
+                                ].join(' · '),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  height: 1.25,
+                                  color: AppColors.mutedOf(context),
+                                ),
+                              ),
+                              SizedBox(height: 8.h),
+                              AdminStatusLabel(status: leave.status),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  SizedBox(height: 16.h),
+                  SizedBox(height: 14.h),
                   AppSectionHeader(
                     title: l10n.translate('admin_leave_details'),
                   ),

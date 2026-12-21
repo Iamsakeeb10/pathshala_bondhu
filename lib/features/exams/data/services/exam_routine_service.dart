@@ -15,7 +15,9 @@ class ExamRoutineService {
     try {
       final response = await _dioClient.get(ApiEndpoints.examRoutines);
 
-      return ExamRoutineResponse.fromJson(response.data as Map<String, dynamic>);
+      return ExamRoutineResponse.fromJson(
+        response.data as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {

@@ -21,15 +21,20 @@ import '../../provider/teacher_attendance_provider.dart';
 /// Mark class attendance with large Present/Absent actions.
 class MarkAttendanceTab extends StatelessWidget {
   final VoidCallback? onSubmitted;
+  final bool waitingForInitialLoad;
 
-  const MarkAttendanceTab({super.key, this.onSubmitted});
+  const MarkAttendanceTab({
+    super.key,
+    this.onSubmitted,
+    this.waitingForInitialLoad = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Consumer<TeacherAttendanceProvider>(
       builder: (context, provider, child) {
-        if (provider.isLoading) {
+        if (waitingForInitialLoad || provider.isLoading) {
           return Padding(
             padding: EdgeInsets.all(16.w),
             child: LoadingShimmer.list(itemCount: 6),

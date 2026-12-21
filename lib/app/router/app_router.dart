@@ -462,9 +462,9 @@ class AppRouter {
     // Parent Diaries
 
     // Redirect logic for authentication
-    redirect: (context, state) async {
-      final hasToken = await TokenStorage.hasToken();
-      final role = hasToken ? await TokenStorage.getUserRole() : null;
+    redirect: (context, state) {
+      final hasToken = TokenStorage.hasTokenSync;
+      final role = hasToken ? TokenStorage.userRoleSync : null;
       final location = state.matchedLocation;
 
       if (!AppFeatures.chatEnabled &&

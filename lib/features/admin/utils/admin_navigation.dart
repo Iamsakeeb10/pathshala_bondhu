@@ -4,6 +4,7 @@ class AdminNavigationRequest {
   final String? section;
   final String? admissionId;
   final bool openAdmissionForm;
+  final bool refreshLists;
   final int sequence;
 
   const AdminNavigationRequest({
@@ -12,6 +13,7 @@ class AdminNavigationRequest {
     this.section,
     this.admissionId,
     this.openAdmissionForm = false,
+    this.refreshLists = false,
   });
 }
 

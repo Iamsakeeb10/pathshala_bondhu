@@ -74,7 +74,7 @@ class NotificationResponse {
   factory NotificationResponse.fromJson(Map<String, dynamic> json) {
     // PathShala Bondhu API response structure
     final notificationsData = json['notifications'];
-    
+
     int parseInt(dynamic value) =>
         value is int ? value : int.parse(value.toString());
 

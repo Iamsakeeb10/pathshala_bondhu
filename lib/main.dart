@@ -73,6 +73,7 @@ Future<void> _appMain() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final prefs = await SharedPreferences.getInstance();
+  await TokenStorage.preload();
 
   await ConnectivityService().init();
 

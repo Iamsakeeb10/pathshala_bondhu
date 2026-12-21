@@ -18,8 +18,9 @@ class ExamRoutineResponse {
       schoolName: json['school_name'] as String,
       totalStudents: json['total_students'] as int,
       childrenExamRoutines: (json['children_exam_routines'] as List)
-          .map((item) =>
-              ChildExamRoutine.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => ChildExamRoutine.fromJson(item as Map<String, dynamic>),
+          )
           .toList(),
     );
   }

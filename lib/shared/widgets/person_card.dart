@@ -200,9 +200,7 @@ class PersonCard extends StatelessWidget {
                 imageUrl: avatarUrl!,
                 fit: BoxFit.cover,
                 placeholder: (context, url) => Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.lightSage,
-                  ),
+                  decoration: BoxDecoration(color: AppColors.lightSage),
                   child: Center(
                     child: SizedBox(
                       width: 20.w,
@@ -215,9 +213,7 @@ class PersonCard extends StatelessWidget {
                   ),
                 ),
                 errorWidget: (context, url, error) => Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.lightSage,
-                  ),
+                  decoration: BoxDecoration(color: AppColors.lightSage),
                   child: Center(
                     child: Text(
                       title.isNotEmpty ? title[0].toUpperCase() : '?',

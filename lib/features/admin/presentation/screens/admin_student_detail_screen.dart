@@ -173,40 +173,29 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     final exam = await showModalBottomSheet<AdminExam>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
-              child: Text(
-                l10n.translate('admin_select_exam'),
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkOf(sheetContext),
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (sheetContext) => _ProfileBottomSheetFrame(
+        title: l10n.translate('admin_select_exam'),
+        subtitle: student.name.trim().isEmpty ? null : student.name.trim(),
+        icon: Icons.fact_check_outlined,
+        children: [
+          AppGroupedCard(
+            children: [
+              for (final item in exams)
+                AppListRow(
+                  icon: Icons.fact_check_outlined,
+                  title: item.name.isEmpty
+                      ? l10n.translate('not_available')
+                      : item.name,
+                  onTap: () => Navigator.of(sheetContext).pop(item),
+                  trailing: const SizedBox.shrink(),
                 ),
-              ),
-            ),
-            Flexible(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final item in exams)
-                    AppListRow(
-                      icon: Icons.fact_check_outlined,
-                      title: item.name.isEmpty
-                          ? l10n.translate('not_available')
-                          : item.name,
-                      onTap: () => Navigator.of(sheetContext).pop(item),
-                      trailing: const SizedBox.shrink(),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
     );
     if (exam == null || !mounted) return;
@@ -228,69 +217,65 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16.w,
-          16.h,
-          16.w,
-          MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              exam.name.isEmpty
-                  ? l10n.translate('admin_student_result')
-                  : '${l10n.translate('admin_results')} · ${exam.name}',
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.inkOf(sheetContext),
-              ),
-            ),
-            SizedBox(height: 12.h),
-            if (marks.isEmpty)
-              Text(
-                l10n.translate('admin_no_results'),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.mutedOf(sheetContext),
-                ),
-              )
-            else
-              for (final mark in marks)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6.h),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          mark.subjectName.isEmpty
-                              ? l10n.translate('not_available')
-                              : mark.subjectName,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.inkOf(sheetContext),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        [
-                          mark.marks?.toString() ?? '—',
-                          if ((mark.grade ?? '').isNotEmpty) mark.grade!,
-                        ].join(' · '),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: AppColors.mutedOf(sheetContext),
-                        ),
-                      ),
-                    ],
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (sheetContext) => _ProfileBottomSheetFrame(
+        title: l10n.translate('admin_student_result'),
+        subtitle: exam.name.trim().isEmpty ? null : exam.name.trim(),
+        icon: Icons.leaderboard_outlined,
+        children: [
+          if (marks.isEmpty)
+            AdminFormCard(
+              children: [
+                Text(
+                  l10n.translate('admin_no_results'),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.mutedOf(sheetContext),
                   ),
                 ),
-          ],
-        ),
+              ],
+            )
+          else
+            AppGroupedCard(
+              children: [
+                for (final mark in marks)
+                  AppListRow(
+                    icon: Icons.menu_book_outlined,
+                    title: mark.subjectName.isEmpty
+                        ? l10n.translate('not_available')
+                        : mark.subjectName,
+                    trailing: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          mark.marks?.toString() ?? '—',
+                          style: TextStyle(
+                            fontSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.inkOf(sheetContext),
+                          ),
+                        ),
+                        if ((mark.grade ?? '').isNotEmpty || mark.gpa != null)
+                          Text(
+                            [
+                              if ((mark.grade ?? '').isNotEmpty) mark.grade!,
+                              if (mark.gpa != null) 'GPA ${mark.gpa}',
+                            ].join(' · '),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.mutedOf(sheetContext),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+        ],
       ),
     );
   }
@@ -344,6 +329,10 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     final result = await showModalBottomSheet<_StudentLeftResult>(
       context: context,
       isScrollControlled: true,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
       builder: (_) => _StudentLeftSheet(
         studentName: student.name,
         initialDate: DateTime.tryParse(
@@ -618,7 +607,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
         _ProfileActionTile(
           key: const ValueKey('admin_student_attendance_records'),
           icon: Icons.fact_check_outlined,
-          label: l10n.translate('admin_attendance_records'),
+          label: l10n.translate('admin_attendance_records_title'),
           onTap: () => _openAttendance(student),
         ),
       if (policy.canViewLeaves)
@@ -915,6 +904,102 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
   }
 }
 
+class _ProfileBottomSheetFrame extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final List<Widget> children;
+
+  const _ProfileBottomSheetFrame({
+    required this.title,
+    required this.icon,
+    required this.children,
+    this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    final subtitleText = subtitle?.trim() ?? '';
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h + viewInsets),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderOf(context),
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Row(
+                children: [
+                  Container(
+                    width: 36.w,
+                    height: 36.w,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Icon(icon, size: 18.sp, color: AppColors.primary),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.inkOf(context),
+                          ),
+                        ),
+                        if (subtitleText.isNotEmpty)
+                          Text(
+                            subtitleText,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.mutedOf(context),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.translate('close'),
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20.sp,
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 14.h),
+              ...children,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _StudentAvatar extends StatelessWidget {
   final AdminStudent student;
   final String name;
@@ -1079,90 +1164,112 @@ class _StudentLeftSheetState extends State<_StudentLeftSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
     final canSubmit = !widget.hasDues || _acceptDues;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.translate('admin_student_left'),
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w700,
-              color: AppColors.inkOf(context),
+    return _ProfileBottomSheetFrame(
+      title: l10n.translate('admin_student_left'),
+      subtitle: widget.studentName.trim().isEmpty
+          ? null
+          : widget.studentName.trim(),
+      icon: Icons.logout_rounded,
+      children: [
+        Text(
+          l10n.translate('admin_student_left_leaving_date'),
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkOf(context),
+          ),
+        ),
+        SizedBox(height: 8.h),
+        InkWell(
+          onTap: _pickDate,
+          borderRadius: BorderRadius.circular(14.r),
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+            decoration: BoxDecoration(
+              color: AppColors.pageOf(context),
+              borderRadius: BorderRadius.circular(14.r),
+              border: Border.all(color: AppColors.borderOf(context)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.calendar_today_outlined,
+                  size: 18.sp,
+                  color: AppColors.mutedOf(context),
+                ),
+                SizedBox(width: 8.w),
+                Expanded(
+                  child: Text(
+                    adminDateDisplay(adminIsoDate(_date)),
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      color: AppColors.inkOf(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          if (widget.studentName.trim().isNotEmpty) ...[
-            SizedBox(height: 4.h),
-            Text(
-              widget.studentName.trim(),
+        ),
+        if (widget.hasDues) ...[
+          SizedBox(height: 16.h),
+          Container(
+            padding: EdgeInsets.all(12.w),
+            decoration: BoxDecoration(
+              color: AppColors.warningContainerOf(context),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: Text(
+              widget.duesAmount != null && widget.duesAmount! > 0
+                  ? '${l10n.translate('admin_student_left_dues_warning')} (${adminMoney(widget.duesAmount!)})'
+                  : l10n.translate('admin_student_left_dues_warning'),
+              style: TextStyle(
+                fontSize: 12.sp,
+                height: 1.3,
+                color: AppColors.onWarningContainerOf(context),
+              ),
+            ),
+          ),
+          SizedBox(height: 4.h),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            activeThumbColor: AppColors.primary,
+            title: Text(
+              l10n.translate('admin_student_left_accept_dues'),
               style: TextStyle(
                 fontSize: 13.sp,
-                color: AppColors.mutedOf(context),
+                color: AppColors.inkOf(context),
               ),
             ),
-          ],
-          SizedBox(height: 16.h),
-          Text(
-            l10n.translate('admin_student_left_leaving_date'),
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkOf(context),
-            ),
+            value: _acceptDues,
+            onChanged: (value) => setState(() => _acceptDues = value),
           ),
-          SizedBox(height: 8.h),
-          OutlinedButton.icon(
-            onPressed: _pickDate,
-            icon: const Icon(Icons.calendar_today_outlined),
-            label: Text(adminDateDisplay(adminIsoDate(_date))),
-          ),
-          if (widget.hasDues) ...[
-            SizedBox(height: 16.h),
-            Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: AppColors.warningContainerOf(context),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Text(
-                widget.duesAmount != null && widget.duesAmount! > 0
-                    ? '${l10n.translate('admin_student_left_dues_warning')} (${adminMoney(widget.duesAmount!)})'
-                    : l10n.translate('admin_student_left_dues_warning'),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  color: AppColors.onWarningContainerOf(context),
-                ),
+        ],
+        SizedBox(height: 18.h),
+        SizedBox(
+          height: 52.h,
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              disabledBackgroundColor: AppColors.borderOf(context),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.r),
               ),
             ),
-            SizedBox(height: 8.h),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n.translate('admin_student_left_accept_dues'),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.inkOf(context),
-                ),
-              ),
-              value: _acceptDues,
-              onChanged: (value) => setState(() => _acceptDues = value),
-            ),
-          ],
-          SizedBox(height: 16.h),
-          FilledButton(
             onPressed: canSubmit
                 ? () => Navigator.of(context).pop(
                     _StudentLeftResult(date: _date, acceptDues: _acceptDues),
                   )
                 : null,
-            child: Text(l10n.translate('confirm')),
+            child: Text(
+              l10n.translate('confirm'),
+              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600),
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -68,7 +68,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     ];
   }
 
-  List<AppBottomNavItem> _items(AuthProvider authProvider, AppLocalizations l10n) {
+  List<AppBottomNavItem> _items(
+    AuthProvider authProvider,
+    AppLocalizations l10n,
+  ) {
     if (authProvider.isTeacher) {
       return [
         AppBottomNavItem(
@@ -91,7 +94,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return [
-      AppBottomNavItem(icon: Icons.home_outlined, label: l10n.translate('home')),
+      AppBottomNavItem(
+        icon: Icons.home_outlined,
+        label: l10n.translate('home'),
+      ),
       AppBottomNavItem(
         icon: Icons.child_care_outlined,
         label: l10n.translate('my_children'),

@@ -35,16 +35,21 @@ class _TeachersScreenState extends State<TeachersScreen> {
   String _searchQuery = '';
   String _selectedDepartment = _allDepartments;
   int? _currentUserId;
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
     _loadCurrentUserId();
     // Fetch teachers on first load
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<TeachersProvider>();
-      if (provider.teachers.isEmpty && !provider.isLoading) {
-        provider.fetchTeachers(refresh: true);
+      try {
+        if (provider.teachers.isEmpty && !provider.isLoading) {
+          await provider.fetchTeachers(refresh: true);
+        }
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
       }
     });
   }
@@ -172,7 +177,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
             child: Consumer<TeachersProvider>(
               builder: (context, provider, child) {
                 // Loading state
-                if (provider.isLoading && provider.teachers.isEmpty) {
+                if ((_waitingForInitialLoad && provider.teachers.isEmpty) ||
+                    (provider.isLoading && provider.teachers.isEmpty)) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),

@@ -66,10 +66,7 @@ class _MessageBubbleState extends State<MessageBubble>
         return Transform.scale(
           scale: _scaleAnimation.value,
           alignment: widget.isMe ? Alignment.centerRight : Alignment.centerLeft,
-          child: Opacity(
-            opacity: _opacityAnimation.value,
-            child: child,
-          ),
+          child: Opacity(opacity: _opacityAnimation.value, child: child),
         );
       },
       child: Align(
@@ -83,8 +80,9 @@ class _MessageBubbleState extends State<MessageBubble>
             bottom: widget.isLastInGroup ? 4.h : 0,
           ),
           child: Column(
-            crossAxisAlignment:
-                widget.isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            crossAxisAlignment: widget.isMe
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
             children: [
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
@@ -93,10 +91,18 @@ class _MessageBubbleState extends State<MessageBubble>
                       ? (isDark ? AppColors.accent : AppColors.primary)
                       : (isDark ? AppColors.surfaceDark : Colors.white),
                   borderRadius: BorderRadius.only(
-                    topLeft: Radius.circular(widget.isFirstInGroup || widget.isMe ? 16.r : 4.r),
-                    topRight: Radius.circular(widget.isFirstInGroup || !widget.isMe ? 16.r : 4.r),
-                    bottomLeft: Radius.circular(widget.isLastInGroup || widget.isMe ? 16.r : 4.r),
-                    bottomRight: Radius.circular(widget.isLastInGroup || !widget.isMe ? 16.r : 4.r),
+                    topLeft: Radius.circular(
+                      widget.isFirstInGroup || widget.isMe ? 16.r : 4.r,
+                    ),
+                    topRight: Radius.circular(
+                      widget.isFirstInGroup || !widget.isMe ? 16.r : 4.r,
+                    ),
+                    bottomLeft: Radius.circular(
+                      widget.isLastInGroup || widget.isMe ? 16.r : 4.r,
+                    ),
+                    bottomRight: Radius.circular(
+                      widget.isLastInGroup || !widget.isMe ? 16.r : 4.r,
+                    ),
                   ),
                   boxShadow: [
                     BoxShadow(
@@ -131,8 +137,10 @@ class _MessageBubbleState extends State<MessageBubble>
                               color: widget.isMe
                                   ? AppColors.textSecondary.withOpacity(0.8)
                                   : (isDark
-                                      ? Colors.white54
-                                      : AppColors.textSecondary.withOpacity(0.7)),
+                                        ? Colors.white54
+                                        : AppColors.textSecondary.withOpacity(
+                                            0.7,
+                                          )),
                             ),
                           ),
                           if (widget.isMe) ...[
@@ -140,7 +148,9 @@ class _MessageBubbleState extends State<MessageBubble>
                             Icon(
                               widget.message.isSeen
                                   ? Icons.done_all
-                                  : (widget.message.isSent ? Icons.done : Icons.access_time),
+                                  : (widget.message.isSent
+                                        ? Icons.done
+                                        : Icons.access_time),
                               size: 14.sp,
                               color: widget.message.isSeen
                                   ? Colors.blue

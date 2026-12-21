@@ -55,10 +55,7 @@ class NotificationProvider extends ChangeNotifier {
   }
 
   // Fetch notifications
-  Future<void> fetchNotifications({
-    bool refresh = false,
-    String? type,
-  }) async {
+  Future<void> fetchNotifications({bool refresh = false, String? type}) async {
     if (refresh) {
       _currentPage = 1;
       _notifications.clear();

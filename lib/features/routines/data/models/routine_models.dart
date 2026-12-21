@@ -47,7 +47,9 @@ class ChildRoutine {
       classInfo: json['class_info'] as String,
       academicSession: json['academic_session'] as String,
       routines: (json['routines'] as List)
-          .map((routine) => RoutineEntry.fromJson(routine as Map<String, dynamic>))
+          .map(
+            (routine) => RoutineEntry.fromJson(routine as Map<String, dynamic>),
+          )
           .toList(),
     );
   }

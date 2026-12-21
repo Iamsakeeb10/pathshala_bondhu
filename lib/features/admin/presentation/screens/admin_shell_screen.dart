@@ -17,6 +17,7 @@ import '../../utils/admin_drawer_menu.dart';
 import '../widgets/admin_drawer_scope.dart';
 import '../widgets/admin_navigation_drawer.dart';
 import '../../data/services/admin_fees_service.dart';
+import '../../data/services/admin_students_service.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_session_provider.dart';
 import '../../utils/admin_access_policy.dart';
@@ -25,7 +26,10 @@ import '../../utils/admin_navigation.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_form_widgets.dart';
 import '../../providers/admin_dashboard_provider.dart';
+import 'admin_admission_form_screen.dart';
+import 'admin_admission_receipt_screen.dart';
 import 'admin_attendance_screen.dart';
+import 'admin_fee_collect_screen.dart';
 import 'admin_classes_screen.dart';
 import 'admin_exams_screen.dart';
 import 'admin_fees_screen.dart';
@@ -368,6 +372,14 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     }
     final index = tabs.indexWhere((item) => item.key == tab);
     if (index < 0) return;
+    final session = _sessionProvider!.session!;
+    final policy = AdminAccessPolicy(session);
+    final receiptId = admissionId?.trim() ?? '';
+    final opensAdmissionForm =
+        openAdmissionForm && canManageStudents(policy, AdminAction.create);
+    final opensAdmissionReceipt = receiptId.isNotEmpty;
+    final opensCollect = section == 'collect' && _canOpenCollect(session);
+
     setState(() {
       _currentIndex = index;
       _navigationSequence++;
@@ -375,10 +387,136 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         tab: tab,
         section: section,
         admissionId: admissionId,
-        openAdmissionForm: openAdmissionForm,
+        openAdmissionForm: false,
         sequence: _navigationSequence,
       );
     });
+
+    // Push admission and collection pages in the same frame as the tab change
+    // so the list underneath is not shown first.
+    if (opensAdmissionForm) {
+      _openAdmissionPage(
+        AdminAdmissionFormScreen(
+          session: session,
+          service: AdminStudentsService(),
+        ),
+        tab: tab,
+        section: section,
+      );
+    } else if (opensAdmissionReceipt) {
+      _openAdmissionPage(
+        AdminAdmissionReceiptScreen(
+          admissionId: receiptId,
+          session: session,
+          service: AdminStudentsService(),
+        ),
+        tab: tab,
+        section: 'admissions',
+      );
+    } else if (opensCollect) {
+      _openCollectPage(session, tab: tab, section: section);
+    }
+  }
+
+  /// Matches the collect permission used by [AdminFeesScreen].
+  bool _canOpenCollect(AdminSession session) {
+    final policy = AdminAccessPolicy(session);
+    final features = session.features
+        .map(
+          (feature) =>
+              feature.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''),
+        )
+        .toSet();
+    final feeFeature = const ['fee_collection', 'Fee collection', 'fees'].any(
+      (name) => features.contains(
+        name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''),
+      ),
+    );
+    final paths = <String>[];
+    void collect(List<AdminMenuItem> items) {
+      for (final item in items) {
+        if (item.isLink) paths.add((item.apiPath ?? '').toLowerCase());
+        collect(item.children);
+      }
+    }
+
+    collect(session.menu);
+    const fragments = [
+      '/monthly-fees',
+      '/fee-collection',
+      '/fees',
+      '/fee-types',
+    ];
+    final menuContains =
+        paths.isEmpty ||
+        paths.any(
+          (path) =>
+              !policy.isRouteDenied(path) &&
+              fragments.any((fragment) => path.contains(fragment)),
+        );
+    final canViewFees =
+        feeFeature && canManageFees(policy, AdminAction.view) && menuContains;
+    return canViewFees && canManageFees(policy, AdminAction.create);
+  }
+
+  Future<void> _openAdmissionPage(
+    Widget page, {
+    required String tab,
+    required String? section,
+  }) async {
+    final changed = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (_) => page));
+    if (!mounted) return;
+    if (changed == true) {
+      setState(() {
+        _navigationSequence++;
+        _navigationRequest = AdminNavigationRequest(
+          tab: tab,
+          section: section,
+          refreshLists: true,
+          sequence: _navigationSequence,
+        );
+      });
+    }
+    final session = _sessionProvider?.session;
+    if (session != null) {
+      await context.read<AdminDashboardProvider>().load(
+        session: session,
+        force: true,
+      );
+    }
+  }
+
+  Future<void> _openCollectPage(
+    AdminSession session, {
+    required String tab,
+    required String? section,
+  }) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AdminFeeCollectScreen(
+          session: session,
+          service: widget.feesService ?? AdminFeesService(),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (changed == true) {
+      setState(() {
+        _navigationSequence++;
+        _navigationRequest = AdminNavigationRequest(
+          tab: tab,
+          section: section,
+          refreshLists: true,
+          sequence: _navigationSequence,
+        );
+      });
+    }
+    await context.read<AdminDashboardProvider>().load(
+      session: _sessionProvider?.session ?? session,
+      force: true,
+    );
   }
 
   Future<void> _handleExpired() async {

@@ -16,7 +16,8 @@ class ParentDiaryResponse {
       parentName: json['parent_name'] ?? '',
       schoolName: json['school_name'] ?? '',
       totalStudents: json['total_students'] ?? 0,
-      childrenDiaries: (json['children_diaries'] as List?)
+      childrenDiaries:
+          (json['children_diaries'] as List?)
               ?.map((e) => ParentChildDiary.fromJson(e))
               .toList() ??
           [],
@@ -45,7 +46,8 @@ class ParentChildDiary {
       studentId: json['student_id'] ?? '',
       classInfo: json['class_info'] ?? '',
       academicSession: json['academic_session'] ?? '',
-      diaries: (json['diaries'] as List?)
+      diaries:
+          (json['diaries'] as List?)
               ?.map((e) => ParentDiaryEntry.fromJson(e))
               .toList() ??
           [],
@@ -76,7 +78,9 @@ class ParentDiaryEntry {
 
   factory ParentDiaryEntry.fromJson(Map<String, dynamic> json) {
     return ParentDiaryEntry(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id'].toString()) ?? 0,
       date: json['date'] ?? '',
       subject: json['subject'] ?? '',
       title: json['title'] ?? '',

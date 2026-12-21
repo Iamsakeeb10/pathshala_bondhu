@@ -23,12 +23,11 @@ class AppTypography {
     return _isBn(locale) ? const [banglaNumericFontFamily] : null;
   }
 
-  static TextTheme textTheme({
-    required bool isDark,
-    required Locale locale,
-  }) {
+  static TextTheme textTheme({required bool isDark, required Locale locale}) {
     final ink = isDark ? AppColors.textDark : AppColors.textPrimary;
-    final muted = isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final muted = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.textSecondary;
     final family = fontFamilyFor(locale);
     final fallback = fontFamilyFallbackFor(locale);
 

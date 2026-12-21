@@ -74,5 +74,7 @@ class MonthlyFee {
     );
   }
 
-  bool get isPaid => status.toLowerCase().contains('paid') && !status.toLowerCase().contains('unpaid');
+  bool get isPaid =>
+      status.toLowerCase().contains('paid') &&
+      !status.toLowerCase().contains('unpaid');
 }

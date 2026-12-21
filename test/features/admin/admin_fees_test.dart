@@ -12,7 +12,12 @@ import 'package:pathshala_bondhu/features/admin/models/admin_fees.dart';
 import 'package:pathshala_bondhu/features/admin/models/admin_form_models.dart';
 import 'package:pathshala_bondhu/features/admin/models/admin_session.dart';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_fee_collect_screen.dart';
+import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_fee_reports_screen.dart';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_fees_screen.dart';
+import 'package:pathshala_bondhu/features/admin/utils/admin_navigation.dart';
+import 'package:pathshala_bondhu/app/theme/opaque_slide_page_transitions_builder.dart';
+import 'package:pathshala_bondhu/shared/widgets/loading_shimmer.dart';
+import 'dart:async';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_monthly_fee_receipt_screen.dart';
 import 'package:pathshala_bondhu/features/admin/providers/admin_fees_providers.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
@@ -54,7 +59,7 @@ class _RecordingAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-AdminFeesService _service(_RecordingAdapter adapter) {
+AdminFeesService _service(HttpClientAdapter adapter) {
   final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));
   dio.httpClientAdapter = adapter;
   return AdminFeesService(
@@ -62,6 +67,57 @@ AdminFeesService _service(_RecordingAdapter adapter) {
     retryDelays: const [Duration.zero],
     sleep: (_) async {},
   );
+}
+
+class _DelayedReportAdapter implements HttpClientAdapter {
+  final Completer<void> _gate = Completer<void>();
+
+  void complete() {
+    if (!_gate.isCompleted) _gate.complete();
+  }
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path.contains('student-report')) {
+      await _gate.future;
+      return ResponseBody.fromString(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'student_name': 'Rahim',
+            'year': 2026,
+            'total_amount': 1200,
+            'paid_amount': 1200,
+            'due_amount': 0,
+            'monthly_fees': [
+              {'month': 'December', 'amount': 1200, 'status': 'paid'},
+            ],
+          },
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+    return ResponseBody.fromString(
+      jsonEncode({
+        'success': true,
+        'data': {'classes': <dynamic>[]},
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 class _StubFeesService implements AdminFeesService {
@@ -446,6 +502,107 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Other fees'), findsNothing);
     expect(find.text('Income & Expenses'), findsNothing);
+  });
+
+  testWidgets('fees screen opens the requested section on the first frame', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _app(
+        AdminFeesScreen(
+          session: _adminSession(),
+          service: _StubFeesService(),
+          navigationRequest: const AdminNavigationRequest(
+            tab: 'fees',
+            section: 'dues',
+            sequence: 1,
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.text('Dues'), findsWidgets);
+    expect(find.text('Monthly fees'), findsNothing);
+  });
+
+  testWidgets('fee history shows loading before the student report arrives', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final adapter = _DelayedReportAdapter();
+    await tester.pumpWidget(
+      _app(
+        AdminFeeReportsScreen(
+          session: _adminSession(),
+          service: _service(adapter),
+          initialStudentId: '1',
+          initialStudentName: 'Rahim',
+          studentOnly: true,
+        ),
+      ),
+    );
+
+    await tester.pump();
+    expect(find.text('No report loaded'), findsNothing);
+    expect(find.byType(LoadingShimmer), findsWidgets);
+
+    adapter.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('No report loaded'), findsNothing);
+    expect(find.text('Rahim'), findsWidgets);
+  });
+
+  testWidgets(
+    'pushing a page uses the opaque slide without transition errors',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(
+            const Locale('en'),
+          ).copyWith(platform: TargetPlatform.android),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => const Scaffold(body: Text('Destination')),
+                  ),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Destination'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text('Destination'), findsOneWidget);
+
+      Navigator.of(tester.element(find.text('Destination'))).pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Open'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('Android theme uses the opaque slide page transition', () {
+    final theme = AppTheme.lightTheme(const Locale('en'));
+    expect(
+      theme.pageTransitionsTheme.builders[TargetPlatform.android],
+      isA<OpaqueSlidePageTransitionsBuilder>(),
+    );
   });
 
   testWidgets('monthly fee receipt shows details', (tester) async {

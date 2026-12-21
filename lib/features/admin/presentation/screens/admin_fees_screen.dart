@@ -216,6 +216,12 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     _otherProvider = AdminOtherFeesProvider(service: _service);
     _typesProvider = AdminFeeTypesProvider(service: _service);
     _classFeesProvider = AdminClassFeesProvider(service: _service);
+    final sections = _sections;
+    if (sections.isNotEmpty) {
+      _sectionAdjusted = true;
+      _section = sections.first;
+    }
+    _selectRequestedSection();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _initialize();
       await _applyNavigation();
@@ -231,7 +237,22 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     }
     if (oldWidget.navigationRequest?.sequence !=
         widget.navigationRequest?.sequence) {
+      // Apply the requested section before this update is painted.
+      _selectRequestedSection();
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyNavigation());
+    }
+  }
+
+  /// Selects the section named by the current navigation request so the first
+  /// frame already shows that section.
+  void _selectRequestedSection() {
+    final request = widget.navigationRequest;
+    if (request == null || request.tab != 'fees') return;
+    final section = request.section;
+    if (section == null || section == 'collect') return;
+    if (_sections.contains(section)) {
+      _section = section;
+      _sectionAdjusted = true;
     }
   }
 
@@ -243,12 +264,16 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     _handledNavigation = request.sequence;
     final section = request.section;
     if (section == 'collect') {
-      if (_canAddFees && _canViewFees) await _openCollect();
+      if (request.refreshLists) {
+        _monthlyInitialized = false;
+        _duesInitialized = false;
+        await _ensureSectionLoaded(_section, force: true);
+      }
       return;
     }
     if (section != null && _sections.contains(section)) {
       if (section != _section) setState(() => _section = section);
-      await _ensureSectionLoaded(section);
+      await _ensureSectionLoaded(section, force: request.refreshLists);
     }
   }
 

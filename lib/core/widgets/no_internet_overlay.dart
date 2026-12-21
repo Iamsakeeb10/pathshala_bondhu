@@ -46,8 +46,10 @@ class _NoInternetOverlayState extends State<NoInternetOverlay> {
                 children: [
                   const Icon(Icons.wifi, color: Colors.white),
                   const SizedBox(width: 12),
-                  Text(l10n?.translate('connection_restored') ??
-                      'Connection restored'),
+                  Text(
+                    l10n?.translate('connection_restored') ??
+                        'Connection restored',
+                  ),
                 ],
               ),
               backgroundColor: AppColors.primary,

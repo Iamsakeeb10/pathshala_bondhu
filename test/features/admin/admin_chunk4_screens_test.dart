@@ -13,6 +13,7 @@ import 'package:pathshala_bondhu/features/admin/models/admin_student.dart';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_admission_form_screen.dart';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_parent_form_screen.dart';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_students_screen.dart';
+import 'package:pathshala_bondhu/features/admin/utils/admin_navigation.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 
 class _StubStudentsService implements AdminStudentsService {
@@ -291,6 +292,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Edit student'), findsOneWidget);
   });
+
+  testWidgets(
+    'students screen opens the requested section on the first frame',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _app(
+          AdminStudentsScreen(
+            session: _adminSession(),
+            studentsService: _StubStudentsService(),
+            parentsService: _StubParentsService(),
+            navigationRequest: const AdminNavigationRequest(
+              tab: 'students',
+              section: 'admissions',
+              sequence: 1,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(const ValueKey('admin_student_1')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('admin_admit_student_button')),
+        findsNothing,
+      );
+    },
+  );
 
   testWidgets('view-only staff cannot create or edit students or parents', (
     tester,

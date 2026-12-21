@@ -51,12 +51,16 @@ class AttendanceProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      debugPrint('Fetching attendance for month: $_selectedMonth, year: $_selectedYear');
+      debugPrint(
+        'Fetching attendance for month: $_selectedMonth, year: $_selectedYear',
+      );
       _data = await _service.getAttendance(
         month: _selectedMonth,
         year: _selectedYear,
       );
-      debugPrint('Attendance fetched: ${_data?.childrenAttendance.length} students');
+      debugPrint(
+        'Attendance fetched: ${_data?.childrenAttendance.length} students',
+      );
       _isLoading = false;
       notifyListeners();
     } catch (e) {

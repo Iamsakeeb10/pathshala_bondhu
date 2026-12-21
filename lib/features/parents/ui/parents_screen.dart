@@ -28,15 +28,20 @@ class ParentsScreen extends StatefulWidget {
 class _ParentsScreenState extends State<ParentsScreen> {
   final TextEditingController _searchController = TextEditingController();
   int? _currentUserId;
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
     _loadCurrentUserId();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<ParentsProvider>();
-      if (provider.parents.isEmpty && !provider.isLoading) {
-        provider.fetchParents(refresh: true);
+      try {
+        if (provider.parents.isEmpty && !provider.isLoading) {
+          await provider.fetchParents(refresh: true);
+        }
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
       }
     });
   }
@@ -89,7 +94,8 @@ class _ParentsScreenState extends State<ParentsScreen> {
           Expanded(
             child: Consumer<ParentsProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading && provider.parents.isEmpty) {
+                if ((_waitingForInitialLoad && provider.parents.isEmpty) ||
+                    (provider.isLoading && provider.parents.isEmpty)) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),

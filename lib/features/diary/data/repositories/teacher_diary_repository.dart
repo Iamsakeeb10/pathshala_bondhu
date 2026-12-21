@@ -10,7 +10,7 @@ class TeacherDiaryRepository {
   final DioClient _dioClient;
 
   TeacherDiaryRepository({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+    : _dioClient = dioClient ?? DioClient();
 
   Future<PaginatedDiaryResponse> fetchDiaries({int page = 1}) async {
     try {
@@ -32,7 +32,9 @@ class TeacherDiaryRepository {
 
   Future<TeacherDiary> getDiary(int id) async {
     try {
-      final response = await _dioClient.get('${ApiEndpoints.teacherDiaries}/$id');
+      final response = await _dioClient.get(
+        '${ApiEndpoints.teacherDiaries}/$id',
+      );
       if (response.statusCode == 200) {
         // Assuming response structure: { "data": { ...diary_object... } } or just the object
         // Standard REST often returns object directly or wrapped in data
@@ -42,7 +44,8 @@ class TeacherDiaryRepository {
         // To be safe, let's look at the list response. It clearly uses "data" wrapper for list.
         // Usually single item entry isn't wrapped or is wrapped in "data".
         // I will act defensively.
-        final json = response.data['diary'] ?? response.data['data'] ?? response.data;
+        final json =
+            response.data['diary'] ?? response.data['data'] ?? response.data;
         return TeacherDiary.fromJson(json);
       }
       throw Exception('Failed to fetch diary details');
@@ -89,7 +92,9 @@ class TeacherDiaryRepository {
 
   Future<void> deleteDiary(int id) async {
     try {
-      final response = await _dioClient.delete('${ApiEndpoints.teacherDiaries}/$id');
+      final response = await _dioClient.delete(
+        '${ApiEndpoints.teacherDiaries}/$id',
+      );
 
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw Exception(response.data['message'] ?? 'Failed to delete diary');
@@ -136,7 +141,7 @@ class TeacherDiaryRepository {
       // Since there is no direct /teacher/subjects endpoint, we fetch routines
       // and extract unique subjects from there. This is a workaround.
       final response = await _dioClient.get(ApiEndpoints.teacherRoutines);
-      
+
       if (response.statusCode == 200) {
         // Check if routines exist in response
         final responseData = response.data;
@@ -172,20 +177,27 @@ class TeacherDiaryRepository {
               );
             }
           }
-          
+
           if (uniqueSubjects.isEmpty) {
-            throw Exception('No subjects found in routines. Please ensure your routines have subjects assigned.');
+            throw Exception(
+              'No subjects found in routines. Please ensure your routines have subjects assigned.',
+            );
           }
-          
+
           return uniqueSubjects.values.toList();
         }
         // If routines key doesn't exist, throw error
         throw Exception('Routines data not found in API response');
       }
-      throw Exception('Failed to fetch subjects: Invalid response status ${response.statusCode}');
+      throw Exception(
+        'Failed to fetch subjects: Invalid response status ${response.statusCode}',
+      );
     } on DioException catch (e) {
-      final errorMessage = e.response?.data['message'] ?? 
-          (e.response?.data is Map ? e.response?.data.toString() : 'Network error');
+      final errorMessage =
+          e.response?.data['message'] ??
+          (e.response?.data is Map
+              ? e.response?.data.toString()
+              : 'Network error');
       throw Exception('Failed to fetch subjects: $errorMessage');
     } catch (e) {
       // Re-throw if it's already an Exception with a message

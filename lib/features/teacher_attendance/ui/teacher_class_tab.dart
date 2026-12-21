@@ -23,11 +23,17 @@ class TeacherClassTab extends StatefulWidget {
 }
 
 class _TeacherClassTabState extends State<TeacherClassTab> {
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherAttendanceProvider>().fetchInitialData();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<TeacherAttendanceProvider>().fetchInitialData();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -101,7 +107,8 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
             child: Consumer<TeacherAttendanceProvider>(
               builder: (context, provider, _) {
                 Future<void> refresh() => provider.fetchInitialData();
-                if (provider.isLoading && provider.classes.isEmpty) {
+                if (_waitingForInitialLoad ||
+                    (provider.isLoading && provider.classes.isEmpty)) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 3, itemHeight: 96),

@@ -250,7 +250,12 @@ class ChatService {
   }
 
   /// Request message history with another user
-  void getMessageHistory(int otherUserId, {int limit = 20, int? page, int? beforeId}) {
+  void getMessageHistory(
+    int otherUserId, {
+    int limit = 20,
+    int? page,
+    int? beforeId,
+  }) {
     if (_socket == null || !isConnected) {
       debugPrint('❌ Cannot get message history: not connected');
       onError?.call('Not connected to server');
@@ -267,7 +272,7 @@ class ChatService {
         data['page'] = page;
       }
       // Keep before_id for backward compatibility if needed, or remove if causing issues.
-      // Based on logs, it's ignored, so safe to remove or keep. 
+      // Based on logs, it's ignored, so safe to remove or keep.
       // User logs showed it sending `before: 263` and getting duplicate latest.
       // Let's rely on page.
 

@@ -28,13 +28,18 @@ class TeacherAttendanceListScreen extends StatefulWidget {
 class _TeacherAttendanceListScreenState
     extends State<TeacherAttendanceListScreen> {
   late TeacherAttendanceListProvider _provider;
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
     _provider = TeacherAttendanceListProvider();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _provider.loadAttendanceData();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await _provider.loadAttendanceData();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -181,7 +186,7 @@ class _TeacherAttendanceListScreenState
     TeacherAttendanceListProvider provider,
     AppLocalizations localizations,
   ) {
-    if (provider.isLoadingList) {
+    if (_waitingForInitialLoad || provider.isLoadingList) {
       return Padding(
         padding: EdgeInsets.only(top: 8.h),
         child: LoadingShimmer.list(itemCount: 2, itemHeight: 140),

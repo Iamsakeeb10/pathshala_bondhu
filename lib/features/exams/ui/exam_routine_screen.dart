@@ -36,11 +36,17 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
     'sunday',
   ];
 
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ExamRoutineProvider>().fetchExamRoutines();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<ExamRoutineProvider>().fetchExamRoutines();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -91,7 +97,7 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
   }
 
   Widget _body(ExamRoutineProvider provider, AppLocalizations l10n) {
-    if (provider.isLoading && !provider.hasData) {
+    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 5),

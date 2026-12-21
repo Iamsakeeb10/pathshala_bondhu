@@ -205,7 +205,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
       notifyListeners();
     } else {
       _isLoadingMessages = true;
-    notifyListeners();
+      notifyListeners();
     }
 
     try {
@@ -414,8 +414,8 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
   void _handleDisconnected() {
     debugPrint('🔌 Chat disconnected');
     _connectionStatus = ChatConnectionStatus.disconnected;
-          notifyListeners();
-        }
+    notifyListeners();
+  }
 
   /// Handle received message
   void _handleMessageReceived(ChatMessage message) {
@@ -448,7 +448,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
               m.createdAt.difference(message.createdAt).abs().inSeconds < 60;
 
           return isOptimistic &&
-          m.message == message.message &&
+              m.message == message.message &&
               m.fromUserId == _currentUserId &&
               isRecent;
         });
@@ -461,8 +461,8 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
         );
         _messages[indexToUpdate] = message; // Replace with clean server version
         _sortMessages();
-          notifyListeners();
-          
+        notifyListeners();
+
         // Update persistent cache
         if (_otherUserId != null) {
           _cacheMessages(_otherUserId!);
@@ -877,7 +877,7 @@ class ChatProvider extends ChangeNotifier with WidgetsBindingObserver {
           _chatService?.sendTyping(_otherUserId!, false);
         }
       });
-      } else {
+    } else {
       // Stop typing immediately
       if (_isCurrentlyTyping) {
         _isCurrentlyTyping = false;

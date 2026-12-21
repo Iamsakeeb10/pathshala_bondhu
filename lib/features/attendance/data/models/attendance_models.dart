@@ -50,7 +50,9 @@ class ChildAttendance {
       studentName: json['student_name'] as String,
       studentId: json['student_id'] as String,
       classInfo: json['class_info'] as String,
-      summary: AttendanceSummary.fromJson(json['summary'] as Map<String, dynamic>),
+      summary: AttendanceSummary.fromJson(
+        json['summary'] as Map<String, dynamic>,
+      ),
       attendanceLog: (json['attendance_log'] as List)
           .map((log) => AttendanceLog.fromJson(log as Map<String, dynamic>))
           .toList(),

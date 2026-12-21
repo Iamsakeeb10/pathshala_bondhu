@@ -149,7 +149,8 @@ class TeacherDiaryProvider extends ChangeNotifier {
         _subjects = await _repository.fetchSubjects();
       } catch (e) {
         // Log error but don't block the form - subjects will just be empty
-        _errorMessage = 'Warning: ${e.toString().replaceAll('Exception: ', '')}';
+        _errorMessage =
+            'Warning: ${e.toString().replaceAll('Exception: ', '')}';
         _subjects = [];
       }
 

@@ -82,6 +82,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     _studentsProvider = AdminStudentsProvider(service: _studentsService);
     _admissionsProvider = AdminAdmissionsProvider(service: _studentsService);
     _parentsProvider = AdminParentsProvider(service: _parentsService);
+    _selectRequestedSection();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initialize();
       _applyNavigation();
@@ -96,8 +97,26 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     }
     if (oldWidget.navigationRequest?.sequence !=
         widget.navigationRequest?.sequence) {
+      // Apply the requested section before this update is painted.
+      _selectRequestedSection();
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyNavigation());
     }
+  }
+
+  /// Selects the section named by the current navigation request so the first
+  /// frame already shows that section.
+  void _selectRequestedSection() {
+    final request = widget.navigationRequest;
+    if (request == null || request.tab != 'students') return;
+    final section = request.section;
+    if (section == null || section == _section) return;
+    if (section != 'students' &&
+        section != 'admissions' &&
+        section != 'parents') {
+      return;
+    }
+    _section = section;
+    if (section == 'admissions') _showSearch = false;
   }
 
   void _applyNavigation() {
@@ -106,21 +125,9 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       return;
     }
     _handledNavigation = request.sequence;
-    final section = request.section;
-    if (section != null && section != _section) {
-      setState(() {
-        _section = section;
-        if (section == 'admissions') _showSearch = false;
-      });
-    }
-    if (request.openAdmissionForm &&
-        canManageStudents(_policy, AdminAction.create)) {
-      _openAdmissionCreate();
-      return;
-    }
-    final admissionId = request.admissionId?.trim() ?? '';
-    if (admissionId.isNotEmpty) {
-      _openAdmissionReceipt(admissionId);
+    if (request.refreshLists) {
+      _studentsProvider.refresh();
+      _admissionsProvider.refresh();
     }
   }
 

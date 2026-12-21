@@ -87,12 +87,7 @@ class UserInfo {
   final String? avatar;
   final String? email;
 
-  UserInfo({
-    required this.id,
-    required this.name,
-    this.avatar,
-    this.email,
-  });
+  UserInfo({required this.id, required this.name, this.avatar, this.email});
 
   factory UserInfo.fromJson(Map<String, dynamic> json) {
     return UserInfo(
@@ -116,11 +111,7 @@ class AttendanceSubmissionEntry {
   });
 
   Map<String, dynamic> toJson() {
-    return {
-      'student_id': studentId,
-      'status': status,
-      'remarks': remarks,
-    };
+    return {'student_id': studentId, 'status': status, 'remarks': remarks};
   }
 }
 
@@ -178,7 +169,6 @@ class AttendanceHistoryRecord {
   }
 }
 
-
 class TeacherSubject {
   final int id;
   final String name;
@@ -194,7 +184,9 @@ class TeacherSubject {
 
   factory TeacherSubject.fromJson(Map<String, dynamic> json) {
     return TeacherSubject(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id'].toString()) ?? 0,
       name: json['name'] ?? '',
       code: json['code'],
       maxMarks: json['max_marks']?.toString(),

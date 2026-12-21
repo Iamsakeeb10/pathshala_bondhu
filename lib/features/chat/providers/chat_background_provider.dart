@@ -6,7 +6,6 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
 enum ChatBackgroundType { color, gradient, pattern, custom }
 
 class ChatBackgroundProvider with ChangeNotifier {

@@ -25,11 +25,17 @@ class BooksScreen extends StatefulWidget {
 }
 
 class _BooksScreenState extends State<BooksScreen> {
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<BooksProvider>().fetchBookList();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<BooksProvider>().fetchBookList();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -70,7 +76,7 @@ class _BooksScreenState extends State<BooksScreen> {
   }
 
   Widget _body(BooksProvider provider, AppLocalizations l10n) {
-    if (provider.isLoading && !provider.hasData) {
+    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 5, itemHeight: 96),
@@ -307,10 +313,7 @@ class _BooksScreenState extends State<BooksScreen> {
         '$label: $value',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 13.sp,
-          color: AppColors.mutedOf(context),
-        ),
+        style: TextStyle(fontSize: 13.sp, color: AppColors.mutedOf(context)),
       ),
     );
   }

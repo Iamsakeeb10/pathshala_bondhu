@@ -26,17 +26,23 @@ class ProfileDetailsScreen extends StatefulWidget {
 }
 
 class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = context.read<AuthProvider>();
       final profile = context.read<ProfileProvider>();
 
-      if (auth.isParent) {
-        profile.fetchProfile(ProfileType.parent);
-      } else if (auth.isTeacher) {
-        profile.fetchProfile(ProfileType.teacher);
+      try {
+        if (auth.isParent) {
+          await profile.fetchProfile(ProfileType.parent);
+        } else if (auth.isTeacher) {
+          await profile.fetchProfile(ProfileType.teacher);
+        }
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
       }
     });
   }
@@ -67,7 +73,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
           Expanded(
             child: Consumer<ProfileProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading) {
+                if (_waitingForInitialLoad || provider.isLoading) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),

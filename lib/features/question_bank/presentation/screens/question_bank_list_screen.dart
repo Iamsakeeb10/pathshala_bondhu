@@ -38,6 +38,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   final FocusNode _searchFocusNode = FocusNode();
   Timer? _searchDebounce;
   bool _isSearchExpanded = false;
+  bool _waitingForInitialLoad = true;
   late AnimationController _searchAnimationController;
 
   bool get _isBangla {
@@ -55,8 +56,12 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkAuthAndLoadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await _checkAuthAndLoadData();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -220,7 +225,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
 
   Widget _buildBody(QuestionBankListProvider provider) {
     // Show loading state before any load attempt
-    if (!provider.hasAttemptedLoad) {
+    if (_waitingForInitialLoad || !provider.hasAttemptedLoad) {
       return _buildLoadingState();
     }
 

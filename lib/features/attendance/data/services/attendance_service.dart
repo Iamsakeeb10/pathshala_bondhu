@@ -20,10 +20,7 @@ class AttendanceService {
     try {
       final response = await _dioClient.get(
         ApiEndpoints.studentAttendance,
-        queryParameters: {
-          'month': month,
-          'year': year,
-        },
+        queryParameters: {'month': month, 'year': year},
       );
 
       return AttendanceResponse.fromJson(response.data as Map<String, dynamic>);

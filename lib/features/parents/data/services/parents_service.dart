@@ -11,7 +11,7 @@ class ParentsService {
   ParentsService() : _dioClient = DioClient();
 
   /// Fetch parents list with pagination and optional search
-  /// 
+  ///
   /// [page] - Page number (1-indexed)
   /// [perPage] - Items per page (default: 10)
   /// [search] - Optional search query (searches by name or phone)
@@ -21,10 +21,7 @@ class ParentsService {
     String? search,
   }) async {
     try {
-      final queryParams = <String, dynamic>{
-        'page': page,
-        'per_page': perPage,
-      };
+      final queryParams = <String, dynamic>{'page': page, 'per_page': perPage};
 
       // Add search param if not empty
       if (search != null && search.trim().isNotEmpty) {

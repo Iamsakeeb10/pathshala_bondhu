@@ -41,9 +41,15 @@ class TeacherRoutine {
       startTime: json['start_time'] ?? '',
       endTime: json['end_time'] ?? '',
       roomNumber: json['room_number'],
-      routineClass: json['class'] != null ? RoutineClass.fromJson(json['class']) : null,
-      subject: json['subject'] != null ? RoutineSubject.fromJson(json['subject']) : null,
-      session: json['academic_session'] != null ? RoutineSession.fromJson(json['academic_session']) : null,
+      routineClass: json['class'] != null
+          ? RoutineClass.fromJson(json['class'])
+          : null,
+      subject: json['subject'] != null
+          ? RoutineSubject.fromJson(json['subject'])
+          : null,
+      session: json['academic_session'] != null
+          ? RoutineSession.fromJson(json['academic_session'])
+          : null,
     );
   }
 }
@@ -85,7 +91,11 @@ class RoutineSession {
   final String title;
   final String isCurrent;
 
-  RoutineSession({required this.id, required this.title, required this.isCurrent});
+  RoutineSession({
+    required this.id,
+    required this.title,
+    required this.isCurrent,
+  });
 
   factory RoutineSession.fromJson(Map<String, dynamic> json) {
     return RoutineSession(

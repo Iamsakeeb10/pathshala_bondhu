@@ -27,12 +27,17 @@ class FeesScreen extends StatefulWidget {
 
 class _FeesScreenState extends State<FeesScreen> {
   bool _showPaid = false;
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<FeesProvider>().fetchFees();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<FeesProvider>().fetchFees();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -105,7 +110,7 @@ class _FeesScreenState extends State<FeesScreen> {
   Widget _content(FeesProvider provider, AppLocalizations l10n) {
     Future<void> refresh() => provider.fetchFees();
 
-    if (provider.isLoading && !provider.hasData) {
+    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 4),

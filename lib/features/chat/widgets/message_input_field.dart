@@ -97,7 +97,9 @@ class _MessageInputFieldState extends State<MessageInputField> {
                   ),
                   decoration: InputDecoration(
                     hintText:
-                        AppLocalizations.of(context)?.translate('type_message') ??
+                        AppLocalizations.of(
+                          context,
+                        )?.translate('type_message') ??
                         'Type a message...',
                     hintStyle: TextStyle(
                       fontSize: 15.sp,

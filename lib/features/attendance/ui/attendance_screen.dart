@@ -40,12 +40,17 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     'november',
     'december',
   ];
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AttendanceProvider>().fetchAttendance();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<AttendanceProvider>().fetchAttendance();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -172,7 +177,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget _content(AttendanceProvider provider, AppLocalizations l10n) {
     Future<void> refresh() => provider.fetchAttendance();
 
-    if (provider.isLoading && !provider.hasData) {
+    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 4),

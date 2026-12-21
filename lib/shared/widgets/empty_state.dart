@@ -56,10 +56,7 @@ class EmptyState extends StatelessWidget {
             ],
             if (onAction != null && actionLabel != null) ...[
               SizedBox(height: 24.h),
-              ElevatedButton(
-                onPressed: onAction,
-                child: Text(actionLabel!),
-              ),
+              ElevatedButton(onPressed: onAction, child: Text(actionLabel!)),
             ],
           ],
         ),

@@ -30,13 +30,18 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true);
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -130,7 +135,8 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
           Expanded(
             child: Consumer<TeacherDiaryProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading && provider.diaries.isEmpty) {
+                if (_waitingForInitialLoad ||
+                    (provider.isLoading && provider.diaries.isEmpty)) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 5, itemHeight: 96),

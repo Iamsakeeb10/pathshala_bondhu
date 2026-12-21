@@ -13,6 +13,7 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../data/services/admin_fees_service.dart';
 import '../../data/services/admin_students_service.dart';
+import '../../models/admin_fees.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
 import '../../../../shared/widgets/app_list_row.dart';
@@ -76,6 +77,7 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
   String? _studentId;
   String? _studentName;
   int _year = DateTime.now().year;
+  bool _initialReportPending = false;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
   bool get _canView => canManageFees(_policy, AdminAction.view);
@@ -91,13 +93,20 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
       _mode = 'student';
       _studentController.text = _studentId ?? '';
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    _initialReportPending = _canView && (_studentId?.isNotEmpty ?? false);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       if (_canView) {
         _provider.loadFilterOptions();
         if ((_studentId?.isNotEmpty ?? false)) {
-          _provider.loadStudentReport(studentId: _studentId!, year: _year);
+          await _provider.loadStudentReport(
+            studentId: _studentId!,
+            year: _year,
+          );
         }
+      }
+      if (mounted && _initialReportPending) {
+        setState(() => _initialReportPending = false);
       }
     });
   }
@@ -155,7 +164,7 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
       isScrollControlled: true,
       backgroundColor: AppColors.surfaceOf(context),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
       ),
       builder: (_) => _ReportStudentPicker(classes: _provider.classes),
     );
@@ -176,12 +185,22 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
         value: _provider,
         child: Consumer<AdminFeeReportsProvider>(
           builder: (context, provider, _) {
+            final studentName = ((_studentName ?? '').trim().isNotEmpty
+                ? _studentName!.trim()
+                : (provider.report?.studentName ?? '').trim());
             return Scaffold(
               backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               body: Column(
                 children: [
                   CustomAppBar(
-                    title: l10n.translate('admin_reports'),
+                    title: l10n.translate(
+                      widget.studentOnly
+                          ? 'admin_fee_history'
+                          : 'admin_reports',
+                    ),
+                    subtitle: widget.studentOnly && studentName.isNotEmpty
+                        ? studentName
+                        : null,
                     actions: [
                       if (provider.report != null)
                         AppBarCircleButton(
@@ -208,6 +227,15 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
     );
   }
 
+  String? _rowSubtitle(AdminFeeReportRow row) {
+    final parts = [
+      if ((row.studentName ?? '').isNotEmpty && row.studentName != row.label)
+        row.studentName!,
+      if ((row.month ?? '').isNotEmpty && row.month != row.label) row.month!,
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
+  }
+
   Widget _content(
     BuildContext context,
     AdminFeeReportsProvider provider,
@@ -216,31 +244,34 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
     final years = [for (var year = 2020; year <= 2099; year++) year];
     final classes = provider.classes;
     final report = provider.report;
+    final studentName = (_studentName ?? '').trim();
     return ListView(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
       children: [
         AdminFormCard(
           children: [
-            AdminLabeledField(
-              label: l10n.translate('admin_reports'),
-              child: Wrap(
-                spacing: 8.w,
-                children: [
-                  if (!widget.studentOnly)
+            if (!widget.studentOnly) ...[
+              AdminLabeledField(
+                label: l10n.translate('admin_reports'),
+                child: Wrap(
+                  spacing: 8.w,
+                  runSpacing: 8.h,
+                  children: [
                     AppFilterChip(
                       label: l10n.translate('admin_report_class'),
                       selected: _mode == 'class',
                       onTap: () => setState(() => _mode = 'class'),
                     ),
-                  AppFilterChip(
-                    label: l10n.translate('admin_report_student'),
-                    selected: _mode == 'student',
-                    onTap: () => setState(() => _mode = 'student'),
-                  ),
-                ],
+                    AppFilterChip(
+                      label: l10n.translate('admin_report_student'),
+                      selected: _mode == 'student',
+                      onTap: () => setState(() => _mode = 'student'),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(height: 16.h),
+              SizedBox(height: 16.h),
+            ],
             if (_mode == 'class')
               AdminFormDropdown<String>(
                 label: l10n.translate('admin_class_batch'),
@@ -259,13 +290,13 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
                     .toList(growable: false),
                 onChanged: (value) => setState(() => _classId = value),
               )
-            else
+            else if (!widget.studentOnly)
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    (_studentName?.isNotEmpty ?? false)
-                        ? _studentName!
+                    studentName.isNotEmpty
+                        ? studentName
                         : l10n.translate('admin_select_student'),
                     style: TextStyle(
                       fontSize: 15.sp,
@@ -274,17 +305,16 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
                     ),
                   ),
                   SizedBox(height: 8.h),
-                  if (!widget.studentOnly)
-                    CustomButton(
-                      key: const ValueKey('admin_report_pick_student'),
-                      text: l10n.translate('admin_select_student'),
-                      icon: Icons.search_rounded,
-                      isOutlined: true,
-                      onPressed: _pickStudent,
-                    ),
+                  CustomButton(
+                    key: const ValueKey('admin_report_pick_student'),
+                    text: l10n.translate('admin_select_student'),
+                    icon: Icons.search_rounded,
+                    isOutlined: true,
+                    onPressed: _pickStudent,
+                  ),
                 ],
               ),
-            SizedBox(height: 16.h),
+            if (_mode == 'class' || !widget.studentOnly) SizedBox(height: 16.h),
             AdminFormDropdown<int>(
               label: l10n.translate('admin_report_year'),
               value: _year,
@@ -315,13 +345,19 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
             message: localizeAdminError(context, provider.errorMessage!),
             onRetry: _loadReport,
           )
+        else if (report == null &&
+            (provider.isLoading || _initialReportPending))
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8.h),
+            child: LoadingShimmer.list(itemCount: 4, itemHeight: 64),
+          )
         else if (report == null)
           EmptyState(
             icon: Icons.bar_chart_outlined,
             message: l10n.translate('admin_no_report'),
             subMessage: l10n.translate('admin_no_report_hint'),
           )
-        else
+        else ...[
           AdminFormCard(
             children: [
               Text(
@@ -363,73 +399,57 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
                   value: _visibleMoney(context, report.dueAmount!),
                   valueColor: AppColors.error,
                 ),
-              Divider(color: AppColors.borderOf(context)),
-              if (report.rows.isEmpty)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8.h),
-                  child: Text(
-                    l10n.translate('admin_no_report_rows'),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: AppColors.mutedOf(context),
-                    ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          AppSectionHeader(
+            title: l10n.translate(
+              widget.studentOnly ? 'admin_fee_history' : 'admin_reports',
+            ),
+          ),
+          if (report.rows.isEmpty)
+            AdminFormCard(
+              children: [
+                Text(
+                  l10n.translate('admin_no_report_rows'),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.mutedOf(context),
                   ),
-                )
-              else
+                ),
+              ],
+            )
+          else
+            AppGroupedCard(
+              children: [
                 for (final row in report.rows)
-                  Container(
-                    padding: EdgeInsets.symmetric(vertical: 8.h),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(color: AppColors.borderOf(context)),
-                      ),
-                    ),
-                    child: Row(
+                  AppListRow(
+                    icon: row.isPaid
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.receipt_long_outlined,
+                    title: row.label,
+                    subtitle: _rowSubtitle(row),
+                    trailing: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                row.label,
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.inkOf(context),
-                                ),
-                              ),
-                              if (row.month != null && row.studentName != null)
-                                Text(
-                                  row.studentName!,
-                                  style: TextStyle(
-                                    fontSize: 12.sp,
-                                    color: AppColors.mutedOf(context),
-                                  ),
-                                ),
-                            ],
+                        if (row.amount != null)
+                          Text(
+                            _visibleMoney(context, row.amount!),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.inkOf(context),
+                            ),
                           ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            if (row.amount != null)
-                              Text(
-                                _visibleMoney(context, row.amount!),
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.inkOf(context),
-                                ),
-                              ),
-                            if (row.status != null)
-                              AdminFeeStatusBadge(status: row.status!),
-                          ],
-                        ),
+                        if (row.status != null)
+                          AdminFeeStatusBadge(status: row.status!),
                       ],
                     ),
                   ),
-            ],
-          ),
+              ],
+            ),
+        ],
       ],
     );
   }
@@ -549,22 +569,56 @@ class _ReportStudentPickerState extends State<_ReportStudentPicker> {
         child: Column(
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
-              child: Row(
+              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 8.h),
+              child: Column(
                 children: [
-                  Expanded(
-                    child: Text(
-                      l10n.translate('admin_select_student'),
-                      style: TextStyle(
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.inkOf(context),
+                  Center(
+                    child: Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: AppColors.borderOf(context),
+                        borderRadius: BorderRadius.circular(2.r),
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close_rounded),
+                  SizedBox(height: 14.h),
+                  Row(
+                    children: [
+                      Container(
+                        width: 36.w,
+                        height: 36.w,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: Icon(
+                          Icons.person_search_outlined,
+                          size: 18.sp,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: Text(
+                          l10n.translate('admin_select_student'),
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.inkOf(context),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.translate('close'),
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: Icon(
+                          Icons.close_rounded,
+                          size: 20.sp,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

@@ -7,7 +7,7 @@ class TeacherRoutineRepository {
   final DioClient _dioClient;
 
   TeacherRoutineRepository({DioClient? dioClient})
-      : _dioClient = dioClient ?? DioClient();
+    : _dioClient = dioClient ?? DioClient();
 
   Future<List<TeacherRoutine>> fetchRoutines() async {
     try {
@@ -24,7 +24,9 @@ class TeacherRoutineRepository {
       }
       return [];
     } on DioException catch (e) {
-      throw Exception(e.response?.data['message'] ?? 'Failed to fetch routines');
+      throw Exception(
+        e.response?.data['message'] ?? 'Failed to fetch routines',
+      );
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }

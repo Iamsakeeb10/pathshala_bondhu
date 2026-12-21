@@ -158,6 +158,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   }
 
   Future<void> _openFilters(AppLocalizations l10n) async {
+    final records = _records!;
+    final classes = <AdminOption>[...records.classes];
+    for (final item in records.items) {
+      final id = item.classId ?? '';
+      if (id.isNotEmpty && !classes.any((option) => option.id == id)) {
+        classes.add(AdminOption(id: id, label: item.className ?? id));
+      }
+    }
     final result = await showAdminFilterSheet<_AttendanceFilterResult>(
       context: context,
       builder: (_) => _AdminAttendanceFilterSheet(
@@ -167,14 +175,23 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         canMarkTeacher: _canAdd(true),
         initialTeacher: _teacher,
         initialSection: _section,
+        classOptions: classes,
+        initialClassId: records.classId,
+        initialDateFilter: records.dateFilter,
+        hasFixedStudent: (widget.initialStudentId ?? '').trim().isNotEmpty,
       ),
     );
     if (result == null || !mounted) return;
     final nextTeacher = result.teacher;
     final nextSection = result.section;
-    if (nextTeacher == _teacher && nextSection == _section) return;
+    final kindChanged = nextTeacher != _teacher;
+    final sectionChanged = nextSection != _section;
+    final filtersChanged =
+        result.classId != _records!.classId ||
+        result.dateFilter != _records!.dateFilter;
+    if (!kindChanged && !sectionChanged && !filtersChanged) return;
     if (!await _confirmDiscard() || !mounted) return;
-    if (nextTeacher != _teacher) {
+    if (kindChanged) {
       setState(() {
         _kind = nextTeacher
             ? AdminAttendanceKind.teacher
@@ -182,11 +199,26 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         _section = nextSection;
         if (_section == 'mark' && !_canAdd(_teacher)) _section = 'records';
         _createProviders();
+        _records!.classId = nextTeacher ? null : result.classId;
+        _records!.dateFilter = result.dateFilter;
       });
       return;
     }
-    setState(() => _section = nextSection);
-    await _loadSection();
+    if (sectionChanged) {
+      setState(() {
+        _section = nextSection;
+        _records!.classId = result.classId;
+        _records!.dateFilter = result.dateFilter;
+      });
+      await _loadSection();
+      return;
+    }
+    setState(() {
+      _records!.classId = result.classId;
+      _records!.dateFilter = result.dateFilter;
+      _records!.items = const [];
+    });
+    await _records!.load();
   }
 
   Future<void> _pickDate({
@@ -303,7 +335,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final allowed = _canStudent || _canTeacher;
-    final title = _teacher
+    final fromStudentProfile = (widget.initialStudentId ?? '')
+        .trim()
+        .isNotEmpty;
+    final title = fromStudentProfile && _section == 'records'
+        ? l10n.translate('admin_attendance_records_title')
+        : _teacher
         ? l10n.translate('admin_teacher_attendance')
         : l10n.translate('admin_student_attendance');
 
@@ -866,71 +903,14 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     AdminAttendanceRecordsProvider records,
   ) {
     final visible = records.visibleItems;
-    final classes = <AdminOption>[...records.classes];
-    for (final item in records.items) {
-      final id = item.classId ?? '';
-      if (id.isNotEmpty && !classes.any((option) => option.id == id)) {
-        classes.add(AdminOption(id: id, label: item.className ?? id));
-      }
-    }
+    final fixedStudentId = (widget.initialStudentId ?? '').trim();
     final filtered =
-        (records.classId ?? '').isNotEmpty ||
+        (fixedStudentId.isEmpty && (records.classId ?? '').isNotEmpty) ||
         (records.dateFilter ?? '').isNotEmpty ||
-        (records.studentId ?? '').isNotEmpty;
+        ((records.studentId ?? '').isNotEmpty && fixedStudentId.isEmpty);
 
     return Column(
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
-          child: Row(
-            children: [
-              if (!_teacher) ...[
-                Expanded(
-                  child: _classDropdown(
-                    classes: classes,
-                    value: records.classId,
-                    includeAll: true,
-                    onChanged: (value) {
-                      records.classId = (value ?? '').isEmpty ? null : value;
-                      records.items = const [];
-                      records.load();
-                    },
-                  ),
-                ),
-                SizedBox(width: 8.w),
-              ],
-              Expanded(
-                child: _dateButton(
-                  (records.dateFilter ?? '').isEmpty
-                      ? l10n.translate('admin_all_dates')
-                      : adminDateDisplay(records.dateFilter),
-                  () async {
-                    await _pickDate(
-                      initial:
-                          DateTime.tryParse(records.dateFilter ?? '') ??
-                          DateTime.now(),
-                      onPicked: (date) {
-                        records.dateFilter = adminIsoDate(date);
-                        records.items = const [];
-                        records.load();
-                      },
-                    );
-                  },
-                ),
-              ),
-              if ((records.dateFilter ?? '').isNotEmpty)
-                IconButton(
-                  tooltip: l10n.translate('admin_clear_filters'),
-                  onPressed: () {
-                    records.dateFilter = null;
-                    records.items = const [];
-                    records.load();
-                  },
-                  icon: const Icon(Icons.close_rounded),
-                ),
-            ],
-          ),
-        ),
         Expanded(
           child:
               visible.isEmpty &&
@@ -964,7 +944,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                   onClearFilters: () {
                     records.classId = null;
                     records.dateFilter = null;
-                    records.studentId = null;
+                    records.studentId = fixedStudentId.isEmpty
+                        ? null
+                        : fixedStudentId;
+                    records.items = const [];
                     records.load();
                   },
                   child: NotificationListener<ScrollNotification>(
@@ -984,17 +967,23 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                         child: Column(
                           children: [
                             if (records.errorMessage != null)
-                              AdminInlineBanner(
-                                message: localizeAdminError(
-                                  context,
-                                  records.errorMessage,
+                              Padding(
+                                padding: EdgeInsets.only(bottom: 8.h),
+                                child: AdminInlineBanner(
+                                  message: localizeAdminError(
+                                    context,
+                                    records.errorMessage,
+                                  ),
+                                  onRetry: records.load,
                                 ),
-                                onRetry: records.load,
                               ),
                             if (records.isLoading && records.items.isNotEmpty)
-                              LinearProgressIndicator(
-                                minHeight: 2.h,
-                                color: AppColors.primary,
+                              Padding(
+                                padding: EdgeInsets.only(bottom: 8.h),
+                                child: LinearProgressIndicator(
+                                  minHeight: 2.h,
+                                  color: AppColors.primary,
+                                ),
                               ),
                             AppGroupedCard(
                               children: [
@@ -1345,8 +1334,15 @@ class _RemarksSheetState extends State<_RemarksSheet> {
 class _AttendanceFilterResult {
   final bool teacher;
   final String section;
+  final String? classId;
+  final String? dateFilter;
 
-  const _AttendanceFilterResult({required this.teacher, required this.section});
+  const _AttendanceFilterResult({
+    required this.teacher,
+    required this.section,
+    this.classId,
+    this.dateFilter,
+  });
 }
 
 class _AdminAttendanceFilterSheet extends StatefulWidget {
@@ -1356,6 +1352,10 @@ class _AdminAttendanceFilterSheet extends StatefulWidget {
   final bool canMarkTeacher;
   final bool initialTeacher;
   final String initialSection;
+  final List<AdminOption> classOptions;
+  final String? initialClassId;
+  final String? initialDateFilter;
+  final bool hasFixedStudent;
 
   const _AdminAttendanceFilterSheet({
     required this.canStudent,
@@ -1364,6 +1364,10 @@ class _AdminAttendanceFilterSheet extends StatefulWidget {
     required this.canMarkTeacher,
     required this.initialTeacher,
     required this.initialSection,
+    this.classOptions = const [],
+    this.initialClassId,
+    this.initialDateFilter,
+    this.hasFixedStudent = false,
   });
 
   @override
@@ -1375,28 +1379,71 @@ class _AdminAttendanceFilterSheetState
     extends State<_AdminAttendanceFilterSheet> {
   late bool _teacher;
   late String _section;
+  String? _classId;
+  String? _dateFilter;
 
   bool get _canMark => _teacher ? widget.canMarkTeacher : widget.canMarkStudent;
+
+  bool get _classFilterVisible =>
+      _section == 'records' &&
+      !_teacher &&
+      !widget.hasFixedStudent &&
+      widget.classOptions.isNotEmpty;
+
+  bool get _hasDraftFilters =>
+      _section == 'records' &&
+      ((_classFilterVisible && (_classId ?? '').isNotEmpty) ||
+          (_dateFilter ?? '').isNotEmpty);
 
   @override
   void initState() {
     super.initState();
     _teacher = widget.initialTeacher;
     _section = widget.initialSection;
+    _classId = widget.initialClassId;
+    _dateFilter = widget.initialDateFilter;
     if (_section == 'mark' && !_canMark) _section = 'records';
+  }
+
+  Future<void> _pickDate() async {
+    final today = DateTime.now();
+    final initial = DateTime.tryParse(_dateFilter ?? '') ?? today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isAfter(today) ? today : initial,
+      firstDate: DateTime(today.year - 5),
+      lastDate: today,
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _dateFilter = adminIsoDate(picked));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final ids = widget.classOptions.map((option) => option.id).toSet();
+    final selectedClass = (_classId ?? '').isNotEmpty && ids.contains(_classId)
+        ? _classId
+        : null;
     return AdminFilterSheetFrame(
       title: l10n.translate('admin_filters'),
       subtitle: l10n.translate(
         _teacher ? 'admin_teacher_attendance' : 'admin_student_attendance',
       ),
-      onApply: () => Navigator.of(
-        context,
-      ).pop(_AttendanceFilterResult(teacher: _teacher, section: _section)),
+      onClear: _hasDraftFilters
+          ? () => setState(() {
+              if (_classFilterVisible) _classId = null;
+              _dateFilter = null;
+            })
+          : null,
+      onApply: () => Navigator.of(context).pop(
+        _AttendanceFilterResult(
+          teacher: _teacher,
+          section: _section,
+          classId: _classId,
+          dateFilter: _dateFilter,
+        ),
+      ),
       children: [
         if (widget.canStudent && widget.canTeacher) ...[
           AdminFilterSectionLabel(l10n.translate('admin_filter_section')),
@@ -1447,6 +1494,81 @@ class _AdminAttendanceFilterSheetState
             ),
           ],
         ),
+        if (_classFilterVisible) ...[
+          SizedBox(height: 18.h),
+          AdminFilterSectionLabel(l10n.translate('admin_class_batch')),
+          SizedBox(height: 8.h),
+          AppSurfaceDropdown<String>(
+            value: selectedClass ?? '',
+            items: [
+              DropdownMenuItem(
+                value: '',
+                child: Text(l10n.translate('admin_all_class_batches')),
+              ),
+              for (final option in widget.classOptions)
+                DropdownMenuItem(
+                  value: option.id,
+                  child: Text(
+                    option.label.isEmpty ? option.id : option.label,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: (value) => setState(() {
+              final next = (value ?? '').trim();
+              _classId = next.isEmpty ? null : next;
+            }),
+          ),
+        ],
+        if (_section == 'records') ...[
+          SizedBox(height: 18.h),
+          AdminFilterSectionLabel(l10n.translate('admin_date')),
+          SizedBox(height: 8.h),
+          InkWell(
+            onTap: _pickDate,
+            borderRadius: BorderRadius.circular(12.r),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+              decoration: BoxDecoration(
+                color: AppColors.pageOf(context),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: AppColors.borderOf(context)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 18.sp,
+                    color: AppColors.mutedOf(context),
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      (_dateFilter ?? '').isEmpty
+                          ? l10n.translate('admin_all_dates')
+                          : adminDateDisplay(_dateFilter),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                  ),
+                  if ((_dateFilter ?? '').isNotEmpty)
+                    GestureDetector(
+                      onTap: () => setState(() => _dateFilter = null),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 18.sp,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

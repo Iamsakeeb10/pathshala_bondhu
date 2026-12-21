@@ -29,6 +29,7 @@ class ParentDiaryScreen extends StatefulWidget {
 
 class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
   String? _syncedStudentId;
+  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
@@ -38,7 +39,7 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
     });
   }
 
-  void _syncSelectedChild({bool force = false}) {
+  Future<void> _syncSelectedChild({bool force = false}) async {
     final students = context.read<StudentProvider>();
     final selectedId = students.selectedStudent?.studentId;
     final id = (selectedId != null && selectedId.isNotEmpty)
@@ -48,7 +49,14 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
     _syncedStudentId = id;
     final provider = context.read<ParentDiaryProvider>();
     provider.setSelectedStudent(id);
-    provider.fetchDiaries();
+    if (mounted) setState(() => _waitingForInitialLoad = true);
+    try {
+      await provider.fetchDiaries();
+    } finally {
+      if (mounted && _syncedStudentId == id) {
+        setState(() => _waitingForInitialLoad = false);
+      }
+    }
   }
 
   @override
@@ -84,7 +92,13 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
             child: Consumer<ParentDiaryProvider>(
               builder: (context, provider, child) {
                 Future<void> refresh() => provider.fetchDiaries();
-                if (provider.isLoading && provider.diaryResponse == null) {
+                final childChanged =
+                    selectedId != null &&
+                    selectedId.isNotEmpty &&
+                    selectedId != _syncedStudentId;
+                if (_waitingForInitialLoad ||
+                    childChanged ||
+                    (provider.isLoading && provider.diaryResponse == null)) {
                   return Padding(
                     padding: EdgeInsets.all(16.w),
                     child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),

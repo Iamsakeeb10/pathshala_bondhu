@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../shared/utils/app_colors.dart';
 import 'app_radius.dart';
 import 'app_typography.dart';
+import 'opaque_slide_page_transitions_builder.dart';
 
 /// Light and dark [ThemeData] for Pathshala Bondhu.
 class AppTheme {
@@ -20,7 +22,9 @@ class AppTheme {
     final surface = isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
     final background = isDark ? AppColors.pageDark : AppColors.pageLight;
     final ink = isDark ? AppColors.textDark : AppColors.textPrimary;
-    final muted = isDark ? AppColors.textDarkSecondary : AppColors.textSecondary;
+    final muted = isDark
+        ? AppColors.textDarkSecondary
+        : AppColors.textSecondary;
     final border = isDark ? AppColors.borderDark : AppColors.border;
     final textTheme = AppTypography.textTheme(isDark: isDark, locale: locale);
 
@@ -163,6 +167,16 @@ class AppTheme {
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.windows: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.linux: OpaqueSlidePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: OpaqueSlidePageTransitionsBuilder(),
+        },
       ),
     );
   }

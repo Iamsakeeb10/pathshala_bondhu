@@ -44,11 +44,17 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
     'Sunday',
   ];
 
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<RoutineProvider>().fetchRoutines();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<RoutineProvider>().fetchRoutines();
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -93,7 +99,7 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
   }
 
   Widget _body(RoutineProvider provider, AppLocalizations l10n) {
-    if (provider.isLoading && !provider.hasData) {
+    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
       return Padding(
         padding: EdgeInsets.all(16.w),
         child: LoadingShimmer.list(itemCount: 5),

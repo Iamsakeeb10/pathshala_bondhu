@@ -36,7 +36,9 @@ class NotificationRepository {
   // Get unread count
   Future<int> getUnreadCount() async {
     try {
-      final response = await _dioClient.get(ApiEndpoints.notificationsUnreadCount);
+      final response = await _dioClient.get(
+        ApiEndpoints.notificationsUnreadCount,
+      );
       return response.data['unread_count'] ?? 0;
     } catch (e) {
       throw Exception('Error fetching unread count: $e');
@@ -62,7 +64,9 @@ class NotificationRepository {
   // Mark all notifications as read
   Future<bool> markAllAsRead() async {
     try {
-      final response = await _dioClient.post(ApiEndpoints.markAllNotificationsRead);
+      final response = await _dioClient.post(
+        ApiEndpoints.markAllNotificationsRead,
+      );
       return response.statusCode == 200;
     } catch (e) {
       throw Exception('Error marking all notifications as read: $e');

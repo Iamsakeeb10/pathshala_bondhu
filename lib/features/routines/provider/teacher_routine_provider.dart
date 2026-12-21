@@ -10,7 +10,7 @@ class TeacherRoutineProvider extends ChangeNotifier {
   String? _errorMessage;
 
   TeacherRoutineProvider({TeacherRoutineRepository? repository})
-      : _repository = repository ?? TeacherRoutineRepository();
+    : _repository = repository ?? TeacherRoutineRepository();
 
   List<TeacherRoutine> get routines => _routines;
   bool get isLoading => _isLoading;
@@ -34,7 +34,9 @@ class TeacherRoutineProvider extends ChangeNotifier {
 
   /// Get routines filtered by day
   List<TeacherRoutine> getRoutinesForDay(String day) {
-    return _routines.where((routine) => routine.day.toLowerCase() == day.toLowerCase()).toList()
+    return _routines
+        .where((routine) => routine.day.toLowerCase() == day.toLowerCase())
+        .toList()
       ..sort((a, b) => a.startTime.compareTo(b.startTime));
   }
 

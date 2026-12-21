@@ -401,9 +401,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   // Custom Facebook-style AppBar for Chat Screen
   Widget buildChatAppBar(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-      ),
+      decoration: BoxDecoration(color: AppColors.primary),
       child: SafeArea(
         bottom: false,
         child: Column(

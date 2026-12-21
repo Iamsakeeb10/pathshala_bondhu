@@ -21,11 +21,19 @@ class AttendanceHistoryTab extends StatefulWidget {
 }
 
 class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
+  bool _waitingForInitialLoad = true;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherAttendanceProvider>().fetchHistory(DateTime.now());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        await context.read<TeacherAttendanceProvider>().fetchHistory(
+          DateTime.now(),
+        );
+      } finally {
+        if (mounted) setState(() => _waitingForInitialLoad = false);
+      }
     });
   }
 
@@ -88,7 +96,7 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
               ),
             ),
             Expanded(
-              child: provider.isLoadingHistory
+              child: _waitingForInitialLoad || provider.isLoadingHistory
                   ? Padding(
                       padding: EdgeInsets.all(16.w),
                       child: LoadingShimmer.list(itemCount: 6),
