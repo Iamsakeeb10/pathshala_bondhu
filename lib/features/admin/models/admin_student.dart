@@ -143,7 +143,9 @@ class AdminStudent {
             'batch_id',
           ]) ??
           AdminJson.firstString(classRaw, const ['id']) ??
-          AdminJson.idOf(rawStudent['class']),
+          (rawStudent['class'] is Map
+              ? AdminJson.idOf(rawStudent['class'])
+              : null),
       rollNo:
           AdminJson.firstString(rawStudent, const [
             'roll_no',

@@ -11,6 +11,7 @@ class AppSearchField extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback? onClear;
   final bool isBusy;
+  final FocusNode? focusNode;
 
   const AppSearchField({
     super.key,
@@ -19,6 +20,7 @@ class AppSearchField extends StatelessWidget {
     required this.onChanged,
     this.onClear,
     this.isBusy = false,
+    this.focusNode,
   });
 
   @override
@@ -54,6 +56,7 @@ class AppSearchField extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              focusNode: focusNode,
               onChanged: onChanged,
               textAlignVertical: TextAlignVertical.center,
               style: TextStyle(

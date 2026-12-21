@@ -152,6 +152,39 @@ void main() {
     expect(student.isLeft, isFalse);
   });
 
+  test('getClasses unwraps paginated class responses', () async {
+    final adapter = _RecordingAdapter([
+      _StubResponse(200, {
+        'success': true,
+        'data': {
+          'classes': {
+            'current_page': 1,
+            'data': [
+              {'id': 10, 'name': 'Class Four', 'numeric_value': 4},
+              {'id': 9, 'name': 'Class Five', 'numeric_value': 5},
+            ],
+            'first_page_url':
+                'https://example.test/api/v1/admin/classes?page=1',
+            'from': 1,
+            'last_page': 1,
+            'links': <dynamic>[],
+            'per_page': 15,
+            'to': 2,
+            'total': 2,
+          },
+          'filters': {'search': ''},
+        },
+      }),
+    ]);
+    final service = _service(adapter);
+
+    final classes = await service.getClasses();
+
+    expect(adapter.requests.single.path, '/admin/classes');
+    expect(classes.map((option) => option.id), ['10', '9']);
+    expect(classes.map((option) => option.label), ['Class Four', 'Class Five']);
+  });
+
   test('getStudent parses nested student payload and left status', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {
@@ -492,6 +525,7 @@ void main() {
     expect(student.id, '5');
     expect(student.name, 'Nested Student');
     expect(student.className, 'Class Five');
+    expect(student.classId, isNull);
     expect(student.academicSessionId, '7');
     expect(student.sessionName, '2027');
     expect(student.email, 'a@b.com');

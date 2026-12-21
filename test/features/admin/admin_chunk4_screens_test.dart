@@ -52,6 +52,16 @@ class _StubStudentsService implements AdminStudentsService {
     feeTypes: [AdminOption(id: '5', label: 'Admission Fee')],
   );
 
+  final List<Map<String, dynamic>> requests = [];
+
+  @override
+  Future<List<AdminOption>> getClasses() async {
+    return const [
+      AdminOption(id: '1', label: 'Class One'),
+      AdminOption(id: '2', label: 'Class Five'),
+    ];
+  }
+
   @override
   Future<AdminStudentPage> getStudents({
     String? search,
@@ -59,6 +69,12 @@ class _StubStudentsService implements AdminStudentsService {
     String status = 'current',
     int page = 1,
   }) async {
+    requests.add({
+      'search': search,
+      'classId': classId,
+      'status': status,
+      'page': page,
+    });
     return AdminStudentPage(page: page, total: 1, items: [student]);
   }
 
@@ -200,6 +216,15 @@ Widget _app(Widget home) {
   );
 }
 
+Future<void> _chooseSection(WidgetTester tester, String section) async {
+  await tester.tap(find.byKey(const ValueKey('admin_students_filter_button')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(ValueKey('admin_filter_section_$section')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('admin_apply_filters_button')));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -230,12 +255,10 @@ void main() {
     );
     expect(find.text('Rahim'), findsWidgets);
 
-    await tester.tap(find.text('Admissions'));
-    await tester.pumpAndSettle();
+    await _chooseSection(tester, 'admissions');
     expect(find.byKey(const ValueKey('admin_admission_21')), findsOneWidget);
 
-    await tester.tap(find.text('Parents'));
-    await tester.pumpAndSettle();
+    await _chooseSection(tester, 'parents');
     expect(find.byKey(const ValueKey('admin_parent_1')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('admin_add_parent_button')),
@@ -257,8 +280,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Students').last);
-    await tester.pumpAndSettle();
+    await _chooseSection(tester, 'students');
     await tester.tap(find.byKey(const ValueKey('admin_student_1')));
     await tester.pumpAndSettle();
 
@@ -293,11 +315,55 @@ void main() {
       find.byKey(const ValueKey('admin_admit_student_button')),
       findsNothing,
     );
-    expect(find.text('Parents'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('admin_students_filter_button')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('Admissions'));
+    await tester.tap(
+      find.byKey(const ValueKey('admin_students_filter_button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('admin_filter_section_parents')),
+      findsNothing,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('admin_filter_section_admissions')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin_apply_filters_button')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('admin_admission_21')), findsOneWidget);
+  });
+
+  testWidgets('student filters apply from the bottom sheet', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final students = _StubStudentsService();
+    await tester.pumpWidget(
+      _app(
+        AdminStudentsScreen(
+          session: _adminSession(),
+          studentsService: students,
+          parentsService: _StubParentsService(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('admin_students_filter_button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin_filter_status_left')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('admin_apply_filters_button')));
+    await tester.pumpAndSettle();
+
+    expect(students.requests.last['status'], 'left');
   });
 
   testWidgets('admission create form loads options and adds fee lines', (

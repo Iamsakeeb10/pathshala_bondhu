@@ -110,7 +110,13 @@ class CustomAppBar extends StatelessWidget {
                   ],
                 ),
           ),
-          if (hasActions) ...[SizedBox(width: 8.w), ...actions!],
+          if (hasActions) ...[
+            SizedBox(width: 8.w),
+            for (var i = 0; i < actions!.length; i++) ...[
+              if (i > 0) SizedBox(width: 8.w),
+              actions![i],
+            ],
+          ],
         ],
       ),
     );

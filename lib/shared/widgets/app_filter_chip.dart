@@ -29,25 +29,21 @@ class AppFilterChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
-        child: SizedBox(
-          height: 32.h,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: 32.h),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 7.h),
             child: Center(
+              widthFactor: 1,
               child: Text(
                 label,
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                strutStyle: StrutStyle(
-                  fontSize: 12.sp,
-                  height: 1,
-                  forceStrutHeight: true,
-                ),
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  height: 1,
+                  height: 1.25,
                   letterSpacing: 0.2,
                   color: selected
                       ? AppColors.onPrimary
@@ -70,10 +66,10 @@ class AppFilterChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 32.h,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0) SizedBox(width: 8.w),

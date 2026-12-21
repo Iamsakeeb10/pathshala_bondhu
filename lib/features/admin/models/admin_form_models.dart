@@ -49,8 +49,11 @@ class AdminOption {
           .toList(growable: false);
     }
     if (value is Map) {
+      final map = AdminJson.map(value);
+      final data = map['data'];
+      if (data is List) return listFrom(data);
       final entries = <AdminOption>[];
-      value.forEach((key, item) {
+      map.forEach((key, item) {
         if (item is Map) {
           final json = AdminJson.map(item);
           final id = json['id']?.toString() ?? key.toString();
@@ -58,7 +61,7 @@ class AdminOption {
               AdminJson.firstString(json, const ['name', 'title', 'label']) ??
               id;
           entries.add(AdminOption(id: id, label: label, raw: json));
-        } else if (item != null) {
+        } else if (item != null && item is! List) {
           entries.add(AdminOption(id: key.toString(), label: item.toString()));
         }
       });

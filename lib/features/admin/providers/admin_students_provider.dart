@@ -44,13 +44,23 @@ class AdminStudentsProvider extends ChangeNotifier {
   bool get isEmpty => _students.isEmpty;
 
   List<AdminOption> get classOptions {
-    final labels = <String, String>{..._classLabels};
+    final labels = <String, String>{};
+    final seenLabels = <String>{};
+    void add(String id, String label) {
+      final normalizedId = id.trim();
+      if (normalizedId.isEmpty) return;
+      final normalizedLabel = label.trim().isEmpty
+          ? normalizedId
+          : label.trim();
+      if (!seenLabels.add(normalizedLabel.toLowerCase())) return;
+      labels[normalizedId] = normalizedLabel;
+    }
+
     for (final option in _allClasses) {
-      if (option.id.trim().isNotEmpty) {
-        labels[option.id.trim()] = option.label.trim().isEmpty
-            ? option.id
-            : option.label;
-      }
+      add(option.id, option.label);
+    }
+    for (final entry in _classLabels.entries) {
+      add(entry.key, entry.value);
     }
     final entries = labels.entries.toList()
       ..sort((a, b) => a.value.toLowerCase().compareTo(b.value.toLowerCase()));
@@ -107,6 +117,18 @@ class AdminStudentsProvider extends ChangeNotifier {
     final normalized = value.trim().isEmpty ? 'current' : value.trim();
     if (normalized == _status) return Future.value();
     _status = normalized;
+    return _load(refresh: true);
+  }
+
+  Future<void> updateFilters({required String status, String? classId}) {
+    final normalizedStatus = status.trim().isEmpty ? 'current' : status.trim();
+    final normalizedClass = classId?.trim() ?? '';
+    final nextClass = normalizedClass.isEmpty ? null : normalizedClass;
+    if (normalizedStatus == _status && nextClass == _classId) {
+      return Future.value();
+    }
+    _status = normalizedStatus;
+    _classId = nextClass;
     return _load(refresh: true);
   }
 

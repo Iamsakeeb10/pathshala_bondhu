@@ -19,6 +19,7 @@ import '../../../../shared/widgets/error_state.dart';
 import '../../data/services/admin_parents_service.dart';
 import '../../data/services/admin_students_service.dart';
 import '../../models/admin_admission.dart';
+import '../../models/admin_form_models.dart';
 import '../../models/admin_parent.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_student.dart';
@@ -64,8 +65,11 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
 
   final _studentSearchController = TextEditingController();
   final _parentSearchController = TextEditingController();
+  final _studentSearchFocus = FocusNode();
+  final _parentSearchFocus = FocusNode();
   Timer? _studentSearchDebounce;
   String _section = 'students';
+  bool _showSearch = false;
   int? _handledNavigation;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
@@ -104,7 +108,10 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     _handledNavigation = request.sequence;
     final section = request.section;
     if (section != null && section != _section) {
-      setState(() => _section = section);
+      setState(() {
+        _section = section;
+        if (section == 'admissions') _showSearch = false;
+      });
     }
     if (request.openAdmissionForm &&
         canManageStudents(_policy, AdminAction.create)) {
@@ -137,6 +144,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     _studentSearchDebounce?.cancel();
     _studentSearchController.dispose();
     _parentSearchController.dispose();
+    _studentSearchFocus.dispose();
+    _parentSearchFocus.dispose();
     _studentsProvider.dispose();
     _admissionsProvider.dispose();
     _parentsProvider.dispose();
@@ -235,6 +244,140 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     if (mounted) await _parentsProvider.refresh();
   }
 
+  void _toggleSearch(String activeSection) {
+    if (activeSection != 'students' && activeSection != 'parents') return;
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      FocusScope.of(context).unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final focus = activeSection == 'students'
+          ? _studentSearchFocus
+          : _parentSearchFocus;
+      focus.requestFocus();
+    });
+  }
+
+  Future<void> _openFilters(
+    AppLocalizations l10n,
+    String activeSection,
+    List<String> sections,
+  ) async {
+    final provider = _studentsProvider;
+    final result = await showModalBottomSheet<_StudentsFilterResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (_) => _AdminStudentsFilterSheet(
+        sections: sections,
+        initialSection: activeSection,
+        initialStatus: provider.status,
+        initialClassId: provider.classId,
+        classOptions: provider.classOptions,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final sectionChanged = result.section != activeSection;
+    if (sectionChanged) {
+      setState(() {
+        _section = result.section;
+        if (result.section == 'admissions') _showSearch = false;
+      });
+      FocusScope.of(context).unfocus();
+    }
+    if (result.section == 'students') {
+      await provider.updateFilters(
+        status: result.status,
+        classId: result.classId,
+      );
+    }
+  }
+
+  String _sectionTitle(AppLocalizations l10n, String section) {
+    if (section == 'students') return l10n.translate('students');
+    if (section == 'admissions') return l10n.translate('admin_admissions');
+    return l10n.translate('parents');
+  }
+
+  Widget _searchBar(AppLocalizations l10n, String activeSection) {
+    final supportsSearch =
+        activeSection == 'students' || activeSection == 'parents';
+    final showing = _showSearch && supportsSearch;
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: !showing
+          ? const SizedBox(width: double.infinity, height: 0)
+          : Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 8.h),
+              child: AppSearchField(
+                controller: activeSection == 'students'
+                    ? _studentSearchController
+                    : _parentSearchController,
+                focusNode: activeSection == 'students'
+                    ? _studentSearchFocus
+                    : _parentSearchFocus,
+                hintText: activeSection == 'students'
+                    ? l10n.translate('admin_search_students')
+                    : l10n.translate('admin_search_parent_hint'),
+                onChanged: activeSection == 'students'
+                    ? _onStudentSearchChanged
+                    : _onParentSearchChanged,
+                isBusy:
+                    activeSection == 'students' && _studentsProvider.isLoading,
+              ),
+            ),
+    );
+  }
+
+  Widget _filterAction(
+    BuildContext context,
+    AppLocalizations l10n,
+    String activeSection,
+    List<String> sections,
+  ) {
+    final hasActiveFilters =
+        activeSection == 'students' &&
+        (_studentsProvider.status != 'current' ||
+            _studentsProvider.classId != null);
+    final button = AppBarCircleButton(
+      key: const ValueKey('admin_students_filter_button'),
+      icon: Icons.tune_rounded,
+      tooltip: l10n.translate('admin_filters'),
+      onTap: () => _openFilters(l10n, activeSection, sections),
+    );
+    if (!hasActiveFilters) return button;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        button,
+        Positioned(
+          right: 3.w,
+          top: 3.w,
+          child: Container(
+            width: 9.w,
+            height: 9.w,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                width: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
@@ -255,6 +398,11 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           final policy = _policy;
           final canViewStudents = policy.canViewStudents;
           final canViewParents = policy.canViewParents;
+          final canCreateStudent = canManageStudents(
+            policy,
+            AdminAction.create,
+          );
+          final canCreateParent = canManageParents(policy, AdminAction.create);
           final sections = <String>[
             if (canViewStudents) 'students',
             if (canViewStudents) 'admissions',
@@ -263,6 +411,8 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           final activeSection = sections.contains(_section)
               ? _section
               : (sections.isEmpty ? '' : sections.first);
+          final supportsSearch =
+              activeSection == 'students' || activeSection == 'parents';
 
           Widget body;
           if (sections.isEmpty) {
@@ -270,59 +420,66 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
               message: l10n.translate('admin_permission_denied'),
               icon: Icons.lock_outline_rounded,
             );
+          } else if (activeSection == 'students') {
+            body = _studentsSection(context, l10n);
+          } else if (activeSection == 'admissions') {
+            body = _admissionsSection(context, l10n);
           } else {
-            Widget content;
-            if (activeSection == 'students') {
-              content = _studentsSection(context, l10n);
-            } else if (activeSection == 'admissions') {
-              content = _admissionsSection(context, l10n);
-            } else {
-              content = _parentsSection(context, l10n);
+            body = _parentsSection(context, l10n);
+          }
+
+          Widget? fab;
+          if (activeSection == 'students' || activeSection == 'admissions') {
+            if (canCreateStudent) {
+              fab = FloatingActionButton(
+                key: const ValueKey('admin_admit_student_button'),
+                tooltip: l10n.translate('admin_admit_student'),
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
+                shape: const CircleBorder(),
+                onPressed: _openAdmissionCreate,
+                child: Icon(Icons.add_rounded, size: 26.sp),
+              );
             }
-            body = Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 6.h),
-                  child: AppFilterChipRow(
-                    children: [
-                      if (canViewStudents)
-                        AppFilterChip(
-                          label: l10n.translate('students'),
-                          selected: activeSection == 'students',
-                          onTap: () => setState(() => _section = 'students'),
-                        ),
-                      if (canViewStudents)
-                        AppFilterChip(
-                          label: l10n.translate('admin_admissions'),
-                          selected: activeSection == 'admissions',
-                          onTap: () => setState(() => _section = 'admissions'),
-                        ),
-                      if (canViewParents)
-                        AppFilterChip(
-                          label: l10n.translate('parents'),
-                          selected: activeSection == 'parents',
-                          onTap: () => setState(() => _section = 'parents'),
-                        ),
-                    ],
-                  ),
-                ),
-                Expanded(child: content),
-              ],
+          } else if (activeSection == 'parents' && canCreateParent) {
+            fab = FloatingActionButton(
+              key: const ValueKey('admin_add_parent_button'),
+              tooltip: l10n.translate('admin_add_parent'),
+              backgroundColor: AppColors.primary,
+              foregroundColor: AppColors.onPrimary,
+              shape: const CircleBorder(),
+              onPressed: _openParentCreate,
+              child: Icon(Icons.add_rounded, size: 26.sp),
             );
           }
 
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+            floatingActionButton: fab,
             body: Column(
               children: [
                 CustomAppBar(
-                  title: l10n.translate('students'),
+                  title: _sectionTitle(l10n, activeSection),
                   subtitle: l10n.translate('admin_students_subtitle'),
                   showBackButton: false,
                   leading: AdminDrawerScope.maybeOf(context) == null
                       ? null
                       : const AdminMenuButton(),
+                  actions: [
+                    if (supportsSearch)
+                      AppBarCircleButton(
+                        key: const ValueKey('admin_students_search_button'),
+                        icon: _showSearch
+                            ? Icons.close_rounded
+                            : Icons.search_rounded,
+                        tooltip: l10n.translate('admin_search'),
+                        onTap: () => _toggleSearch(activeSection),
+                      ),
+                    if (sections.length > 1 || activeSection == 'students')
+                      _filterAction(context, l10n, activeSection, sections),
+                  ],
                 ),
+                if (sections.isNotEmpty) _searchBar(l10n, activeSection),
                 Expanded(child: body),
               ],
             ),
@@ -334,89 +491,14 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
 
   Widget _studentsSection(BuildContext context, AppLocalizations l10n) {
     final provider = context.watch<AdminStudentsProvider>();
-    final canCreate = canManageStudents(_policy, AdminAction.create);
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
-          child: AppSearchField(
-            controller: _studentSearchController,
-            hintText: l10n.translate('admin_search_students'),
-            onChanged: _onStudentSearchChanged,
-            onClear: () => _onStudentSearchChanged(''),
-            isBusy: provider.isLoading,
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
-          child: AppFilterChipRow(
-            children: [
-              AppFilterChip(
-                label: l10n.translate('admin_current'),
-                selected: provider.status == 'current',
-                onTap: () => provider.updateStatus('current'),
-              ),
-              AppFilterChip(
-                label: l10n.translate('admin_left'),
-                selected: provider.status == 'left',
-                onTap: () => provider.updateStatus('left'),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 8.h),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w),
-          child: AppSurfaceDropdown<String>(
-            value: provider.classId ?? '',
-            hint: l10n.translate('admin_all_class_batches'),
-            items: [
-              DropdownMenuItem(
-                value: '',
-                child: Text(l10n.translate('admin_all_class_batches')),
-              ),
-              for (final option in provider.classOptions)
-                DropdownMenuItem(
-                  value: option.id,
-                  child: Text(
-                    option.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-            ],
-            onChanged: (value) => provider.updateClassFilter(
-              (value ?? '').trim().isEmpty ? null : value,
-            ),
-          ),
-        ),
-        if (canCreate) ...[
-          SizedBox(height: 10.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16.w),
-            child: CustomButton(
-              key: const ValueKey('admin_admit_student_button'),
-              text: l10n.translate('admin_admit_student'),
-              icon: Icons.person_add_alt_1_outlined,
-              height: 44.h,
-              onPressed: _openAdmissionCreate,
-            ),
-          ),
-        ],
-        SizedBox(height: 8.h),
-        Expanded(
-          child: _studentsList(context, l10n, provider, canCreate: canCreate),
-        ),
-      ],
-    );
+    return _studentsList(context, l10n, provider);
   }
 
   Widget _studentsList(
     BuildContext context,
     AppLocalizations l10n,
-    AdminStudentsProvider provider, {
-    required bool canCreate,
-  }) {
+    AdminStudentsProvider provider,
+  ) {
     if (provider.isLoading && provider.students.isEmpty) {
       return Center(child: LoadingShimmer.list());
     }
@@ -437,15 +519,13 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           message: l10n.translate('admin_no_students'),
           subMessage: l10n.translate('admin_no_students_hint'),
           icon: Icons.groups_outlined,
-          actionLabel: canCreate ? l10n.translate('admin_admit_student') : null,
-          onAction: canCreate ? _openAdmissionCreate : null,
         ),
       );
     }
     return AppRefreshable(
       onRefresh: provider.refresh,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
         child: Column(
           children: [
             if (provider.hasError) ...[
@@ -509,49 +589,14 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
 
   Widget _admissionsSection(BuildContext context, AppLocalizations l10n) {
     final provider = context.watch<AdminAdmissionsProvider>();
-    final canCreate = canManageStudents(_policy, AdminAction.create);
-    final canEdit = canManageStudents(_policy, AdminAction.edit);
-    if (canCreate) {
-      return Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 8.h),
-            child: CustomButton(
-              key: const ValueKey('admin_admit_student_button'),
-              text: l10n.translate('admin_admit_student'),
-              icon: Icons.person_add_alt_1_outlined,
-              height: 44.h,
-              onPressed: _openAdmissionCreate,
-            ),
-          ),
-          Expanded(
-            child: _admissionsList(
-              context,
-              l10n,
-              provider,
-              canCreate: canCreate,
-              canEdit: canEdit,
-            ),
-          ),
-        ],
-      );
-    }
-    return _admissionsList(
-      context,
-      l10n,
-      provider,
-      canCreate: canCreate,
-      canEdit: canEdit,
-    );
+    return _admissionsList(context, l10n, provider);
   }
 
   Widget _admissionsList(
     BuildContext context,
     AppLocalizations l10n,
-    AdminAdmissionsProvider provider, {
-    required bool canCreate,
-    required bool canEdit,
-  }) {
+    AdminAdmissionsProvider provider,
+  ) {
     if (provider.isLoading && provider.admissions.isEmpty) {
       return Center(child: LoadingShimmer.list());
     }
@@ -572,15 +617,13 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           message: l10n.translate('admin_no_admissions'),
           subMessage: l10n.translate('admin_no_admissions_hint'),
           icon: Icons.receipt_long_outlined,
-          actionLabel: canCreate ? l10n.translate('admin_admit_student') : null,
-          onAction: canCreate ? _openAdmissionCreate : null,
         ),
       );
     }
     return AppRefreshable(
       onRefresh: provider.refresh,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
         child: Column(
           children: [
             if (provider.hasError) ...[
@@ -648,44 +691,14 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
 
   Widget _parentsSection(BuildContext context, AppLocalizations l10n) {
     final provider = context.watch<AdminParentsProvider>();
-    final canCreate = canManageParents(_policy, AdminAction.create);
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
-          child: AppSearchField(
-            controller: _parentSearchController,
-            hintText: l10n.translate('admin_search_parent_hint'),
-            onChanged: _onParentSearchChanged,
-            onClear: () => _onParentSearchChanged(''),
-            isBusy: provider.isLoading,
-          ),
-        ),
-        if (canCreate) ...[
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 2.h, 16.w, 8.h),
-            child: CustomButton(
-              key: const ValueKey('admin_add_parent_button'),
-              text: l10n.translate('admin_add_parent'),
-              icon: Icons.person_add_alt_1_outlined,
-              height: 44.h,
-              onPressed: _openParentCreate,
-            ),
-          ),
-        ],
-        Expanded(
-          child: _parentsList(context, l10n, provider, canCreate: canCreate),
-        ),
-      ],
-    );
+    return _parentsList(context, l10n, provider);
   }
 
   Widget _parentsList(
     BuildContext context,
     AppLocalizations l10n,
-    AdminParentsProvider provider, {
-    required bool canCreate,
-  }) {
+    AdminParentsProvider provider,
+  ) {
     if (provider.isLoading && provider.parents.isEmpty) {
       return Center(child: LoadingShimmer.list());
     }
@@ -706,8 +719,6 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           message: l10n.translate('admin_no_parents'),
           subMessage: l10n.translate('admin_no_parents_hint'),
           icon: Icons.family_restroom_outlined,
-          actionLabel: canCreate ? l10n.translate('admin_add_parent') : null,
-          onAction: canCreate ? _openParentCreate : null,
         ),
       );
     }
@@ -715,7 +726,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       return AppRefreshable(
         onRefresh: provider.refresh,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
           child: Column(
             children: [
               EmptyState(
@@ -741,7 +752,7 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     return AppRefreshable(
       onRefresh: provider.refresh,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
         child: Column(
           children: [
             if (provider.hasError) ...[
@@ -821,6 +832,230 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
           ),
           TextButton(onPressed: onRetry, child: Text(l10n.translate('retry'))),
         ],
+      ),
+    );
+  }
+}
+
+class _StudentsFilterResult {
+  final String section;
+  final String status;
+  final String? classId;
+
+  const _StudentsFilterResult({
+    required this.section,
+    required this.status,
+    this.classId,
+  });
+}
+
+class _AdminStudentsFilterSheet extends StatefulWidget {
+  final List<String> sections;
+  final String initialSection;
+  final String initialStatus;
+  final String? initialClassId;
+  final List<AdminOption> classOptions;
+
+  const _AdminStudentsFilterSheet({
+    required this.sections,
+    required this.initialSection,
+    required this.initialStatus,
+    required this.initialClassId,
+    required this.classOptions,
+  });
+
+  @override
+  State<_AdminStudentsFilterSheet> createState() =>
+      _AdminStudentsFilterSheetState();
+}
+
+class _AdminStudentsFilterSheetState extends State<_AdminStudentsFilterSheet> {
+  late String _section;
+  late String _status;
+  String? _classId;
+
+  @override
+  void initState() {
+    super.initState();
+    _section = widget.initialSection;
+    _status = widget.initialStatus;
+    _classId = widget.initialClassId;
+  }
+
+  String _sectionLabel(AppLocalizations l10n, String section) {
+    if (section == 'students') return l10n.translate('students');
+    if (section == 'admissions') return l10n.translate('admin_admissions');
+    return l10n.translate('parents');
+  }
+
+  Widget _heading(BuildContext context, String label) {
+    return Text(
+      label,
+      style: TextStyle(
+        fontSize: 12.sp,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.3,
+        color: AppColors.mutedOf(context),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final hasStudentFilters = _status != 'current' || _classId != null;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: AppColors.borderOf(context),
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            Row(
+              children: [
+                Container(
+                  width: 36.w,
+                  height: 36.w,
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12.r),
+                  ),
+                  child: Icon(
+                    Icons.tune_rounded,
+                    size: 18.sp,
+                    color: AppColors.primary,
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Text(
+                    l10n.translate('admin_filters'),
+                    style: TextStyle(
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.translate('close'),
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: Icon(
+                    Icons.close_rounded,
+                    size: 20.sp,
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 8.h),
+            if (widget.sections.length > 1) ...[
+              _heading(context, l10n.translate('admin_filter_section')),
+              SizedBox(height: 8.h),
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
+                children: [
+                  for (final section in widget.sections)
+                    AppFilterChip(
+                      key: ValueKey('admin_filter_section_$section'),
+                      label: _sectionLabel(l10n, section),
+                      selected: _section == section,
+                      onTap: () => setState(() => _section = section),
+                    ),
+                ],
+              ),
+              SizedBox(height: 18.h),
+            ],
+            if (_section == 'students') ...[
+              _heading(context, l10n.translate('admin_status')),
+              SizedBox(height: 8.h),
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
+                children: [
+                  AppFilterChip(
+                    key: const ValueKey('admin_filter_status_current'),
+                    label: l10n.translate('admin_current'),
+                    selected: _status == 'current',
+                    onTap: () => setState(() => _status = 'current'),
+                  ),
+                  AppFilterChip(
+                    key: const ValueKey('admin_filter_status_left'),
+                    label: l10n.translate('admin_left'),
+                    selected: _status == 'left',
+                    onTap: () => setState(() => _status = 'left'),
+                  ),
+                ],
+              ),
+              SizedBox(height: 18.h),
+              _heading(context, l10n.translate('admin_class_batch')),
+              SizedBox(height: 8.h),
+              AppSurfaceDropdown<String>(
+                value: _classId ?? '',
+                hint: l10n.translate('admin_all_class_batches'),
+                items: [
+                  DropdownMenuItem(
+                    value: '',
+                    child: Text(l10n.translate('admin_all_class_batches')),
+                  ),
+                  for (final option in widget.classOptions)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(
+                        option.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  final normalized = (value ?? '').trim();
+                  _classId = normalized.isEmpty ? null : normalized;
+                }),
+              ),
+              SizedBox(height: 22.h),
+            ],
+            if (_section == 'students' && hasStudentFilters) ...[
+              CustomButton(
+                key: const ValueKey('admin_clear_filters_button'),
+                text: l10n.translate('admin_clear_filters'),
+                isOutlined: true,
+                height: 48.h,
+                onPressed: () => setState(() {
+                  _status = 'current';
+                  _classId = null;
+                }),
+              ),
+              SizedBox(height: 10.h),
+            ],
+            CustomButton(
+              key: const ValueKey('admin_apply_filters_button'),
+              text: l10n.translate('admin_apply_filters'),
+              height: 48.h,
+              onPressed: () => Navigator.of(context).pop(
+                _StudentsFilterResult(
+                  section: _section,
+                  status: _status,
+                  classId: _classId,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
