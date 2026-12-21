@@ -658,6 +658,7 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
                 child: AppRefreshable(
                   onRefresh: _load,
                   child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
                     children: [
                       if (_error != null)
