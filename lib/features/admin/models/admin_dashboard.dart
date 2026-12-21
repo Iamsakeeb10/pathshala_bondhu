@@ -233,8 +233,14 @@ class AdminDashboard {
   final num? teacherAttendanceRate;
   final num? todayFeesCollected;
   final num? monthFeesCollected;
+  final num? monthFeesDue;
+  final num? totalCollected;
+  final num? tuitionCollected;
+  final num? admissionCollected;
+  final num? otherCollected;
   final int? unpaidFeesCount;
   final num? unpaidFeesAmount;
+  final num? totalDue;
   final num? monthIncome;
   final num? monthExpense;
   final int? pendingLeaves;
@@ -261,8 +267,14 @@ class AdminDashboard {
     this.teacherAttendanceRate,
     this.todayFeesCollected,
     this.monthFeesCollected,
+    this.monthFeesDue,
+    this.totalCollected,
+    this.tuitionCollected,
+    this.admissionCollected,
+    this.otherCollected,
     this.unpaidFeesCount,
     this.unpaidFeesAmount,
+    this.totalDue,
     this.monthIncome,
     this.monthExpense,
     this.pendingLeaves,
@@ -290,8 +302,14 @@ class AdminDashboard {
       teacherAttendanceRate != null ||
       todayFeesCollected != null ||
       monthFeesCollected != null ||
+      monthFeesDue != null ||
+      totalCollected != null ||
+      tuitionCollected != null ||
+      admissionCollected != null ||
+      otherCollected != null ||
       unpaidFeesCount != null ||
       unpaidFeesAmount != null ||
+      totalDue != null ||
       monthIncome != null ||
       monthExpense != null ||
       pendingLeaves != null ||
@@ -320,6 +338,26 @@ class AdminDashboard {
       'finances',
       'expenses',
     ]);
+    final feeSummaryMaps = _collectContainerMaps(json, const [
+      'feeSummary',
+      'fee_summary',
+    ]);
+    final totalCollected =
+        _pickNum(feeSummaryMaps, const ['total_collected']) ??
+        _pickNum(maps, const ['total_collected', 'total_fees_collected']);
+    final tuitionCollected =
+        _pickNum(feeSummaryMaps, const [
+          'tuition_collected',
+          'monthly_fees_collected',
+        ]) ??
+        _pickNum(maps, const ['tuition_collected', 'monthly_fees_collected']);
+    final admissionCollected =
+        _pickNum(feeSummaryMaps, const ['admission_collected']) ??
+        _pickNum(maps, const ['admission_collected']);
+    final otherCollected =
+        _pickNum(feeSummaryMaps, const ['other_collected']) ??
+        _pickNum(maps, const ['other_collected']);
+    final feeSummaryMonth = _feeSummaryMonthTotals(feeSummaryMaps);
 
     final todayFees =
         _pickNum(maps, const [
@@ -475,14 +513,15 @@ class AdminDashboard {
       'pending_dues_count',
       'unpaid_fee_count',
     ]);
+    final totalDue =
+        _pickNum(feeSummaryMaps, const ['total_due', 'total_dues']) ??
+        _pickNum(maps, const ['total_due', 'total_dues']);
     final unpaidFeesAmount = _pickAmount(maps, const [
       'unpaid_fees_amount',
       'unpaid_monthly_fees_amount',
       'unpaid_amount',
       'dues_amount',
       'due_amount',
-      'total_due',
-      'total_dues',
       'outstanding_amount',
     ]);
 
@@ -522,9 +561,15 @@ class AdminDashboard {
       studentAttendanceRate: _pickNum(maps, const ['student_attendance_rate']),
       teacherAttendanceRate: _pickNum(maps, const ['teacher_attendance_rate']),
       todayFeesCollected: todayFees,
-      monthFeesCollected: monthFees,
+      monthFeesCollected: monthFees ?? feeSummaryMonth?.collected,
+      monthFeesDue: feeSummaryMonth?.due,
+      totalCollected: totalCollected,
+      tuitionCollected: tuitionCollected,
+      admissionCollected: admissionCollected,
+      otherCollected: otherCollected,
       unpaidFeesCount: unpaidFeesCount ?? fromContainers.count,
       unpaidFeesAmount: unpaidFeesAmount ?? fromContainers.amount,
+      totalDue: totalDue,
       monthIncome: monthIncome,
       monthExpense: monthExpense,
       pendingLeaves: pendingLeaves,
@@ -630,6 +675,42 @@ List<Map<String, dynamic>> _collectContainerMaps(
 
   scan(root, 0);
   return maps;
+}
+
+({num? collected, num? due})? _feeSummaryMonthTotals(
+  List<Map<String, dynamic>> feeSummaryMaps,
+) {
+  for (final map in feeSummaryMaps) {
+    final months = _asList(
+      map['months'],
+    ).whereType<Map>().map((item) => _mapValue(item)).toList(growable: false);
+    if (months.isEmpty) continue;
+    Map<String, dynamic>? selected;
+    for (final month in months) {
+      if (_pickBool([month], const ['is_current']) ?? false) {
+        selected = month;
+        break;
+      }
+    }
+    if (selected == null) {
+      for (final month in months.reversed) {
+        if (!(_pickBool([month], const ['is_future']) ?? false)) {
+          selected = month;
+          break;
+        }
+      }
+    }
+    selected ??= months.first;
+    return (
+      collected: _asNum(
+        selected['collected'] ??
+            selected['total_collected'] ??
+            selected['tuition_collected'],
+      ),
+      due: _asNum(selected['due'] ?? selected['due_amount']),
+    );
+  }
+  return null;
 }
 
 AdminDuesSummary _duesFromContainers(List<Map<String, dynamic>> maps) {

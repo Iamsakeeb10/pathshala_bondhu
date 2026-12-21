@@ -167,6 +167,37 @@ void main() {
     expect(dashboard.recentUsers.single.joined, '1 day ago');
   });
 
+  test('parses all-time fee summary totals and breakdown', () {
+    final dashboard = AdminDashboard.fromJson({
+      'month': '2026-12',
+      'feeSummary': {
+        'total_collected': 5000,
+        'tuition_collected': 4500,
+        'admission_collected': 500,
+        'other_collected': 0,
+        'total_due': 89700,
+        'months': [
+          {
+            'month': 12,
+            'is_current': true,
+            'is_future': false,
+            'collected': 5000,
+            'due': 9900,
+          },
+        ],
+      },
+    });
+
+    expect(dashboard.totalCollected, 5000);
+    expect(dashboard.tuitionCollected, 4500);
+    expect(dashboard.admissionCollected, 500);
+    expect(dashboard.otherCollected, 0);
+    expect(dashboard.totalDue, 89700);
+    expect(dashboard.unpaidFeesAmount, isNull);
+    expect(dashboard.monthFeesCollected, 5000);
+    expect(dashboard.monthFeesDue, 9900);
+  });
+
   test('fetches and unwraps the dashboard envelope', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {

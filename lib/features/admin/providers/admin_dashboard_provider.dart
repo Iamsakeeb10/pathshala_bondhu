@@ -72,8 +72,17 @@ class AdminDashboardProvider extends ChangeNotifier {
 
   num? get todayFeesCollected => _dashboard?.todayFeesCollected;
   num? get monthFeesCollected => _dashboard?.monthFeesCollected;
+  num? get monthFeesDue =>
+      _dashboard?.monthFeesDue ??
+      _dashboard?.unpaidFeesAmount ??
+      _fallbackUnpaidFeesAmount;
+  num? get totalCollected => _dashboard?.totalCollected;
+  num? get tuitionCollected => _dashboard?.tuitionCollected;
+  num? get admissionCollected => _dashboard?.admissionCollected;
+  num? get otherCollected => _dashboard?.otherCollected;
   num? get unpaidFeesAmount =>
       _dashboard?.unpaidFeesAmount ?? _fallbackUnpaidFeesAmount;
+  num? get totalDue => _dashboard?.totalDue;
   num? get monthIncome => _dashboard?.monthIncome;
   num? get monthExpense => _dashboard?.monthExpense;
   int? get pendingLeaves => _dashboard?.pendingLeaves ?? _fallbackPendingLeaves;

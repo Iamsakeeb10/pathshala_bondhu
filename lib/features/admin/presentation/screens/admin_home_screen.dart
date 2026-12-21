@@ -240,6 +240,18 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         }
         children.add(SizedBox(height: 8.h));
       }
+
+      final fees = _feeCards(context, l10n, admin, policy);
+      if (fees.isNotEmpty) {
+        if (today.isNotEmpty || attention.isNotEmpty) {
+          children.add(SizedBox(height: 24.h));
+        }
+        children.add(
+          AppSectionHeader(title: l10n.translate('admin_fees_overview')),
+        );
+        children.add(SizedBox(height: 12.h));
+        children.add(_metricGrid(fees));
+      }
     }
 
     final shortcuts = _shortcutSection(context, l10n, policy);
@@ -1215,44 +1227,28 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       }
     }
 
-    if (policy.canViewFees) {
-      if (admin.todayFeesCollected != null) {
-        addCard(
-          icon: Icons.payments_outlined,
-          label: l10n.translate('admin_fees_today'),
-          value: _money(admin.todayFeesCollected!),
-          onTap: _canOpenFees(policy)
-              ? () => widget.onOpenDestination?.call(
-                  AdminHomeDestination.monthlyFees,
-                )
-              : null,
-        );
-      }
-      final unpaidCount = admin.unpaidFeesCount;
-      final unpaidAmount = admin.unpaidFeesAmount;
-      if (unpaidCount != null || unpaidAmount != null) {
-        final hasDue = (unpaidCount ?? 0) > 0 || (unpaidAmount ?? 0) > 0;
-        addCard(
-          icon: Icons.receipt_long_outlined,
-          label: l10n.translate('admin_unpaid_fees'),
-          value: unpaidAmount != null
-              ? _money(unpaidAmount)
-              : _count(unpaidCount!),
-          caption: unpaidAmount != null && unpaidCount != null
-              ? _count(unpaidCount)
-              : null,
-          warning: hasDue,
-          onTap: () =>
-              widget.onOpenDestination?.call(AdminHomeDestination.dues),
-        );
-      }
+    if (policy.canViewFees && admin.todayFeesCollected != null) {
+      addCard(
+        icon: Icons.payments_outlined,
+        label: l10n.translate('admin_fees_today'),
+        value: _money(admin.todayFeesCollected!),
+        onTap: _canOpenFees(policy)
+            ? () => widget.onOpenDestination?.call(
+                AdminHomeDestination.monthlyFees,
+              )
+            : null,
+      );
     }
 
     _classesShownAbove = false;
     if (cards.isNotEmpty && cards.length.isOdd) {
       final pendingLeaves = admin.pendingLeaves;
       final dashboard = admin.dashboard;
-      if (policy.canViewLeaves && pendingLeaves != null) {
+      final pendingShownInAttention =
+          policy.canViewLeaves && (pendingLeaves ?? 0) > 0;
+      if (policy.canViewLeaves &&
+          pendingLeaves != null &&
+          !pendingShownInAttention) {
         addCard(
           icon: Icons.event_busy_outlined,
           label: l10n.translate('admin_pending_leaves'),
@@ -1275,6 +1271,85 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       }
     }
 
+    return cards;
+  }
+
+  List<Widget> _feeCards(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+  ) {
+    if (!policy.canViewFees) return const [];
+    final cards = <Widget>[];
+    void addCard({
+      required IconData icon,
+      required String label,
+      required String value,
+      String? caption,
+      bool warning = false,
+      VoidCallback? onTap,
+    }) {
+      cards.add(
+        _HomeMetricCard(
+          icon: icon,
+          label: label,
+          value: value,
+          caption: caption,
+          warning: warning,
+          onTap: onTap,
+        ),
+      );
+    }
+
+    final openFees = _canOpenFees(policy)
+        ? () => widget.onOpenDestination?.call(AdminHomeDestination.monthlyFees)
+        : null;
+    void openDues() =>
+        widget.onOpenDestination?.call(AdminHomeDestination.dues);
+
+    final totalCollected = admin.totalCollected;
+    final totalDue = admin.totalDue;
+    if (totalCollected != null || totalDue != null) {
+      addCard(
+        icon: Icons.savings_outlined,
+        label: l10n.translate('admin_total_collected'),
+        value: totalCollected != null ? _money(totalCollected) : '—',
+        caption: _collectedBreakdown(l10n, admin),
+        onTap: openFees,
+      );
+      addCard(
+        icon: Icons.receipt_long_outlined,
+        label: l10n.translate('admin_total_due_all_time'),
+        value: totalDue != null ? _money(totalDue) : '—',
+        warning: (totalDue ?? 0) > 0,
+        onTap: openDues,
+      );
+    }
+
+    final monthCollected = admin.monthFeesCollected;
+    final monthDue = admin.monthFeesDue;
+    final unpaidCount = admin.unpaidFeesCount;
+    if (monthCollected != null || monthDue != null || unpaidCount != null) {
+      addCard(
+        icon: Icons.account_balance_wallet_outlined,
+        label: l10n.translate('admin_fees_this_month'),
+        value: monthCollected != null ? _money(monthCollected) : '—',
+        onTap: openFees,
+      );
+      addCard(
+        icon: Icons.event_busy_outlined,
+        label: l10n.translate('admin_due_this_month'),
+        value: monthDue != null
+            ? _money(monthDue)
+            : (unpaidCount != null ? _count(unpaidCount) : '—'),
+        caption: monthDue != null && unpaidCount != null
+            ? '${_count(unpaidCount)} ${l10n.translate('admin_unpaid_fee_records')}'
+            : null,
+        warning: (monthDue ?? 0) > 0 || (unpaidCount ?? 0) > 0,
+        onTap: openDues,
+      );
+    }
     return cards;
   }
 
@@ -1301,19 +1376,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           warning: warning,
           onTap: onTap,
         ),
-      );
-    }
-
-    if (policy.canViewFees && admin.monthFeesCollected != null) {
-      addCard(
-        icon: Icons.account_balance_wallet_outlined,
-        label: l10n.translate('admin_fees_this_month'),
-        value: _money(admin.monthFeesCollected!),
-        onTap: _canOpenFees(policy)
-            ? () => widget.onOpenDestination?.call(
-                AdminHomeDestination.monthlyFees,
-              )
-            : null,
       );
     }
 
@@ -1464,6 +1526,28 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       return '${_number(summary.percentage!)}% $present';
     }
     return present;
+  }
+
+  static String? _collectedBreakdown(
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+  ) {
+    final parts = <String>[];
+    final tuition = admin.tuitionCollected;
+    if (tuition != null) {
+      parts.add('${l10n.translate('admin_monthly_fees')}: ${_money(tuition)}');
+    }
+    final admission = admin.admissionCollected;
+    if (admission != null) {
+      parts.add(
+        '${l10n.translate('admin_admission_fees')}: ${_money(admission)}',
+      );
+    }
+    final other = admin.otherCollected;
+    if (other != null) {
+      parts.add('${l10n.translate('admin_other_fees')}: ${_money(other)}');
+    }
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   static String? _admissionSubtitle(AdminRecentAdmission admission) {
@@ -1633,7 +1717,7 @@ class _HomeMetricCard extends StatelessWidget {
                         SizedBox(height: 1.h),
                         Text(
                           caption!,
-                          maxLines: 2,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 10.5.sp,
