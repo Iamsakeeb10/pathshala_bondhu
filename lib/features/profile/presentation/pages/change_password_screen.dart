@@ -104,8 +104,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         CustomTextField(
                           controller: _passwordController,
                           label: l10n.translate('new_password'),
-                          hint:
-                              '${l10n.translate('enter_value')} ${l10n.translate('new_password')}',
+                          hint: l10n.translate('new_password_hint'),
                           prefixIcon: Icon(
                             Icons.lock_outline,
                             size: 22.sp,
@@ -131,8 +130,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         CustomTextField(
                           controller: _confirmPasswordController,
                           label: l10n.translate('confirm_password'),
-                          hint:
-                              '${l10n.translate('enter_value')} ${l10n.translate('confirm_password')}',
+                          hint: l10n.translate('confirm_password_hint'),
                           prefixIcon: Icon(
                             Icons.lock_reset_rounded,
                             size: 22.sp,

@@ -125,6 +125,9 @@ class _AdminChangePasswordScreenState extends State<AdminChangePasswordScreen> {
                           children: [
                             CustomTextField(
                               label: l10n.translate('admin_current_password'),
+                              hint: l10n.translate(
+                                'admin_current_password_hint',
+                              ),
                               controller: _currentController,
                               obscureText: _obscureCurrent,
                               suffixIcon: _visibilityButton(
@@ -147,6 +150,7 @@ class _AdminChangePasswordScreenState extends State<AdminChangePasswordScreen> {
                             SizedBox(height: 16.h),
                             CustomTextField(
                               label: l10n.translate('new_password'),
+                              hint: l10n.translate('new_password_hint'),
                               controller: _passwordController,
                               obscureText: _obscureNew,
                               suffixIcon: _visibilityButton(
@@ -174,6 +178,7 @@ class _AdminChangePasswordScreenState extends State<AdminChangePasswordScreen> {
                             SizedBox(height: 16.h),
                             CustomTextField(
                               label: l10n.translate('confirm_password'),
+                              hint: l10n.translate('confirm_password_hint'),
                               controller: _confirmController,
                               obscureText: _obscureConfirm,
                               suffixIcon: _visibilityButton(
