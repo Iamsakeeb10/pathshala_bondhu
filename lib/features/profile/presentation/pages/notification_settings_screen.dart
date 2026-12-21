@@ -302,8 +302,11 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       );
     }
 
-    // Permanently denied - open settings
-    if (status == NotificationPermissionStatus.permanentlyDenied) {
+    // Permanently denied, or disabled on Android <13 where no runtime dialog
+    // exists - open system settings.
+    if (status == NotificationPermissionStatus.permanentlyDenied ||
+        (!provider.requiresRuntimePermission &&
+            status != NotificationPermissionStatus.granted)) {
       return GradientButton(
         text: loc.translate('open_settings'),
         onPressed: isLoading ? null : _handleOpenSettings,

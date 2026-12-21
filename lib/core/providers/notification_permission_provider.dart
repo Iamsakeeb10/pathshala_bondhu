@@ -1,23 +1,28 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart'
+    show AppLifecycleState, WidgetsBinding, WidgetsBindingObserver;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/notification_permission_constants.dart';
 
 /// Provider for managing Android notification permission state
-/// 
+///
 /// Handles:
-/// - Permission status tracking
+/// - Permission status tracking for Android 13+ and legacy Android versions
 /// - Denial count management
 /// - SharedPreferences persistence
 /// - Lifecycle-aware permission checking
 /// - Retry logic with cooldown
-class NotificationPermissionProvider extends ChangeNotifier {
+class NotificationPermissionProvider extends ChangeNotifier
+    with WidgetsBindingObserver {
   /// Current permission status
-  NotificationPermissionStatus _status = NotificationPermissionStatus.notDetermined;
+  NotificationPermissionStatus _status =
+      NotificationPermissionStatus.notDetermined;
   NotificationPermissionStatus get status => _status;
 
   /// Whether permission has been requested at least once
@@ -56,32 +61,60 @@ class NotificationPermissionProvider extends ChangeNotifier {
     if (_isInitialized) return;
 
     _prefs = prefs;
+    WidgetsBinding.instance.addObserver(this);
     await _loadPersistedState();
     await _checkCurrentPermissionStatus();
+    await _saveState();
     _isInitialized = true;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(onAppResumed());
+    }
+  }
+
+  /// Android 13+ requires the runtime POST_NOTIFICATIONS permission.
+  bool get requiresRuntimePermission =>
+      Platform.isAndroid &&
+      (_androidSdkVersion ?? 0) >=
+          NotificationPermissionConfig.minSdkForRuntimePermission;
+
+  /// Whether to show the persistent in-app "Open settings" banner.
+  bool get shouldShowSettingsBanner {
+    if (!Platform.isAndroid) return false;
+    if (_status == NotificationPermissionStatus.permanentlyDenied) return true;
+    return !requiresRuntimePermission &&
+        _status == NotificationPermissionStatus.denied;
   }
 
   /// Load persisted state from SharedPreferences
   Future<void> _loadPersistedState() async {
     if (_prefs == null) return;
 
-    _hasRequestedPermission = _prefs!.getBool(
-      NotificationPermissionKeys.hasRequestedPermission,
-    ) ?? false;
+    _hasRequestedPermission =
+        _prefs!.getBool(NotificationPermissionKeys.hasRequestedPermission) ??
+        false;
 
-    _denialCount = _prefs!.getInt(
-      NotificationPermissionKeys.denialCount,
-    ) ?? 0;
+    _denialCount = _prefs!.getInt(NotificationPermissionKeys.denialCount) ?? 0;
 
-    _lastPromptTime = _prefs!.getInt(
-      NotificationPermissionKeys.lastPromptTime,
-    ) ?? 0;
+    _lastPromptTime =
+        _prefs!.getInt(NotificationPermissionKeys.lastPromptTime) ?? 0;
 
     final statusString = _prefs!.getString(
       NotificationPermissionKeys.permissionStatus,
     );
-    _status = NotificationPermissionStatusExtension.fromStorageString(statusString);
+    _status = NotificationPermissionStatusExtension.fromStorageString(
+      statusString,
+    );
 
     debugPrint('🔔 [NotificationPermission] Loaded state:');
     debugPrint('   hasRequestedPermission: $_hasRequestedPermission');
@@ -98,10 +131,7 @@ class NotificationPermissionProvider extends ChangeNotifier {
       _hasRequestedPermission,
     );
 
-    await _prefs!.setInt(
-      NotificationPermissionKeys.denialCount,
-      _denialCount,
-    );
+    await _prefs!.setInt(NotificationPermissionKeys.denialCount, _denialCount);
 
     await _prefs!.setInt(
       NotificationPermissionKeys.lastPromptTime,
@@ -129,7 +159,9 @@ class NotificationPermissionProvider extends ChangeNotifier {
       final deviceInfo = DeviceInfoPlugin();
       final androidInfo = await deviceInfo.androidInfo;
       _androidSdkVersion = androidInfo.version.sdkInt;
-      debugPrint('🔔 [NotificationPermission] Android SDK: $_androidSdkVersion');
+      debugPrint(
+        '🔔 [NotificationPermission] Android SDK: $_androidSdkVersion',
+      );
       return _androidSdkVersion!;
     } catch (e) {
       debugPrint('🔔 [NotificationPermission] Error getting SDK version: $e');
@@ -148,17 +180,22 @@ class NotificationPermissionProvider extends ChangeNotifier {
 
     try {
       final sdkVersion = await _getAndroidSdkVersion();
+      final permissionStatus = await Permission.notification.status;
 
-      if (sdkVersion >= NotificationPermissionConfig.minSdkForRuntimePermission) {
-        // Android 13+ - Use runtime permission
-        final permissionStatus = await Permission.notification.status;
+      if (sdkVersion >=
+          NotificationPermissionConfig.minSdkForRuntimePermission) {
+        // Android 13+ runtime permission. Trust the system status; do not infer
+        // permanent denial from persisted counters.
         _updateStatusFromPermission(permissionStatus);
       } else {
-        // Android <13 - Notifications enabled by default
-        // Check if user disabled in settings
-        final permissionStatus = await Permission.notification.status;
+        // Android <13 has no runtime permission dialog. Notifications are on by
+        // default; status only reflects whether the user disabled them.
         if (permissionStatus.isGranted) {
           _status = NotificationPermissionStatus.granted;
+          _denialCount = 0;
+        } else if (permissionStatus.isPermanentlyDenied ||
+            permissionStatus.isRestricted) {
+          _status = NotificationPermissionStatus.permanentlyDenied;
         } else {
           _status = NotificationPermissionStatus.denied;
         }
@@ -197,13 +234,12 @@ class NotificationPermissionProvider extends ChangeNotifier {
     }
   }
 
-  /// Check if we should show the initial permission prompt
-  /// Returns true if:
-  /// - On Android
-  /// - Haven't prompted this session
-  /// - Either never prompted, or retry is allowed
+  /// Check if we should show the native initial permission prompt.
+  /// Only Android 13+ has a runtime dialog; Android <13 notifications are on by
+  /// default and disabled ones are handled by the settings banner/action.
   bool shouldShowInitialPrompt() {
     if (!Platform.isAndroid) return false;
+    if (!requiresRuntimePermission) return false;
     if (_hasPromptedThisSession) return false;
     if (_status == NotificationPermissionStatus.granted) return false;
     if (_status == NotificationPermissionStatus.permanentlyDenied) return false;
@@ -223,6 +259,15 @@ class NotificationPermissionProvider extends ChangeNotifier {
     return false;
   }
 
+  /// Triggers the native system dialog directly when eligible.
+  /// Used after a successful login and on authenticated app launch.
+  Future<void> maybeRequestInitialPermission() async {
+    if (!shouldShowInitialPrompt()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!shouldShowInitialPrompt()) return;
+    await requestPermission();
+  }
+
   /// Request notification permission
   /// Returns the resulting permission status
   Future<NotificationPermissionStatus> requestPermission() async {
@@ -236,45 +281,50 @@ class NotificationPermissionProvider extends ChangeNotifier {
       return _status;
     }
 
+    final sdkVersion = await _getAndroidSdkVersion();
+    if (sdkVersion < NotificationPermissionConfig.minSdkForRuntimePermission) {
+      // No runtime dialog on Android <13. Refresh the enabled/disabled state
+      // without consuming denial counters or cooldown.
+      await refreshStatus();
+      return _status;
+    }
+
     _isRequestingPermission = true;
     _hasPromptedThisSession = true;
     notifyListeners();
 
     try {
-      final sdkVersion = await _getAndroidSdkVersion();
-
-      PermissionStatus result;
-
-      if (sdkVersion >= NotificationPermissionConfig.minSdkForRuntimePermission) {
-        // Android 13+ - Request runtime permission
-        result = await Permission.notification.request();
-      } else {
-        // Android <13 - Check current status
-        result = await Permission.notification.status;
-      }
+      final result = await Permission.notification.request();
 
       debugPrint('🔔 [NotificationPermission] Permission result: $result');
 
-      // Update state based on result
-      if (result.isGranted) {
-        _status = NotificationPermissionStatus.granted;
-        _denialCount = 0;
-        debugPrint('🔔 [NotificationPermission] Permission GRANTED');
-      } else if (result.isPermanentlyDenied) {
-        _status = NotificationPermissionStatus.permanentlyDenied;
-        debugPrint('🔔 [NotificationPermission] Permission PERMANENTLY DENIED');
-      } else {
-        // User denied
-        _denialCount++;
-        _lastPromptTime = DateTime.now().millisecondsSinceEpoch;
-
-        if (_denialCount >= NotificationPermissionConfig.maxDenialCount) {
+      switch (result) {
+        case PermissionStatus.granted:
+        case PermissionStatus.limited:
+        case PermissionStatus.provisional:
+          _status = NotificationPermissionStatus.granted;
+          _denialCount = 0;
+          debugPrint('🔔 [NotificationPermission] Permission GRANTED');
+          break;
+        case PermissionStatus.permanentlyDenied:
+        case PermissionStatus.restricted:
           _status = NotificationPermissionStatus.permanentlyDenied;
-          debugPrint('🔔 [NotificationPermission] Max denials reached - PERMANENTLY DENIED');
-        } else {
-          _status = NotificationPermissionStatus.denied;
-          debugPrint('🔔 [NotificationPermission] Permission DENIED (count: $_denialCount)');
-        }
+          debugPrint(
+            '🔔 [NotificationPermission] Permission PERMANENTLY DENIED',
+          );
+          break;
+        case PermissionStatus.denied:
+          _denialCount++;
+          _lastPromptTime = DateTime.now().millisecondsSinceEpoch;
+          if (_denialCount >= NotificationPermissionConfig.maxDenialCount) {
+            _status = NotificationPermissionStatus.permanentlyDenied;
+          } else {
+            _status = NotificationPermissionStatus.denied;
+          }
+          debugPrint(
+            '🔔 [NotificationPermission] Permission DENIED (count: $_denialCount)',
+          );
+          break;
       }
 
       // Mark as requested
@@ -318,7 +368,9 @@ class NotificationPermissionProvider extends ChangeNotifier {
     await _checkCurrentPermissionStatus();
 
     if (_status != previousStatus) {
-      debugPrint('🔔 [NotificationPermission] Status changed: $previousStatus -> $_status');
+      debugPrint(
+        '🔔 [NotificationPermission] Status changed: $previousStatus -> $_status',
+      );
 
       // If user enabled in settings, reset denial count
       if (_status == NotificationPermissionStatus.granted) {

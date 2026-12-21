@@ -80,6 +80,14 @@
             android:name="io.flutter.plugins.firebase.messaging.FlutterFirebaseMessagingReceiver"
             android:exported="true" />
 
+        <!-- ✅ FCM default notification display -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="general_channel" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notification" />
+
         <!-- ✅ Meta-data for Flutter -->
         <meta-data
             android:name="flutterEmbedding"

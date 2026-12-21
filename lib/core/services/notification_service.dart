@@ -1,5 +1,6 @@
 // lib/core/services/notification_service.dart
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -9,20 +10,25 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/constants/user_role.dart';
 import '../../app/router/root_navigator_key.dart';
 import '../../core/network/token_storage.dart';
+import '../../features/admin/data/services/admin_auth_service.dart';
 import '../../features/chat/providers/conversations_provider.dart';
 import '../../features/notifications/providers/notification_provider.dart';
+import '../../firebase_options.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  // Make sure Firebase is initialized
-  await Firebase.initializeApp();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  print('🔔 Background handler called for: ${message.messageId}');
-
-  // Firebase already shows the notification in background/terminated state
-  // We don't need to show it again here
+  // For notification + data payloads, Android displays the notification itself
+  // while the app is backgrounded or killed. Do not create a local notification
+  // here, or the user would see duplicates.
+  //
+  // Data-only background fallback is intentionally not implemented until the
+  // backend confirms it sends data-only messages.
+  debugPrint('Background message received: ${message.messageId}');
 }
 
 /// Notification callback data model
@@ -93,6 +99,9 @@ class NotificationService {
 
   // Track shown notification IDs to prevent duplicates
   static final Set<String> _shownNotificationIds = {};
+
+  // FCM token refresh listener (only one per app process)
+  static StreamSubscription<String>? _tokenRefreshSubscription;
 
   // Track app start state
   static bool isColdStart = true;
@@ -188,7 +197,7 @@ class NotificationService {
 
     // Initialize local notifications
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@drawable/ic_stat_notification');
 
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
@@ -207,8 +216,11 @@ class NotificationService {
       onDidReceiveNotificationResponse: _onNotificationResponse,
     );
 
-    // Create all notification channels
+    // Create all notification channels at startup
     await _createNotificationChannels();
+
+    // Persist token refreshes and register the newest token where supported
+    _startTokenRefreshListener();
 
     // Handle foreground messages
     FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
@@ -227,9 +239,8 @@ class NotificationService {
       print('⚠️ Failed to get initial message: $e');
     }
 
-    // Log FCM token
-    final token = await getDeviceToken();
-    print('🔑 FCM Token: $token');
+    // Cache the current token so the next login can send it
+    await getDeviceToken();
   }
 
   /// Request notification permission
@@ -337,7 +348,9 @@ class NotificationService {
           TokenStorage.getUserId().then((userIdStr) {
             final userId = userIdStr != null ? int.tryParse(userIdStr) : null;
             if (userId != null) {
-              print('💬 Syncing conversations for new message (Background/Terminated)...');
+              print(
+                '💬 Syncing conversations for new message (Background/Terminated)...',
+              );
               conversationsProvider.fetchConversations(userId);
             }
           });
@@ -375,6 +388,7 @@ class NotificationService {
     data.remove('route');
 
     final payload = NotificationPayload(route: route, data: data);
+    final channel = _channelForMessage(message);
 
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
@@ -383,11 +397,13 @@ class NotificationService {
     );
 
     final androidDetails = AndroidNotificationDetails(
-      'general_channel',
-      'General Notifications',
-      channelDescription: 'General app notifications',
-      importance: Importance.high,
-      priority: Priority.high,
+      channel.id,
+      channel.name,
+      channelDescription: channel.description,
+      importance: channel.importance,
+      priority: channel.priority,
+      playSound: channel.playSound,
+      enableVibration: channel.enableVibration,
       styleInformation: BigTextStyleInformation(body, contentTitle: title),
     );
 
@@ -403,7 +419,33 @@ class NotificationService {
       payload: payload.toJson(),
     );
 
-    print('✅ Notification displayed: $title');
+    debugPrint('Foreground notification displayed: $title');
+  }
+
+  static NotificationChannelConfig _channelForMessage(RemoteMessage message) {
+    final raw =
+        (message.data['type'] ??
+                message.data['notification_type'] ??
+                message.data['category'] ??
+                '')
+            .toString()
+            .toLowerCase();
+
+    if (raw.contains('fee')) return _channels[NotificationType.feePayment]!;
+    if (raw.contains('attendance')) {
+      return _channels[NotificationType.attendance]!;
+    }
+    if (raw.contains('result') || raw.contains('exam')) {
+      return _channels[NotificationType.result]!;
+    }
+    if (raw.contains('announcement')) {
+      return _channels[NotificationType.announcement]!;
+    }
+    if (raw.contains('reminder')) {
+      return _channels[NotificationType.reminder]!;
+    }
+    if (raw.contains('system')) return _channels[NotificationType.system]!;
+    return _channels[NotificationType.general]!;
   }
 
   /// Send local notification with specific type
@@ -469,14 +511,61 @@ class NotificationService {
     await _localNotifications.cancelAll();
   }
 
-  /// Get device FCM token
+  /// Get device FCM token, caching the newest value for the next login.
   static Future<String?> getDeviceToken() async {
     try {
-      return await _messaging.getToken();
+      final token = await _messaging.getToken();
+      if (token != null && token.trim().isNotEmpty) {
+        await TokenStorage.saveFcmToken(token);
+        return token;
+      }
     } catch (e) {
-      print('⚠️ Failed to get FCM token: $e');
-      return null;
+      debugPrint('Failed to get FCM token: $e');
     }
+    return TokenStorage.getFcmToken();
+  }
+
+  static void _startTokenRefreshListener() {
+    if (_tokenRefreshSubscription != null) return;
+    try {
+      _tokenRefreshSubscription = _messaging.onTokenRefresh.listen((
+        token,
+      ) async {
+        if (token.trim().isEmpty) return;
+        await TokenStorage.saveFcmToken(token);
+
+        final role = await TokenStorage.getUserRole();
+        if (role == null) return;
+        await registerRefreshedToken(role, token);
+      });
+    } catch (e) {
+      debugPrint('Failed to listen for FCM token refresh: $e');
+    }
+  }
+
+  /// Registers a refreshed FCM token for the currently signed-in role.
+  ///
+  /// Admin has `POST /v1/admin/device-token`.
+  ///
+  /// LIMITATION: Teacher and parent currently have no token-refresh endpoint in
+  /// API.md (only login accepts `device_id`). The refreshed token is still
+  /// cached locally and will be sent with the next login. Once the backend adds
+  /// `/v1/teacher/device-token` and `/v1/parent/device-token`, wire those calls
+  /// here.
+  static Future<void> registerRefreshedToken(
+    UserRole role,
+    String token,
+  ) async {
+    if (role == UserRole.admin) {
+      try {
+        await AdminAuthService().registerDeviceToken(token);
+      } catch (e) {
+        debugPrint('Failed to register refreshed admin device token: $e');
+      }
+      return;
+    }
+
+    // No-op for teacher and parent until the backend endpoints exist.
   }
 
   /// Subscribe to topic

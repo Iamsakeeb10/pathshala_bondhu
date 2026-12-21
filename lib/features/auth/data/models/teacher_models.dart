@@ -1,3 +1,5 @@
+import '../../../teachers/data/models/teacher_model.dart';
+
 /// Teacher login request model
 class TeacherLoginRequest {
   final String email;
@@ -11,10 +13,7 @@ class TeacherLoginRequest {
   });
 
   Map<String, dynamic> toJson() {
-    final json = <String, dynamic>{
-      'email': email,
-      'password': password,
-    };
+    final json = <String, dynamic>{'email': email, 'password': password};
     // Only include device_id if available
     if (deviceId != null && deviceId!.isNotEmpty) {
       json['device_id'] = deviceId;
@@ -52,6 +51,7 @@ class TeacherUserWithDetails {
   final String createdAt;
   final String updatedAt;
   final TeacherDetails? teacher;
+  final SchoolInfo? school;
 
   TeacherUserWithDetails({
     required this.id,
@@ -64,6 +64,7 @@ class TeacherUserWithDetails {
     required this.createdAt,
     required this.updatedAt,
     this.teacher,
+    this.school,
   });
 
   factory TeacherUserWithDetails.fromJson(Map<String, dynamic> json) {
@@ -79,6 +80,9 @@ class TeacherUserWithDetails {
       updatedAt: json['updated_at'] as String,
       teacher: json['teacher'] != null
           ? TeacherDetails.fromJson(json['teacher'] as Map<String, dynamic>)
+          : null,
+      school: json['school'] is Map<String, dynamic>
+          ? SchoolInfo.fromJson(json['school'] as Map<String, dynamic>)
           : null,
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
+import '../../../../core/providers/notification_permission_provider.dart';
 import '../../../../core/services/app_update_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
@@ -59,9 +62,21 @@ class _SplashScreenState extends State<SplashScreen> {
       }
 
       if (mounted) {
+        NotificationPermissionProvider? notificationPermissionProvider;
+        try {
+          notificationPermissionProvider = context
+              .read<NotificationPermissionProvider>();
+        } on ProviderNotFoundException {
+          notificationPermissionProvider = null;
+        }
         context.go(
           authProvider.isAdmin ? AppRouter.admin : AppRouter.dashboard,
         );
+        if (notificationPermissionProvider != null) {
+          unawaited(
+            notificationPermissionProvider.maybeRequestInitialPermission(),
+          );
+        }
       }
     } else if (hasSeenOnboarding) {
       if (mounted) {

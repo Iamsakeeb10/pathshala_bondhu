@@ -142,7 +142,11 @@ Future<void> _appMain() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: AuthProvider(prefs)),
-        ChangeNotifierProvider(create: (_) => AdminSessionProvider()),
+        // Token refreshes are handled centrally in NotificationService so they
+        // can be cached locally and dispatched by role.
+        ChangeNotifierProvider(
+          create: (_) => AdminSessionProvider(listenForTokenRefresh: false),
+        ),
         ChangeNotifierProvider(
           create: (_) {
             final classService = AdminDashboardClassService();

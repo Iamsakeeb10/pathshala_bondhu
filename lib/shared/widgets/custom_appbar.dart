@@ -18,6 +18,7 @@ class CustomAppBar extends StatelessWidget {
   final Widget? leading;
   final List<Widget>? actions;
   final Widget? titleWidget;
+  final Widget? titleLeading;
   final List<Color>? gradientColors;
   final double? height;
   final EdgeInsetsGeometry? contentPadding;
@@ -31,6 +32,7 @@ class CustomAppBar extends StatelessWidget {
     this.leading,
     this.actions,
     this.titleWidget,
+    this.titleLeading,
     this.gradientColors,
     this.height,
     this.contentPadding,
@@ -66,35 +68,45 @@ class CustomAppBar extends StatelessWidget {
           Expanded(
             child:
                 titleWidget ??
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                Row(
                   children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 22.sp,
-                        fontWeight: FontWeight.w700,
-                        height: 28 / 22,
-                        letterSpacing: -0.25,
-                        color: AppColors.inkOf(context),
+                    if (titleLeading != null) ...[
+                      titleLeading!,
+                      SizedBox(width: 10.w),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 22.sp,
+                              fontWeight: FontWeight.w700,
+                              height: 28 / 22,
+                              letterSpacing: -0.25,
+                              color: AppColors.inkOf(context),
+                            ),
+                          ),
+                          if (subtitleText != null && subtitleText.isNotEmpty)
+                            Text(
+                              subtitleText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w500,
+                                height: 14 / 12,
+                                letterSpacing: 0.2,
+                                color: AppColors.mutedOf(context),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (subtitleText != null && subtitleText.isNotEmpty)
-                      Text(
-                        subtitleText,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w500,
-                          height: 14 / 12,
-                          letterSpacing: 0.2,
-                          color: AppColors.mutedOf(context),
-                        ),
-                      ),
                   ],
                 ),
           ),

@@ -14,6 +14,7 @@ import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/school_logo.dart';
 import '../../../profile/presentation/pages/settings_screen.dart';
 import '../../providers/admin_session_provider.dart';
 import '../../utils/admin_role_label.dart';
@@ -85,12 +86,14 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
   Widget build(BuildContext context) {
     final admin = context.watch<AdminSessionProvider>();
     final session = admin.session;
+    final school = session?.school;
     final user = session?.user;
     final l10n = AppLocalizations.of(context)!;
     final language = context.watch<LanguageProvider>();
     final theme = context.watch<ThemeProvider>();
     final name = user?.name.trim() ?? '';
     final avatar = ImageUrlHelper.resolveAvatarUrl(user?.avatarUrl);
+    final logoUrl = school?.logoUrl?.trim();
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -102,10 +105,13 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
             leading: AdminDrawerScope.maybeOf(context) == null
                 ? null
                 : const AdminMenuButton(),
+            titleLeading: logoUrl != null && logoUrl.isNotEmpty
+                ? SchoolLogo(logoUrl: logoUrl, size: 30)
+                : null,
           ),
           Expanded(
             child: ListView(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 16.h),
               children: [
                 Material(
                   color: AppColors.surfaceOf(context),

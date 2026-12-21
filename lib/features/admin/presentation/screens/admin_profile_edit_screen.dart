@@ -9,6 +9,7 @@ import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
+import '../../../../shared/widgets/school_logo.dart';
 import '../../models/admin_profile.dart';
 import '../../providers/admin_session_provider.dart';
 import '../widgets/admin_form_widgets.dart';
@@ -125,6 +126,8 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final school = context.watch<AdminSessionProvider>().session?.school;
+    final logoUrl = school?.logoUrl?.trim();
     Widget body;
     if (_loading) {
       body = ListView(
@@ -207,7 +210,12 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('edit_profile')),
+          CustomAppBar(
+            title: l10n.translate('edit_profile'),
+            titleLeading: logoUrl != null && logoUrl.isNotEmpty
+                ? SchoolLogo(logoUrl: logoUrl, size: 30)
+                : null,
+          ),
           Expanded(child: body),
         ],
       ),

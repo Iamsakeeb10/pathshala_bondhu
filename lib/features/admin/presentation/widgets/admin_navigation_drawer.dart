@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/school_logo.dart';
 import '../../models/admin_session.dart';
 import '../../utils/admin_drawer_menu.dart';
 import '../../utils/admin_navigation.dart';
@@ -178,18 +179,7 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
       padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 14.h),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: logoUrl != null && logoUrl.isNotEmpty
-                ? Image.network(
-                    logoUrl,
-                    width: 44.w,
-                    height: 44.w,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, _, __) => _logoFallback(),
-                  )
-                : _logoFallback(),
-          ),
+          SchoolLogo(logoUrl: logoUrl, size: 44),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(
@@ -233,17 +223,6 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
           ),
         ],
       ),
-    );
-  }
-
-  Widget _logoFallback() {
-    return Container(
-      width: 44.w,
-      height: 44.w,
-      color: Theme.of(context).brightness == Brightness.dark
-          ? AppColors.borderDark
-          : AppColors.lightSage,
-      child: Icon(Icons.school_outlined, size: 22.sp, color: AppColors.primary),
     );
   }
 

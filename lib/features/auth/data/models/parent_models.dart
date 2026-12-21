@@ -1,3 +1,5 @@
+import '../../../teachers/data/models/teacher_model.dart';
+
 int _asInt(dynamic value) {
   if (value == null) return 0;
   if (value is int) return value;
@@ -28,10 +30,7 @@ class ParentLoginRequest {
   });
 
   Map<String, dynamic> toJson() {
-    final json = <String, dynamic>{
-      'parent_id': parentId,
-      'password': password,
-    };
+    final json = <String, dynamic>{'parent_id': parentId, 'password': password};
     // Only include device_id if available
     if (deviceId != null && deviceId!.isNotEmpty) {
       json['device_id'] = deviceId;
@@ -45,10 +44,7 @@ class ParentLoginResponse {
   final String token;
   final ParentUser parent;
 
-  ParentLoginResponse({
-    required this.token,
-    required this.parent,
-  });
+  ParentLoginResponse({required this.token, required this.parent});
 
   factory ParentLoginResponse.fromJson(Map<String, dynamic> json) {
     return ParentLoginResponse(
@@ -68,6 +64,7 @@ class ParentUser {
   final String? motherJob;
   final String parentPhone;
   final String? address;
+  final SchoolInfo? school;
   final String createdAt;
   final String updatedAt;
 
@@ -80,6 +77,7 @@ class ParentUser {
     this.motherJob,
     required this.parentPhone,
     this.address,
+    this.school,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -94,6 +92,9 @@ class ParentUser {
       motherJob: _asNullableString(json['mother_job']),
       parentPhone: _asString(json['parent_phone']),
       address: _asNullableString(json['address']),
+      school: json['school'] is Map<String, dynamic>
+          ? SchoolInfo.fromJson(json['school'] as Map<String, dynamic>)
+          : null,
       createdAt: _asString(json['created_at']),
       updatedAt: _asString(json['updated_at']),
     );
@@ -280,7 +281,9 @@ class GetStudentsResponse {
   factory GetStudentsResponse.fromJson(Map<String, dynamic> json) {
     return GetStudentsResponse(
       students: (json['students'] as List)
-          .map((student) => StudentInfo.fromJson(student as Map<String, dynamic>))
+          .map(
+            (student) => StudentInfo.fromJson(student as Map<String, dynamic>),
+          )
           .toList(),
     );
   }

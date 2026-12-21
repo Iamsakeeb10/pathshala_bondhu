@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -9,13 +7,12 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/constants/app_features.dart';
-import '../../../../core/providers/notification_permission_provider.dart';
-import '../../../../core/services/notification_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/notification_permission_banner.dart';
 import '../../../attendance/provider/attendance_provider.dart';
 import '../../../auth/data/services/plan_feature_service.dart';
 import '../../../chat/providers/conversations_provider.dart';
@@ -70,21 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
       if (!mounted) return;
       context.read<NotificationProvider>().fetchUnreadCount();
-      _checkAndRequestNotificationPermission();
     });
-  }
-
-  Future<void> _checkAndRequestNotificationPermission() async {
-    if (!Platform.isAndroid) {
-      NotificationService.requestPermission();
-      return;
-    }
-    final provider = context.read<NotificationPermissionProvider>();
-    if (provider.shouldShowInitialPrompt()) {
-      await Future.delayed(const Duration(milliseconds: 500));
-      if (!mounted) return;
-      await provider.requestPermission();
-    }
   }
 
   String _greeting(AppLocalizations l10n) {
@@ -226,6 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         children: [
           _header(l10n, auth, isParent),
+          const NotificationPermissionBanner(),
           Expanded(
             child: RefreshIndicator(
               color: AppColors.primary,
@@ -293,21 +277,46 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 26.sp,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                    letterSpacing: -0.4,
-                    color: AppColors.inkOf(context),
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 24.sp,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                          letterSpacing: -0.4,
+                          color: AppColors.inkOf(context),
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      '·',
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                    SizedBox(width: 6.w),
+                    Text(
+                      _shortDate(context),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(height: 4.h),
                 Text(
-                  '${_shortDate(context)} · $portal',
+                  portal,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

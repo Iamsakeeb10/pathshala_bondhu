@@ -10,6 +10,7 @@ import '../../../../app/constants/user_role.dart';
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/constants/app_links.dart';
+import '../../../../core/providers/notification_permission_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_button.dart';
@@ -85,6 +86,13 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (success) {
+      NotificationPermissionProvider? notificationPermissionProvider;
+      try {
+        notificationPermissionProvider = context
+            .read<NotificationPermissionProvider>();
+      } on ProviderNotFoundException {
+        notificationPermissionProvider = null;
+      }
       if (authProvider.isAdmin) {
         final adminSession = context.read<AdminSessionProvider>();
         await adminSession.restoreCachedSession();
@@ -93,6 +101,11 @@ class _LoginScreenState extends State<LoginScreen> {
         context.go(AppRouter.admin);
       } else {
         context.go(AppRouter.dashboard);
+      }
+      if (notificationPermissionProvider != null) {
+        unawaited(
+          notificationPermissionProvider.maybeRequestInitialPermission(),
+        );
       }
     } else if (_isStaffTab &&
         authProvider.fieldErrors.keys.any(

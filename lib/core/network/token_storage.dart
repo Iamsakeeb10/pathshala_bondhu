@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/constants/user_role.dart';
@@ -15,6 +16,7 @@ class TokenStorage {
   static const String _userNameKey = 'user_name';
   static const String _userEmailKey = 'user_email';
   static const String _userAvatarKey = 'user_avatar';
+  static const String _fcmTokenKey = 'fcm_device_token';
 
   /// Save authentication token
   static Future<void> saveToken(String token) async {
@@ -174,6 +176,28 @@ class TokenStorage {
       return prefs.getString(_userAvatarKey);
     } catch (e) {
       print('❌ Error getting user avatar: $e');
+      return null;
+    }
+  }
+
+  /// Save the latest FCM device token so the next login can send it.
+  static Future<void> saveFcmToken(String token) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_fcmTokenKey, token);
+    } catch (e) {
+      debugPrint('Error saving FCM token: $e');
+    }
+  }
+
+  /// Get the latest locally cached FCM device token.
+  static Future<String?> getFcmToken() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString(_fcmTokenKey);
+      return token != null && token.isNotEmpty ? token : null;
+    } catch (e) {
+      debugPrint('Error getting FCM token: $e');
       return null;
     }
   }

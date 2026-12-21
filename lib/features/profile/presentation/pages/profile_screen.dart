@@ -15,7 +15,9 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/school_logo.dart';
 import '../../../teachers/provider/teachers_provider.dart';
+import '../../providers/profile_provider.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -28,15 +30,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final auth = context.read<AuthProvider>();
-      if (!auth.isParent) return;
+      final profile = context.read<ProfileProvider>();
       final teachers = context.read<TeachersProvider>();
-      if (!teachers.hasSucceeded &&
-          !teachers.isLoading &&
-          !teachers.isForbidden) {
-        teachers.fetchTeachers(refresh: true);
+      if (auth.isParent) {
+        if (profile.parentProfile == null && !profile.isLoading) {
+          profile.fetchProfile(ProfileType.parent);
+        }
+        if (!teachers.hasSucceeded &&
+            !teachers.isLoading &&
+            !teachers.isForbidden) {
+          teachers.fetchTeachers(refresh: true);
+        }
+      } else if (auth.isTeacher) {
+        if (profile.teacherProfile == null && !profile.isLoading) {
+          await profile.fetchProfile(ProfileType.teacher);
+        }
+        if (!mounted) return;
+        if (profile.teacherProfile?.school == null &&
+            !teachers.hasSucceeded &&
+            !teachers.isLoading &&
+            !teachers.isForbidden) {
+          teachers.fetchTeachers(refresh: true);
+        }
       }
     });
   }
@@ -65,21 +83,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final profile = context.watch<ProfileProvider>();
     final teachers = context.watch<TeachersProvider>();
     final user = auth.currentUser;
     final l10n = AppLocalizations.of(context)!;
     final language = context.watch<LanguageProvider>();
     final theme = context.watch<ThemeProvider>();
     final avatar = ImageUrlHelper.resolveAvatarUrl(user?.avatarUrl);
+    final teacherSchool = teachers.teachers.isNotEmpty
+        ? teachers.teachers.first.school
+        : null;
+    final school =
+        (auth.isParent
+            ? profile.parentProfile?.school
+            : profile.teacherProfile?.school) ??
+        teacherSchool;
+    final logoUrl = school?.logo?.trim();
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('profile'), showBackButton: false),
+          CustomAppBar(
+            title: l10n.translate('profile'),
+            showBackButton: false,
+            titleLeading: logoUrl != null && logoUrl.isNotEmpty
+                ? SchoolLogo(logoUrl: logoUrl, size: 30)
+                : null,
+          ),
           Expanded(
             child: ListView(
-              padding: EdgeInsets.all(16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 16.h),
               children: [
                 Material(
                   color: AppColors.surfaceOf(context),

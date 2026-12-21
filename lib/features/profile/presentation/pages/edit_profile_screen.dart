@@ -10,6 +10,8 @@ import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/modern_alert.dart';
+import '../../../../shared/widgets/school_logo.dart';
+import '../../../teachers/provider/teachers_provider.dart';
 import '../../providers/profile_provider.dart';
 
 class EditProfileScreen extends StatefulWidget {
@@ -121,6 +123,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget build(BuildContext context) {
     final auth = context.read<AuthProvider>();
     final l10n = AppLocalizations.of(context)!;
+    final profile = context.watch<ProfileProvider>();
+    final teachers = context.watch<TeachersProvider>();
+    final teacherSchool = teachers.teachers.isNotEmpty
+        ? teachers.teachers.first.school
+        : null;
+    final school =
+        (auth.isParent
+            ? profile.parentProfile?.school
+            : profile.teacherProfile?.school) ??
+        teacherSchool;
+    final logoUrl = school?.logo?.trim();
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -129,6 +142,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           CustomAppBar(
             title: l10n.translate('edit_profile'),
             showBackButton: true,
+            titleLeading: logoUrl != null && logoUrl.isNotEmpty
+                ? SchoolLogo(logoUrl: logoUrl, size: 30)
+                : null,
           ),
           Expanded(
             child: Consumer<ProfileProvider>(

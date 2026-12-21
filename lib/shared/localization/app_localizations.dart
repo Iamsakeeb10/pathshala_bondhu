@@ -408,6 +408,8 @@ class AppLocalizations {
       'notifications_blocked': 'Notifications Blocked',
       'notifications_blocked_desc':
           'Notifications are blocked. Please enable them from your device settings.',
+      'notifications_blocked_banner':
+          'Notifications are off. Open settings to enable them.',
       'notifications_setup': 'Set Up Notifications',
       'notifications_setup_desc':
           'Enable notifications to never miss important updates about your child\'s education.',
@@ -1729,6 +1731,8 @@ class AppLocalizations {
       'notifications_blocked': 'নোটিফিকেশন ব্লক',
       'notifications_blocked_desc':
           'নোটিফিকেশন ব্লক করা আছে। অনুগ্রহ করে আপনার ডিভাইস সেটিংস থেকে সক্রিয় করুন।',
+      'notifications_blocked_banner':
+          'নোটিফিকেশন বন্ধ আছে। সক্রিয় করতে সেটিংস খুলুন।',
       'notifications_setup': 'নোটিফিকেশন সেটআপ',
       'notifications_setup_desc':
           'আপনার সন্তানের শিক্ষা সম্পর্কে গুরুত্বপূর্ণ আপডেট মিস না করতে নোটিফিকেশন সক্রিয় করুন।',

@@ -18,6 +18,7 @@ import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart'
     show AppSectionHeader, dashboardCardDecoration;
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/notification_permission_banner.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../widgets/admin_dashboard_charts.dart';
@@ -187,7 +188,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     AdminDashboardProvider admin,
     AdminAccessPolicy policy,
   ) {
-    final children = <Widget>[];
+    final children = <Widget>[const NotificationPermissionBanner()];
 
     if (admin.isForbidden) {
       children.addAll(_shortcutSection(context, l10n, policy));
@@ -373,11 +374,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final greeting = _greeting(l10n);
     final schoolName = widget.session.school.name.trim();
     final today = admin.dashboard?.todayLabel?.trim();
-    final subtitle = [
-      today != null && today.isNotEmpty ? today : _shortDate(context),
-      if (schoolName.isNotEmpty) schoolName else l10n.translate('admin_panel'),
-    ].join(' · ');
-    final logoUrl = widget.session.school.logoUrl?.trim();
+    final dateLabel = today != null && today.isNotEmpty
+        ? today
+        : _shortDate(context);
+    final subtitle = schoolName.isNotEmpty
+        ? schoolName
+        : l10n.translate('admin_panel');
     final showMenu = AdminDrawerScope.maybeOf(context) != null;
 
     NotificationProvider? notifications;
@@ -396,39 +398,89 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (showMenu) ...[const AdminMenuButton(), SizedBox(width: 10.w)],
-          if (logoUrl != null && logoUrl.isNotEmpty) ...[
-            SizedBox(width: 40.w, height: 40.w, child: _schoolLogo(logoUrl)),
-            SizedBox(width: 10.w),
-          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (name.isNotEmpty) ...[
-                  Text(
-                    greeting,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.mutedOf(context),
-                      height: 1.2,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        greeting,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Text(
+                        '·',
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
+                          height: 1.2,
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          dateLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.mutedOf(context),
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   SizedBox(height: 1.h),
                 ],
-                Text(
-                  name.isEmpty ? greeting : name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                    letterSpacing: -0.3,
-                    color: AppColors.inkOf(context),
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        name.isEmpty ? greeting : name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                          letterSpacing: -0.3,
+                          color: AppColors.inkOf(context),
+                        ),
+                      ),
+                    ),
+                    if (name.isEmpty) ...[
+                      SizedBox(width: 6.w),
+                      Text(
+                        '·',
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                      SizedBox(width: 6.w),
+                      Text(
+                        dateLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 SizedBox(height: 2.h),
                 Text(
@@ -454,28 +506,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _schoolLogo(String url) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Image.network(
-        url,
-        width: 40.w,
-        height: 40.w,
-        fit: BoxFit.cover,
-        errorBuilder: (context, _, __) => Container(
-          width: 40.w,
-          height: 40.w,
-          color: AppColors.lightSage,
-          child: Icon(
-            Icons.school_outlined,
-            size: 20.sp,
-            color: AppColors.primary,
-          ),
-        ),
       ),
     );
   }
