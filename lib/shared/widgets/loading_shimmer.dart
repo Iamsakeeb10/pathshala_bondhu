@@ -10,12 +10,7 @@ class LoadingShimmer extends StatelessWidget {
   final double? width;
   final BorderRadius? borderRadius;
 
-  const LoadingShimmer({
-    super.key,
-    this.height,
-    this.width,
-    this.borderRadius,
-  });
+  const LoadingShimmer({super.key, this.height, this.width, this.borderRadius});
 
   @override
   Widget build(BuildContext context) {
@@ -39,22 +34,20 @@ class LoadingShimmer extends StatelessWidget {
     double itemHeight = 80,
     double spacing = 12,
   }) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
-      separatorBuilder: (_, __) => SizedBox(height: spacing.h),
-      itemBuilder: (_, __) => LoadingShimmer(
-        height: itemHeight.h,
-        width: double.infinity,
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: itemCount,
+        separatorBuilder: (_, __) => SizedBox(height: spacing.h),
+        itemBuilder: (_, __) =>
+            LoadingShimmer(height: itemHeight.h, width: double.infinity),
       ),
     );
   }
 
-  static Widget card({
-    double height = 120,
-    EdgeInsetsGeometry? margin,
-  }) {
+  static Widget card({double height = 120, EdgeInsetsGeometry? margin}) {
     return Container(
       margin: margin,
       child: LoadingShimmer(
