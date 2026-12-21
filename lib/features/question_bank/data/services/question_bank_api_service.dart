@@ -12,7 +12,7 @@ import 'question_bank_auth_service.dart';
 class QBApiEndpoints {
   static const String auth = '/teacher/auth';
   static const String questions = '/questions';
-  static const String classes = '/teacher/classes';
+  static const String classes = '/classes';
   static const String subjects = '/subjects';
 }
 
@@ -26,18 +26,6 @@ class QuestionBankApiService {
     QuestionBankAuthService? authService,
   }) : _dioClient = dioClient ?? DioClient(),
        _authService = authService ?? QuestionBankAuthService.instance;
-
-  /// Get authorization headers with Question Bank token
-  Future<Options> _getAuthOptions() async {
-    final token = await _authService.getToken();
-    return Options(
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-      },
-    );
-  }
 
   /// Authenticate teacher for Question Bank access
   /// Returns token on success, throws on failure
@@ -81,21 +69,13 @@ class QuestionBankApiService {
     int perPage = 20,
   }) async {
     try {
-      // Check session validity
-      if (!await validateSession()) {
-        throw SessionExpiredException('Session expired, please login again');
-      }
-
-      final options = await _getAuthOptions();
       final response = await _dioClient.get(
         QBApiEndpoints.questions,
         queryParameters: {'page': page, 'per_page': perPage},
-        options: options,
       );
 
       if (response.statusCode == 200) {
         // Refresh session on successful API call
-        await _authService.refreshSession();
         return PaginatedQuestionResponse.fromJson(response.data);
       }
 
@@ -109,18 +89,9 @@ class QuestionBankApiService {
   /// Get single question by ID
   Future<Question> getQuestion(int id) async {
     try {
-      if (!await validateSession()) {
-        throw SessionExpiredException('Session expired, please login again');
-      }
-
-      final options = await _getAuthOptions();
-      final response = await _dioClient.get(
-        '${QBApiEndpoints.questions}/$id',
-        options: options,
-      );
+      final response = await _dioClient.get('${QBApiEndpoints.questions}/$id');
 
       if (response.statusCode == 200) {
-        await _authService.refreshSession();
         final json =
             response.data['question'] ?? response.data['data'] ?? response.data;
         return Question.fromJson(json);
@@ -136,19 +107,12 @@ class QuestionBankApiService {
   /// Create new question
   Future<Question> createQuestion(Question question) async {
     try {
-      if (!await validateSession()) {
-        throw SessionExpiredException('Session expired, please login again');
-      }
-
-      final options = await _getAuthOptions();
       final response = await _dioClient.post(
         QBApiEndpoints.questions,
         data: question.toJson(),
-        options: options,
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        await _authService.refreshSession();
         final json =
             response.data['question'] ?? response.data['data'] ?? response.data;
         return Question.fromJson(json);
@@ -164,19 +128,12 @@ class QuestionBankApiService {
   /// Update existing question
   Future<Question> updateQuestion(int id, Question question) async {
     try {
-      if (!await validateSession()) {
-        throw SessionExpiredException('Session expired, please login again');
-      }
-
-      final options = await _getAuthOptions();
       final response = await _dioClient.put(
         '${QBApiEndpoints.questions}/$id',
         data: question.toJson(),
-        options: options,
       );
 
       if (response.statusCode == 200) {
-        await _authService.refreshSession();
         final json =
             response.data['question'] ?? response.data['data'] ?? response.data;
         return Question.fromJson(json);
@@ -192,14 +149,8 @@ class QuestionBankApiService {
   /// Delete question
   Future<void> deleteQuestion(int id) async {
     try {
-      if (!await validateSession()) {
-        throw SessionExpiredException('Session expired, please login again');
-      }
-
-      final options = await _getAuthOptions();
       final response = await _dioClient.delete(
         '${QBApiEndpoints.questions}/$id',
-        options: options,
       );
 
       if (response.statusCode != 200 && response.statusCode != 204) {
@@ -207,8 +158,6 @@ class QuestionBankApiService {
           response.data['message'] ?? 'Failed to delete question',
         );
       }
-
-      await _authService.refreshSession();
     } on DioException catch (e) {
       _handleDioError(e);
       rethrow;
@@ -218,15 +167,7 @@ class QuestionBankApiService {
   /// Fetch available classes
   Future<List<QuestionClass>> fetchClasses() async {
     try {
-      if (!await validateSession()) {
-        throw SessionExpiredException('Session expired, please login again');
-      }
-
-      final options = await _getAuthOptions();
-      final response = await _dioClient.get(
-        QBApiEndpoints.classes,
-        options: options,
-      );
+      final response = await _dioClient.get(QBApiEndpoints.classes);
 
       if (response.statusCode == 200) {
         final List<dynamic> classesJson =
@@ -268,8 +209,6 @@ class QuestionBankApiService {
   /// Handle Dio errors
   void _handleDioError(DioException e) {
     if (e.response?.statusCode == 401) {
-      // Clear session on 401
-      _authService.clearSession();
       throw SessionExpiredException('Session expired, please login again');
     }
 

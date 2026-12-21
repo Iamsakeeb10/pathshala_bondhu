@@ -1,0 +1,89 @@
+import '../../admin/data/services/admin_api_helper.dart';
+import '../../admin/models/admin_json.dart';
+import '../../admin/models/admin_v1_models.dart';
+import '../../../core/network/api_endpoints.dart';
+
+class TeacherQrScan {
+  final String studentName;
+  final String? className;
+  final String? rollNo;
+  final String status;
+  final String? markedAt;
+  final String? markedBy;
+  final String? source;
+  final Map<String, dynamic> raw;
+
+  const TeacherQrScan({
+    required this.studentName,
+    this.className,
+    this.rollNo,
+    required this.status,
+    this.markedAt,
+    this.markedBy,
+    this.source,
+    this.raw = const {},
+  });
+
+  factory TeacherQrScan.fromJson(Map<String, dynamic> json) {
+    final student = json['student'] is Map
+        ? AdminJson.map(json['student'])
+        : json;
+    return TeacherQrScan(
+      studentName:
+          AdminJson.firstString(json, const ['name', 'student_name']) ??
+          AdminJson.firstString(student, const ['name', 'student_name']) ??
+          '',
+      className:
+          AdminJson.firstString(json, const ['class', 'class_name']) ??
+          AdminJson.firstString(student, const ['class', 'class_name']),
+      rollNo:
+          AdminJson.firstString(json, const ['roll_no', 'roll']) ??
+          AdminJson.firstString(student, const ['roll_no', 'roll']),
+      status: AdminJson.firstString(json, const ['status']) ?? 'present',
+      markedAt: AdminJson.firstString(json, const ['marked_at', 'time']),
+      markedBy: AdminJson.firstString(json, const [
+        'marked_by',
+        'marked_by_name',
+      ]),
+      source: AdminJson.firstString(json, const ['source']),
+      raw: json,
+    );
+  }
+}
+
+class TeacherQrToday {
+  final String? date;
+  final int total;
+  final List<TeacherQrScan> scans;
+
+  const TeacherQrToday({this.date, required this.total, required this.scans});
+}
+
+class TeacherQrService {
+  final AdminApiHelper _api;
+
+  TeacherQrService({AdminApiHelper? api}) : _api = api ?? AdminApiHelper();
+
+  Future<AdminScanResult> scan(String qr) async {
+    final payload = await _api.postJson(
+      ApiEndpoints.teacherSmartAttendanceScan,
+      data: {'qr': qr.trim()},
+    );
+    return AdminScanResult.fromJson(AdminJson.map(payload));
+  }
+
+  Future<TeacherQrToday> getToday({bool mine = false}) async {
+    final payload = await _api.get(
+      ApiEndpoints.teacherSmartAttendanceToday,
+      queryParameters: {if (mine) 'mine': 1},
+    );
+    final root = AdminJson.map(payload);
+    final list = AdminJson.mapList(root['scans'] ?? payload);
+    final scans = list.map(TeacherQrScan.fromJson).toList(growable: false);
+    return TeacherQrToday(
+      date: AdminJson.firstString(root, const ['date']),
+      total: AdminJson.integer(root['total']) ?? scans.length,
+      scans: scans,
+    );
+  }
+}

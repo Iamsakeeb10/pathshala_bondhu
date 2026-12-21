@@ -253,6 +253,116 @@ void main() {
     expect(find.text('Pending leaves'), findsNothing);
   });
 
+  testWidgets(
+    'home modules keep v1 order and hide website or postponed entries',
+    (tester) async {
+      setViewport(tester);
+      final service = _FakeDashboardService()..dashboard = _dashboard;
+      final provider = AdminDashboardProvider(service: service);
+      const session = AdminSession(
+        user: AdminUser(id: '1', name: 'School Manager'),
+        school: AdminSchool(id: '1', name: 'Demo School', isActive: true),
+        features: {
+          'student_attendance',
+          'leave_management',
+          'sms_notifications',
+          'Employees',
+        },
+        menu: [
+          AdminMenuItem(
+            type: 'link',
+            label: 'Classes',
+            apiPath: '/api/v1/admin/classes',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Online Exams',
+            apiPath: '/api/v1/admin/online-exams',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Class Diary',
+            apiPath: '/api/v1/admin/diaries',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Question Papers',
+            apiPath: '/api/v1/admin/question-papers',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Exams',
+            apiPath: '/api/v1/admin/exams',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Employees',
+            apiPath: '/api/v1/admin/employees',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Notifications',
+            apiPath: '/api/v1/admin/notifications',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Class Routines',
+            apiPath: '/api/v1/admin/routines/class',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Teachers',
+            apiPath: '/api/v1/admin/teachers',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Leaves',
+            apiPath: '/api/v1/admin/leaves',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Student attendance',
+            apiPath: '/api/v1/admin/student-attendance',
+          ),
+          AdminMenuItem(
+            type: 'link',
+            label: 'Transfer Certificates',
+            apiPath: '/api/v1/admin/transfer-certificates',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(_app(session: session, provider: provider));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Online Exams'), findsNothing);
+      expect(find.text('Question Papers'), findsNothing);
+      expect(find.text('Transfer Certificates'), findsNothing);
+
+      final ordered = [
+        'Student attendance',
+        'Leaves',
+        'Teachers',
+        'Employees',
+        'Notifications',
+        'Exams',
+        'Class Routines',
+        'Class Diary',
+        'Classes',
+      ];
+      for (final label in ordered) {
+        expect(find.text(label), findsWidgets, reason: label);
+      }
+      final positions = [
+        for (final label in ordered)
+          tester.getTopLeft(find.text(label).last).dy,
+      ];
+      for (var index = 1; index < positions.length; index++) {
+        expect(positions[index - 1], lessThan(positions[index]));
+      }
+    },
+  );
+
   testWidgets('403 dashboard shows access denied and filtered module list', (
     tester,
   ) async {

@@ -16,6 +16,7 @@ import '../../models/admin_daily_work.dart';
 import '../../models/admin_form_models.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../../utils/admin_v1_flags.dart';
 
 /// Records leave for a student or teacher.
 class AdminLeaveFormScreen extends StatefulWidget {
@@ -307,15 +308,16 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
                         _typeId = null;
                       }),
                     ),
-                    AppFilterChip(
-                      label: l10n.translate('admin_teacher'),
-                      selected: _who == 'teacher',
-                      onTap: () => setState(() {
-                        _who = 'teacher';
-                        _personId = null;
-                        _typeId = null;
-                      }),
-                    ),
+                    if (AdminV1Flags.teacherLeaveEntry)
+                      AppFilterChip(
+                        label: l10n.translate('admin_teacher'),
+                        selected: _who == 'teacher',
+                        onTap: () => setState(() {
+                          _who = 'teacher';
+                          _personId = null;
+                          _typeId = null;
+                        }),
+                      ),
                   ],
                 ),
               ),

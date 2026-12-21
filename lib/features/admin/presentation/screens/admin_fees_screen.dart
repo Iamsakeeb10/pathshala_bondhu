@@ -13,6 +13,7 @@ import '../../models/admin_form_models.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../data/services/admin_fees_service.dart';
+import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_fees.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_fees_providers.dart';
@@ -25,10 +26,12 @@ import 'admin_class_fee_form_screen.dart';
 import 'admin_fee_collect_screen.dart';
 import 'admin_fee_reminder_screen.dart';
 import 'admin_fee_reports_screen.dart';
+import 'admin_expenses_screen.dart';
 import 'admin_fee_type_form_screen.dart';
 import 'admin_monthly_fee_receipt_screen.dart';
 import 'admin_other_fee_form_screen.dart';
 import 'admin_other_fee_receipt_screen.dart';
+import '../../utils/admin_v1_flags.dart';
 
 class _FinanceVisibility extends InheritedWidget {
   const _FinanceVisibility({required this.visible, required super.child});
@@ -55,12 +58,14 @@ String _visibleMoney(BuildContext context, num value) {
 class AdminFeesScreen extends StatefulWidget {
   final AdminSession session;
   final AdminFeesService? service;
+  final AdminV1Service? v1Service;
   final AdminNavigationRequest? navigationRequest;
 
   const AdminFeesScreen({
     super.key,
     required this.session,
     this.service,
+    this.v1Service,
     this.navigationRequest,
   });
 
@@ -168,6 +173,12 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       canManageFinances(_policy, AdminAction.view) &&
       _menuContains(const ['/finances', '/expenses', '/income']) &&
       _routeVisible('/admin/finances');
+  bool get _canViewAccounting =>
+      _policy.canSeeFinance &&
+      _financeFeature &&
+      canManageFinances(_policy, AdminAction.view) &&
+      _menuContains(const ['/finances', '/expenses', '/income']) &&
+      (_routeVisible('/admin/finances') || _routeVisible('/admin/expenses'));
   bool get _canAddFinance =>
       _policy.canSeeFinance &&
       _feeFeature &&
@@ -183,6 +194,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       if (_canViewMonthly) 'monthly',
       if (_canViewDues) 'dues',
       if (_canViewFinance) 'other',
+      if (_canViewAccounting) 'accounting',
       if (_canViewTypes) 'types',
       if (_canViewClassFees) 'class_fees',
       if (_canViewReports) 'reports',
@@ -284,6 +296,8 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
           _otherInitialized = true;
           await _otherProvider.initialize();
         }
+        break;
+      case 'accounting':
         break;
       case 'types':
         if (force || !_typesInitialized) {
@@ -589,6 +603,8 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         return 'admin_dues';
       case 'other':
         return 'admin_other_fees';
+      case 'accounting':
+        return 'admin_income_expenses';
       case 'types':
         return 'admin_fee_types';
       case 'class_fees':
@@ -616,6 +632,13 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
             builder: (context, provider, _) =>
                 _otherBody(context, provider, l10n),
           ),
+        );
+      case 'accounting':
+        return AdminExpensesScreen(
+          session: widget.session,
+          service: widget.v1Service,
+          feesService: _service,
+          embedded: true,
         );
       case 'types':
         return ChangeNotifierProvider<AdminFeeTypesProvider>.value(
@@ -1122,7 +1145,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     final types = provider.feeTypes;
     return Column(
       children: [
-        if (_canAddFees)
+        if (AdminV1Flags.feeTypeForm && _canAddFees)
           Padding(
             padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
             child: Align(
@@ -1165,7 +1188,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
                         badge: AdminFeeStatusBadge(
                           status: type.isActive ? 'active' : 'inactive',
                         ),
-                        onTap: _canEditFees
+                        onTap: AdminV1Flags.feeTypeForm && _canEditFees
                             ? () => _openTypeForm(feeTypeId: type.id)
                             : null,
                       );
@@ -1185,7 +1208,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     final amounts = provider.amounts;
     return Column(
       children: [
-        if (_canAddFees)
+        if (AdminV1Flags.classFeeForm && _canAddFees)
           Padding(
             padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
             child: Align(
@@ -1228,7 +1251,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
                         badge: AdminFeeStatusBadge(
                           status: amount.isActive ? 'active' : 'inactive',
                         ),
-                        onTap: _canEditFees
+                        onTap: AdminV1Flags.classFeeForm && _canEditFees
                             ? () => _openClassFeeForm(amountId: amount.id)
                             : null,
                       );

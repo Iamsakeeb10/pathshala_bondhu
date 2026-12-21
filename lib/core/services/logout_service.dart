@@ -27,6 +27,8 @@ import '../../features/routines/provider/teacher_routine_provider.dart';
 import '../../features/students/provider/student_provider.dart';
 import '../../features/teacher_attendance/provider/teacher_attendance_provider.dart';
 import '../../features/teachers/provider/teachers_provider.dart';
+import '../network/api_endpoints.dart';
+import '../network/dio_client.dart';
 import '../network/token_storage.dart';
 import '../network/user_storage.dart';
 
@@ -46,6 +48,15 @@ class LogoutService {
   /// - Notification cache
   ///
   /// Then navigates to login screen preventing back navigation.
+  /// Best-effort server sign out so the current token is revoked.
+  static Future<void> _revokeServerToken(String path) async {
+    try {
+      await DioClient().dio.post(path);
+    } catch (e) {
+      debugPrint('⚠️ Server logout failed for $path: $e');
+    }
+  }
+
   static Future<void> logout(BuildContext context) async {
     try {
       if (context.mounted) {
@@ -58,6 +69,10 @@ class LogoutService {
             role == UserRole.admin ||
             (role == null && cachedAdmin != null)) {
           await adminSession.signOut();
+        } else if (auth.isTeacher || role == UserRole.teacher) {
+          await _revokeServerToken(ApiEndpoints.teacherLogout);
+        } else if (auth.isParent || role == UserRole.parent) {
+          await _revokeServerToken(ApiEndpoints.parentLogout);
         }
       }
 

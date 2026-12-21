@@ -11,22 +11,28 @@ class TeachersProvider extends ChangeNotifier {
   PaginationInfo? _pagination;
   bool _isLoading = false;
   bool _isLoadingMore = false;
+  bool _isForbidden = false;
+  bool _hasSucceeded = false;
   String? _errorMessage;
 
-  TeachersProvider() : _service = TeachersService();
+  TeachersProvider({TeachersService? service})
+    : _service = service ?? TeachersService();
 
   // Getters
   List<TeacherListModel> get teachers => _teachers;
   PaginationInfo? get pagination => _pagination;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get isForbidden => _isForbidden;
+  bool get hasSucceeded => _hasSucceeded;
+  bool get canShowParentDirectory => _hasSucceeded && !_isForbidden;
   String? get errorMessage => _errorMessage;
   bool get hasData => _teachers.isNotEmpty;
   bool get isEmpty => !_isLoading && _teachers.isEmpty && _errorMessage == null;
   bool get hasMore => _pagination?.hasMore ?? false;
 
   /// Fetch teachers list
-  /// 
+  ///
   /// [refresh] - If true, fetches from page 1 and clears existing data
   Future<void> fetchTeachers({bool refresh = false}) async {
     if (_isLoading || _isLoadingMore) return;
@@ -54,10 +60,14 @@ class TeachersProvider extends ChangeNotifier {
       }
 
       _pagination = response.pagination;
+      _isForbidden = false;
+      _hasSucceeded = true;
       _isLoading = false;
       _isLoadingMore = false;
       notifyListeners();
     } catch (e) {
+      _isForbidden = e is TeachersAccessDeniedException;
+      _hasSucceeded = false;
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       _isLoadingMore = false;
@@ -82,6 +92,8 @@ class TeachersProvider extends ChangeNotifier {
     _pagination = null;
     _isLoading = false;
     _isLoadingMore = false;
+    _isForbidden = false;
+    _hasSucceeded = false;
     _errorMessage = null;
     notifyListeners();
   }

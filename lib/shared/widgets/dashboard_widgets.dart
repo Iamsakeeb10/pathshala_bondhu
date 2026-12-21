@@ -211,7 +211,7 @@ class AppActionTile extends StatelessWidget {
         child: Ink(
           decoration: dashboardCardDecoration(context),
           child: Padding(
-            padding: EdgeInsets.all(12.w),
+            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
             child: Row(
               children: [
                 Container(

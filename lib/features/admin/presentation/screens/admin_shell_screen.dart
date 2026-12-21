@@ -17,14 +17,22 @@ import '../../providers/admin_session_provider.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_navigation.dart';
+import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_form_widgets.dart';
 import '../../providers/admin_dashboard_provider.dart';
 import 'admin_attendance_screen.dart';
+import 'admin_classes_screen.dart';
+import 'admin_exams_screen.dart';
 import 'admin_fees_screen.dart';
 import 'admin_home_screen.dart';
+import 'admin_inbox_screen.dart';
 import 'admin_leave_screen.dart';
 import 'admin_notices_screen.dart';
 import 'admin_profile_screen.dart';
+import 'admin_qr_screen.dart';
+import 'admin_questions_screen.dart';
+import 'admin_routines_screen.dart';
+import 'admin_staff_list_screen.dart';
 import 'admin_students_screen.dart';
 
 class AdminShellScreen extends StatefulWidget {
@@ -164,6 +172,49 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       case AdminHomeDestination.sentHistory:
         _openPushed(AdminNoticesScreen(session: session, historyOnly: true));
         return true;
+      case AdminHomeDestination.classes:
+        if (!canViewAdminClasses(policy, AdminAction.view)) return false;
+        _openPushed(AdminClassesScreen(session: session));
+        return true;
+      case AdminHomeDestination.teachers:
+        if (!canViewAdminTeachers(policy, AdminAction.view)) return false;
+        _openPushed(
+          AdminStaffListScreen(session: session, kind: AdminStaffKind.teacher),
+        );
+        return true;
+      case AdminHomeDestination.employees:
+        if (!canViewAdminEmployees(policy, AdminAction.view)) return false;
+        _openPushed(
+          AdminStaffListScreen(session: session, kind: AdminStaffKind.employee),
+        );
+        return true;
+      case AdminHomeDestination.exams:
+        if (!canViewAdminExams(policy, AdminAction.view)) return false;
+        _openPushed(AdminExamsScreen(session: session));
+        return true;
+      case AdminHomeDestination.qr:
+        if (!canViewAdminQr(policy, AdminAction.view)) return false;
+        _openPushed(AdminQrScreen(session: session));
+        return true;
+      case AdminHomeDestination.routines:
+        if (!canViewAdminRoutines(policy, AdminAction.view)) return false;
+        _openPushed(AdminRoutinesScreen(session: session));
+        return true;
+      case AdminHomeDestination.diary:
+        if (!canViewAdminRoutines(policy, AdminAction.view)) return false;
+        _openPushed(AdminRoutinesScreen(session: session, initialTab: 'diary'));
+        return true;
+      case AdminHomeDestination.examRoutine:
+        if (!canViewAdminRoutines(policy, AdminAction.view)) return false;
+        _openPushed(AdminRoutinesScreen(session: session, initialTab: 'exam'));
+        return true;
+      case AdminHomeDestination.questions:
+        if (!canViewAdminQuestions(policy, AdminAction.view)) return false;
+        _openPushed(AdminQuestionsScreen(session: session));
+        return true;
+      case AdminHomeDestination.inbox:
+        _openPushed(AdminInboxScreen(session: session));
+        return true;
       default:
         return false;
     }
@@ -203,6 +254,9 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       case AdminHomeDestination.otherFees:
         tab = 'fees';
         section = 'other';
+      case AdminHomeDestination.incomeExpenses:
+        tab = 'fees';
+        section = 'accounting';
       case AdminHomeDestination.feeTypes:
         tab = 'fees';
         section = 'types';
@@ -223,6 +277,16 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       case AdminHomeDestination.leaves:
       case AdminHomeDestination.sendNotice:
       case AdminHomeDestination.sentHistory:
+      case AdminHomeDestination.classes:
+      case AdminHomeDestination.teachers:
+      case AdminHomeDestination.employees:
+      case AdminHomeDestination.exams:
+      case AdminHomeDestination.qr:
+      case AdminHomeDestination.routines:
+      case AdminHomeDestination.diary:
+      case AdminHomeDestination.examRoutine:
+      case AdminHomeDestination.questions:
+      case AdminHomeDestination.inbox:
         return;
     }
     final index = tabs.indexWhere((item) => item.key == tab);

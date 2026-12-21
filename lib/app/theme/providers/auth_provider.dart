@@ -7,6 +7,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../features/admin/data/admin_session_store.dart';
 import '../../../features/admin/data/services/admin_auth_service.dart';
 import '../../../features/auth/data/services/auth_service.dart';
+import '../../../features/auth/data/services/plan_feature_service.dart';
 import '../../constants/user_role.dart';
 
 /// User model - unified for both parent and teacher
@@ -58,6 +59,7 @@ class AuthProvider extends ChangeNotifier {
   final SharedPreferences _prefs;
   final AuthService _authService;
   final AdminAuthService _adminAuthService;
+  final PlanFeatureService _planFeatureService;
   final Future<String?> Function() _deviceTokenProvider;
   late final Future<void> _authReady;
 
@@ -67,14 +69,19 @@ class AuthProvider extends ChangeNotifier {
 
   Map<String, List<String>> get fieldErrors => _fieldErrors;
   User? _currentUser;
+  final Map<PlanFeature, bool> _planFeatureAvailability = {};
+  final Map<PlanFeature, String?> _planFeatureMessages = {};
+  Future<void>? _planFeatureRefresh;
 
   AuthProvider(
     this._prefs, {
     AuthService? authService,
     AdminAuthService? adminAuthService,
+    PlanFeatureService? planFeatureService,
     Future<String?> Function()? deviceTokenProvider,
   }) : _authService = authService ?? AuthService(),
        _adminAuthService = adminAuthService ?? AdminAuthService(),
+       _planFeatureService = planFeatureService ?? PlanFeatureService(),
        _deviceTokenProvider =
            deviceTokenProvider ?? NotificationService.getDeviceToken {
     _authReady = _checkAuthStatus();
@@ -90,6 +97,61 @@ class AuthProvider extends ChangeNotifier {
   bool get isParent => _currentUser?.role == UserRole.parent;
   bool get isTeacher => _currentUser?.role == UserRole.teacher;
   bool get isAdmin => _currentUser?.role == UserRole.admin;
+
+  bool isPlanFeatureAvailable(PlanFeature feature) =>
+      _planFeatureAvailability[feature] ?? true;
+
+  String? planFeatureMessage(PlanFeature feature) =>
+      _planFeatureMessages[feature];
+
+  Future<void> refreshPlanFeatures() async {
+    final pending = _planFeatureRefresh;
+    if (pending != null) return pending;
+    final request = _refreshPlanFeatures();
+    _planFeatureRefresh = request;
+    try {
+      await request;
+    } finally {
+      if (identical(_planFeatureRefresh, request)) {
+        _planFeatureRefresh = null;
+      }
+    }
+  }
+
+  Future<void> _refreshPlanFeatures() async {
+    final teacher = isTeacher;
+    final parent = isParent;
+    if (!teacher && !parent) return;
+
+    if (teacher) {
+      final results = await Future.wait([
+        _planFeatureService.checkSmartAttendance(),
+        _planFeatureService.checkTeacherLeave(),
+      ]);
+      if (!isTeacher) return;
+      _applyPlanFeature(PlanFeature.smartAttendance, results[0]);
+      _applyPlanFeature(PlanFeature.leaveManagement, results[1]);
+    } else {
+      final result = await _planFeatureService.checkChildLeave();
+      if (!isParent) return;
+      _applyPlanFeature(PlanFeature.leaveManagement, result);
+    }
+    notifyListeners();
+  }
+
+  void _applyPlanFeature(PlanFeature feature, PlanFeatureStatus status) {
+    _planFeatureAvailability[feature] = status.available;
+    if (status.available) {
+      _planFeatureMessages.remove(feature);
+    } else {
+      _planFeatureMessages[feature] = status.message;
+    }
+  }
+
+  void _clearPlanFeatures() {
+    _planFeatureAvailability.clear();
+    _planFeatureMessages.clear();
+  }
 
   /// Check authentication status on app launch
   Future<void> _checkAuthStatus() async {
@@ -339,6 +401,7 @@ class AuthProvider extends ChangeNotifier {
     await AdminSessionStore.clear();
     _currentUser = null;
     _errorMessage = null;
+    _clearPlanFeatures();
 
     _isLoading = false;
     notifyListeners();
@@ -351,6 +414,7 @@ class AuthProvider extends ChangeNotifier {
     await AdminSessionStore.clear();
     _currentUser = null;
     _errorMessage = 'Session expired. Please login again.';
+    _clearPlanFeatures();
     notifyListeners();
   }
 

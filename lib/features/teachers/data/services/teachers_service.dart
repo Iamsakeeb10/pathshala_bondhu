@@ -4,14 +4,22 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/teacher_model.dart';
 
+class TeachersAccessDeniedException implements Exception {
+  const TeachersAccessDeniedException();
+
+  @override
+  String toString() => 'Access denied.';
+}
+
 /// Service for fetching teachers list from API
 class TeachersService {
   final DioClient _dioClient;
 
-  TeachersService() : _dioClient = DioClient();
+  TeachersService({DioClient? dioClient})
+    : _dioClient = dioClient ?? DioClient();
 
   /// Fetch teachers list with pagination
-  /// 
+  ///
   /// [page] - Page number (1-indexed)
   /// [perPage] - Items per page (default: 25)
   Future<TeachersListResponse> getTeachers({
@@ -21,17 +29,17 @@ class TeachersService {
     try {
       final response = await _dioClient.get(
         ApiEndpoints.teachers,
-        queryParameters: {
-          'page': page,
-          'per_page': perPage,
-        },
+        queryParameters: {'page': page, 'per_page': perPage},
       );
 
       return TeachersListResponse.fromJson(
         response.data as Map<String, dynamic>,
       );
     } on DioException catch (e) {
-      throw _handleDioException(e);
+      if (e.response?.statusCode == 403) {
+        throw const TeachersAccessDeniedException();
+      }
+      throw Exception(_handleDioException(e));
     } catch (e) {
       throw Exception('Failed to fetch teachers: $e');
     }

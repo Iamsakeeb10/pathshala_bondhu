@@ -16,6 +16,7 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../../utils/admin_v1_flags.dart';
 import 'admin_leave_detail_screen.dart';
 import 'admin_leave_form_screen.dart';
 
@@ -147,16 +148,17 @@ class _AdminLeaveScreenState extends State<AdminLeaveScreen> {
                                 onTap: () =>
                                     setState(() => _section = 'requests'),
                               ),
-                              AppFilterChip(
-                                label: l10n.translate('admin_leave_balances'),
-                                selected: _section == 'balances',
-                                onTap: () {
-                                  setState(() => _section = 'balances');
-                                  if (!_balances.isInitialized) {
-                                    _balances.load();
-                                  }
-                                },
-                              ),
+                              if (AdminV1Flags.leaveBalances)
+                                AppFilterChip(
+                                  label: l10n.translate('admin_leave_balances'),
+                                  selected: _section == 'balances',
+                                  onTap: () {
+                                    setState(() => _section = 'balances');
+                                    if (!_balances.isInitialized) {
+                                      _balances.load();
+                                    }
+                                  },
+                                ),
                             ],
                           ),
                         ),

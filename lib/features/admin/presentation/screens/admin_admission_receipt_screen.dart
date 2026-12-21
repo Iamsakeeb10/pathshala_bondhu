@@ -16,6 +16,7 @@ import '../../models/admin_session.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../../utils/admin_v1_flags.dart';
 import 'admin_admission_form_screen.dart';
 
 /// Admission receipt built from `GET /v1/admin/admissions/{admission}`.
@@ -45,7 +46,9 @@ class _AdminAdmissionReceiptScreenState
   late String _admissionId;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
-  bool get _canEdit => canManageStudents(_policy, AdminAction.edit);
+  bool get _canEdit =>
+      AdminV1Flags.admissionEdit &&
+      canManageStudents(_policy, AdminAction.edit);
   bool get _showAmounts => _policy.canSeeFinance;
 
   @override

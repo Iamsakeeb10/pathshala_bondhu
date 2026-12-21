@@ -490,7 +490,50 @@ void main() {
         adminDestinationForPath('/admin/notifications'),
         AdminHomeDestination.sendNotice,
       );
-      expect(adminDestinationForPath('/admin/smart-attendance/scan'), isNull);
+      expect(
+        adminDestinationForPath('/admin/smart-attendance/scan'),
+        AdminHomeDestination.qr,
+      );
+      expect(
+        adminDestinationForPath('/admin/expenses'),
+        AdminHomeDestination.incomeExpenses,
+      );
+      expect(
+        adminDestinationForPath('/admin/finances'),
+        AdminHomeDestination.incomeExpenses,
+      );
+      expect(
+        adminDestinationForPath('/admin/fee-collections'),
+        AdminHomeDestination.otherFees,
+      );
+      expect(
+        adminDestinationForPath('/admin/classes'),
+        AdminHomeDestination.classes,
+      );
+      expect(
+        adminDestinationForPath('/admin/exams'),
+        AdminHomeDestination.exams,
+      );
+      expect(
+        adminDestinationForPath('/admin/routines/class'),
+        AdminHomeDestination.routines,
+      );
+      expect(
+        adminDestinationForPath('/admin/routines/exam'),
+        AdminHomeDestination.examRoutine,
+      );
+      expect(
+        adminDestinationForPath('/admin/diaries'),
+        AdminHomeDestination.diary,
+      );
+      expect(
+        adminDestinationForPath('/admin/questions'),
+        AdminHomeDestination.questions,
+      );
+      expect(
+        adminDestinationForPath('/admin/teachers'),
+        AdminHomeDestination.teachers,
+      );
       expect(adminDestinationForPath('/admin/leaves/types'), isNull);
     });
   });

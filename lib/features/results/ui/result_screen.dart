@@ -142,6 +142,10 @@ class _ResultScreenState extends State<ResultScreen> {
   Widget _buildStudentResults(ChildResult child, BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final exams = [...child.exams].reversed.toList();
+    final hasAnyResult =
+        exams.isNotEmpty ||
+        child.semesterResults.isNotEmpty ||
+        child.annualResults.isNotEmpty;
 
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
@@ -171,7 +175,7 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ),
           SizedBox(height: 16.h),
-          if (exams.isEmpty)
+          if (!hasAnyResult)
             Text(
               localizations.translate('no_results_available'),
               style: TextStyle(
@@ -179,21 +183,99 @@ class _ResultScreenState extends State<ResultScreen> {
                 color: AppColors.mutedOf(context),
               ),
             )
-          else
+          else ...[
             ...exams.map((exam) => _buildExamCard(exam, context)),
+            if (child.semesterResults.isNotEmpty) ...[
+              _buildSectionTitle(
+                localizations.translate('semester_results'),
+                context,
+              ),
+              ...child.semesterResults.map(
+                (result) => _buildSemesterCard(
+                  result,
+                  context,
+                  fallbackTitle: localizations.translate('semester_results'),
+                ),
+              ),
+            ],
+            if (child.annualResults.isNotEmpty) ...[
+              _buildSectionTitle(
+                localizations.translate('annual_result'),
+                context,
+              ),
+              ...child.annualResults.map(
+                (result) => _buildSemesterCard(
+                  result,
+                  context,
+                  fallbackTitle: localizations.translate('annual_result'),
+                ),
+              ),
+            ],
+          ],
         ],
       ),
     );
   }
 
+  Widget _buildSectionTitle(String title, BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 10.h),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w700,
+          color: AppColors.mutedOf(context),
+        ),
+      ),
+    );
+  }
+
   Widget _buildExamCard(ExamResult exam, BuildContext context) {
+    return _buildResultCard(
+      context: context,
+      title: exam.examName,
+      totalMarks: '${exam.totalMarks}',
+      averageGpa: exam.averageGpa,
+      status: exam.status,
+      subjects: exam.subjects,
+    );
+  }
+
+  Widget _buildSemesterCard(
+    SemesterResult result,
+    BuildContext context, {
+    required String fallbackTitle,
+  }) {
+    final obtained = result.obtainedMarks;
+    final totalValue = obtained != null && result.totalMarks > 0
+        ? '${_formatNumber(obtained)} / ${_formatNumber(result.totalMarks)}'
+        : _formatNumber(result.totalMarks);
+    return _buildResultCard(
+      context: context,
+      title: result.name.trim().isEmpty ? fallbackTitle : result.name,
+      totalMarks: totalValue,
+      averageGpa: result.averageGpa,
+      status: result.status,
+      subjects: result.subjects,
+    );
+  }
+
+  Widget _buildResultCard({
+    required BuildContext context,
+    required String title,
+    required String totalMarks,
+    required double averageGpa,
+    required String status,
+    required List<SubjectResult> subjects,
+  }) {
     final localizations = AppLocalizations.of(context)!;
-    final passed = exam.status.toLowerCase() == 'passed';
+    final passed = status.toLowerCase() == 'passed';
     final statusLabel = passed
         ? localizations.translate('passed')
-        : exam.status.toLowerCase() == 'failed'
+        : status.toLowerCase() == 'failed'
         ? localizations.translate('failed')
-        : exam.status;
+        : status;
 
     return Padding(
       padding: EdgeInsets.only(bottom: 16.h),
@@ -204,7 +286,7 @@ class _ResultScreenState extends State<ResultScreen> {
             children: [
               Expanded(
                 child: Text(
-                  exam.examName,
+                  title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -215,7 +297,8 @@ class _ResultScreenState extends State<ResultScreen> {
                 ),
               ),
               SizedBox(width: 8.w),
-              AppStatusChip(label: statusLabel, positive: passed),
+              if (status.trim().isNotEmpty)
+                AppStatusChip(label: statusLabel, positive: passed),
             ],
           ),
           SizedBox(height: 12.h),
@@ -224,19 +307,19 @@ class _ResultScreenState extends State<ResultScreen> {
               Expanded(
                 child: _buildStat(
                   localizations.translate('total_marks'),
-                  '${exam.totalMarks}',
+                  totalMarks,
                 ),
               ),
               SizedBox(width: 12.w),
               Expanded(
                 child: _buildStat(
                   localizations.translate('grade'),
-                  exam.averageGpa.toStringAsFixed(2),
+                  averageGpa.toStringAsFixed(2),
                 ),
               ),
             ],
           ),
-          if (exam.subjects.isNotEmpty) ...[
+          if (subjects.isNotEmpty) ...[
             SizedBox(height: 12.h),
             Text(
               localizations.translate('subject_wise_results'),
@@ -256,9 +339,9 @@ class _ResultScreenState extends State<ResultScreen> {
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  for (var i = 0; i < exam.subjects.length; i++) ...[
-                    _buildSubjectRow(exam.subjects[i], context),
-                    if (i != exam.subjects.length - 1)
+                  for (var i = 0; i < subjects.length; i++) ...[
+                    _buildSubjectRow(subjects[i], context),
+                    if (i != subjects.length - 1)
                       Divider(height: 1, color: AppColors.borderOf(context)),
                   ],
                 ],
@@ -268,6 +351,11 @@ class _ResultScreenState extends State<ResultScreen> {
         ],
       ),
     );
+  }
+
+  String _formatNumber(double value) {
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    return value.toStringAsFixed(2);
   }
 
   Widget _buildStat(String label, String value) {

@@ -14,12 +14,15 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../data/services/admin_parents_service.dart';
 import '../../data/services/admin_students_service.dart';
+import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_parent.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_student.dart';
 import '../../providers/admin_student_detail_provider.dart';
 import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_module_access.dart';
+import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_form_widgets.dart';
 import 'admin_fee_reports_screen.dart';
 import 'admin_parent_detail_screen.dart';
@@ -172,6 +175,129 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
       ),
     );
     await _refreshDashboard();
+  }
+
+  Future<void> _markLeft(AdminStudent student) async {
+    final l10n = AppLocalizations.of(context)!;
+    final service = AdminV1Service();
+    Map<String, dynamic> prefilled;
+    try {
+      prefilled = await service.getTransferCertificateOptions(student.id);
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final hasDues = _hasDues(prefilled);
+    final duesAmount = _duesAmount(prefilled);
+    final result = await showModalBottomSheet<_StudentLeftResult>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _StudentLeftSheet(
+        studentName: student.name,
+        initialDate: DateTime.tryParse(
+          prefilled['leaving_date']?.toString() ?? '',
+        ),
+        hasDues: hasDues,
+        duesAmount: duesAmount,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final leavingDate = adminIsoDate(result.date);
+    var acceptDues = result.acceptDues;
+    try {
+      await service.issueTransferCertificate(
+        studentId: student.id,
+        leavingDate: leavingDate,
+        acceptDues: acceptDues,
+        prefilled: prefilled,
+      );
+    } catch (error) {
+      final message = adminErrorText(error);
+      final mentionsDues =
+          message.toLowerCase().contains('due') ||
+          message.toLowerCase().contains('owe') ||
+          message.toLowerCase().contains('fee');
+      if (!mounted) return;
+      if (!acceptDues && mentionsDues) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.translate('admin_student_left')),
+            content: Text(l10n.translate('admin_student_left_dues_warning')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(l10n.translate('cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(l10n.translate('confirm')),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true || !mounted) return;
+        acceptDues = true;
+        try {
+          await service.issueTransferCertificate(
+            studentId: student.id,
+            leavingDate: leavingDate,
+            acceptDues: true,
+            prefilled: prefilled,
+          );
+        } catch (retryError) {
+          if (!mounted) return;
+          showAdminSnack(
+            context,
+            localizeAdminError(context, adminErrorText(retryError)),
+          );
+          return;
+        }
+      } else {
+        showAdminSnack(context, localizeAdminError(context, message));
+        return;
+      }
+    }
+    if (!mounted) return;
+    showAdminSnack(context, l10n.translate('admin_student_marked_left'));
+    await _provider.refresh();
+    await _refreshDashboard();
+  }
+
+  static bool _hasDues(Map<String, dynamic> data) {
+    for (final key in const ['has_dues', 'dues', 'unpaid_fees', 'has_unpaid']) {
+      final value = data[key];
+      if (value is bool && value) return true;
+      if (value is num && value > 0) return true;
+      if (value is String) {
+        final lowered = value.toLowerCase();
+        if (lowered == 'true' || lowered == 'yes') return true;
+      }
+    }
+    return (_duesAmount(data) ?? 0) > 0;
+  }
+
+  static num? _duesAmount(Map<String, dynamic> data) {
+    for (final key in const [
+      'dues',
+      'due_amount',
+      'unpaid_amount',
+      'total_dues',
+      'unpaid_fees',
+    ]) {
+      final value = data[key];
+      if (value is num) return value;
+      if (value is String) {
+        final parsed = num.tryParse(value);
+        if (parsed != null) return parsed;
+      }
+    }
+    return null;
   }
 
   Future<void> _openParent(String parentId) async {
@@ -403,6 +529,16 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               onPressed: () => _openLeaves(student),
             ),
           ],
+          if (canEdit && !student.isLeft && canMarkStudentLeft(policy)) ...[
+            SizedBox(height: 10.h),
+            CustomButton(
+              key: const ValueKey('admin_student_left_action'),
+              text: l10n.translate('admin_student_left'),
+              icon: Icons.logout_rounded,
+              isOutlined: true,
+              onPressed: () => _markLeft(student),
+            ),
+          ],
           if (canEdit) ...[
             SizedBox(height: 10.h),
             Container(
@@ -619,6 +755,141 @@ class _StudentAvatar extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => fallback,
               ),
+      ),
+    );
+  }
+}
+
+class _StudentLeftResult {
+  final DateTime date;
+  final bool acceptDues;
+
+  const _StudentLeftResult({required this.date, required this.acceptDues});
+}
+
+class _StudentLeftSheet extends StatefulWidget {
+  final String studentName;
+  final DateTime? initialDate;
+  final bool hasDues;
+  final num? duesAmount;
+
+  const _StudentLeftSheet({
+    required this.studentName,
+    this.initialDate,
+    required this.hasDues,
+    this.duesAmount,
+  });
+
+  @override
+  State<_StudentLeftSheet> createState() => _StudentLeftSheetState();
+}
+
+class _StudentLeftSheetState extends State<_StudentLeftSheet> {
+  late DateTime _date;
+  bool _acceptDues = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _date = widget.initialDate ?? DateTime.now();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(_date.year - 5),
+      lastDate: DateTime(_date.year + 2),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    final canSubmit = !widget.hasDues || _acceptDues;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.translate('admin_student_left'),
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkOf(context),
+            ),
+          ),
+          if (widget.studentName.trim().isNotEmpty) ...[
+            SizedBox(height: 4.h),
+            Text(
+              widget.studentName.trim(),
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: AppColors.mutedOf(context),
+              ),
+            ),
+          ],
+          SizedBox(height: 16.h),
+          Text(
+            l10n.translate('admin_student_left_leaving_date'),
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.inkOf(context),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          OutlinedButton.icon(
+            onPressed: _pickDate,
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(adminDateDisplay(adminIsoDate(_date))),
+          ),
+          if (widget.hasDues) ...[
+            SizedBox(height: 16.h),
+            Container(
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: AppColors.warningContainerOf(context),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Text(
+                widget.duesAmount != null && widget.duesAmount! > 0
+                    ? '${l10n.translate('admin_student_left_dues_warning')} (${adminMoney(widget.duesAmount!)})'
+                    : l10n.translate('admin_student_left_dues_warning'),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  color: AppColors.onWarningContainerOf(context),
+                ),
+              ),
+            ),
+            SizedBox(height: 8.h),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                l10n.translate('admin_student_left_accept_dues'),
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: AppColors.inkOf(context),
+                ),
+              ),
+              value: _acceptDues,
+              onChanged: (value) => setState(() => _acceptDues = value),
+            ),
+          ],
+          SizedBox(height: 16.h),
+          FilledButton(
+            onPressed: canSubmit
+                ? () => Navigator.of(context).pop(
+                    _StudentLeftResult(date: _date, acceptDues: _acceptDues),
+                  )
+                : null,
+            child: Text(l10n.translate('confirm')),
+          ),
+        ],
       ),
     );
   }

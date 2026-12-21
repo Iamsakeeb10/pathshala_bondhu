@@ -22,6 +22,7 @@ import '../../features/diary/presentation/screens/teacher_diary_details_screen.d
 import '../../features/diary/presentation/screens/teacher_diary_list_screen.dart';
 import '../../features/exams/ui/exam_routine_screen.dart';
 import '../../features/fees/ui/fees_screen.dart';
+import '../../features/leave/presentation/leave_requests_screen.dart';
 import '../../features/notifications/screens/notification_screen.dart';
 import '../../features/parents/ui/parents_screen.dart';
 import '../../features/teachers/ui/teachers_screen.dart';
@@ -43,6 +44,7 @@ import '../../features/routines/presentation/screens/teacher_routine_screen.dart
 import '../../features/routines/ui/class_routine_screen.dart';
 // Import new teacher attendance management screens
 import '../../features/teacher_attendance/screens/mark_attendance_screen.dart';
+import '../../features/teacher_attendance/screens/teacher_qr_screen.dart';
 import '../../features/teacher_attendance/screens/teacher_attendance_list_screen.dart';
 import '../../features/teacher_attendance/ui/teacher_attendance_screen.dart';
 import 'root_navigator_key.dart';
@@ -254,6 +256,29 @@ class AppRouter {
         path: '/teacher/routines',
         name: 'teacher-routines',
         builder: (context, state) => const TeacherRoutineScreen(),
+      ),
+
+      // Teacher QR attendance
+      GoRoute(
+        path: '/teacher/smart-attendance',
+        name: 'teacher-smart-attendance',
+        builder: (context, state) => const TeacherQrScreen(),
+      ),
+
+      // Teacher leave
+      GoRoute(
+        path: '/teacher/leaves',
+        name: 'teacher-leaves',
+        builder: (context, state) =>
+            const LeaveRequestsScreen(scope: LeaveScope.teacher),
+      ),
+
+      // Parent leave for a child
+      GoRoute(
+        path: '/parent/leaves',
+        name: 'parent-leaves',
+        builder: (context, state) =>
+            const LeaveRequestsScreen(scope: LeaveScope.child),
       ),
 
       // Teacher Diaries

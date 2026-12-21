@@ -80,6 +80,20 @@ class AdminApiHelper {
     }
   }
 
+  Future<dynamic> delete(String path, {dynamic data}) async {
+    try {
+      final response = await dio.delete(path, data: data);
+      if (response.data == null) return null;
+      return unwrapEnvelope(response.data);
+    } on DioException catch (error) {
+      throw ApiException.fromDioException(error);
+    } on ApiException {
+      rethrow;
+    } catch (_) {
+      throw unexpectedError();
+    }
+  }
+
   Future<dynamic> postForm(
     String path, {
     Map<String, dynamic> fields = const {},

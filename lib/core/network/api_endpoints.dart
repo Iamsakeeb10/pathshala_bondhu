@@ -36,6 +36,32 @@ class ApiEndpoints {
   /// Body: { "name": "...", ... }
   static const String teacherProfileUpdate = '/teacher/profile';
 
+  /// Sign out teacher and revoke the token
+  static const String teacherLogout = '/teacher/logout';
+
+  /// Sign out parent and revoke the token
+  static const String parentLogout = '/parent/logout';
+
+  /// Scan a student QR card (teacher)
+  static const String teacherSmartAttendanceScan =
+      '/teacher/smart-attendance/scan';
+
+  /// Today's QR scans (teacher)
+  static const String teacherSmartAttendanceToday =
+      '/teacher/smart-attendance/today';
+
+  /// Teacher leave types and applications
+  static const String teacherLeaves = '/teacher/leaves';
+
+  /// Cancel a pending teacher leave application
+  static String teacherLeaveCancel(String id) => '/teacher/leaves/$id/cancel';
+
+  /// Child leave applications for parents
+  static const String studentLeaves = '/student/leaves';
+
+  /// Cancel a pending child leave application
+  static String studentLeaveCancel(String id) => '/student/leaves/$id/cancel';
+
   // ========== Admin Endpoints ==========
 
   /// Admin, accountant, and staff login
@@ -219,6 +245,74 @@ class ApiEndpoints {
       '/admin/teacher-attendance/$id';
   static String adminTeacherAttendanceEditOptions(String id) =>
       '/admin/teacher-attendance/$id/edit';
+
+  /// Admin transfer certificates (used by Student left)
+  static const String adminTransferCertificates =
+      '/admin/transfer-certificates';
+  static const String adminTransferCertificateCreateOptions =
+      '/admin/transfer-certificates/create';
+
+  /// Admin smart attendance (QR scan, cards, reset)
+  static const String adminSmartAttendanceScan = '/admin/smart-attendance/scan';
+  static const String adminSmartAttendanceCards =
+      '/admin/smart-attendance/cards';
+  static String adminSmartAttendanceResetQr(String student) =>
+      '/admin/smart-attendance/cards/$student/reset-qr';
+
+  /// Admin teachers and employees
+  static const String adminTeachers = '/admin/teachers';
+  static String adminTeacher(String id) => '/admin/teachers/$id';
+  static const String adminEmployees = '/admin/employees';
+  static String adminEmployee(String id) => '/admin/employees/$id';
+
+  /// Admin expenses and expense types
+  static const String adminExpenses = '/admin/expenses';
+  static const String adminExpenseCreateOptions = '/admin/expenses/create';
+  static String adminExpense(String id) => '/admin/expenses/$id';
+  static String adminExpenseEditOptions(String id) =>
+      '/admin/expenses/$id/edit';
+  static const String adminExpenseTypes = '/admin/expense-types';
+
+  /// Admin academic setup: classes, subjects, sessions
+  static const String adminClassCreateOptions = '/admin/classes/create';
+  static String adminClass(String id) => '/admin/classes/$id';
+  static String adminClassEditOptions(String id) => '/admin/classes/$id/edit';
+  static const String adminSubjects = '/admin/subjects';
+  static const String adminAcademicSessions = '/admin/academic-sessions';
+
+  /// Admin exams and results
+  static const String adminExams = '/admin/exams';
+  static String adminExam(String id) => '/admin/exams/$id';
+  static const String adminAcademicExams = '/admin/academic/exams';
+  static String adminAcademicExam(String id) => '/admin/academic/exams/$id';
+  static const String adminResults = '/admin/results';
+  static const String adminResultCreateOptions = '/admin/results/create';
+  static const String adminResultStoreStudent = '/admin/results/store-student';
+  static String adminResult(String id) => '/admin/results/$id';
+  static String adminResultDetails(String student, String exam) =>
+      '/admin/results/details/$student/$exam';
+  static const String adminResultsPublishList = '/admin/results/publish-list';
+  static String adminResultsPublishDetails(String classId, String examId) =>
+      '/admin/results/publish-details/$classId/$examId';
+  static const String adminResultsPublish = '/admin/results/publish';
+
+  /// Admin routines (class and exam)
+  static const String adminExamRoutines = '/admin/routines/exam';
+  static const String adminClassRoutines = '/admin/routines/class';
+  static const String adminClassRoutineCreateOptions =
+      '/admin/routines/class/create';
+  static String adminClassRoutine(String id) => '/admin/routines/class/$id';
+  static String adminClassRoutineEditOptions(String id) =>
+      '/admin/routines/class/$id/edit';
+
+  /// Admin diaries (view only)
+  static const String adminDiaries = '/admin/diaries';
+  static String adminDiary(String id) => '/admin/diaries/$id';
+
+  /// Admin question bank (view only)
+  static const String adminQuestions = '/admin/questions';
+  static const String adminQuestionsExamDetails =
+      '/admin/questions/exam-details';
 
   /// Admin leave requests, entry, decisions, balances, and types
   static const String adminLeaveCreateOptions = '/admin/leaves/create';

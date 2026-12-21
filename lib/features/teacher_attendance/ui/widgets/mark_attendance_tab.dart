@@ -172,7 +172,8 @@ class MarkAttendanceTab extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final student = provider.students[index];
                   final status =
-                      provider.attendanceMap[student.id] ?? 'present';
+                      (provider.attendanceMap[student.id] ?? 'present')
+                          .toLowerCase();
                   final isPresent = status == 'present';
                   final initial = student.user.name.isNotEmpty
                       ? student.user.name.substring(0, 1).toUpperCase()
@@ -252,9 +253,7 @@ class MarkAttendanceTab extends StatelessWidget {
                             ),
                             Flexible(
                               child: AppStatusChip(
-                                label: isPresent
-                                    ? l10n.translate('present')
-                                    : l10n.translate('absent'),
+                                label: _attendanceStatusLabel(l10n, status),
                                 positive: isPresent,
                               ),
                             ),
@@ -266,7 +265,7 @@ class MarkAttendanceTab extends StatelessWidget {
                             Expanded(
                               child: _StatusButton(
                                 label: l10n.translate('present'),
-                                selected: isPresent,
+                                selected: status == 'present',
                                 color: AppColors.primary,
                                 onTap: () =>
                                     provider.markStudent(student.id, 'present'),
@@ -276,14 +275,14 @@ class MarkAttendanceTab extends StatelessWidget {
                             Expanded(
                               child: _StatusButton(
                                 label: l10n.translate('absent'),
-                                selected: !isPresent,
+                                selected: status == 'absent',
                                 color: AppColors.error,
                                 onTap: () =>
                                     provider.markStudent(student.id, 'absent'),
                               ),
                             ),
                             if (!isPresent) ...[
-                              SizedBox(width: 8.w),
+                              SizedBox(width: 4.w),
                               IconButton(
                                 onPressed: () => _showRemarksDialog(
                                   context,
@@ -299,6 +298,40 @@ class MarkAttendanceTab extends StatelessWidget {
                                 ),
                               ),
                             ],
+                          ],
+                        ),
+                        SizedBox(height: 8.h),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _StatusButton(
+                                label: l10n.translate('late'),
+                                selected: status == 'late',
+                                color: AppColors.mutedOf(context),
+                                onTap: () =>
+                                    provider.markStudent(student.id, 'late'),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _StatusButton(
+                                label: l10n.translate('leave'),
+                                selected: status == 'leave',
+                                color: AppColors.mutedOf(context),
+                                onTap: () =>
+                                    provider.markStudent(student.id, 'leave'),
+                              ),
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: _StatusButton(
+                                label: l10n.translate('excused'),
+                                selected: status == 'excused',
+                                color: AppColors.mutedOf(context),
+                                onTap: () =>
+                                    provider.markStudent(student.id, 'excused'),
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -357,6 +390,23 @@ class MarkAttendanceTab extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+String _attendanceStatusLabel(AppLocalizations l10n, String status) {
+  switch (status.toLowerCase()) {
+    case 'present':
+      return l10n.translate('present');
+    case 'absent':
+      return l10n.translate('absent');
+    case 'late':
+      return l10n.translate('late');
+    case 'leave':
+      return l10n.translate('leave');
+    case 'excused':
+      return l10n.translate('excused');
+    default:
+      return status;
   }
 }
 

@@ -15,6 +15,7 @@ import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/teacher_diary_model.dart';
 import '../../provider/teacher_diary_provider.dart';
+import '../../utils/diary_attachment.dart';
 
 class TeacherDiaryListScreen extends StatefulWidget {
   final bool asTab;
@@ -409,6 +410,18 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                     ],
                   ],
                 ),
+                if ((diary.attachment ?? '').trim().isNotEmpty) ...[
+                  SizedBox(height: 8.h),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          openDiaryAttachment(context, diary.attachment),
+                      icon: Icon(Icons.attach_file_rounded, size: 16.sp),
+                      label: Text(localizations.translate('open_attachment')),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

@@ -402,6 +402,7 @@ void main() {
     expect(find.text('Rahim'), findsWidgets);
     expect(find.text('Dues'), findsOneWidget);
     expect(find.text('Other fees'), findsOneWidget);
+    expect(find.text('Income & Expenses'), findsOneWidget);
     expect(find.text('Fee types'), findsOneWidget);
     expect(find.text('Class fees'), findsOneWidget);
     expect(find.text('Collect fee'), findsOneWidget);
@@ -427,6 +428,7 @@ void main() {
     expect(find.text('Collect fee'), findsNothing);
     expect(find.text('Send reminder'), findsNothing);
     expect(find.text('Other fees'), findsNothing);
+    expect(find.text('Income & Expenses'), findsNothing);
   });
 
   testWidgets('monthly fee receipt shows details', (tester) async {

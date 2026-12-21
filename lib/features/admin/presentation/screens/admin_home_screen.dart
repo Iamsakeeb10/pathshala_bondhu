@@ -28,6 +28,7 @@ import '../../models/admin_session.dart';
 import '../../providers/admin_dashboard_provider.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
+import '../../utils/admin_v1_access.dart';
 import '../../utils/admin_navigation.dart';
 import '../../utils/admin_role_label.dart';
 
@@ -184,10 +185,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             SizedBox(width: 8.w),
             AppBarCircleButton(
               icon: Icons.notifications_outlined,
-              tooltip: l10n.translate('admin_sent_history'),
-              onTap: () => widget.onOpenDestination?.call(
-                AdminHomeDestination.sentHistory,
-              ),
+              tooltip: l10n.translate('admin_inbox'),
+              onTap: () =>
+                  widget.onOpenDestination?.call(AdminHomeDestination.inbox),
             ),
           ],
         ],
@@ -207,6 +207,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('attendance'),
           onTap: () =>
               widget.onOpenDestination?.call(AdminHomeDestination.attendance),
+        ),
+      if (canViewAdminQr(policy, AdminAction.view))
+        AppActionTile(
+          icon: Icons.qr_code_scanner_rounded,
+          label: l10n.translate('admin_scan_qr'),
+          onTap: () => widget.onOpenDestination?.call(AdminHomeDestination.qr),
         ),
       if (_canOpenFees(policy) && canManageFees(policy, AdminAction.create))
         AppActionTile(
@@ -261,35 +267,36 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     AppLocalizations l10n,
     AdminAccessPolicy policy,
   ) {
-    final modules = <AdminMenuItem>[];
+    final entries = <_HomeModuleEntry>[];
     void collect(List<AdminMenuItem> items) {
       for (final item in items) {
-        final path = normalizeAdminPath(item.apiPath ?? '');
-        final feeLink =
-            path.contains('/monthly-fees') ||
-            path.contains('/fee-collection') ||
-            path.contains('/fee-types') ||
-            path.contains('/monthly-fee-amounts');
         if (item.isLink &&
-            (item.label == null || item.label!.trim().isNotEmpty) &&
-            !policy.isRouteDenied(path) &&
-            (policy.isMenuLinkAllowed(path) ||
-                (feeLink && _canOpenFees(policy)))) {
-          modules.add(item);
+            (item.label == null || item.label!.trim().isNotEmpty)) {
+          final path = normalizeAdminPath(item.apiPath ?? '');
+          if (_isV1VisibleModule(item, path, policy)) {
+            entries.add(
+              _HomeModuleEntry(
+                item: item,
+                destination: adminDestinationForPath(path),
+                order: entries.length,
+              ),
+            );
+          }
         }
         if (item.children.isNotEmpty) collect(item.children);
       }
     }
 
     collect(widget.session.menu);
-    modules.sort((a, b) {
-      final aAttendance = _isAttendance(a);
-      final bAttendance = _isAttendance(b);
-      if (aAttendance == bAttendance) return 0;
-      return aAttendance ? -1 : 1;
+    entries.sort((a, b) {
+      final rank = _moduleRank(
+        a.item,
+        a.destination,
+      ).compareTo(_moduleRank(b.item, b.destination));
+      return rank != 0 ? rank : a.order.compareTo(b.order);
     });
 
-    if (modules.isEmpty) return const [];
+    if (entries.isEmpty) return const [];
 
     return [
       SizedBox(height: 24.h),
@@ -297,20 +304,20 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       SizedBox(height: 12.h),
       AppGroupedCard(
         children: [
-          for (final item in modules)
+          for (final entry in entries)
             Builder(
               builder: (context) {
-                final destination = adminDestinationForPath(
-                  normalizeAdminPath(item.apiPath ?? ''),
-                );
+                final destination = entry.destination;
                 final allowed =
-                    destination != null &&
+                    destination == null ||
                     _destinationAllowed(destination, policy);
                 return AppListRow(
-                  icon: _iconForMenu(item),
-                  title: item.label ?? l10n.translate('not_available'),
-                  trailing: allowed ? null : const SizedBox.shrink(),
-                  onTap: allowed
+                  icon: _iconForMenu(entry.item),
+                  title: entry.item.label ?? l10n.translate('not_available'),
+                  trailing: allowed && destination != null
+                      ? null
+                      : const SizedBox.shrink(),
+                  onTap: allowed && destination != null
                       ? () => widget.onOpenDestination?.call(destination)
                       : null,
                 );
@@ -321,9 +328,125 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     ];
   }
 
-  bool _isAttendance(AdminMenuItem item) {
+  bool _isV1VisibleModule(
+    AdminMenuItem item,
+    String path,
+    AdminAccessPolicy policy,
+  ) {
+    final normalized = path.toLowerCase();
+    if (normalized.isEmpty || _isExcludedModulePath(normalized)) return false;
+    final feeLink =
+        normalized.contains('/monthly-fees') ||
+        normalized.contains('/fee-collection') ||
+        normalized.contains('/fee-types') ||
+        normalized.contains('/monthly-fee-amounts');
+    if (policy.isRouteDenied(normalized) ||
+        (!policy.isMenuLinkAllowed(normalized) &&
+            !(feeLink && _canOpenFees(policy)))) {
+      return false;
+    }
+    final destination = adminDestinationForPath(normalized);
+    if (destination == null) return _isDashboardPath(normalized);
+    return _destinationAllowed(destination, policy);
+  }
+
+  bool _isExcludedModulePath(String path) {
+    if (path.contains('/online-exam')) return true;
+    if (path.contains('/question-paper')) return true;
+    if (path.contains('/transfer-certificate')) return true;
+    if (path.contains('/staff-role') || path.contains('/staff-access')) {
+      return true;
+    }
+    if (path.contains('/book-list') || path.contains('/promotion')) return true;
+    if (path.contains('/subject') || path.contains('/academic-session')) {
+      return true;
+    }
+    if (path.contains('/leaves/types') ||
+        path.contains('/leaves/balances') ||
+        path.contains('/leave-type')) {
+      return true;
+    }
+    if (path.contains('/expense-type')) return true;
+    if (path.contains('/semester') ||
+        path.contains('/annual-result') ||
+        path.contains('/marksheet') ||
+        path.contains('/admit-card')) {
+      return true;
+    }
+    if (path.contains('/school/profile')) return true;
+    if (path.contains('/diar') &&
+        (path.endsWith('/create') || path.contains('/edit'))) {
+      return true;
+    }
+    if ((path.contains('/fee-type') ||
+            path.contains('/monthly-fee-amount') ||
+            path.contains('/teachers') ||
+            path.contains('/employees')) &&
+        (path.endsWith('/create') ||
+            path.contains('/edit') ||
+            path.contains('/delete'))) {
+      return true;
+    }
+    return false;
+  }
+
+  bool _isDashboardPath(String path) {
+    return path == '/admin/dashboard' || path.endsWith('/dashboard');
+  }
+
+  int _moduleRank(AdminMenuItem item, AdminHomeDestination? destination) {
     final key = '${item.label ?? ''} ${item.apiPath ?? ''}'.toLowerCase();
-    return key.contains('attendance');
+    if (destination == AdminHomeDestination.qr) return 95;
+    if (destination == AdminHomeDestination.studentAttendance ||
+        destination == AdminHomeDestination.teacherAttendance ||
+        destination == AdminHomeDestination.attendance ||
+        key.contains('attendance')) {
+      return 10;
+    }
+    if (destination == AdminHomeDestination.leaves || key.contains('leave')) {
+      return 20;
+    }
+    if (destination == AdminHomeDestination.teachers ||
+        key.contains('teacher')) {
+      return 30;
+    }
+    if (destination == AdminHomeDestination.employees ||
+        key.contains('employee')) {
+      return 40;
+    }
+    if (destination == AdminHomeDestination.sendNotice ||
+        destination == AdminHomeDestination.sentHistory ||
+        destination == AdminHomeDestination.inbox ||
+        key.contains('notice') ||
+        key.contains('notification') ||
+        key.contains('sms')) {
+      return 50;
+    }
+    if (destination == AdminHomeDestination.exams) return 60;
+    if (destination == AdminHomeDestination.routines ||
+        destination == AdminHomeDestination.examRoutine) {
+      return 70;
+    }
+    if (key.contains('exam') || key.contains('result')) return 60;
+    if (destination == AdminHomeDestination.diary || key.contains('diary')) {
+      return 75;
+    }
+    if (destination == AdminHomeDestination.classes ||
+        key.contains('class') ||
+        key.contains('batch')) {
+      return 80;
+    }
+    if (destination == AdminHomeDestination.questions ||
+        key.contains('question')) {
+      return 85;
+    }
+    if (destination == AdminHomeDestination.incomeExpenses ||
+        key.contains('expense') ||
+        key.contains('finance') ||
+        key.contains('income')) {
+      return 90;
+    }
+    return 100;
   }
 
   bool _canOpenFees(AdminAccessPolicy policy) {
@@ -374,7 +497,26 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         return policy.canViewLeaves;
       case AdminHomeDestination.sendNotice:
       case AdminHomeDestination.sentHistory:
+      case AdminHomeDestination.inbox:
         return canViewNotifications(policy);
+      case AdminHomeDestination.classes:
+        return canViewAdminClasses(policy, AdminAction.view);
+      case AdminHomeDestination.teachers:
+        return canViewAdminTeachers(policy, AdminAction.view);
+      case AdminHomeDestination.employees:
+        return canViewAdminEmployees(policy, AdminAction.view);
+      case AdminHomeDestination.exams:
+        return canViewAdminExams(policy, AdminAction.view);
+      case AdminHomeDestination.qr:
+        return canViewAdminQr(policy, AdminAction.view);
+      case AdminHomeDestination.incomeExpenses:
+        return canViewAdminExpenses(policy, AdminAction.view);
+      case AdminHomeDestination.routines:
+      case AdminHomeDestination.diary:
+      case AdminHomeDestination.examRoutine:
+        return canViewAdminRoutines(policy, AdminAction.view);
+      case AdminHomeDestination.questions:
+        return canViewAdminQuestions(policy, AdminAction.view);
     }
   }
 
@@ -771,6 +913,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
     if (key.contains('leave')) return Icons.event_busy_outlined;
     if (key.contains('parent')) return Icons.family_restroom_outlined;
+    if (key.contains('diary')) return Icons.menu_book_outlined;
+    if (key.contains('routine')) return Icons.calendar_view_week_outlined;
     if (key.contains('exam') || key.contains('result')) {
       return Icons.assignment_outlined;
     }
@@ -794,4 +938,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   static String _number(num value) {
     return NumberFormat('#,##0.##', 'en').format(value);
   }
+}
+
+class _HomeModuleEntry {
+  final AdminMenuItem item;
+  final AdminHomeDestination? destination;
+  final int order;
+
+  const _HomeModuleEntry({
+    required this.item,
+    required this.destination,
+    required this.order,
+  });
 }

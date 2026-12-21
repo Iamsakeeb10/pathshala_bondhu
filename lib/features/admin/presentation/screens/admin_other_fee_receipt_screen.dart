@@ -16,6 +16,7 @@ import '../../utils/admin_module_access.dart';
 import '../widgets/admin_fee_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
 import 'admin_other_fee_form_screen.dart';
+import '../../utils/admin_v1_flags.dart';
 
 class _FinanceVisibility extends InheritedWidget {
   const _FinanceVisibility({required this.visible, required super.child});
@@ -327,7 +328,7 @@ class _AdminOtherFeeReceiptScreenState
                             isOutlined: true,
                             onPressed: () => _shareReceipt(l10n),
                           ),
-                          if (canEdit) ...[
+                          if (AdminV1Flags.otherFeeReceiptEdit && canEdit) ...[
                             SizedBox(height: 12.h),
                             CustomButton(
                               text: l10n.translate('edit'),

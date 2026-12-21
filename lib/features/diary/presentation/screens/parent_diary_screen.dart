@@ -16,6 +16,7 @@ import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../students/provider/student_provider.dart';
 import '../../data/models/parent_diary_model.dart';
 import '../../provider/parent_diary_provider.dart';
+import '../../utils/diary_attachment.dart';
 
 class ParentDiaryScreen extends StatefulWidget {
   final String studentId;
@@ -251,6 +252,18 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
               style: TextStyle(
                 fontSize: 13.sp,
                 color: AppColors.mutedOf(context),
+              ),
+            ),
+          ],
+          if ((diary.attachmentUrl ?? '').trim().isNotEmpty) ...[
+            SizedBox(height: 10.h),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () =>
+                    openDiaryAttachment(context, diary.attachmentUrl),
+                icon: Icon(Icons.attach_file_rounded, size: 18.sp),
+                label: Text(l10n.translate('open_attachment')),
               ),
             ),
           ],

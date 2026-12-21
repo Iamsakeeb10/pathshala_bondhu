@@ -14,6 +14,7 @@ import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/teacher_diary_model.dart';
 import '../../provider/teacher_diary_provider.dart';
+import '../../utils/diary_attachment.dart';
 
 class TeacherDiaryDetailsScreen extends StatefulWidget {
   final int diaryId;
@@ -174,6 +175,10 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
           _buildHeaderCard(),
           SizedBox(height: 16.h),
           _buildDescriptionCard(),
+          if ((_diary!.attachment ?? '').trim().isNotEmpty) ...[
+            SizedBox(height: 16.h),
+            _buildAttachmentCard(),
+          ],
           SizedBox(height: 16.h),
           _buildInfoCard(),
         ],
@@ -290,6 +295,47 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
                 fontWeight: FontWeight.w500,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAttachmentCard() {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      padding: EdgeInsets.all(20.w),
+      decoration: dashboardCardDecoration(context),
+      child: Row(
+        children: [
+          Container(
+            padding: EdgeInsets.all(8.w),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Icon(
+              Icons.attach_file_rounded,
+              size: 18.sp,
+              color: AppColors.primary,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Text(
+              l10n.translate('attachment'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => openDiaryAttachment(context, _diary!.attachment),
+            child: Text(l10n.translate('open_attachment')),
           ),
         ],
       ),

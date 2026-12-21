@@ -15,9 +15,31 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../teachers/provider/teachers_provider.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final auth = context.read<AuthProvider>();
+      if (!auth.isParent) return;
+      final teachers = context.read<TeachersProvider>();
+      if (!teachers.hasSucceeded &&
+          !teachers.isLoading &&
+          !teachers.isForbidden) {
+        teachers.fetchTeachers(refresh: true);
+      }
+    });
+  }
 
   Future<void> _handleLogout(BuildContext context) async {
     final localizations = AppLocalizations.of(context)!;
@@ -43,6 +65,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final teachers = context.watch<TeachersProvider>();
     final user = auth.currentUser;
     final l10n = AppLocalizations.of(context)!;
     final language = context.watch<LanguageProvider>();
@@ -166,7 +189,7 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () => context.push('/settings/contact-us'),
                   ),
                 ]),
-                if (auth.isParent) ...[
+                if (auth.isParent && teachers.canShowParentDirectory) ...[
                   SizedBox(height: 16.h),
                   _group(context, [
                     AppListRow(

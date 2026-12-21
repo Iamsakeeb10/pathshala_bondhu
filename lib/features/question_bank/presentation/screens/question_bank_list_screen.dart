@@ -19,12 +19,10 @@ import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/question_model.dart';
 import '../../data/services/question_bank_api_service.dart';
-import '../../presentation/providers/question_bank_auth_provider.dart';
 import '../../presentation/providers/question_bank_list_provider.dart';
 import '../../utils/question_bank_translations.dart';
 import '../widgets/filter_bottom_sheet.dart';
 import '../widgets/question_card.dart';
-import 'question_bank_auth_modal.dart';
 
 class QuestionBankListScreen extends StatefulWidget {
   const QuestionBankListScreen({super.key});
@@ -73,23 +71,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   }
 
   Future<void> _checkAuthAndLoadData() async {
-    final authProvider = context.read<QuestionBankAuthProvider>();
-
-    // Check existing session
-    await authProvider.checkSession();
-
-    if (!authProvider.isAuthenticated) {
-      // Show auth modal
-      if (!mounted) return;
-      final success = await QuestionBankAuthModal.show(context);
-      if (!success) {
-        if (!mounted) return;
-        context.pop();
-        return;
-      }
-    }
-
-    // Load questions
     if (!mounted) return;
     final listProvider = context.read<QuestionBankListProvider>();
     await listProvider.fetchMetadata();
@@ -124,17 +105,8 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     }
   }
 
-  void _handleSessionExpiry() async {
-    final authProvider = context.read<QuestionBankAuthProvider>();
-    authProvider.handleSessionExpiry();
-
-    // Show auth modal again
-    final success = await QuestionBankAuthModal.show(context);
-    if (success) {
-      _refresh();
-    } else {
-      if (mounted) context.pop();
-    }
+  void _handleSessionExpiry() {
+    if (mounted) context.pop();
   }
 
   void _toggleSearch() {
@@ -221,23 +193,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     );
   }
 
-  void _showLogoutConfirmation() async {
-    await ModernAlert.show(
-      context: context,
-      type: AlertType.warning,
-      title: _t('qb_logout_title'),
-      message: _t('qb_logout_confirm'),
-      confirmText: _t('qb_logout'),
-      cancelText: _t('qb_cancel'),
-      onConfirm: () async {
-        if (mounted) {
-          await context.read<QuestionBankAuthProvider>().logout();
-          if (mounted) context.pop();
-        }
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -250,7 +205,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Column(
             children: [
-              _buildCustomAppBar(isDark),
+              _buildCustomAppBar(),
               _buildSearchBar(),
               Expanded(child: _buildBody(provider)),
             ],
@@ -347,7 +302,7 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     );
   }
 
-  Widget _buildCustomAppBar(bool isDark) {
+  Widget _buildCustomAppBar() {
     final listProvider = context.watch<QuestionBankListProvider>();
 
     return CustomAppBar(
@@ -380,49 +335,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
                 ),
               ),
           ],
-        ),
-        SizedBox(width: 8.w),
-        _buildMoreMenu(isDark),
-      ],
-    );
-  }
-
-  Widget _buildMoreMenu(bool isDark) {
-    return PopupMenuButton<String>(
-      onSelected: (value) {
-        if (value == 'logout') {
-          _showLogoutConfirmation();
-        }
-      },
-      icon: Container(
-        width: 40.w,
-        height: 40.w,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceOf(context),
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.borderOf(context)),
-        ),
-        child: Icon(
-          Icons.more_vert,
-          color: AppColors.inkOf(context),
-          size: 18.sp,
-        ),
-      ),
-      color: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: 'logout',
-          child: Row(
-            children: [
-              const Icon(Icons.logout, color: AppColors.error),
-              SizedBox(width: 12.w),
-              Text(
-                _t('qb_logout'),
-                style: TextStyle(color: AppColors.inkOf(context)),
-              ),
-            ],
-          ),
         ),
       ],
     );

@@ -34,13 +34,43 @@ enum AdminHomeDestination {
   leaves,
   sendNotice,
   sentHistory,
+  classes,
+  teachers,
+  employees,
+  exams,
+  qr,
+  incomeExpenses,
+  routines,
+  diary,
+  examRoutine,
+  questions,
+  inbox,
 }
 
 /// Maps a menu `api_path` to a destination that already has a screen.
 AdminHomeDestination? adminDestinationForPath(String path) {
   final value = path.toLowerCase();
   if (value.contains('/transfer-certificate')) return null;
-  if (value.contains('/smart-attendance')) return null;
+  if (value.contains('/smart-attendance')) return AdminHomeDestination.qr;
+  if (value.contains('/diar')) return AdminHomeDestination.diary;
+  if (value.contains('/routines') || value.contains('/routine')) {
+    return value.contains('/exam')
+        ? AdminHomeDestination.examRoutine
+        : AdminHomeDestination.routines;
+  }
+  if (value.contains('/exam-routine')) {
+    return AdminHomeDestination.examRoutine;
+  }
+  if (value.contains('/questions')) return AdminHomeDestination.questions;
+  if (value.contains('/expenses')) return AdminHomeDestination.incomeExpenses;
+  if (value.contains('/academic/exams') ||
+      value.contains('/exams') ||
+      value.contains('/results')) {
+    return AdminHomeDestination.exams;
+  }
+  if (value.contains('/employees')) return AdminHomeDestination.employees;
+  if (value.contains('/teachers')) return AdminHomeDestination.teachers;
+  if (value.contains('/classes')) return AdminHomeDestination.classes;
   if (value.contains('/student-attendance')) {
     return AdminHomeDestination.studentAttendance;
   }
@@ -53,6 +83,11 @@ AdminHomeDestination? adminDestinationForPath(String path) {
   }
   if (value.contains('/notifications/history')) {
     return AdminHomeDestination.sentHistory;
+  }
+  if (value == '/notifications' ||
+      value.endsWith('/notifications/received') ||
+      value.contains('/notifications/inbox')) {
+    return AdminHomeDestination.inbox;
   }
   if (value.contains('/notifications') || value.contains('/notice')) {
     return AdminHomeDestination.sendNotice;
@@ -70,9 +105,8 @@ AdminHomeDestination? adminDestinationForPath(String path) {
     return AdminHomeDestination.monthlyFees;
   }
   if (value.contains('/fee-types')) return AdminHomeDestination.feeTypes;
-  if (value.contains('/fee-collections') || value.contains('/finances')) {
-    return AdminHomeDestination.otherFees;
-  }
+  if (value.contains('/fee-collections')) return AdminHomeDestination.otherFees;
+  if (value.contains('/finances')) return AdminHomeDestination.incomeExpenses;
   if (value.contains('/admissions')) return AdminHomeDestination.admissions;
   if (value.contains('/students')) return AdminHomeDestination.students;
   if (value.contains('/parents')) return AdminHomeDestination.parents;

@@ -1,0 +1,321 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
+import '../../data/services/admin_v1_service.dart';
+import '../../models/admin_session.dart';
+import '../../models/admin_v1_models.dart';
+import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_error_utils.dart';
+import '../../utils/admin_v1_access.dart';
+import '../widgets/admin_daily_widgets.dart';
+import '../widgets/admin_form_widgets.dart';
+
+enum AdminStaffKind { teacher, employee }
+
+class AdminStaffListScreen extends StatefulWidget {
+  final AdminSession session;
+  final AdminStaffKind kind;
+  final AdminV1Service? service;
+
+  const AdminStaffListScreen({
+    super.key,
+    required this.session,
+    required this.kind,
+    this.service,
+  });
+
+  @override
+  State<AdminStaffListScreen> createState() => _AdminStaffListScreenState();
+}
+
+class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
+  late final AdminV1Service _service;
+  final TextEditingController _search = TextEditingController();
+  bool _loading = true;
+  bool _loadingMore = false;
+  bool _forbidden = false;
+  String? _error;
+  String? _moreError;
+  List<AdminPerson> _items = const [];
+  int _page = 1;
+  bool _hasMore = false;
+
+  AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
+  bool get _isTeacher => widget.kind == AdminStaffKind.teacher;
+  bool get _canView => _isTeacher
+      ? canViewAdminTeachers(_policy, AdminAction.view)
+      : canViewAdminEmployees(_policy, AdminAction.view);
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? AdminV1Service();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool more = false}) async {
+    if (!_canView) {
+      setState(() {
+        _loading = false;
+        _forbidden = true;
+      });
+      return;
+    }
+    final nextPage = more ? _page + 1 : 1;
+    if (!mounted) return;
+    setState(() {
+      if (more) {
+        _loadingMore = true;
+        _moreError = null;
+      } else {
+        _loading = true;
+        _error = null;
+        _forbidden = false;
+      }
+    });
+    try {
+      final query = _search.text.trim();
+      final AdminPage<AdminPerson> page = _isTeacher
+          ? await _service.getTeachers(search: query, page: nextPage)
+          : await _service.getEmployees(search: query, page: nextPage);
+      if (!mounted) return;
+      setState(() {
+        _items = more ? [..._items, ...page.items] : page.items;
+        _page = page.page;
+        _hasMore = page.hasMore;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        if (more) {
+          _moreError = adminErrorText(error);
+        } else {
+          _forbidden = isAdminApiForbidden(error);
+          _error = adminErrorText(error);
+        }
+        _loading = false;
+        _loadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _openDetail(AdminPerson person) async {
+    AdminPerson detail = person;
+    try {
+      detail = _isTeacher
+          ? await _service.getTeacher(person.id)
+          : await _service.getEmployee(person.id);
+    } catch (_) {}
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext)!;
+        final rows = <(String, String)>[
+          (l10n.translate('admin_name'), detail.name),
+          if ((detail.designation ?? '').trim().isNotEmpty)
+            (l10n.translate('admin_designation'), detail.designation!.trim()),
+          if ((detail.department ?? '').trim().isNotEmpty)
+            (l10n.translate('admin_department'), detail.department!.trim()),
+          if ((detail.email ?? '').trim().isNotEmpty)
+            (l10n.translate('admin_email'), detail.email!.trim()),
+          if ((detail.phone ?? '').trim().isNotEmpty)
+            (l10n.translate('admin_phone'), detail.phone!.trim()),
+          if ((detail.joiningDate ?? '').trim().isNotEmpty)
+            (
+              l10n.translate('admin_joining_date'),
+              adminDateDisplay(detail.joiningDate),
+            ),
+        ];
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            16.w,
+            16.h,
+            16.w,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                detail.name.isEmpty
+                    ? l10n.translate('not_available')
+                    : detail.name,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.inkOf(sheetContext),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              for (final row in rows)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6.h),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 110.w,
+                        child: Text(
+                          row.$1,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: AppColors.mutedOf(sheetContext),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          row.$2.isEmpty ? '—' : row.$2,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: AppColors.inkOf(sheetContext),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if ((detail.phone ?? '').trim().isNotEmpty) ...[
+                SizedBox(height: 12.h),
+                FilledButton.icon(
+                  onPressed: () => openAdminPhone(
+                    sheetContext,
+                    detail.phone,
+                    l10n.translate('admin_phone_unavailable'),
+                    l10n.translate('admin_phone_failed'),
+                  ),
+                  icon: const Icon(Icons.call_outlined),
+                  label: Text(l10n.translate('admin_call')),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final title = _isTeacher
+        ? l10n.translate('admin_teachers')
+        : l10n.translate('admin_employees');
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Column(
+        children: [
+          CustomAppBar(title: title),
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+            child: TextField(
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _load(),
+              decoration: InputDecoration(
+                hintText: l10n.translate('admin_search'),
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        onPressed: () {
+                          _search.clear();
+                          _load();
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: AdminAsyncBody(
+              loading: _loading,
+              hasData: _items.isNotEmpty,
+              forbidden: _forbidden,
+              error: _error,
+              empty: _items.isEmpty,
+              emptyMessage: _isTeacher
+                  ? l10n.translate('admin_no_teachers')
+                  : l10n.translate('admin_no_employees'),
+              emptyIcon: Icons.badge_outlined,
+              onRetry: _load,
+              child: NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification.metrics.extentAfter < 200 &&
+                      _hasMore &&
+                      !_loadingMore &&
+                      _moreError == null) {
+                    _load(more: true);
+                  }
+                  return false;
+                },
+                child: AppRefreshable(
+                  onRefresh: _load,
+                  child: ListView(
+                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+                    children: [
+                      if (_error != null)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 8.h),
+                          child: AdminInlineBanner(
+                            message: localizeAdminError(context, _error),
+                            onRetry: _load,
+                          ),
+                        ),
+                      AppGroupedCard(
+                        children: [
+                          for (final person in _items)
+                            AppListRow(
+                              icon: _isTeacher
+                                  ? Icons.school_outlined
+                                  : Icons.badge_outlined,
+                              title: person.name.isEmpty
+                                  ? l10n.translate('not_available')
+                                  : person.name,
+                              subtitle: [
+                                if ((person.designation ?? '')
+                                    .trim()
+                                    .isNotEmpty)
+                                  person.designation!.trim(),
+                                if ((person.phone ?? '').trim().isNotEmpty)
+                                  person.phone!.trim(),
+                                if ((person.email ?? '').trim().isNotEmpty)
+                                  person.email!.trim(),
+                              ].join(' · '),
+                              onTap: () => _openDetail(person),
+                            ),
+                        ],
+                      ),
+                      AdminLoadMoreFooter(
+                        loading: _loadingMore,
+                        error: _moreError,
+                        hasMore: _hasMore,
+                        onLoadMore: () => _load(more: true),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -57,6 +57,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         return l10n.translate('absent');
       case 'late':
         return l10n.translate('late');
+      case 'leave':
+        return l10n.translate('leave');
+      case 'excused':
+        return l10n.translate('excused');
       default:
         return status;
     }
@@ -79,6 +83,10 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         return Icons.check_circle_outline;
       case 'late':
         return Icons.schedule_outlined;
+      case 'leave':
+        return Icons.event_busy_outlined;
+      case 'excused':
+        return Icons.verified_outlined;
       default:
         return Icons.cancel_outlined;
     }

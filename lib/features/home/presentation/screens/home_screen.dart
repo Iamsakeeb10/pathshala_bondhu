@@ -17,6 +17,7 @@ import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../attendance/provider/attendance_provider.dart';
+import '../../../auth/data/services/plan_feature_service.dart';
 import '../../../chat/providers/conversations_provider.dart';
 import '../../../diary/provider/parent_diary_provider.dart';
 import '../../../diary/provider/teacher_diary_provider.dart';
@@ -28,6 +29,7 @@ import '../../../routines/provider/teacher_routine_provider.dart';
 import '../../../students/provider/student_provider.dart';
 import '../../../teacher_attendance/provider/teacher_attendance_provider.dart';
 import '../../../teacher_attendance/ui/widgets/class_selection_bottom_sheet.dart';
+import '../../../teachers/provider/teachers_provider.dart';
 
 /// Role-based home: a daily dashboard for parents and teachers.
 class HomeScreen extends StatefulWidget {
@@ -48,7 +50,9 @@ class _HomeScreenState extends State<HomeScreen> {
       if (auth.isParent) {
         await context.read<StudentProvider>().fetchStudents();
         auth.fetchExtendedProfile();
+        auth.refreshPlanFeatures();
         if (!mounted) return;
+        context.read<TeachersProvider>().fetchTeachers(refresh: true);
         context.read<AttendanceProvider>().fetchAttendance();
         context.read<FeesProvider>().fetchFees();
         context.read<ResultProvider>().fetchResults();
@@ -62,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
         context.read<TeacherAttendanceProvider>().fetchInitialData();
         context.read<TeacherRoutineProvider>().fetchRoutines();
         context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true);
+        auth.refreshPlanFeatures();
       }
       if (!mounted) return;
       context.read<NotificationProvider>().fetchUnreadCount();
@@ -239,12 +244,15 @@ class _HomeScreenState extends State<HomeScreen> {
                     diary.setSelectedStudent(student.studentId);
                     diary.fetchDiaries();
                   }
+                  auth.refreshPlanFeatures();
+                  context.read<TeachersProvider>().fetchTeachers(refresh: true);
                 } else if (auth.isTeacher) {
                   context.read<TeacherAttendanceProvider>().fetchInitialData();
                   context.read<TeacherRoutineProvider>().fetchRoutines();
                   context.read<TeacherDiaryProvider>().fetchDiaries(
                     refresh: true,
                   );
+                  auth.refreshPlanFeatures();
                 }
                 if (!context.mounted) return;
                 context.read<NotificationProvider>().fetchUnreadCount();
@@ -252,7 +260,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
                 children: [
-                  if (isParent) ..._parentBody(l10n) else ..._teacherBody(l10n),
+                  if (isParent)
+                    ..._parentBody(l10n, auth)
+                  else
+                    ..._teacherBody(l10n, auth),
                 ],
               ),
             ),
@@ -330,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Widget> _parentBody(AppLocalizations l10n) {
+  List<Widget> _parentBody(AppLocalizations l10n, AuthProvider auth) {
     return [
       const ChildChip(),
       SizedBox(height: 24.h),
@@ -346,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
         trailing: l10n.translate('quick_access'),
       ),
       SizedBox(height: 12.h),
-      _parentRecords(l10n),
+      _parentRecords(l10n, auth),
     ];
   }
 
@@ -434,14 +445,15 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _parentRecords(AppLocalizations l10n) {
-    return Consumer4<
+  Widget _parentRecords(AppLocalizations l10n, AuthProvider auth) {
+    return Consumer5<
       StudentProvider,
       AttendanceProvider,
       FeesProvider,
-      ParentDiaryProvider
+      ParentDiaryProvider,
+      TeachersProvider
     >(
-      builder: (context, students, attendance, fees, diaries, _) {
+      builder: (context, students, attendance, fees, diaries, teachers, _) {
         final studentId = students.selectedStudent?.studentId;
         var diarySubtitle = l10n.translate('diary_notes_hint');
         var attendanceSubtitle = l10n.translate('attendance_record_hint');
@@ -518,19 +530,27 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: l10n.translate('books_hint'),
               onTap: () => _openParentRoute('/books'),
             ),
-            AppActionTile(
-              icon: Icons.school_outlined,
-              label: l10n.translate('teachers_directory'),
-              subtitle: l10n.translate('teachers_hint'),
-              onTap: () => context.push('/teachers'),
-            ),
+            if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
+              AppActionTile(
+                icon: Icons.event_busy_outlined,
+                label: l10n.translate('child_leave'),
+                subtitle: l10n.translate('leave_apply_hint'),
+                onTap: () => _openParentRoute('/parent/leaves'),
+              ),
+            if (teachers.canShowParentDirectory)
+              AppActionTile(
+                icon: Icons.school_outlined,
+                label: l10n.translate('teachers_directory'),
+                subtitle: l10n.translate('teachers_hint'),
+                onTap: () => context.push('/teachers'),
+              ),
           ],
         );
       },
     );
   }
 
-  List<Widget> _teacherBody(AppLocalizations l10n) {
+  List<Widget> _teacherBody(AppLocalizations l10n, AuthProvider auth) {
     return [
       Consumer<TeacherRoutineProvider>(
         builder: (context, routines, _) {
@@ -583,7 +603,7 @@ class _HomeScreenState extends State<HomeScreen> {
         trailing: l10n.translate('quick_access'),
       ),
       SizedBox(height: 12.h),
-      _teacherTools(l10n),
+      _teacherTools(l10n, auth),
     ];
   }
 
@@ -648,7 +668,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _teacherTools(AppLocalizations l10n) {
+  Widget _teacherTools(AppLocalizations l10n, AuthProvider auth) {
     return Consumer<TeacherRoutineProvider>(
       builder: (context, routines, _) {
         final todayName = DateFormat('EEEE', 'en').format(DateTime.now());
@@ -689,6 +709,20 @@ class _HomeScreenState extends State<HomeScreen> {
               subtitle: l10n.translate('view_records'),
               onTap: () => context.push('/teacher-attendance-management'),
             ),
+            if (auth.isPlanFeatureAvailable(PlanFeature.smartAttendance))
+              AppActionTile(
+                icon: Icons.qr_code_scanner,
+                label: l10n.translate('qr_attendance'),
+                subtitle: l10n.translate('qr_attendance_hint'),
+                onTap: () => context.push('/teacher/smart-attendance'),
+              ),
+            if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
+              AppActionTile(
+                icon: Icons.event_busy_outlined,
+                label: l10n.translate('my_leave'),
+                subtitle: l10n.translate('leave_apply_hint'),
+                onTap: () => context.push('/teacher/leaves'),
+              ),
             AppActionTile(
               icon: Icons.family_restroom_outlined,
               label: l10n.translate('parents_directory'),

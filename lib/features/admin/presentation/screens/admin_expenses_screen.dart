@@ -1,0 +1,814 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_filter_chip.dart';
+import '../../../../shared/widgets/app_list_row.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/app_surface_dropdown.dart';
+import '../../../../shared/widgets/custom_appbar.dart';
+import '../../data/services/admin_fees_service.dart';
+import '../../data/services/admin_v1_service.dart';
+import '../../models/admin_fees.dart';
+import '../../models/admin_form_models.dart';
+import '../../models/admin_session.dart';
+import '../../models/admin_v1_models.dart';
+import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_error_utils.dart';
+import '../../utils/admin_v1_access.dart';
+import '../widgets/admin_daily_widgets.dart';
+import '../widgets/admin_fee_widgets.dart';
+import '../widgets/admin_form_widgets.dart';
+
+class AdminExpensesScreen extends StatefulWidget {
+  final AdminSession session;
+  final AdminV1Service? service;
+  final AdminFeesService? feesService;
+  final bool embedded;
+
+  const AdminExpensesScreen({
+    super.key,
+    required this.session,
+    this.service,
+    this.feesService,
+    this.embedded = false,
+  });
+
+  @override
+  State<AdminExpensesScreen> createState() => _AdminExpensesScreenState();
+}
+
+class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
+  late final AdminV1Service _service;
+  late final AdminFeesService _feesService;
+  String _tab = 'expenses';
+  int? _month;
+  int? _year;
+
+  int _expensesRequest = 0;
+  bool _expensesLoading = true;
+  bool _expensesForbidden = false;
+  String? _expensesError;
+  List<AdminExpense> _expenses = const [];
+
+  bool _incomeLoading = false;
+  bool _incomeLoaded = false;
+  bool _incomeForbidden = false;
+  String? _incomeError;
+  List<AdminOtherFeeReceipt> _income = const [];
+
+  AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
+  bool get _canManageExpenses =>
+      canViewAdminExpenses(_policy, AdminAction.view) &&
+      (canViewAdminExpenses(_policy, AdminAction.create) ||
+          canViewAdminExpenses(_policy, AdminAction.edit));
+  bool get _canEdit => canViewAdminExpenses(_policy, AdminAction.edit);
+  bool get _canViewIncome => _policy.canViewIncomeExpense;
+
+  List<AdminExpense> get _visibleExpenses {
+    if (_month == null && _year == null) return _expenses;
+    return _expenses
+        .where((expense) => _matchesPeriod(expense.date))
+        .toList(growable: false);
+  }
+
+  List<AdminOtherFeeReceipt> get _visibleIncome {
+    if (_month == null && _year == null) return _income;
+    return _income
+        .where((item) => _matchesPeriod(item.date))
+        .toList(growable: false);
+  }
+
+  bool _matchesPeriod(String? raw) {
+    if (_month == null && _year == null) return true;
+    final parsed = DateTime.tryParse(raw?.trim() ?? '');
+    if (parsed == null) return false;
+    if (_year != null && parsed.year != _year) return false;
+    if (_month != null && parsed.month != _month) return false;
+    return true;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? AdminV1Service();
+    _feesService = widget.feesService ?? AdminFeesService();
+    _loadExpenses();
+  }
+
+  Future<void> _loadExpenses() async {
+    final request = ++_expensesRequest;
+    if (!canViewAdminExpenses(_policy, AdminAction.view)) {
+      setState(() {
+        _expensesLoading = false;
+        _expensesForbidden = true;
+      });
+      return;
+    }
+    setState(() {
+      _expensesLoading = true;
+      _expensesError = null;
+      _expensesForbidden = false;
+      _expenses = const [];
+    });
+    try {
+      final items = <AdminExpense>[];
+      var page = 1;
+      var hasMore = true;
+      while (hasMore && page <= 50) {
+        final result = await _service.getExpenses(
+          month: _month,
+          year: _year,
+          page: page,
+        );
+        if (!mounted || request != _expensesRequest) return;
+        items.addAll(result.items);
+        hasMore =
+            result.hasMore && result.items.isNotEmpty && result.page >= page;
+        page++;
+      }
+      if (!mounted || request != _expensesRequest) return;
+      setState(() {
+        _expenses = items;
+        _expensesLoading = false;
+      });
+    } catch (error) {
+      if (!mounted || request != _expensesRequest) return;
+      setState(() {
+        _expensesForbidden = isAdminApiForbidden(error);
+        _expensesError = adminErrorText(error);
+        _expensesLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadIncome() async {
+    if (_incomeLoading) return;
+    setState(() {
+      _incomeLoading = true;
+      _incomeError = null;
+      _incomeForbidden = false;
+    });
+    try {
+      final items = <AdminOtherFeeReceipt>[];
+      var page = 1;
+      var hasMore = true;
+      while (hasMore && page <= 50) {
+        final result = await _feesService.getFinances(page: page);
+        if (!mounted) return;
+        items.addAll(result.items);
+        hasMore =
+            result.hasMore && result.items.isNotEmpty && result.page >= page;
+        page++;
+      }
+      if (!mounted) return;
+      setState(() {
+        _income = items;
+        _incomeLoaded = true;
+        _incomeLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _incomeForbidden = isAdminApiForbidden(error);
+        _incomeError = adminErrorText(error);
+        _incomeLoaded = true;
+        _incomeLoading = false;
+      });
+    }
+  }
+
+  void _setMonth(int? value) {
+    if (_month == value) return;
+    setState(() => _month = value);
+    if (_tab == 'expenses') _loadExpenses();
+  }
+
+  void _setYear(int? value) {
+    if (_year == value) return;
+    setState(() => _year = value);
+    if (_tab == 'expenses') _loadExpenses();
+  }
+
+  Future<void> _openForm({AdminExpense? expense}) async {
+    AdminExpenseOptions options;
+    try {
+      options = expense == null
+          ? await _service.getExpenseCreateOptions()
+          : await _service.getExpenseEditOptions(expense.id);
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _ExpenseFormSheet(
+        service: _service,
+        isEdit: expense != null,
+        options: options,
+        expense: expense,
+      ),
+    );
+    if (saved != true || !mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    showAdminSnack(
+      context,
+      l10n.translate(
+        expense == null ? 'admin_expense_created' : 'admin_expense_updated',
+      ),
+    );
+    await _loadExpenses();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final showIncomeTab = _canViewIncome;
+    final content = Column(
+      children: [
+        if (!widget.embedded)
+          CustomAppBar(
+            title: l10n.translate('admin_income_expenses'),
+            actions: [
+              if (_tab == 'expenses' && _canManageExpenses)
+                IconButton(
+                  tooltip: l10n.translate('admin_add_expense'),
+                  onPressed: () => _openForm(),
+                  icon: const Icon(Icons.add_rounded),
+                ),
+            ],
+          ),
+        if (showIncomeTab)
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: AppFilterChipRow(
+                children: [
+                  AppFilterChip(
+                    label: l10n.translate('admin_expenses'),
+                    selected: _tab == 'expenses',
+                    onTap: () {
+                      if (_tab == 'expenses') return;
+                      setState(() => _tab = 'expenses');
+                      _loadExpenses();
+                    },
+                  ),
+                  AppFilterChip(
+                    label: l10n.translate('admin_income'),
+                    selected: _tab == 'income',
+                    onTap: () {
+                      setState(() => _tab = 'income');
+                      if (!_incomeLoaded) _loadIncome();
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        _filters(l10n),
+        _summary(l10n),
+        Expanded(
+          child: _tab == 'income' ? _incomeBody(l10n) : _expensesBody(l10n),
+        ),
+      ],
+    );
+    if (widget.embedded) return content;
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: content,
+    );
+  }
+
+  Widget _filters(AppLocalizations l10n) {
+    final years = [for (var value = 2020; value <= 2099; value++) value];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+      child: Row(
+        children: [
+          Expanded(
+            child: AppSurfaceDropdown<int>(
+              value: _month ?? 0,
+              hint: l10n.translate('admin_all_months'),
+              items: [
+                DropdownMenuItem(
+                  value: 0,
+                  child: Text(l10n.translate('admin_all_months')),
+                ),
+                for (var month = 1; month <= 12; month++)
+                  DropdownMenuItem(
+                    value: month,
+                    child: Text(
+                      adminMonthLabel(l10n, kAdminFeeMonths[month - 1]),
+                    ),
+                  ),
+              ],
+              onChanged: (value) =>
+                  _setMonth(value == null || value == 0 ? null : value),
+            ),
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: AppSurfaceDropdown<int>(
+              value: _year ?? 0,
+              hint: l10n.translate('admin_all_years'),
+              items: [
+                DropdownMenuItem(
+                  value: 0,
+                  child: Text(l10n.translate('admin_all_years')),
+                ),
+                for (final value in years)
+                  DropdownMenuItem(value: value, child: Text('$value')),
+              ],
+              onChanged: (value) =>
+                  _setYear(value == null || value == 0 ? null : value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summary(AppLocalizations l10n) {
+    final income = _tab == 'income';
+    final loaded = income ? _incomeLoaded : !_expensesLoading;
+    final blocked = income
+        ? (_incomeForbidden || _incomeError != null)
+        : (_expensesForbidden || _expensesError != null);
+    if (!loaded || blocked) return const SizedBox.shrink();
+    final total = income
+        ? _visibleIncome.fold<num>(0, (sum, item) => sum + item.totalAmount)
+        : _visibleExpenses.fold<num>(0, (sum, item) => sum + item.amount);
+    final label = l10n.translate(
+      income ? 'admin_total_income' : 'admin_total_expenses',
+    );
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(
+          '$label: ${_money(total)}',
+          style: TextStyle(
+            fontSize: 13.sp,
+            fontWeight: FontWeight.w600,
+            color: AppColors.inkOf(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _money(num value) {
+    if (!widget.session.canSeeFinance) return '—';
+    return adminMoney(value);
+  }
+
+  Widget _expensesBody(AppLocalizations l10n) {
+    final items = _visibleExpenses;
+    return AdminAsyncBody(
+      loading: _expensesLoading,
+      hasData: items.isNotEmpty,
+      forbidden: _expensesForbidden,
+      error: _expensesError,
+      empty: items.isEmpty,
+      emptyMessage: l10n.translate('admin_no_expenses'),
+      emptyIcon: Icons.receipt_long_outlined,
+      onRetry: _loadExpenses,
+      child: AppRefreshable(
+        onRefresh: _loadExpenses,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_expensesError != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: AdminInlineBanner(
+                    message: localizeAdminError(context, _expensesError),
+                    onRetry: _loadExpenses,
+                  ),
+                ),
+              AppGroupedCard(
+                children: [
+                  for (final expense in items)
+                    AppListRow(
+                      icon: Icons.receipt_long_outlined,
+                      title: [
+                        if ((expense.expenseType ?? '').trim().isNotEmpty)
+                          expense.expenseType!.trim(),
+                        if ((expense.description ?? '').trim().isNotEmpty)
+                          expense.description!.trim(),
+                      ].join(' · ').ifEmpty(l10n.translate('admin_expense')),
+                      subtitle: adminDateDisplay(expense.date),
+                      trailing: Text(
+                        _money(expense.amount),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.inkOf(context),
+                        ),
+                      ),
+                      onTap: _canEdit
+                          ? () => _openForm(expense: expense)
+                          : null,
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _incomeBody(AppLocalizations l10n) {
+    if (_incomeLoading && !_incomeLoaded) {
+      return AdminAsyncBody(
+        loading: true,
+        hasData: false,
+        forbidden: false,
+        error: null,
+        empty: false,
+        emptyMessage: l10n.translate('admin_no_income'),
+        onRetry: _loadIncome,
+        child: const SizedBox.shrink(),
+      );
+    }
+    final items = _visibleIncome;
+    return AdminAsyncBody(
+      loading: _incomeLoading,
+      hasData: items.isNotEmpty,
+      forbidden: _incomeForbidden,
+      error: _incomeError,
+      empty: items.isEmpty,
+      emptyMessage: l10n.translate('admin_no_income'),
+      emptyIcon: Icons.savings_outlined,
+      onRetry: _loadIncome,
+      child: AppRefreshable(
+        onRefresh: _loadIncome,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_incomeError != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: AdminInlineBanner(
+                    message: localizeAdminError(context, _incomeError),
+                    onRetry: _loadIncome,
+                  ),
+                ),
+              AppGroupedCard(
+                children: [
+                  for (final item in items)
+                    AppListRow(
+                      icon: Icons.savings_outlined,
+                      title: (item.studentName ?? '').trim().isEmpty
+                          ? l10n.translate('admin_income')
+                          : item.studentName!.trim(),
+                      subtitle: [
+                        if ((item.className ?? '').trim().isNotEmpty)
+                          item.className!.trim(),
+                        if ((item.date ?? '').trim().isNotEmpty)
+                          adminDateDisplay(item.date),
+                      ].join(' · '),
+                      trailing: Text(
+                        _money(item.totalAmount),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.inkOf(context),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+extension on String {
+  String ifEmpty(String fallback) => trim().isEmpty ? fallback : this;
+}
+
+class _ExpenseFormSheet extends StatefulWidget {
+  final AdminV1Service service;
+  final bool isEdit;
+  final AdminExpenseOptions options;
+  final AdminExpense? expense;
+
+  const _ExpenseFormSheet({
+    required this.service,
+    required this.isEdit,
+    required this.options,
+    this.expense,
+  });
+
+  @override
+  State<_ExpenseFormSheet> createState() => _ExpenseFormSheetState();
+}
+
+class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
+  late final TextEditingController _amount;
+  late final TextEditingController _date;
+  late final TextEditingController _description;
+  String? _typeId;
+  String? _teacherId;
+  String? _employeeId;
+  bool _saving = false;
+  String? _error;
+
+  Map<String, dynamic> get _current => widget.options.currentValues;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = _current;
+    final expense = widget.expense;
+    _amount = TextEditingController(
+      text:
+          _firstValue(current, const [
+            'amount',
+            'expense_amount',
+          ])?.toString() ??
+          (expense != null ? expense.amount.toString() : ''),
+    );
+    _date = TextEditingController(
+      text:
+          _firstValue(current, const ['date', 'expense_date'])?.toString() ??
+          expense?.date ??
+          adminIsoDate(DateTime.now()),
+    );
+    _description = TextEditingController(
+      text:
+          _firstValue(current, const ['description', 'note'])?.toString() ??
+          expense?.description ??
+          '',
+    );
+    final type =
+        _firstValue(current, const [
+          'expense_type_id',
+          'expense_type',
+          'type_id',
+        ])?.toString() ??
+        expense?.expenseType;
+    _typeId = _matchOption(widget.options.types, type);
+    _teacherId = _matchOption(
+      widget.options.teachers,
+      _firstValue(current, const ['teacher_id'])?.toString() ??
+          expense?.teacherId,
+    );
+    _employeeId = _matchOption(
+      widget.options.employees,
+      _firstValue(current, const ['employee_id'])?.toString() ??
+          expense?.employeeId,
+    );
+  }
+
+  static dynamic _firstValue(Map<String, dynamic> source, List<String> keys) {
+    for (final key in keys) {
+      final value = source[key];
+      if (value != null && value.toString().trim().isNotEmpty) return value;
+    }
+    return null;
+  }
+
+  static String? _matchOption(List<AdminOption> options, String? value) {
+    final raw = value?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    for (final option in options) {
+      if (option.id == raw || option.label == raw) return option.id;
+    }
+    return null;
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _date.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final current = DateTime.tryParse(_date.text.trim()) ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current,
+      firstDate: DateTime(current.year - 5),
+      lastDate: DateTime(current.year + 2),
+    );
+    if (picked == null) return;
+    setState(() => _date.text = adminIsoDate(picked));
+  }
+
+  Future<void> _save() async {
+    final amount = num.tryParse(_amount.text.trim());
+    if (amount == null || amount <= 0) {
+      setState(
+        () => _error = AppLocalizations.of(
+          context,
+        )!.translate('admin_enter_valid_amount'),
+      );
+      return;
+    }
+    if (_date.text.trim().isEmpty) {
+      setState(
+        () => _error = AppLocalizations.of(
+          context,
+        )!.translate('admin_date_required'),
+      );
+      return;
+    }
+    if (widget.options.types.isNotEmpty && (_typeId ?? '').isEmpty) {
+      setState(
+        () => _error = AppLocalizations.of(
+          context,
+        )!.translate('admin_select_expense_type'),
+      );
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final fields = <String, dynamic>{
+      'amount': amount,
+      'date': _date.text.trim(),
+      if (_description.text.trim().isNotEmpty)
+        'description': _description.text.trim(),
+      if ((_typeId ?? '').isNotEmpty) 'expense_type': _typeName(_typeId!),
+      if ((_teacherId ?? '').isNotEmpty) 'teacher_id': _idValue(_teacherId!),
+      if ((_employeeId ?? '').isNotEmpty) 'employee_id': _idValue(_employeeId!),
+    };
+    try {
+      if (widget.isEdit && widget.expense != null) {
+        await widget.service.updateExpense(widget.expense!.id, fields);
+      } else {
+        await widget.service.createExpense(fields);
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = adminErrorText(error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.translate(
+                widget.isEdit ? 'admin_edit_expense' : 'admin_add_expense',
+              ),
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            if (_error != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: 12.h),
+                child: AdminInlineBanner(
+                  message: localizeAdminError(context, _error),
+                ),
+              ),
+            TextField(
+              controller: _amount,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: l10n.translate('admin_amount'),
+              ),
+            ),
+            SizedBox(height: 12.h),
+            TextField(
+              controller: _date,
+              readOnly: true,
+              onTap: _pickDate,
+              decoration: InputDecoration(
+                labelText: l10n.translate('admin_date'),
+                suffixIcon: const Icon(Icons.calendar_today_outlined),
+              ),
+            ),
+            SizedBox(height: 12.h),
+            TextField(
+              controller: _description,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: l10n.translate('admin_description'),
+              ),
+            ),
+            if (widget.options.types.isNotEmpty) ...[
+              SizedBox(height: 12.h),
+              DropdownButtonFormField<String>(
+                value: _typeId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_expense_type'),
+                ),
+                items: [
+                  for (final option in widget.options.types)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(
+                        option.label.isEmpty ? option.id : option.label,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _typeId = value),
+              ),
+            ],
+            if (widget.options.teachers.isNotEmpty) ...[
+              SizedBox(height: 12.h),
+              DropdownButtonFormField<String>(
+                value: _teacherId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_teacher'),
+                ),
+                items: [
+                  for (final option in widget.options.teachers)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(
+                        option.label.isEmpty ? option.id : option.label,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _teacherId = value),
+              ),
+            ],
+            if (widget.options.employees.isNotEmpty) ...[
+              SizedBox(height: 12.h),
+              DropdownButtonFormField<String>(
+                value: _employeeId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_employee'),
+                ),
+                items: [
+                  for (final option in widget.options.employees)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(
+                        option.label.isEmpty ? option.id : option.label,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _employeeId = value),
+              ),
+            ],
+            SizedBox(height: 20.h),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(l10n.translate('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _typeName(String id) {
+    for (final option in widget.options.types) {
+      if (option.id != id) continue;
+      final label = option.label.trim();
+      return label.isNotEmpty ? label : id;
+    }
+    return id;
+  }
+
+  static Object _idValue(String id) => int.tryParse(id) ?? id;
+}

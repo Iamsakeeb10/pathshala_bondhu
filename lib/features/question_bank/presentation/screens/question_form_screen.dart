@@ -19,7 +19,6 @@ import '../widgets/form_steps/basic_info_step.dart';
 import '../widgets/form_steps/question_preview_step.dart';
 import '../widgets/form_steps/question_type_selector.dart';
 import '../widgets/form_steps/type_specific_step.dart';
-import 'question_bank_auth_modal.dart';
 
 class QuestionFormScreen extends StatefulWidget {
   final String? questionId; // If provided, edit mode (as String from route)
@@ -125,11 +124,8 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     );
   }
 
-  void _handleSessionExpiry() async {
-    final success = await QuestionBankAuthModal.show(context);
-    if (!success && mounted) {
-      context.pop();
-    }
+  void _handleSessionExpiry() {
+    if (mounted) context.pop();
   }
 
   Future<void> _handleSubmit() async {
