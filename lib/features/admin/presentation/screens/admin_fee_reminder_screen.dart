@@ -100,9 +100,22 @@ class _AdminFeeReminderScreenState extends State<AdminFeeReminderScreen> {
           .translate('admin_payment_request_message')
           .replaceAll('{month}', month)
           .replaceAll('{year}', '$year');
-      if (_individualRecipients.isNotEmpty) {
+      final recipients = _individualRecipients;
+      if (recipients.isNotEmpty) {
         _audience = 'individual';
-        _selectedUserIds.addAll(_individualRecipients.keys);
+        _selectedUserIds.addAll(recipients.keys);
+      } else if (widget.unpaidFees.isNotEmpty) {
+        final classIds = widget.unpaidFees
+            .map((fee) => fee.classId?.trim() ?? '')
+            .where((id) => id.isNotEmpty)
+            .toSet();
+        if (classIds.length == 1) {
+          _classId ??= classIds.first;
+        }
+        _audience = 'class';
+      } else if (widget.initialClassId != null &&
+          widget.initialClassId!.isNotEmpty) {
+        _audience = 'class';
       }
     }
     if (!_canSend) return;
@@ -143,7 +156,7 @@ class _AdminFeeReminderScreenState extends State<AdminFeeReminderScreen> {
       final userId =
           AdminJson.firstString(parent, const ['user_id']) ??
           AdminJson.firstString(student, const ['parent_user_id']) ??
-          AdminJson.firstString(fee.raw, const ['parent_user_id', 'user_id']);
+          AdminJson.firstString(fee.raw, const ['parent_user_id']);
       if (userId == null || userId.isEmpty) {
         missing = true;
         continue;

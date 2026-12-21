@@ -28,7 +28,7 @@ class AdminLeaveService {
     final query = <String, dynamic>{'page': page};
     if ((status ?? '').isNotEmpty && status != 'all') query['status'] = status;
     if ((who ?? '').isNotEmpty && who != 'all') query['who'] = who;
-    if ((studentId ?? '').isNotEmpty) query['student_id'] = studentId;
+    // student filtering is applied in the app because the endpoint documents only status/who.
     final payload = await _api.get(
       ApiEndpoints.adminLeaves,
       queryParameters: query,

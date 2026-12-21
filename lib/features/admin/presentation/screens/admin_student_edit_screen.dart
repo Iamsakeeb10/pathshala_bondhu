@@ -180,8 +180,8 @@ class _AdminStudentEditScreenState extends State<AdminStudentEditScreen> {
           int.tryParse(_rollController.text.trim()) ??
           _rollController.text.trim(),
       'academic_session_id': _sessionId?.trim(),
-      'gender': _gender,
-      'date_of_birth': _dateOfBirth == null ? '' : adminIsoDate(_dateOfBirth!),
+      if (_gender.trim().isNotEmpty) 'gender': _gender.trim(),
+      if (_dateOfBirth != null) 'date_of_birth': adminIsoDate(_dateOfBirth!),
     };
     MultipartFile? avatar;
     if (_pickedAvatar != null) {

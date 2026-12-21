@@ -99,7 +99,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isAdmin => _currentUser?.role == UserRole.admin;
 
   bool isPlanFeatureAvailable(PlanFeature feature) =>
-      _planFeatureAvailability[feature] ?? true;
+      _planFeatureAvailability[feature] ?? false;
 
   String? planFeatureMessage(PlanFeature feature) =>
       _planFeatureMessages[feature];

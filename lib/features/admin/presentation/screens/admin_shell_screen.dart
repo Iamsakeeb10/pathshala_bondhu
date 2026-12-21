@@ -453,6 +453,17 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
   List<_AdminTab> _tabs(AdminSession session, AppLocalizations l10n) {
     final policy = AdminAccessPolicy(session);
     final canViewStudentsArea = policy.canViewStudents || policy.canViewParents;
+    final canOpenFeeArea =
+        policy.canViewFees ||
+        policy.canViewIncomeExpense ||
+        (canManageFees(policy, AdminAction.view) &&
+            !policy.isRouteDenied('/admin/monthly-fees') &&
+            session.features.any(
+              (feature) =>
+                  const {'fee_collection', 'feecollection', 'fees'}.contains(
+                    feature.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''),
+                  ),
+            ));
     return [
       _AdminTab(
         key: 'home',
@@ -479,19 +490,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
                 : null,
           ),
         ),
-      if (policy.canViewFees ||
-          policy.canViewIncomeExpense ||
-          (canManageFees(policy, AdminAction.view) &&
-              !policy.isRouteDenied('/admin/monthly-fees') &&
-              session.features.any(
-                (feature) =>
-                    const {'fee_collection', 'feecollection', 'fees'}.contains(
-                      feature.toLowerCase().replaceAll(
-                        RegExp(r'[^a-z0-9]'),
-                        '',
-                      ),
-                    ),
-              )))
+      if (canOpenFeeArea)
         _AdminTab(
           key: 'fees',
           label: l10n.translate('fees'),

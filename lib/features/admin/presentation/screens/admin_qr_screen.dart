@@ -70,25 +70,36 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
       _cardsError = null;
       _cardsForbidden = false;
     });
+    var options = _classes;
+    if (options.isEmpty) {
+      try {
+        final classes = await _service.getClassBatches();
+        options = classes
+            .map(
+              (item) => AdminOption(
+                id: item.id,
+                label: item.name.isEmpty ? item.id : item.name,
+              ),
+            )
+            .toList(growable: false);
+      } catch (_) {
+        options = const [];
+      }
+    }
+    if (!mounted) return;
+    final selected = _classId ?? (options.isNotEmpty ? options.first.id : null);
+    if (selected == null) {
+      setState(() {
+        _classes = options;
+        _classId = null;
+        _cards = const [];
+        _cardsLoading = false;
+        _cardsError = null;
+      });
+      return;
+    }
     try {
-      final classes = _classes.isEmpty
-          ? await _service.getClassBatches()
-          : const <AdminClassBatch>[];
-      final options = _classes.isNotEmpty
-          ? _classes
-          : classes
-                .map(
-                  (item) => AdminOption(
-                    id: item.id,
-                    label: item.name.isEmpty ? item.id : item.name,
-                  ),
-                )
-                .toList(growable: false);
-      final selected =
-          _classId ?? (options.isNotEmpty ? options.first.id : null);
-      final cards = selected == null
-          ? const <AdminQrCard>[]
-          : await _service.getQrCards(classId: selected);
+      final cards = await _service.getQrCards(classId: selected);
       if (!mounted) return;
       setState(() {
         _classes = options;
@@ -99,6 +110,8 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
+        _classes = options;
+        _classId = selected;
         _cardsForbidden = isAdminApiForbidden(error);
         _cardsError = adminErrorText(error);
         _cardsLoading = false;
@@ -453,7 +466,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                         onChanged: _selectClass,
                       ),
                     SizedBox(height: 12.h),
-                    if (_cardsError != null && _cards.isNotEmpty)
+                    if (_cardsError != null)
                       Padding(
                         padding: EdgeInsets.only(bottom: 8.h),
                         child: AdminInlineBanner(

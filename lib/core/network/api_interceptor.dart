@@ -1,10 +1,14 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/router/root_navigator_key.dart';
+import '../../app/theme/providers/auth_provider.dart';
 import '../../features/admin/data/admin_session_store.dart';
+import '../../features/admin/providers/admin_dashboard_provider.dart';
+import '../../features/admin/providers/admin_session_provider.dart';
 import 'log_redactor.dart';
 import 'token_storage.dart';
 
@@ -81,8 +85,19 @@ class ApiInterceptor extends Interceptor {
 
       final context = rootNavigatorKey.currentContext;
       if (context != null && context.mounted) {
-        context.go('/login');
-        debugPrint('🔓 Redirected to login screen');
+        try {
+          await context.read<AuthProvider>().forceLogout();
+        } catch (_) {}
+        try {
+          await context.read<AdminSessionProvider>().clear();
+        } catch (_) {}
+        try {
+          await context.read<AdminDashboardProvider>().reset();
+        } catch (_) {}
+        if (context.mounted) {
+          context.go('/login');
+          debugPrint('🔓 Redirected to login screen');
+        }
       }
     } finally {
       _isHandlingUnauthorized = false;

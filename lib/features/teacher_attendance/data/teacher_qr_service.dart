@@ -1,4 +1,5 @@
 import '../../admin/data/services/admin_api_helper.dart';
+import '../../../core/network/api_exception.dart';
 import '../../admin/models/admin_json.dart';
 import '../../admin/models/admin_v1_models.dart';
 import '../../../core/network/api_endpoints.dart';
@@ -65,11 +66,23 @@ class TeacherQrService {
   TeacherQrService({AdminApiHelper? api}) : _api = api ?? AdminApiHelper();
 
   Future<AdminScanResult> scan(String qr) async {
-    final payload = await _api.postJson(
-      ApiEndpoints.teacherSmartAttendanceScan,
-      data: {'qr': qr.trim()},
-    );
-    return AdminScanResult.fromJson(AdminJson.map(payload));
+    try {
+      final payload = await _api.postJson(
+        ApiEndpoints.teacherSmartAttendanceScan,
+        data: {'qr': qr.trim()},
+      );
+      return AdminScanResult.fromJson(AdminJson.map(payload));
+    } on ApiException catch (error) {
+      if (error.kind == ApiErrorKind.notFound) {
+        return AdminScanResult(
+          result: 'invalid',
+          message: error.message.trim().isEmpty
+              ? 'Invalid QR card.'
+              : error.message,
+        );
+      }
+      rethrow;
+    }
   }
 
   Future<TeacherQrToday> getToday({bool mine = false}) async {

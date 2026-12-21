@@ -300,9 +300,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     });
     final amount = await _provider.lookupClassAmount(classId);
     if (!mounted) return;
-    if (amount != null && _amountController.text.trim().isEmpty) {
-      _amountController.text = _formatNumber(amount);
-    }
+    _amountController.text = amount == null ? '' : _formatNumber(amount);
     final students = await _provider.loadStudentsByClass(classId);
     if (!mounted) return;
     setState(() {

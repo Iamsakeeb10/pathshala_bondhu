@@ -214,6 +214,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         return;
       }
     }
+    if (!_teacher &&
+        sheet.sections.length > 1 &&
+        (sheet.sectionId ?? '').trim().isEmpty) {
+      showAdminSnack(context, l10n.translate('admin_section_required'));
+      return;
+    }
     final absent = sheet.absentEntries;
     final classId = sheet.classId;
     final className = sheet.classes
@@ -1273,6 +1279,11 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       label = l10n.translate('late');
     } else if (normalized.contains('leave')) {
       label = l10n.translate('leave');
+    } else if (normalized.contains('excused')) {
+      label = l10n.translate('admin_excused');
+    } else if (normalized.contains('working') ||
+        normalized.contains('total_day')) {
+      label = l10n.translate('admin_total_working_days');
     } else if (normalized.contains('percentage')) {
       label = l10n.translate('admin_percentage');
     } else {

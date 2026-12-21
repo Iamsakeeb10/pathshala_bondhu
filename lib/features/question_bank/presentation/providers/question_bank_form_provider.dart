@@ -603,12 +603,26 @@ class QuestionBankFormProvider extends ChangeNotifier {
     List<QuestionOption>? options;
     if (_selectedType == QuestionType.mcq) {
       options = _options;
+    } else if (_selectedType == QuestionType.matching) {
+      options = _matchingPairs
+          .where(
+            (pair) =>
+                (pair['left']?.trim().isNotEmpty ?? false) &&
+                (pair['right']?.trim().isNotEmpty ?? false),
+          )
+          .map(
+            (pair) => QuestionOption(
+              text: '${pair['left']!.trim()} => ${pair['right']!.trim()}',
+              isCorrect: true,
+            ),
+          )
+          .toList(growable: false);
     } else if (_selectedType == QuestionType.trueFalse) {
       // Build True/False options with correct answer marked
       final isTrue = _correctAnswer.toLowerCase().trim() == 'true';
-      
+
       // If editing, try to preserve existing option IDs
-      if (_editingQuestion?.options != null && 
+      if (_editingQuestion?.options != null &&
           _editingQuestion!.options!.length >= 2) {
         final existingOptions = _editingQuestion!.options!;
         options = [
@@ -623,9 +637,15 @@ class QuestionBankFormProvider extends ChangeNotifier {
             isCorrect: !isTrue,
           ),
         ];
-        print('🔍 [BuildQuestion Debug] True/False options built (preserving IDs):');
-        print('🔍 [BuildQuestion Debug]   True: id=${options[0].id}, isCorrect=$isTrue');
-        print('🔍 [BuildQuestion Debug]   False: id=${options[1].id}, isCorrect=${!isTrue}');
+        print(
+          '🔍 [BuildQuestion Debug] True/False options built (preserving IDs):',
+        );
+        print(
+          '🔍 [BuildQuestion Debug]   True: id=${options[0].id}, isCorrect=$isTrue',
+        );
+        print(
+          '🔍 [BuildQuestion Debug]   False: id=${options[1].id}, isCorrect=${!isTrue}',
+        );
       } else {
         options = [
           QuestionOption(text: 'True', isCorrect: isTrue),
@@ -636,7 +656,7 @@ class QuestionBankFormProvider extends ChangeNotifier {
         print('🔍 [BuildQuestion Debug]   False: isCorrect=${!isTrue}');
       }
     }
-    
+
     return Question(
       id: _editingQuestion?.id,
       classId: _selectedClass?.id ?? 0,
@@ -663,30 +683,43 @@ class QuestionBankFormProvider extends ChangeNotifier {
     _selectedSubject = question.subject;
     _marks = question.marks;
     _questionText = question.questionText;
-    
+
     // For True/False questions, get answer from options array (where is_correct = true)
     if (question.questionType == QuestionType.trueFalse) {
       // For True/False, we don't store options in _options, we use _correctAnswer
       // But we need to extract the answer from the options array if available
       _options = [];
       print('🔍 [LoadQuestion Debug] Loading True/False question');
-      print('🔍 [LoadQuestion Debug] Expected Answer: ${question.expectedAnswer}');
-      print('🔍 [LoadQuestion Debug] Options count: ${question.options?.length ?? 0}');
-      
+      print(
+        '🔍 [LoadQuestion Debug] Expected Answer: ${question.expectedAnswer}',
+      );
+      print(
+        '🔍 [LoadQuestion Debug] Options count: ${question.options?.length ?? 0}',
+      );
+
       // Find the option with isCorrect = true
       String answerText = '';
-      if (question.options != null && question.options!.isNotEmpty) {
-        print('🔍 [LoadQuestion Debug] Checking ${question.options!.length} options...');
+      final directAnswer = (question.expectedAnswer ?? '').trim().toLowerCase();
+      if (directAnswer == 'true' || directAnswer == 'false') {
+        answerText = directAnswer;
+      } else if (question.options != null && question.options!.isNotEmpty) {
+        print(
+          '🔍 [LoadQuestion Debug] Checking ${question.options!.length} options...',
+        );
         for (var i = 0; i < question.options!.length; i++) {
           final option = question.options![i];
-          print('🔍 [LoadQuestion Debug] Option $i: text="${option.text}", isCorrect=${option.isCorrect}');
+          print(
+            '🔍 [LoadQuestion Debug] Option $i: text="${option.text}", isCorrect=${option.isCorrect}',
+          );
         }
-        
+
         try {
           final correctOption = question.options!.firstWhere(
             (option) => option.isCorrect,
           );
-          print('🔍 [LoadQuestion Debug] Found correct option: text="${correctOption.text}", isCorrect=${correctOption.isCorrect}');
+          print(
+            '🔍 [LoadQuestion Debug] Found correct option: text="${correctOption.text}", isCorrect=${correctOption.isCorrect}',
+          );
           answerText = correctOption.text.toLowerCase();
           print('🔍 [LoadQuestion Debug] Extracted answer: "$answerText"');
         } catch (e) {
@@ -695,29 +728,34 @@ class QuestionBankFormProvider extends ChangeNotifier {
           print('🔍 [LoadQuestion Debug] All options checked:');
           for (var i = 0; i < question.options!.length; i++) {
             final opt = question.options![i];
-            print('🔍 [LoadQuestion Debug]   Option $i: text="${opt.text}", isCorrect=${opt.isCorrect}');
+            print(
+              '🔍 [LoadQuestion Debug]   Option $i: text="${opt.text}", isCorrect=${opt.isCorrect}',
+            );
           }
-          
+
           // Try to infer from option text if one matches "true" or "false"
           // This handles cases where is_correct flag wasn't set properly
           // We'll check both options and try to find which one matches the expected answer
           // or use the option order as a hint
           bool foundInferredAnswer = false;
-          
+
           // First, try to match with expectedAnswer if available
-          if (question.expectedAnswer != null && question.expectedAnswer!.isNotEmpty) {
+          if (question.expectedAnswer != null &&
+              question.expectedAnswer!.isNotEmpty) {
             final expectedLower = question.expectedAnswer!.toLowerCase().trim();
             for (var option in question.options!) {
               final normalizedText = option.text.toLowerCase().trim();
               if (normalizedText == expectedLower) {
                 answerText = normalizedText;
                 foundInferredAnswer = true;
-                print('🔍 [LoadQuestion Debug] ⚠️ Inferred answer from expectedAnswer match: "$answerText"');
+                print(
+                  '🔍 [LoadQuestion Debug] ⚠️ Inferred answer from expectedAnswer match: "$answerText"',
+                );
                 break;
               }
             }
           }
-          
+
           // If still not found, use the first option that matches "true" or "false"
           if (!foundInferredAnswer) {
             for (var option in question.options!) {
@@ -725,25 +763,33 @@ class QuestionBankFormProvider extends ChangeNotifier {
               if (normalizedText == 'true' || normalizedText == 'false') {
                 answerText = normalizedText;
                 foundInferredAnswer = true;
-                print('🔍 [LoadQuestion Debug] ⚠️ Inferred answer from option text (first match): "$answerText"');
-                print('🔍 [LoadQuestion Debug] ⚠️ WARNING: This may not be the correct answer!');
+                print(
+                  '🔍 [LoadQuestion Debug] ⚠️ Inferred answer from option text (first match): "$answerText"',
+                );
+                print(
+                  '🔍 [LoadQuestion Debug] ⚠️ WARNING: This may not be the correct answer!',
+                );
                 break;
               }
             }
           }
-          
+
           if (!foundInferredAnswer) {
-            print('🔍 [LoadQuestion Debug] Falling back to expectedAnswer: ${question.expectedAnswer}');
+            print(
+              '🔍 [LoadQuestion Debug] Falling back to expectedAnswer: ${question.expectedAnswer}',
+            );
             // No correct option found, fallback to expectedAnswer
             answerText = (question.expectedAnswer ?? '').toLowerCase();
           }
         }
       } else {
-        print('🔍 [LoadQuestion Debug] No options array, using expectedAnswer: ${question.expectedAnswer}');
+        print(
+          '🔍 [LoadQuestion Debug] No options array, using expectedAnswer: ${question.expectedAnswer}',
+        );
         // No options, use expectedAnswer
         answerText = (question.expectedAnswer ?? '').toLowerCase();
       }
-      
+
       print('🔍 [LoadQuestion Debug] Final answerText: "$answerText"');
       _correctAnswer = answerText;
       print('🔍 [LoadQuestion Debug] Set _correctAnswer to: "$_correctAnswer"');
@@ -751,7 +797,28 @@ class QuestionBankFormProvider extends ChangeNotifier {
       // For other question types, use expectedAnswer directly
       _correctAnswer = question.expectedAnswer ?? '';
     }
-    
+
+    if (question.questionType == QuestionType.matching &&
+        question.options != null &&
+        question.options!.isNotEmpty) {
+      final pairs = <Map<String, String>>[];
+      for (final option in question.options!) {
+        final text = option.text.trim();
+        if (text.isEmpty) continue;
+        String left = text;
+        String right = '';
+        for (final separator in const ['=>', '->', '|', ':']) {
+          final index = text.indexOf(separator);
+          if (index > 0 && index < text.length - separator.length) {
+            left = text.substring(0, index).trim();
+            right = text.substring(index + separator.length).trim();
+            break;
+          }
+        }
+        pairs.add({'left': left, 'right': right});
+      }
+      if (pairs.isNotEmpty) _matchingPairs = pairs;
+    }
     _explanation = question.explanation ?? '';
     _wordLimit = question.expectedWordCount;
     _currentStep = FormStep.basicInfo;
@@ -771,12 +838,15 @@ class QuestionBankFormProvider extends ChangeNotifier {
             ?.map((o) => QuestionOption(text: o.text, isCorrect: o.isCorrect))
             .toList() ??
         [];
-    
+
     // For True/False questions, get answer from options array (where is_correct = true)
     if (question.questionType == QuestionType.trueFalse) {
       // Find the option with isCorrect = true
       String answerText = '';
-      if (question.options != null && question.options!.isNotEmpty) {
+      final directAnswer = (question.expectedAnswer ?? '').trim().toLowerCase();
+      if (directAnswer == 'true' || directAnswer == 'false') {
+        answerText = directAnswer;
+      } else if (question.options != null && question.options!.isNotEmpty) {
         try {
           final correctOption = question.options!.firstWhere(
             (option) => option.isCorrect,
@@ -790,13 +860,13 @@ class QuestionBankFormProvider extends ChangeNotifier {
         // No options, use expectedAnswer
         answerText = (question.expectedAnswer ?? '').toLowerCase();
       }
-      
+
       _correctAnswer = answerText;
     } else {
       // For other question types, use expectedAnswer directly
       _correctAnswer = question.expectedAnswer ?? '';
     }
-    
+
     _explanation = question.explanation ?? '';
     _wordLimit = question.expectedWordCount;
     _currentStep = FormStep.basicInfo;

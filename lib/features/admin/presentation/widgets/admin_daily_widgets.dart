@@ -77,7 +77,15 @@ extension on ApiException {
 String adminStatusLabel(AppLocalizations l10n, String status) {
   switch (status.trim().toLowerCase()) {
     case 'present':
+    case 'marked':
       return l10n.translate('present');
+    case 'already':
+    case 'already_marked':
+      return l10n.translate('scan_already_marked');
+    case 'invalid':
+      return l10n.translate('scan_invalid_card');
+    case 'refused':
+      return l10n.translate('admin_scan_refused');
     case 'absent':
       return l10n.translate('absent');
     case 'late':
@@ -106,10 +114,13 @@ String adminStatusLabel(AppLocalizations l10n, String status) {
 Color adminStatusColor(BuildContext context, String status) {
   switch (status.trim().toLowerCase()) {
     case 'present':
+    case 'marked':
     case 'approved':
       return AppColors.primary;
     case 'absent':
     case 'rejected':
+    case 'invalid':
+    case 'refused':
       return AppColors.error;
     default:
       return AppColors.mutedOf(context);

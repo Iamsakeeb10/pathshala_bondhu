@@ -109,7 +109,7 @@ class TeacherDiary {
       submissionDate: json['submission_date'],
       title: json['title'] ?? '',
       description: json['description'],
-      attachment: json['attachment'],
+      attachment: json['attachment_url'] ?? json['attachment'],
       status: json['status'] ?? 'draft',
       createdAt: json['created_at'],
       updatedAt: json['updated_at'],
@@ -143,4 +143,3 @@ class DiarySubject {
     );
   }
 }
-

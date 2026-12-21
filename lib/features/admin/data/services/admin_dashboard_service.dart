@@ -42,24 +42,104 @@ class AdminDashboardService {
     return data;
   }
 
-  Future<int?> getStudentAttendanceCount() async {
+  Future<int?> getStudentAttendanceCount() =>
+      _getAttendanceCount(ApiEndpoints.adminStudentAttendance);
+
+  Future<int?> getTeacherAttendanceCount() =>
+      _getAttendanceCount(ApiEndpoints.adminTeacherAttendance);
+
+  Future<int?> _getAttendanceCount(String path) async {
     final today = _dateOnly(_now());
-    final data = await _getWithRetry<dynamic>(
-      ApiEndpoints.adminStudentAttendance,
-      queryParameters: {'date': today},
-      parse: (payload) => payload,
-    );
-    return _extractCount(data, presentOnly: true);
+    var total = 0;
+    var foundAny = false;
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final data = await _getWithRetry<dynamic>(
+        path,
+        queryParameters: {'date': today, if (page > 1) 'page': page},
+        parse: (payload) => payload,
+      );
+      page++;
+      if (data is! Map) {
+        final counted = _extractCount(data, presentOnly: true);
+        if (counted != null) return counted;
+        return null;
+      }
+      final map = _mapValue(data);
+      final summary = map['summary'];
+      if (summary is Map) {
+        final summaryMap = _mapValue(summary);
+        final present = _asInt(
+          summaryMap['present'] ??
+              summaryMap['present_count'] ??
+              summaryMap['attended'],
+        );
+        if (present != null) return present;
+      }
+      final direct = _asInt(
+        map['present'] ??
+            map['present_count'] ??
+            map['attended_count'] ??
+            map['marked_count'],
+      );
+      if (direct != null && !map.containsKey('data')) return direct;
+      final rows = _rowsFromAttendanceMap(map);
+      if (rows.isNotEmpty) {
+        foundAny = true;
+        final hasStatus = rows.any(
+          (row) =>
+              row.containsKey('status') ||
+              (row['attendance'] is Map &&
+                  (row['attendance'] as Map).containsKey('status')),
+        );
+        if (!hasStatus) {
+          total += rows.length;
+        } else {
+          for (final row in rows) {
+            final attendance = row['attendance'] is Map
+                ? _mapValue(row['attendance'])
+                : const <String, dynamic>{};
+            final status = (attendance['status'] ?? row['status'] ?? '')
+                .toString()
+                .toLowerCase()
+                .trim();
+            if (status == 'present' || status == 'late') total++;
+          }
+        }
+      }
+      final meta = map['meta'] is Map
+          ? _mapValue(map['meta'])
+          : map['pagination'] is Map
+          ? _mapValue(map['pagination'])
+          : const <String, dynamic>{};
+      final current =
+          _asInt(meta['current_page'] ?? map['current_page']) ?? page - 1;
+      final last = _asInt(meta['last_page'] ?? map['last_page']);
+      final next = meta['next_page_url'] ?? map['next_page_url'];
+      hasMore =
+          (last != null && current < last) ||
+          (last == null && next != null && next.toString().isNotEmpty);
+    }
+    if (foundAny) return total;
+    return null;
   }
 
-  Future<int?> getTeacherAttendanceCount() async {
-    final today = _dateOnly(_now());
-    final data = await _getWithRetry<dynamic>(
-      ApiEndpoints.adminTeacherAttendance,
-      queryParameters: {'date': today},
-      parse: (payload) => payload,
-    );
-    return _extractCount(data, presentOnly: true);
+  static List<Map<String, dynamic>> _rowsFromAttendanceMap(
+    Map<String, dynamic> map,
+  ) {
+    dynamic collection = map['data'] ?? map['attendances'] ?? map['items'];
+    if (collection is Map) {
+      collection =
+          collection['data'] ??
+          collection['attendances'] ??
+          collection['items'];
+    }
+    if (collection is! List) return const [];
+    return collection
+        .whereType<Map>()
+        .map((item) => _mapValue(item))
+        .toList(growable: false);
   }
 
   Future<int?> getPendingLeavesCount() async {
@@ -72,13 +152,67 @@ class AdminDashboardService {
   }
 
   Future<AdminDuesSummary> getUnpaidFeesSummary() async {
-    final data = await _getWithRetry<dynamic>(
-      ApiEndpoints.adminUnpaidMonthlyFees,
-      parse: (payload) => payload,
-    );
-    if (data is List) {
-      return AdminDuesSummary(count: data.length, amount: _sumAmounts(data));
+    final items = <dynamic>[];
+    final seen = <String>{};
+    var page = 1;
+    var hasMore = true;
+    int? reportedTotal;
+    dynamic lastData;
+    while (hasMore && page <= 50) {
+      final data = await _getWithRetry<dynamic>(
+        ApiEndpoints.adminUnpaidMonthlyFees,
+        queryParameters: {if (page > 1) 'page': page},
+        parse: (payload) => payload,
+      );
+      lastData = data;
+      if (data is List) {
+        for (final item in data) {
+          if (item is Map) {
+            final id = AdminJsonKey.stringId(item);
+            if (id.isEmpty || seen.add(id)) items.add(item);
+          } else {
+            items.add(item);
+          }
+        }
+        hasMore = false;
+        page++;
+        break;
+      }
+      if (data is! Map) break;
+      final map = _mapValue(data);
+      final rows = _rowsFromAttendanceMap({
+        ...map,
+        'data': map['monthly_fees'] ?? map['unpaid_fees'] ?? map['data'],
+      });
+      for (final row in rows) {
+        final id = AdminJsonKey.stringId(row);
+        if (id.isEmpty || seen.add(id)) items.add(row);
+      }
+      final meta = map['meta'] is Map
+          ? _mapValue(map['meta'])
+          : map['pagination'] is Map
+          ? _mapValue(map['pagination'])
+          : const <String, dynamic>{};
+      final total = _asInt(meta['total'] ?? map['total']);
+      if (total != null && total > 0) reportedTotal = total;
+      final current =
+          _asInt(meta['current_page'] ?? map['current_page']) ?? page;
+      final last = _asInt(meta['last_page'] ?? map['last_page']);
+      final next = meta['next_page_url'] ?? map['next_page_url'];
+      hasMore =
+          rows.isNotEmpty &&
+          ((last != null && current < last) ||
+              (last == null && next != null && next.toString().isNotEmpty));
+      page++;
     }
+    if (items.isNotEmpty) {
+      final amount = _sumAmounts(items);
+      final count = reportedTotal != null && reportedTotal > items.length
+          ? reportedTotal
+          : items.length;
+      return AdminDuesSummary(count: count, amount: amount);
+    }
+    final data = lastData;
     if (data is! Map) return const AdminDuesSummary();
     final map = _mapValue(data);
     final count =
@@ -308,5 +442,25 @@ class AdminDashboardService {
       kind: ApiErrorKind.unknown,
       message: 'Something went wrong. Please try again.',
     );
+  }
+}
+
+class AdminJsonKey {
+  const AdminJsonKey._();
+
+  static String stringId(Map<dynamic, dynamic> row) {
+    for (final key in const ['id', 'monthly_fee_id', 'fee_id']) {
+      final value = row[key];
+      if (value != null && value.toString().trim().isNotEmpty) {
+        return value.toString().trim();
+      }
+    }
+    final student = row['student_id'] ?? row['student'];
+    final month = row['month'] ?? row['payment_month'];
+    final year = row['payment_year'] ?? row['year'];
+    if (student != null && month != null && year != null) {
+      return '$student|$month|$year';
+    }
+    return '';
   }
 }

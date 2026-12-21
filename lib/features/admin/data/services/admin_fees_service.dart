@@ -215,12 +215,15 @@ class AdminFeesService {
     final payload = await _api.postJson(
       ApiEndpoints.adminFeeCollections,
       data: {
-        'class_id': classId,
-        'student_id': studentId,
+        'class_id': _idValue(classId),
+        'student_id': _idValue(studentId),
         'date': date,
         'fees': fees
             .map(
-              (line) => {'fee_type_id': line.feeTypeId, 'amount': line.amount},
+              (line) => {
+                'fee_type_id': _idValue(line.feeTypeId),
+                'amount': line.amount,
+              },
             )
             .toList(growable: false),
       },
@@ -255,11 +258,14 @@ class AdminFeesService {
     final payload = await _api.putJson(
       ApiEndpoints.adminFinance(id),
       data: {
-        'student_id': studentId,
+        'student_id': _idValue(studentId),
         'date': date,
         'fees': fees
             .map(
-              (line) => {'fee_type_id': line.feeTypeId, 'amount': line.amount},
+              (line) => {
+                'fee_type_id': _idValue(line.feeTypeId),
+                'amount': line.amount,
+              },
             )
             .toList(growable: false),
       },
@@ -389,10 +395,10 @@ class AdminFeesService {
       'delivery_channel': deliveryChannel,
     };
     if (audience == 'class' && classId != null && classId.isNotEmpty) {
-      data['class_id'] = classId;
+      data['class_id'] = _idValue(classId);
     }
     if (audience == 'individual' && userIds != null && userIds.isNotEmpty) {
-      data['user_ids'] = userIds;
+      data['user_ids'] = userIds.map(_idValue).toList(growable: false);
     }
     final payload = await _api.postJson(
       ApiEndpoints.adminNotificationsSend,
@@ -424,4 +430,6 @@ class AdminFeesService {
     }
     return const [];
   }
+
+  static Object _idValue(String? id) => int.tryParse(id ?? '') ?? id ?? '';
 }

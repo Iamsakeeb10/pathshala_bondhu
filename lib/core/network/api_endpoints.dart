@@ -289,6 +289,7 @@ class ApiEndpoints {
   static const String adminResultCreateOptions = '/admin/results/create';
   static const String adminResultStoreStudent = '/admin/results/store-student';
   static String adminResult(String id) => '/admin/results/$id';
+  static String adminResultEditOptions(String id) => '/admin/results/$id/edit';
   static String adminResultDetails(String student, String exam) =>
       '/admin/results/details/$student/$exam';
   static const String adminResultsPublishList = '/admin/results/publish-list';

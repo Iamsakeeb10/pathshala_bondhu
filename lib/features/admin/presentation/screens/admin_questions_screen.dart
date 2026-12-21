@@ -35,8 +35,8 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
   bool _forbidden = false;
   String? _error;
   String? _moreError;
+  List<AdminQuestionSummary> _allItems = const [];
   List<AdminQuestionSummary> _items = const [];
-  int _page = 1;
   bool _hasMore = false;
   List<AdminOption> _classes = const [];
   List<AdminOption> _subjects = const [];
@@ -146,7 +146,6 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
       return;
     }
     if (!mounted) return;
-    final nextPage = more ? _page + 1 : 1;
     setState(() {
       if (more) {
         _loadingMore = true;
@@ -158,22 +157,36 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
       }
     });
     try {
-      final page = await _service.getQuestions(
-        search: _search.text.trim(),
-        classId: _classId,
-        subjectId: _subjectId,
-        examId: _examId,
-        questionType: _questionType,
-        difficulty: _difficulty,
-        page: nextPage,
-      );
+      if (more) {
+        if (!mounted) return;
+        setState(() {
+          _loadingMore = false;
+          _hasMore = false;
+          _loading = false;
+          _applyLocalFilters();
+        });
+        return;
+      }
+      final loaded = <AdminQuestionSummary>[];
+      final seen = <String>{};
+      var pageNumber = 1;
+      var hasMorePages = true;
+      while (hasMorePages && pageNumber <= 50) {
+        final page = await _service.getQuestions(page: pageNumber);
+        for (final item in page.items) {
+          if (seen.add(item.id)) loaded.add(item);
+        }
+        hasMorePages =
+            page.hasMore && page.items.isNotEmpty && page.page >= pageNumber;
+        pageNumber++;
+      }
       if (!mounted) return;
       setState(() {
-        _items = more ? [..._items, ...page.items] : page.items;
-        _page = page.page;
-        _hasMore = page.hasMore;
+        _allItems = loaded;
+        _hasMore = false;
         _loading = false;
         _loadingMore = false;
+        _applyLocalFilters();
       });
     } catch (error) {
       if (!mounted) return;
@@ -190,9 +203,40 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     }
   }
 
+  void _applyLocalFilters() {
+    final query = _search.text.trim().toLowerCase();
+    _items = _allItems
+        .where((item) {
+          if (_classId != null && (item.classId ?? '') != _classId)
+            return false;
+          if (_subjectId != null && (item.subjectId ?? '') != _subjectId) {
+            return false;
+          }
+          if (_examId != null && (item.examId ?? '') != _examId) return false;
+          if (_questionType != null && (item.type ?? '') != _questionType) {
+            return false;
+          }
+          if (_difficulty != null && (item.difficulty ?? '') != _difficulty) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return [
+            item.text,
+            item.className ?? '',
+            item.subjectName ?? '',
+            item.examName ?? '',
+            item.type ?? '',
+            item.difficulty ?? '',
+          ].join(' ').toLowerCase().contains(query);
+        })
+        .toList(growable: false);
+  }
+
   void _applyFilter(VoidCallback update) {
-    setState(update);
-    _load();
+    setState(() {
+      update();
+      _applyLocalFilters();
+    });
   }
 
   void _clearFilters() {
@@ -203,8 +247,8 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
       _questionType = null;
       _difficulty = null;
       _search.clear();
+      _applyLocalFilters();
     });
-    _load();
   }
 
   String _questionTypeLabel(AppLocalizations l10n, String? raw) {
@@ -583,7 +627,7 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
                     : IconButton(
                         onPressed: () {
                           _search.clear();
-                          _load();
+                          setState(_applyLocalFilters);
                         },
                         icon: const Icon(Icons.close_rounded),
                       ),

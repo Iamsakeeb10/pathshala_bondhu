@@ -4,6 +4,7 @@ const List<String> adminStudentsModules = [
   'students',
   'students_admissions',
   'students & admissions',
+  'studentsadmissions',
   'admissions',
 ];
 
@@ -27,80 +28,119 @@ bool canAdminAction(
   return permissions.matchesModule(modules, action);
 }
 
+bool _matchesFeature(AdminAccessPolicy policy, List<String> names) {
+  return policy.features.matchesAny(names);
+}
+
 bool canManageStudents(AdminAccessPolicy policy, AdminAction action) =>
     canAdminAction(policy, adminStudentsModules, action);
 
 bool canManageParents(AdminAccessPolicy policy, AdminAction action) =>
+    _matchesFeature(policy, const ['parent_management', 'Parent management']) &&
     canAdminAction(policy, adminParentsModules, action);
 
 const List<String> adminFeesModules = [
   'fee_collection',
   'feecollection',
+  'fee collection',
   'fees',
   'fee',
   'monthly_fees',
   'monthlyfees',
-  'fee collection',
 ];
 
 const List<String> adminFinanceModules = [
   'expenses_finance',
   'expensesfinance',
+  'expenses & finance',
   'expenses',
+  'expense',
   'finances',
   'finance',
   'income_expense',
   'accounting',
-  'expenses & finance',
 ];
 
 const List<String> adminNotificationsModules = [
   'sms_notifications',
   'smsnotifications',
+  'sms & notifications',
   'notifications',
   'notification',
   'sms',
-  'sms & notifications',
+  'notices',
 ];
 
-bool canManageFees(AdminAccessPolicy policy, AdminAction action) =>
-    canAdminAction(policy, adminFeesModules, action);
+bool canManageFees(AdminAccessPolicy policy, AdminAction action) {
+  if (action != AdminAction.view && !policy.canSeeFinance) return false;
+  return _matchesFeature(policy, const [
+        'fee_collection',
+        'Fee collection',
+        'fees',
+      ]) &&
+      canAdminAction(policy, adminFeesModules, action);
+}
 
-bool canManageFinances(AdminAccessPolicy policy, AdminAction action) =>
-    canAdminAction(policy, adminFinanceModules, action);
+bool canManageFinances(AdminAccessPolicy policy, AdminAction action) {
+  if (action != AdminAction.view && !policy.canSeeFinance) return false;
+  return _matchesFeature(policy, const [
+        'expenses_finance',
+        'Expenses & finance',
+        'expenses',
+        'finance',
+      ]) &&
+      canAdminAction(policy, adminFinanceModules, action);
+}
 
-bool canSendNotifications(AdminAccessPolicy policy, AdminAction action) =>
-    canAdminAction(policy, adminNotificationsModules, action);
+bool canSendNotifications(AdminAccessPolicy policy, AdminAction action) {
+  if (!_matchesFeature(policy, const [
+    'sms_notifications',
+    'SMS & notifications',
+    'notifications',
+  ])) {
+    return false;
+  }
+  return canAdminAction(policy, adminNotificationsModules, action);
+}
 
 const List<String> adminStudentAttendanceModules = [
   'student_attendance',
   'studentattendance',
-  'attendance',
   'student attendance',
+  'attendance',
 ];
 
 const List<String> adminTeacherAttendanceModules = [
   'teacher_attendance',
   'teacherattendance',
-  'attendance',
   'teacher attendance',
+  'attendance',
 ];
 
 const List<String> adminLeaveModules = [
   'leave_management',
   'leavemanagement',
+  'leave management',
   'leaves',
   'leave',
-  'leave management',
 ];
 
 bool canManageStudentAttendance(AdminAccessPolicy policy, AdminAction action) =>
+    _matchesFeature(policy, const [
+      'student_attendance',
+      'Student attendance',
+    ]) &&
     canAdminAction(policy, adminStudentAttendanceModules, action);
 
 bool canManageTeacherAttendance(AdminAccessPolicy policy, AdminAction action) =>
+    _matchesFeature(policy, const [
+      'teacher_attendance',
+      'Teacher attendance',
+    ]) &&
     canAdminAction(policy, adminTeacherAttendanceModules, action);
 
 bool canManageLeaves(AdminAccessPolicy policy, AdminAction action) =>
+    _matchesFeature(policy, const ['leave_management', 'Leave management']) &&
     canAdminAction(policy, adminLeaveModules, action);
 
 bool canViewNotifications(AdminAccessPolicy policy) {
@@ -110,12 +150,23 @@ bool canViewNotifications(AdminAccessPolicy policy) {
       policy.isRouteDenied('/admin/notifications/send')) {
     return false;
   }
-  if (!policy.features.matchesAny(const [
+  return true;
+}
+
+bool canOpenAdminInbox(AdminAccessPolicy policy) {
+  if (policy.isRouteDenied('/admin/notifications')) return false;
+  if (policy.session.access == null) return true;
+  return canViewNotifications(policy) || canViewNotificationHistory(policy);
+}
+
+bool canViewNotificationHistory(AdminAccessPolicy policy) {
+  if (policy.isRouteDenied('/admin/notifications/history')) return false;
+  if (!_matchesFeature(policy, const [
     'sms_notifications',
     'SMS & notifications',
     'notifications',
   ])) {
     return false;
   }
-  return true;
+  return canAdminAction(policy, adminNotificationsModules, AdminAction.view);
 }

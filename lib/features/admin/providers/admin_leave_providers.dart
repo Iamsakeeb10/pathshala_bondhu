@@ -81,12 +81,40 @@ class AdminLeaveListProvider extends ChangeNotifier {
     }
     _notify();
     try {
-      final result = await service.getLeaves(
-        status: status,
-        who: who,
-        studentId: studentId,
-        page: target,
-      );
+      AdminLeavePage result;
+      if ((studentId ?? '').isNotEmpty && !more) {
+        final loaded = <AdminLeave>[];
+        final seen = <String>{};
+        var pageNumber = 1;
+        var hasMorePages = true;
+        while (hasMorePages && pageNumber <= 50) {
+          final current = await service.getLeaves(
+            status: status,
+            who: who,
+            studentId: studentId,
+            page: pageNumber,
+          );
+          for (final item in current.items) {
+            if (seen.add(item.id)) loaded.add(item);
+          }
+          hasMorePages =
+              current.info.hasMore &&
+              current.items.isNotEmpty &&
+              current.info.page >= pageNumber;
+          pageNumber++;
+        }
+        result = AdminLeavePage(
+          items: loaded,
+          info: AdminPageInfo(page: 1, total: loaded.length, hasMore: false),
+        );
+      } else {
+        result = await service.getLeaves(
+          status: status,
+          who: who,
+          studentId: studentId,
+          page: target,
+        );
+      }
       if (generation != _generation) return;
       if (more) {
         final ids = items.map((item) => item.id).toSet();

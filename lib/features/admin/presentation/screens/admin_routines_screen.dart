@@ -39,6 +39,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
 
   List<AdminOption> _classes = const [];
   String? _classId;
+  bool _classesLoaded = false;
 
   bool _classLoading = true;
   bool _classForbidden = false;
@@ -61,16 +62,101 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   bool _diaryMoreLoading = false;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
-  bool _can(AdminAction action) => canViewAdminRoutines(_policy, action);
+  bool _canClass(AdminAction action) =>
+      canViewAdminClassRoutines(_policy, action);
+  bool _canExam(AdminAction action) =>
+      canViewAdminExamRoutines(_policy, action);
+  bool _canDiary(AdminAction action) => canViewAdminDiary(_policy, action);
 
   @override
   void initState() {
     super.initState();
-    _tab = widget.initialTab == 'diary' || widget.initialTab == 'exam'
+    _service = widget.service ?? AdminV1Service();
+    final wanted = widget.initialTab == 'diary' || widget.initialTab == 'exam'
         ? widget.initialTab
         : 'class';
-    _service = widget.service ?? AdminV1Service();
-    _loadClassRoutines();
+    if (wanted == 'diary' && _canDiary(AdminAction.view)) {
+      _tab = 'diary';
+    } else if (wanted == 'exam' && _canExam(AdminAction.view)) {
+      _tab = 'exam';
+    } else if (_canClass(AdminAction.view)) {
+      _tab = 'class';
+    } else if (_canExam(AdminAction.view)) {
+      _tab = 'exam';
+    } else if (_canDiary(AdminAction.view)) {
+      _tab = 'diary';
+    } else {
+      _tab = 'class';
+    }
+    _loadTab();
+  }
+
+  Future<void> _ensureClasses({bool force = false}) async {
+    if (_classesLoaded && !force) return;
+    _classesLoaded = true;
+    try {
+      final classes = await _service.getClassBatches();
+      if (!mounted) return;
+      final options = classes
+          .map(
+            (item) => AdminOption(
+              id: item.id,
+              label: item.name.isEmpty ? item.id : item.name,
+            ),
+          )
+          .toList(growable: false);
+      if (options.isNotEmpty) {
+        _classes = options;
+        _classId ??= options.first.id;
+        setState(() {});
+      }
+    } catch (_) {
+      // Screens can still load without the class list.
+    }
+  }
+
+  void _mergeClassesFromRoutines(List<AdminRoutinePeriod> routines) {
+    final merged = <String, AdminOption>{
+      for (final option in _classes) option.id: option,
+    };
+    for (final period in routines) {
+      final id = (period.classId ?? '').trim();
+      final name = (period.className ?? '').trim();
+      if (id.isEmpty || merged.containsKey(id)) continue;
+      merged[id] = AdminOption(id: id, label: name.isEmpty ? id : name);
+    }
+    if (merged.length != _classes.length) {
+      _classes = merged.values.toList(growable: false);
+    }
+  }
+
+  void _mergeClassesFromDiaries(List<AdminDiaryEntry> diaries) {
+    final merged = <String, AdminOption>{
+      for (final option in _classes) option.id: option,
+    };
+    for (final entry in diaries) {
+      final id = (entry.classId ?? '').trim();
+      final name = (entry.className ?? '').trim();
+      if (id.isEmpty || merged.containsKey(id)) continue;
+      merged[id] = AdminOption(id: id, label: name.isEmpty ? id : name);
+    }
+    if (merged.length != _classes.length) {
+      _classes = merged.values.toList(growable: false);
+    }
+  }
+
+  Future<void> _loadTab() async {
+    switch (_tab) {
+      case 'exam':
+        await _loadExamRoutines();
+        break;
+      case 'diary':
+        await _loadDiaries();
+        break;
+      default:
+        await _loadClassRoutines();
+        break;
+    }
   }
 
   Future<void> _loadClassRoutines() async {
@@ -81,33 +167,14 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
       _classForbidden = false;
     });
     try {
-      final classes = _classes.isEmpty
-          ? await _service.getClassBatches()
-          : const <AdminClassBatch>[];
-      final options = _classes.isNotEmpty
-          ? _classes
-          : classes
-                .map(
-                  (item) => AdminOption(
-                    id: item.id,
-                    label: item.name.isEmpty ? item.id : item.name,
-                  ),
-                )
-                .toList(growable: false);
-      final selected =
-          _classId ?? (options.isNotEmpty ? options.first.id : null);
-      final routines = selected == null
-          ? const <AdminRoutinePeriod>[]
-          : await _service.getClassRoutines(classId: selected);
+      await _ensureClasses();
+      final routines = await _service.getClassRoutines(classId: _classId);
       if (!mounted) return;
+      _mergeClassesFromRoutines(routines);
       setState(() {
-        _classes = options;
-        _classId = selected;
         _classRoutines = routines;
         _classLoading = false;
       });
-      if (_tab == 'diary' && !_diaryLoaded) await _loadDiaries();
-      if (_tab == 'exam' && !_examLoaded) await _loadExamRoutines();
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -122,31 +189,14 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
     if (classId == null || classId == _classId) return;
     setState(() {
       _classId = classId;
-      _classLoading = true;
-      _classError = null;
       _classRoutines = const [];
-      _diaryLoaded = false;
+      _examRoutines = const [];
       _diaries = const [];
       _examLoaded = false;
-      _examRoutines = const [];
+      _diaryLoaded = false;
+      _diaryPage = 1;
     });
-    try {
-      final routines = await _service.getClassRoutines(classId: classId);
-      if (!mounted) return;
-      setState(() {
-        _classRoutines = routines;
-        _classLoading = false;
-      });
-      if (_tab == 'diary') await _loadDiaries();
-      if (_tab == 'exam') await _loadExamRoutines();
-    } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _classForbidden = isAdminApiForbidden(error);
-        _classError = adminErrorText(error);
-        _classLoading = false;
-      });
-    }
+    await _loadTab();
   }
 
   Future<void> _loadExamRoutines() async {
@@ -157,8 +207,10 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
       _examForbidden = false;
     });
     try {
+      await _ensureClasses();
       final routines = await _service.getExamRoutines(classId: _classId);
       if (!mounted) return;
+      _mergeClassesFromRoutines(routines);
       setState(() {
         _examRoutines = routines;
         _examLoaded = true;
@@ -188,8 +240,10 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
       }
     });
     try {
+      await _ensureClasses();
       final page = await _service.getDiaries(classId: _classId, page: nextPage);
       if (!mounted) return;
+      _mergeClassesFromDiaries(page.items);
       setState(() {
         _diaries = more ? [..._diaries, ...page.items] : page.items;
         _diaryPage = page.page;
@@ -208,6 +262,34 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
         _diaryMoreLoading = false;
       });
     }
+  }
+
+  List<AdminRoutinePeriod> _visibleRoutines(List<AdminRoutinePeriod> routines) {
+    final selected = _classId;
+    if (selected == null || selected.isEmpty) return routines;
+    final hasClassIds = routines.any(
+      (item) => (item.classId ?? '').trim().isNotEmpty,
+    );
+    if (!hasClassIds) return routines;
+    return routines
+        .where(
+          (item) => (item.classId ?? '').isEmpty || item.classId == selected,
+        )
+        .toList(growable: false);
+  }
+
+  List<AdminDiaryEntry> _visibleDiaries() {
+    final selected = _classId;
+    if (selected == null || selected.isEmpty) return _diaries;
+    final hasClassIds = _diaries.any(
+      (item) => (item.classId ?? '').trim().isNotEmpty,
+    );
+    if (!hasClassIds) return _diaries;
+    return _diaries
+        .where(
+          (item) => (item.classId ?? '').isEmpty || item.classId == selected,
+        )
+        .toList(growable: false);
   }
 
   Future<void> _openRoutineForm([AdminRoutinePeriod? period]) async {
@@ -319,8 +401,11 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final canCreate = _can(AdminAction.create);
-    final canEdit = _can(AdminAction.edit);
+    final canCreate = _canClass(AdminAction.create);
+    final canEdit = _canClass(AdminAction.edit);
+    final showClass = _canClass(AdminAction.view);
+    final showExam = _canExam(AdminAction.view);
+    final showDiary = _canDiary(AdminAction.view);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
@@ -331,7 +416,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
               if (_tab == 'class' && canCreate)
                 IconButton(
                   tooltip: l10n.translate('admin_new_period'),
-                  onPressed: _classes.isEmpty ? null : () => _openRoutineForm(),
+                  onPressed: () => _openRoutineForm(),
                   icon: const Icon(Icons.add_rounded),
                 ),
             ],
@@ -340,35 +425,47 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
               children: [
-                AppFilterChipRow(
-                  children: [
-                    AppFilterChip(
-                      label: l10n.translate('admin_class_routine'),
-                      selected: _tab == 'class',
-                      onTap: () => setState(() => _tab = 'class'),
-                    ),
-                    AppFilterChip(
-                      label: l10n.translate('admin_exam_routine'),
-                      selected: _tab == 'exam',
-                      onTap: () {
-                        setState(() => _tab = 'exam');
-                        if (!_examLoaded) _loadExamRoutines();
-                      },
-                    ),
-                    AppFilterChip(
-                      label: l10n.translate('admin_class_diary'),
-                      selected: _tab == 'diary',
-                      onTap: () {
-                        setState(() => _tab = 'diary');
-                        if (!_diaryLoaded) _loadDiaries();
-                      },
-                    ),
-                  ],
-                ),
+                if (showClass || showExam || showDiary)
+                  AppFilterChipRow(
+                    children: [
+                      if (showClass)
+                        AppFilterChip(
+                          label: l10n.translate('admin_class_routine'),
+                          selected: _tab == 'class',
+                          onTap: () {
+                            setState(() => _tab = 'class');
+                            if (_classRoutines.isEmpty) _loadClassRoutines();
+                          },
+                        ),
+                      if (showExam)
+                        AppFilterChip(
+                          label: l10n.translate('admin_exam_routine'),
+                          selected: _tab == 'exam',
+                          onTap: () {
+                            setState(() => _tab = 'exam');
+                            if (!_examLoaded) _loadExamRoutines();
+                          },
+                        ),
+                      if (showDiary)
+                        AppFilterChip(
+                          label: l10n.translate('admin_class_diary'),
+                          selected: _tab == 'diary',
+                          onTap: () {
+                            setState(() => _tab = 'diary');
+                            if (!_diaryLoaded) _loadDiaries();
+                          },
+                        ),
+                    ],
+                  ),
                 SizedBox(height: 12.h),
-                if (_tab == 'class') _classRoutineSection(l10n, canEdit),
-                if (_tab == 'exam') _examRoutineSection(l10n),
-                if (_tab == 'diary') _diarySection(l10n),
+                if (_tab == 'class' && showClass)
+                  _classRoutineSection(l10n, canEdit)
+                else if (_tab == 'exam' && showExam)
+                  _examRoutineSection(l10n)
+                else if (_tab == 'diary' && showDiary)
+                  _diarySection(l10n)
+                else
+                  const AdminForbiddenState(),
               ],
             ),
           ),
@@ -382,7 +479,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: 12.h),
       child: DropdownButtonFormField<String>(
-        value: _classId,
+        value: _classes.any((item) => item.id == _classId) ? _classId : null,
         isExpanded: true,
         decoration: InputDecoration(
           labelText: AppLocalizations.of(
@@ -405,16 +502,17 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   }
 
   Widget _classRoutineSection(AppLocalizations l10n, bool canEdit) {
+    final routines = _visibleRoutines(_classRoutines);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _classSelector(),
         AdminAsyncBody(
           loading: _classLoading,
-          hasData: _classRoutines.isNotEmpty,
+          hasData: routines.isNotEmpty,
           forbidden: _classForbidden,
           error: _classError,
-          empty: _classRoutines.isEmpty,
+          empty: routines.isEmpty,
           emptyMessage: l10n.translate('admin_no_routines'),
           emptyIcon: Icons.calendar_view_week_outlined,
           onRetry: _loadClassRoutines,
@@ -431,7 +529,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                     ),
                   ),
                 _routinesList(
-                  _classRoutines,
+                  routines,
                   onTap: canEdit ? (period) => _openRoutineForm(period) : null,
                 ),
               ],
@@ -443,16 +541,17 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   }
 
   Widget _examRoutineSection(AppLocalizations l10n) {
+    final routines = _visibleRoutines(_examRoutines);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _classSelector(),
         AdminAsyncBody(
           loading: _examLoading && !_examLoaded,
-          hasData: _examRoutines.isNotEmpty,
+          hasData: routines.isNotEmpty,
           forbidden: _examForbidden,
           error: _examError,
-          empty: _examRoutines.isEmpty,
+          empty: routines.isEmpty,
           emptyMessage: l10n.translate('admin_no_routines'),
           emptyIcon: Icons.event_note_outlined,
           onRetry: _loadExamRoutines,
@@ -468,7 +567,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                       onRetry: _loadExamRoutines,
                     ),
                   ),
-                _routinesList(_examRoutines),
+                _routinesList(routines),
               ],
             ),
           ),
@@ -477,10 +576,33 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
     );
   }
 
+  String _dayLabel(AppLocalizations l10n, String? day) {
+    final raw = (day ?? '').trim();
+    switch (raw.toLowerCase()) {
+      case 'sunday':
+        return l10n.translate('sunday');
+      case 'monday':
+        return l10n.translate('monday');
+      case 'tuesday':
+        return l10n.translate('tuesday');
+      case 'wednesday':
+        return l10n.translate('wednesday');
+      case 'thursday':
+        return l10n.translate('thursday');
+      case 'friday':
+        return l10n.translate('friday');
+      case 'saturday':
+        return l10n.translate('saturday');
+      default:
+        return raw;
+    }
+  }
+
   Widget _routinesList(
     List<AdminRoutinePeriod> routines, {
     void Function(AdminRoutinePeriod)? onTap,
   }) {
+    final l10n = AppLocalizations.of(context)!;
     return AppGroupedCard(
       children: [
         for (final period in routines)
@@ -493,7 +615,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                   if ((period.className ?? '').trim().isNotEmpty)
                     period.className!.trim(),
                 ].join(' · ').trim().isEmpty
-                ? AppLocalizations.of(context)!.translate('not_available')
+                ? l10n.translate('not_available')
                 : [
                     if ((period.subjectName ?? '').trim().isNotEmpty)
                       period.subjectName!.trim(),
@@ -501,7 +623,8 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                       period.className!.trim(),
                   ].join(' · '),
             subtitle: [
-              if ((period.day ?? '').trim().isNotEmpty) period.day!.trim(),
+              if ((period.day ?? '').trim().isNotEmpty)
+                _dayLabel(l10n, period.day),
               [
                 _shortTime(period.startTime),
                 _shortTime(period.endTime),
@@ -509,7 +632,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
               if ((period.teacherName ?? '').trim().isNotEmpty)
                 period.teacherName!.trim(),
               if ((period.roomNumber ?? '').trim().isNotEmpty)
-                '${AppLocalizations.of(context)!.translate('admin_room')} ${period.roomNumber!.trim()}',
+                '${l10n.translate('admin_room')} ${period.roomNumber!.trim()}',
             ].where((part) => part.isNotEmpty).join(' · '),
             onTap: onTap == null ? null : () => onTap(period),
           ),
@@ -524,16 +647,17 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   }
 
   Widget _diarySection(AppLocalizations l10n) {
+    final diaries = _visibleDiaries();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _classSelector(),
         AdminAsyncBody(
           loading: _diaryLoading && !_diaryLoaded,
-          hasData: _diaries.isNotEmpty,
+          hasData: diaries.isNotEmpty,
           forbidden: _diaryForbidden,
           error: _diaryError,
-          empty: _diaries.isEmpty,
+          empty: diaries.isEmpty,
           emptyMessage: l10n.translate('admin_no_diary_entries'),
           emptyIcon: Icons.menu_book_outlined,
           onRetry: _loadDiaries,
@@ -560,7 +684,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                     ),
                   AppGroupedCard(
                     children: [
-                      for (final entry in _diaries)
+                      for (final entry in diaries)
                         AppListRow(
                           icon: Icons.menu_book_outlined,
                           title: entry.title.isEmpty
@@ -762,6 +886,27 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
     }
   }
 
+  static String _localizedDay(AppLocalizations l10n, String day) {
+    switch (day.toLowerCase()) {
+      case 'sunday':
+        return l10n.translate('sunday');
+      case 'monday':
+        return l10n.translate('monday');
+      case 'tuesday':
+        return l10n.translate('tuesday');
+      case 'wednesday':
+        return l10n.translate('wednesday');
+      case 'thursday':
+        return l10n.translate('thursday');
+      case 'friday':
+        return l10n.translate('friday');
+      case 'saturday':
+        return l10n.translate('saturday');
+      default:
+        return day;
+    }
+  }
+
   static Object _idValue(String id) => int.tryParse(id) ?? id;
 
   @override
@@ -906,7 +1051,7 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
               children: [
                 for (final day in _days)
                   AppFilterChip(
-                    label: day,
+                    label: _localizedDay(l10n, day),
                     selected: _daysSelected.contains(day),
                     onTap: () {
                       setState(() {

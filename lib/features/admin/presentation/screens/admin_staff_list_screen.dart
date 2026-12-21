@@ -41,8 +41,8 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
   bool _forbidden = false;
   String? _error;
   String? _moreError;
+  List<AdminPerson> _allItems = const [];
   List<AdminPerson> _items = const [];
-  int _page = 1;
   bool _hasMore = false;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
@@ -72,7 +72,6 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
       });
       return;
     }
-    final nextPage = more ? _page + 1 : 1;
     if (!mounted) return;
     setState(() {
       if (more) {
@@ -85,17 +84,35 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
       }
     });
     try {
-      final query = _search.text.trim();
-      final AdminPage<AdminPerson> page = _isTeacher
-          ? await _service.getTeachers(search: query, page: nextPage)
-          : await _service.getEmployees(search: query, page: nextPage);
+      if (more && _allItems.isNotEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _loadingMore = false;
+          _loading = false;
+          _hasMore = false;
+          _applyFilter();
+        });
+        return;
+      }
+      final loaded = <AdminPerson>[];
+      var pageNumber = 1;
+      var hasMore = true;
+      while (hasMore && pageNumber <= 50) {
+        final AdminPage<AdminPerson> page = _isTeacher
+            ? await _service.getTeachers(page: pageNumber)
+            : await _service.getEmployees(page: pageNumber);
+        loaded.addAll(page.items);
+        hasMore =
+            page.hasMore && page.items.isNotEmpty && page.page >= pageNumber;
+        pageNumber++;
+      }
       if (!mounted) return;
       setState(() {
-        _items = more ? [..._items, ...page.items] : page.items;
-        _page = page.page;
-        _hasMore = page.hasMore;
+        _allItems = loaded;
+        _hasMore = false;
         _loading = false;
         _loadingMore = false;
+        _applyFilter();
       });
     } catch (error) {
       if (!mounted) return;
@@ -110,6 +127,27 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
         _loadingMore = false;
       });
     }
+  }
+
+  void _applyFilter() {
+    final query = _search.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      _items = _allItems;
+      return;
+    }
+    _items = _allItems
+        .where(
+          (person) => [
+            person.name,
+            person.id,
+            person.designation ?? '',
+            person.department ?? '',
+            person.email ?? '',
+            person.phone ?? '',
+            person.joiningDate ?? '',
+          ].join(' ').toLowerCase().contains(query),
+        )
+        .toList(growable: false);
   }
 
   Future<void> _openDetail(AdminPerson person) async {
@@ -139,6 +177,11 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
             (
               l10n.translate('admin_joining_date'),
               adminDateDisplay(detail.joiningDate),
+            ),
+          if (detail.salary != null && detail.salary! > 0)
+            (
+              l10n.translate('admin_salary'),
+              widget.session.canSeeFinance ? adminMoney(detail.salary!) : '—',
             ),
         ];
         return Padding(
@@ -227,7 +270,7 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
             child: TextField(
               controller: _search,
               textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _load(),
+              onSubmitted: (_) => setState(_applyFilter),
               decoration: InputDecoration(
                 hintText: l10n.translate('admin_search'),
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -236,7 +279,7 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
                     : IconButton(
                         onPressed: () {
                           _search.clear();
-                          _load();
+                          setState(_applyFilter);
                         },
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -297,6 +340,17 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
                                   person.phone!.trim(),
                                 if ((person.email ?? '').trim().isNotEmpty)
                                   person.email!.trim(),
+                                if (!_isTeacher &&
+                                    (person.joiningDate ?? '')
+                                        .trim()
+                                        .isNotEmpty)
+                                  adminDateDisplay(person.joiningDate),
+                                if (!_isTeacher &&
+                                    person.salary != null &&
+                                    person.salary! > 0)
+                                  widget.session.canSeeFinance
+                                      ? adminMoney(person.salary!)
+                                      : '—',
                               ].join(' · '),
                               onTap: () => _openDetail(person),
                             ),

@@ -267,6 +267,9 @@ void main() {
           'leave_management',
           'sms_notifications',
           'Employees',
+          'Exams & grading',
+          'Class routine',
+          'Class diary',
         },
         menu: [
           AdminMenuItem(

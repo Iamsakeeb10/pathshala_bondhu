@@ -121,6 +121,14 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
         return l10n.translate('leave');
       case 'excused':
         return l10n.translate('excused');
+      case 'marked':
+      case 'already':
+      case 'already_marked':
+        return l10n.translate('present');
+      case 'invalid':
+        return l10n.translate('scan_invalid_card');
+      case 'refused':
+        return l10n.translate('admin_scan_refused');
       default:
         return status;
     }
@@ -237,7 +245,7 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
                             ],
                           ),
                           SizedBox(height: 8.h),
-                          if (_error != null && scans.isNotEmpty)
+                          if (_error != null && !_forbidden)
                             Padding(
                               padding: EdgeInsets.only(bottom: 8.h),
                               child: Text(

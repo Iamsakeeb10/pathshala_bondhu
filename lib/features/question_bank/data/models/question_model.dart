@@ -137,14 +137,15 @@ class QuestionOption {
 
   factory QuestionOption.fromJson(Map<String, dynamic> json) {
     // Try multiple possible field names for option text
-    final text = json['text'] as String? ??
+    final text =
+        json['text'] as String? ??
         json['option_text'] as String? ??
         json['optionText'] as String? ??
         json['value'] as String? ??
         json['content'] as String? ??
         json['label'] as String? ??
         '';
-    
+
     // Parse isCorrect from multiple possible formats
     bool isCorrect = false;
     if (json['is_correct'] != null) {
@@ -160,7 +161,7 @@ class QuestionOption {
         isCorrect = true;
       }
     }
-    
+
     return QuestionOption(
       id: json['id']?.toString(),
       text: text,
@@ -253,7 +254,8 @@ class Question {
                 .toList()
           : null,
       explanation: json['explanation'] as String?,
-      expectedAnswer: json['expected_answer'] as String?,
+      expectedAnswer: (json['correct_answer'] ?? json['expected_answer'])
+          ?.toString(),
       expectedWordCount: json['expected_word_count'] != null
           ? int.tryParse(json['expected_word_count'].toString())
           : null,
@@ -280,11 +282,25 @@ class Question {
     };
 
     if (id != null) map['id'] = id;
-    if (options != null && options!.isNotEmpty) {
+    if (questionType == QuestionType.trueFalse) {
+      String? selected;
+      for (final option in options ?? const <QuestionOption>[]) {
+        if (option.isCorrect) {
+          selected = option.text;
+          break;
+        }
+      }
+      selected ??= expectedAnswer ?? 'False';
+      map['correct_answer'] = selected.toLowerCase().trim() == 'true'
+          ? 'True'
+          : 'False';
+    } else if (options != null && options!.isNotEmpty) {
       map['options'] = options!.map((e) => e.toJson()).toList();
     }
     if (explanation != null) map['explanation'] = explanation;
-    if (expectedAnswer != null) map['expected_answer'] = expectedAnswer;
+    if (questionType != QuestionType.trueFalse && expectedAnswer != null) {
+      map['expected_answer'] = expectedAnswer;
+    }
     if (expectedWordCount != null)
       map['expected_word_count'] = expectedWordCount;
     if (solution != null) map['solution'] = solution;

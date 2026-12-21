@@ -12,6 +12,7 @@ import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_v1_models.dart';
 import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_module_access.dart';
 import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
@@ -34,10 +35,14 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
   String? _error;
   List<AdminClassBatch> _classes = const [];
   List<AdminOption> _subjects = const [];
-  final Set<String> _newClassIds = <String>{};
+  static final Set<String> _pendingSetupIds = <String>{};
+  final Set<String> _newClassIds = _pendingSetupIds;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
   bool _canEdit(AdminAction action) => canViewAdminClasses(_policy, action);
+  bool get _canAssignSubjects => _canEdit(AdminAction.edit);
+  bool get _canSetFee =>
+      _policy.canSeeFinance && canManageFees(_policy, AdminAction.create);
 
   @override
   void initState() {
@@ -111,6 +116,17 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
       if (addedIds.isNotEmpty) {
         setState(() => _newClassIds.addAll(addedIds));
       }
+      if (!mounted) return;
+      final target = _classes
+          .where((item) => _newClassIds.contains(item.id))
+          .cast<AdminClassBatch?>()
+          .firstWhere((item) => item != null, orElse: () => null);
+      if (target != null && _canAssignSubjects && _subjects.isNotEmpty) {
+        await _assignSubjects(target);
+      }
+      if (!mounted || target == null || !_canSetFee) return;
+      final updated = _classes.where((item) => item.id == target.id);
+      await _setMonthlyFee(updated.isNotEmpty ? updated.first : target);
     } catch (error) {
       if (!mounted) return;
       showAdminSnack(
@@ -222,6 +238,10 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
     }
   }
 
+  bool _isNewClass(AdminClassBatch item) =>
+      _newClassIds.contains(item.id) ||
+      (item.subjects.isEmpty && item.raw['is_new'] == true);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -279,7 +299,10 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
                                       .map((subject) => subject.label)
                                       .where((label) => label.isNotEmpty)
                                       .join(', '),
-                            trailing: canEdit && _newClassIds.contains(item.id)
+                            trailing:
+                                _isNewClass(item) &&
+                                    ((canEdit && _canAssignSubjects) ||
+                                        _canSetFee)
                                 ? PopupMenuButton<String>(
                                     onSelected: (value) {
                                       if (value == 'subjects') {
@@ -289,22 +312,24 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
                                       }
                                     },
                                     itemBuilder: (menuContext) => [
-                                      PopupMenuItem(
-                                        value: 'subjects',
-                                        child: Text(
-                                          l10n.translate(
-                                            'admin_assign_subjects',
+                                      if (canEdit && _canAssignSubjects)
+                                        PopupMenuItem(
+                                          value: 'subjects',
+                                          child: Text(
+                                            l10n.translate(
+                                              'admin_assign_subjects',
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'fee',
-                                        child: Text(
-                                          l10n.translate(
-                                            'admin_set_monthly_fee',
+                                      if (_canSetFee)
+                                        PopupMenuItem(
+                                          value: 'fee',
+                                          child: Text(
+                                            l10n.translate(
+                                              'admin_set_monthly_fee',
+                                            ),
                                           ),
                                         ),
-                                      ),
                                     ],
                                   )
                                 : null,

@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/network/api_exception.dart';
+
 import '../../../../core/network/api_endpoints.dart';
 import '../../models/admin_daily_work.dart';
 import '../../models/admin_form_models.dart';
@@ -45,10 +47,28 @@ class AdminV1Service {
     bool acceptDues = false,
     Map<String, dynamic> prefilled = const {},
   }) async {
+    const allowed = {
+      'student_name',
+      'father_name',
+      'mother_name',
+      'address',
+      'date_of_birth',
+      'admission_date',
+      'class_name',
+      'roll_no',
+      'session_title',
+      'last_exam',
+      'conduct',
+      'reason',
+      'remarks',
+      'issue_date',
+    };
     final payload = await _api.postJson(
       ApiEndpoints.adminTransferCertificates,
       data: {
-        ...prefilled,
+        for (final entry in prefilled.entries)
+          if (allowed.contains(entry.key) && entry.value != null)
+            entry.key: entry.value,
         'student_id': _idValue(studentId),
         'leaving_date': leavingDate,
         'accept_dues': acceptDues,
@@ -60,11 +80,23 @@ class AdminV1Service {
   // --------------------------------------------------------------------- QR cards
 
   Future<AdminScanResult> scan(String qr) async {
-    final payload = await _api.postJson(
-      ApiEndpoints.adminSmartAttendanceScan,
-      data: {'qr': qr.trim()},
-    );
-    return AdminScanResult.fromJson(AdminJson.map(payload));
+    try {
+      final payload = await _api.postJson(
+        ApiEndpoints.adminSmartAttendanceScan,
+        data: {'qr': qr.trim()},
+      );
+      return AdminScanResult.fromJson(AdminJson.map(payload));
+    } on ApiException catch (error) {
+      if (error.kind == ApiErrorKind.notFound) {
+        return AdminScanResult(
+          result: 'invalid',
+          message: error.message.trim().isEmpty
+              ? 'Invalid QR card.'
+              : error.message,
+        );
+      }
+      rethrow;
+    }
   }
 
   Future<List<AdminQrCard>> getQrCards({String? classId}) async {
@@ -380,6 +412,22 @@ class AdminV1Service {
         'exam_id': _idValue(examId),
         'marks': {for (final entry in marks.entries) entry.key: entry.value},
       },
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
+  Future<AdminResultRow> getResultEditOptions(String id) async {
+    final payload = await _api.get(ApiEndpoints.adminResultEditOptions(id));
+    return AdminResultRow.fromJson(adminPayloadMap(payload));
+  }
+
+  Future<AdminMutationResult> updateResult(
+    String id, {
+    required num marks,
+  }) async {
+    final payload = await _api.putJson(
+      ApiEndpoints.adminResult(id),
+      data: {'marks': marks},
     );
     return AdminMutationResult.fromJson(payload);
   }

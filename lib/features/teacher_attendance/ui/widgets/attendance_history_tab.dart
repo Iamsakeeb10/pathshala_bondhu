@@ -111,8 +111,8 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                       separatorBuilder: (c, i) => SizedBox(height: 8.h),
                       itemBuilder: (context, index) {
                         final record = provider.historyRecords[index];
-                        final isPresent =
-                            record.status.toLowerCase() == 'present';
+                        final status = record.status.toLowerCase();
+                        final isPresent = status == 'present';
                         final initial = record.student.user.name.isNotEmpty
                             ? record.student.user.name
                                   .substring(0, 1)
@@ -185,9 +185,14 @@ class _AttendanceHistoryTabState extends State<AttendanceHistoryTab> {
                               ),
                               Flexible(
                                 child: AppStatusChip(
-                                  label: isPresent
-                                      ? l10n.translate('present')
-                                      : l10n.translate('absent'),
+                                  label: switch (status) {
+                                    'present' => l10n.translate('present'),
+                                    'absent' => l10n.translate('absent'),
+                                    'late' => l10n.translate('late'),
+                                    'leave' => l10n.translate('leave'),
+                                    'excused' => l10n.translate('excused'),
+                                    _ => record.status,
+                                  },
                                   positive: isPresent,
                                 ),
                               ),

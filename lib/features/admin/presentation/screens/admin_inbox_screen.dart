@@ -164,8 +164,7 @@ class _AdminInboxScreenState extends State<AdminInboxScreen> {
 
   bool get _canViewSentHistory {
     final policy = AdminAccessPolicy(widget.session);
-    if (policy.isRouteDenied('/admin/notifications/history')) return false;
-    return canSendNotifications(policy, AdminAction.view);
+    return canViewNotificationHistory(policy);
   }
 
   Future<void> _openSentHistory() async {

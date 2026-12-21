@@ -396,6 +396,100 @@ class AdminAccessPolicy {
         finance: true,
       );
     }
+    if (_matchesAny(lowered, const ['/classes', '/class'])) {
+      return const _MenuRule(
+        modules: [
+          'classes',
+          'class',
+          'classes_subjects',
+          'classes & subjects',
+          'classessubjects',
+          'classes_batches',
+          'classes & batches',
+        ],
+      );
+    }
+    if (_matchesAny(lowered, const ['/results', '/result'])) {
+      return const _MenuRule(
+        modules: [
+          'results',
+          'result',
+          'exams_grading',
+          'exams & grading',
+          'examsgrading',
+        ],
+        features: ['results', 'exams_grading', 'Exams & grading'],
+      );
+    }
+    if (_matchesAny(lowered, const ['/exams', '/exam'])) {
+      return const _MenuRule(
+        modules: [
+          'exams',
+          'exam',
+          'exams_grading',
+          'exams & grading',
+          'examsgrading',
+        ],
+        features: ['exams_grading', 'Exams & grading', 'exams', 'results'],
+      );
+    }
+    if (_matchesAny(lowered, const ['/routines', '/routine'])) {
+      return const _MenuRule(
+        modules: [
+          'class_routine',
+          'class routine',
+          'classroutines',
+          'routine',
+          'routines',
+          'class_diary',
+          'class diary',
+          'classdiary',
+          'diary',
+          'diaries',
+          'exam_routines',
+          'exam routine',
+          'examroutines',
+        ],
+        features: [
+          'class_routine',
+          'Class routine',
+          'class_diary',
+          'Class diary',
+          'exams_grading',
+          'Exams & grading',
+        ],
+      );
+    }
+    if (_matchesAny(lowered, const ['/diaries', '/diary'])) {
+      return const _MenuRule(
+        modules: [
+          'class_diary',
+          'class diary',
+          'classdiary',
+          'diary',
+          'diaries',
+        ],
+        features: ['class_diary', 'Class diary'],
+      );
+    }
+    if (_matchesAny(lowered, const ['/questions', '/question'])) {
+      return const _MenuRule(
+        modules: [
+          'question_bank',
+          'question bank',
+          'questionbank',
+          'questions',
+          'question',
+        ],
+        features: ['question_bank', 'Question bank'],
+      );
+    }
+    if (_matchesAny(lowered, const ['/smart-attendance'])) {
+      return const _MenuRule(
+        modules: ['smart_attendance', 'smart attendance', 'smartattendance'],
+        features: ['smart_attendance', 'Smart attendance'],
+      );
+    }
     if (_matchesAny(lowered, const ['/leaves', '/leave'])) {
       return const _MenuRule(
         modules: [
@@ -423,7 +517,7 @@ class AdminAccessPolicy {
     }
     if (_matchesAny(lowered, const ['/employees'])) {
       return const _MenuRule(
-        modules: ['employees', 'employee', 'teachers'],
+        modules: ['employees', 'employee'],
         features: ['employees', 'Employees'],
       );
     }

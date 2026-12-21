@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/network/api_exception.dart';
+
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
@@ -18,6 +20,7 @@ import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_parent.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_student.dart';
+import '../../models/admin_v1_models.dart';
 import '../../providers/admin_student_detail_provider.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_error_utils.dart';
@@ -148,6 +151,150 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     }
   }
 
+  Future<void> _openResults(AdminStudent student) async {
+    final l10n = AppLocalizations.of(context)!;
+    final service = AdminV1Service();
+    List<AdminExam> exams;
+    try {
+      exams = await service.getExams();
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    if (exams.isEmpty) {
+      showAdminSnack(context, l10n.translate('admin_no_exams'));
+      return;
+    }
+    final exam = await showModalBottomSheet<AdminExam>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
+              child: Text(
+                l10n.translate('admin_select_exam'),
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.inkOf(sheetContext),
+                ),
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final item in exams)
+                    AppListRow(
+                      icon: Icons.fact_check_outlined,
+                      title: item.name.isEmpty
+                          ? l10n.translate('not_available')
+                          : item.name,
+                      onTap: () => Navigator.of(sheetContext).pop(item),
+                      trailing: const SizedBox.shrink(),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (exam == null || !mounted) return;
+    List<AdminSubjectMark> marks;
+    try {
+      marks = await service.getStudentResult(
+        studentId: student.id,
+        examId: exam.id,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          16.w,
+          16.h,
+          16.w,
+          MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              exam.name.isEmpty
+                  ? l10n.translate('admin_student_result')
+                  : '${l10n.translate('admin_results')} · ${exam.name}',
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.inkOf(sheetContext),
+              ),
+            ),
+            SizedBox(height: 12.h),
+            if (marks.isEmpty)
+              Text(
+                l10n.translate('admin_no_results'),
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: AppColors.mutedOf(sheetContext),
+                ),
+              )
+            else
+              for (final mark in marks)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6.h),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          mark.subjectName.isEmpty
+                              ? l10n.translate('not_available')
+                              : mark.subjectName,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: AppColors.inkOf(sheetContext),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        [
+                          mark.marks?.toString() ?? '—',
+                          if ((mark.grade ?? '').isNotEmpty) mark.grade!,
+                        ].join(' · '),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.mutedOf(sheetContext),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAttendance(AdminStudent student) async {
     await Navigator.of(context).push<Object?>(
       MaterialPageRoute(
@@ -218,12 +365,20 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
       );
     } catch (error) {
       final message = adminErrorText(error);
+      final isValidation =
+          error is ApiException &&
+          (error.statusCode == 422 || error.isValidation);
       final mentionsDues =
           message.toLowerCase().contains('due') ||
           message.toLowerCase().contains('owe') ||
-          message.toLowerCase().contains('fee');
+          message.toLowerCase().contains('fee') ||
+          message.toLowerCase().contains('dues') ||
+          (error is ApiException &&
+              error.fieldErrors.keys.any(
+                (key) => key.toLowerCase().contains('dues'),
+              ));
       if (!mounted) return;
-      if (!acceptDues && mentionsDues) {
+      if (!acceptDues && (mentionsDues || isValidation)) {
         final proceed = await showDialog<bool>(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -270,16 +425,32 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
   }
 
   static bool _hasDues(Map<String, dynamic> data) {
-    for (final key in const ['has_dues', 'dues', 'unpaid_fees', 'has_unpaid']) {
+    for (final key in const [
+      'has_dues',
+      'dues',
+      'unpaid_fees',
+      'has_unpaid',
+      'unpaid_count',
+      'dues_count',
+    ]) {
       final value = data[key];
       if (value is bool && value) return true;
       if (value is num && value > 0) return true;
       if (value is String) {
         final lowered = value.toLowerCase();
         if (lowered == 'true' || lowered == 'yes') return true;
+        final parsed = num.tryParse(value);
+        if (parsed != null && parsed > 0) return true;
       }
     }
-    return (_duesAmount(data) ?? 0) > 0;
+    if ((_duesAmount(data) ?? 0) > 0) return true;
+    for (final key in const ['student', 'certificate', 'current']) {
+      final nested = data[key];
+      if (nested is Map && _hasDues(Map<String, dynamic>.from(nested))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   static num? _duesAmount(Map<String, dynamic> data) {
@@ -289,12 +460,22 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
       'unpaid_amount',
       'total_dues',
       'unpaid_fees',
+      'dues_amount',
+      'total_due',
+      'outstanding_amount',
     ]) {
       final value = data[key];
       if (value is num) return value;
       if (value is String) {
         final parsed = num.tryParse(value);
         if (parsed != null) return parsed;
+      }
+    }
+    for (final key in const ['student', 'certificate', 'current']) {
+      final nested = data[key];
+      if (nested is Map) {
+        final value = _duesAmount(Map<String, dynamic>.from(nested));
+        if (value != null) return value;
       }
     }
     return null;
@@ -509,6 +690,16 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               onPressed: () => _openFeeHistory(student),
             ),
           ],
+          if (canViewAdminResults(policy, AdminAction.view)) ...[
+            SizedBox(height: 10.h),
+            CustomButton(
+              key: const ValueKey('admin_student_results'),
+              text: l10n.translate('admin_results'),
+              icon: Icons.leaderboard_outlined,
+              isOutlined: true,
+              onPressed: () => _openResults(student),
+            ),
+          ],
           if (policy.canViewStudentAttendance) ...[
             SizedBox(height: 10.h),
             CustomButton(
@@ -529,7 +720,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               onPressed: () => _openLeaves(student),
             ),
           ],
-          if (canEdit && !student.isLeft && canMarkStudentLeft(policy)) ...[
+          if (!student.isLeft && canMarkStudentLeft(policy)) ...[
             SizedBox(height: 10.h),
             CustomButton(
               key: const ValueKey('admin_student_left_action'),

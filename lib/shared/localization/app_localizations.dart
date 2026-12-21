@@ -1293,6 +1293,13 @@ class AppLocalizations {
       'no_scans_today': 'No scans today.',
       'scan_already_marked': 'Attendance already marked.',
       'scan_invalid_card': 'Invalid QR card.',
+      'admin_scan_refused': 'This card cannot be marked right now.',
+      'admin_section_required': 'Select a section first.',
+      'admin_total_working_days': 'Working days',
+      'admin_edit_mark': 'Correct mark',
+      'admin_select_exam': 'Select exam',
+      'admin_salary': 'Salary',
+      'admin_select_employee': 'Select employee',
     },
     'bn': {
       'account_actions': 'অ্যাকাউন্ট সম্পর্কিত কার্যক্রম',
@@ -2576,6 +2583,13 @@ class AppLocalizations {
       'no_scans_today': 'আজ কোনো স্ক্যান নেই।',
       'scan_already_marked': 'উপস্থিতি ইতিমধ্যে চিহ্নিত করা হয়েছে।',
       'scan_invalid_card': 'অবৈধ কিউআর কার্ড।',
+      'admin_scan_refused': 'এই কার্ডটি এখন চিহ্নিত করা যাচ্ছে না।',
+      'admin_section_required': 'আগে একটি শাখা নির্বাচন করুন।',
+      'admin_total_working_days': 'কর্মদিবস',
+      'admin_edit_mark': 'নম্বর সংশোধন',
+      'admin_select_exam': 'পরীক্ষা নির্বাচন করুন',
+      'admin_salary': 'বেতন',
+      'admin_select_employee': 'কর্মচারী নির্বাচন করুন',
     },
   };
 

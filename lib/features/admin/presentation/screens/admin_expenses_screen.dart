@@ -615,30 +615,35 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
     setState(() => _date.text = adminIsoDate(picked));
   }
 
+  String get _typeLabel =>
+      _typeId == null ? '' : _typeName(_typeId!).trim().toLowerCase();
+
+  bool get _isTeacherSalary => _typeLabel == 'teacher salary';
+
+  bool get _isStaffSalary =>
+      _typeLabel == 'staff salary' || _typeLabel == 'employee salary';
+
   Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
     final amount = num.tryParse(_amount.text.trim());
     if (amount == null || amount <= 0) {
-      setState(
-        () => _error = AppLocalizations.of(
-          context,
-        )!.translate('admin_enter_valid_amount'),
-      );
+      setState(() => _error = l10n.translate('admin_enter_valid_amount'));
       return;
     }
     if (_date.text.trim().isEmpty) {
-      setState(
-        () => _error = AppLocalizations.of(
-          context,
-        )!.translate('admin_date_required'),
-      );
+      setState(() => _error = l10n.translate('admin_date_required'));
       return;
     }
     if (widget.options.types.isNotEmpty && (_typeId ?? '').isEmpty) {
-      setState(
-        () => _error = AppLocalizations.of(
-          context,
-        )!.translate('admin_select_expense_type'),
-      );
+      setState(() => _error = l10n.translate('admin_select_expense_type'));
+      return;
+    }
+    if (_isTeacherSalary && (_teacherId ?? '').isEmpty) {
+      setState(() => _error = l10n.translate('admin_select_teacher'));
+      return;
+    }
+    if (_isStaffSalary && (_employeeId ?? '').isEmpty) {
+      setState(() => _error = l10n.translate('admin_select_employee'));
       return;
     }
     setState(() {
@@ -651,8 +656,8 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
       if (_description.text.trim().isNotEmpty)
         'description': _description.text.trim(),
       if ((_typeId ?? '').isNotEmpty) 'expense_type': _typeName(_typeId!),
-      if ((_teacherId ?? '').isNotEmpty) 'teacher_id': _idValue(_teacherId!),
-      if ((_employeeId ?? '').isNotEmpty) 'employee_id': _idValue(_employeeId!),
+      if (_isTeacherSalary) 'teacher_id': _idValue(_teacherId!),
+      if (_isStaffSalary) 'employee_id': _idValue(_employeeId!),
     };
     try {
       if (widget.isEdit && widget.expense != null) {
@@ -748,7 +753,8 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
                 onChanged: (value) => setState(() => _typeId = value),
               ),
             ],
-            if (widget.options.teachers.isNotEmpty) ...[
+            if ((_isTeacherSalary || _teacherId != null) &&
+                widget.options.teachers.isNotEmpty) ...[
               SizedBox(height: 12.h),
               DropdownButtonFormField<String>(
                 value: _teacherId,
@@ -769,7 +775,8 @@ class _ExpenseFormSheetState extends State<_ExpenseFormSheet> {
                 onChanged: (value) => setState(() => _teacherId = value),
               ),
             ],
-            if (widget.options.employees.isNotEmpty) ...[
+            if ((_isStaffSalary || _employeeId != null) &&
+                widget.options.employees.isNotEmpty) ...[
               SizedBox(height: 12.h),
               DropdownButtonFormField<String>(
                 value: _employeeId,

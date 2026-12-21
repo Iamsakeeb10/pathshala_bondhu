@@ -14,7 +14,6 @@ class TeacherAttendanceListProvider extends ChangeNotifier {
   DateTime _selectedDate = DateTime.now();
   AttendanceSummaryModel? _summary;
   List<TeacherAttendanceModel> _attendances = [];
-  List<TeacherBasicModel> _allTeachers = [];
 
   // Filters
   String _selectedStatus = 'all'; // all, present, absent, leave, pending
@@ -95,8 +94,7 @@ class TeacherAttendanceListProvider extends ChangeNotifier {
     try {
       final dateStr = _formatDate(_selectedDate);
       _summary = await _service.getSummary(dateStr);
-    } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+    } catch (_) {
       _summary = null;
     } finally {
       _isLoadingSummary = false;
@@ -119,12 +117,10 @@ class TeacherAttendanceListProvider extends ChangeNotifier {
       ); // Debug log
 
       // Extract unique teachers for pending calculation
-      _allTeachers = _attendances.map((a) => a.teacher).toList();
     } catch (e) {
       print('❌ Error fetching attendance: $e'); // Debug log
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _attendances = [];
-      _allTeachers = [];
     } finally {
       _isLoadingList = false;
       notifyListeners();

@@ -354,7 +354,7 @@ class _LeaveApplySheetState extends State<_LeaveApplySheet> {
     if (_isChild) {
       final selected = context.read<StudentProvider>().selectedStudent;
       if (selected != null) {
-        _studentId = selected.studentId;
+        _studentId = selected.id.toString();
       }
     }
   }
@@ -481,7 +481,7 @@ class _LeaveApplySheetState extends State<_LeaveApplySheet> {
                       items: [
                         for (final student in students.students)
                           DropdownMenuItem(
-                            value: student.studentId,
+                            value: student.id.toString(),
                             child: Text(
                               '${student.user?.name ?? student.studentId} · ${student.classInfo.name}',
                               overflow: TextOverflow.ellipsis,

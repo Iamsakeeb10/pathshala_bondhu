@@ -316,11 +316,8 @@ class AdminAttendanceEntry {
               AdminJson.firstString(parentUser, const ['id']) ??
               AdminJson.firstString(person, const ['parent_user_id']) ??
               AdminJson.firstString(root, const ['parent_user_id']) ??
-              AdminJson.firstString(person, const ['user_id']) ??
-              AdminJson.firstString(root, const ['user_id']) ??
-              (user.isNotEmpty
-                  ? AdminJson.firstString(user, const ['id'])
-                  : null);
+              AdminJson.firstString(root, const ['guardian_user_id']) ??
+              AdminJson.firstString(person, const ['guardian_user_id']);
 
     final status = adminNormalizeStatus(
       AdminJson.firstString(attendance, const ['status']) ??

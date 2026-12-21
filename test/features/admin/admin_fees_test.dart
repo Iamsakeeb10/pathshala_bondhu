@@ -299,10 +299,10 @@ void main() {
     expect(adapter.requests.first.method, 'POST');
     expect(adapter.requests.first.data['month'], 'December');
     expect(adapter.requests.last.path, '/admin/fee-collections');
-    expect(adapter.requests.last.data['class_id'], '3');
+    expect(adapter.requests.last.data['class_id'], 3);
     expect(adapter.requests.last.data['fees'], [
-      {'fee_type_id': '2', 'amount': 500},
-      {'fee_type_id': '3', 'amount': 150},
+      {'fee_type_id': 2, 'amount': 500},
+      {'fee_type_id': 3, 'amount': 150},
     ]);
   });
 
@@ -344,7 +344,7 @@ void main() {
       'message': 'Please pay',
       'type': 'class',
       'delivery_channel': 'both',
-      'class_id': '3',
+      'class_id': 3,
     });
     expect(adapter.requests.last.path, '/admin/monthly-fees/class-report');
     expect(adapter.requests.last.queryParameters, {

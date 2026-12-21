@@ -15,11 +15,9 @@ class ParentDiaryRepository {
     try {
       final dateStr = DateFormat('yyyy-MM-dd').format(date ?? DateTime.now());
 
-      // The user specified a GET request with a JSON body for filtering.
-      // While unusual for GET, Dio supports it.
       final response = await _dioClient.get(
         ApiEndpoints.studentDiaries,
-        data: {'date': dateStr},
+        queryParameters: {'date': dateStr},
       );
 
       if (response.statusCode == 200) {

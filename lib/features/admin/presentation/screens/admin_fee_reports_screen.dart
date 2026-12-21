@@ -157,7 +157,7 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
-      builder: (_) => const _ReportStudentPicker(),
+      builder: (_) => _ReportStudentPicker(classes: _provider.classes),
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -436,102 +436,103 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
 }
 
 class _ReportStudentPicker extends StatefulWidget {
-  const _ReportStudentPicker();
+  final List<AdminOption> classes;
+
+  const _ReportStudentPicker({this.classes = const []});
 
   @override
   State<_ReportStudentPicker> createState() => _ReportStudentPickerState();
 }
 
 class _ReportStudentPickerState extends State<_ReportStudentPicker> {
-  final _service = AdminStudentsService();
+  final _service = AdminFeesService();
+  final _studentsService = AdminStudentsService();
   final _controller = TextEditingController();
-  final List<AdminOption> _students = [];
-  Timer? _debounce;
+  List<AdminOption> _allStudents = const [];
+  List<AdminOption> _students = const [];
+  String? _classId;
   bool _loading = true;
-  bool _loadingMore = false;
-  bool _hasMore = false;
-  int _page = 1;
-  int _generation = 0;
-  String _query = '';
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    if (widget.classes.isNotEmpty) {
+      _classId = widget.classes.first.id;
+    }
     _load();
   }
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   void _onChanged(String value) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), () {
-      if (!mounted) return;
-      _query = value.trim();
-      _load();
+    final query = value.trim().toLowerCase();
+    setState(() {
+      _students = query.isEmpty
+          ? _allStudents
+          : _allStudents
+                .where(
+                  (item) => '${item.label} ${item.subtitle ?? ''} ${item.id}'
+                      .toLowerCase()
+                      .contains(query),
+                )
+                .toList(growable: false);
     });
   }
 
-  Future<void> _load({bool more = false}) async {
-    final generation = ++_generation;
+  Future<void> _load() async {
     setState(() {
-      if (more) {
-        _loadingMore = true;
-      } else {
-        _loading = true;
-      }
+      _loading = true;
       _error = null;
     });
     try {
-      final pageNumber = more ? _page + 1 : 1;
-      final page = await _service.getStudents(
-        search: _query,
-        status: 'current',
-        page: pageNumber,
-      );
-      if (!mounted || generation != _generation) return;
-      setState(() {
-        if (!more) _students.clear();
-        final ids = _students.map((item) => item.id).toSet();
-        for (final student in page.items) {
-          if (!ids.add(student.id)) continue;
-          final details = [
-            if (student.displayId.trim().isNotEmpty) student.displayId.trim(),
-            if ((student.className ?? '').trim().isNotEmpty)
-              student.className!.trim(),
-          ];
-          _students.add(
-            AdminOption(
-              id: student.id,
-              label: student.name.trim().isEmpty
-                  ? student.displayId
-                  : student.name.trim(),
-              subtitle: details.isEmpty ? null : details.join(' · '),
-            ),
-          );
+      List<AdminOption> students = const [];
+      if (_classId != null && _classId!.isNotEmpty) {
+        try {
+          students = await _service.getStudentsByClass(_classId!);
+        } catch (_) {
+          students = const [];
         }
-        _page = page.page;
-        _hasMore = page.hasMore;
+      }
+      if (students.isEmpty && widget.classes.isEmpty) {
+        final page = await _studentsService.getStudents(status: 'current');
+        students = page.items
+            .map(
+              (student) => AdminOption(
+                id: student.id,
+                label: student.name.trim().isEmpty
+                    ? student.displayId
+                    : student.name.trim(),
+                subtitle: [
+                  if (student.displayId.trim().isNotEmpty)
+                    student.displayId.trim(),
+                  if ((student.className ?? '').trim().isNotEmpty)
+                    student.className!.trim(),
+                ].join(' · '),
+              ),
+            )
+            .toList(growable: false);
+      }
+      if (!mounted) return;
+      setState(() {
+        _allStudents = students;
+        _students = students;
         _loading = false;
-        _loadingMore = false;
       });
     } on ApiException catch (error) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadingMore = false;
         _error = error.message;
       });
     } catch (_) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadingMore = false;
         _error = AppLocalizations.of(
           context,
         )!.translate('admin_unexpected_error');
@@ -568,8 +569,31 @@ class _ReportStudentPickerState extends State<_ReportStudentPicker> {
                 ],
               ),
             ),
+            if (widget.classes.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                child: AdminFormDropdown<String>(
+                  label: l10n.translate('admin_class_batch'),
+                  value: _classId,
+                  items: [
+                    for (final option in widget.classes)
+                      DropdownMenuItem(
+                        value: option.id,
+                        child: Text(
+                          option.label.isEmpty ? option.id : option.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() => _classId = value);
+                    _load();
+                  },
+                ),
+              ),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
               child: AppSearchField(
                 controller: _controller,
                 hintText: l10n.translate('admin_search_students'),
@@ -617,15 +641,6 @@ class _ReportStudentPickerState extends State<_ReportStudentPicker> {
                               ),
                           ],
                         ),
-                        if (_hasMore) ...[
-                          SizedBox(height: 12.h),
-                          CustomButton(
-                            text: l10n.translate('admin_load_more'),
-                            isOutlined: true,
-                            isLoading: _loadingMore,
-                            onPressed: () => _load(more: true),
-                          ),
-                        ],
                       ],
                     ),
             ),

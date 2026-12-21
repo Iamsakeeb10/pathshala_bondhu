@@ -30,7 +30,9 @@ class AdminPage<T> {
     ],
   }) {
     final root = AdminJson.map(payload);
-    final collection = _collection(root, listKeys);
+    final collection = payload is List
+        ? AdminJson.mapList(payload)
+        : _collection(root, listKeys);
     final merged = <String, dynamic>{...root};
     for (final key in listKeys) {
       if (root[key] is Map) merged.addAll(AdminJson.map(root[key]));
@@ -227,7 +229,10 @@ class AdminResultRow {
     return AdminResultRow(
       id: AdminJson.idOf(json),
       studentId:
-          AdminJson.firstString(merged, const ['student_id', 'id']) ?? '',
+          AdminJson.firstString(json, const ['student_id']) ??
+          AdminJson.firstString(student, const ['id', 'student_id']) ??
+          AdminJson.firstString(json, const ['id']) ??
+          '',
       studentName:
           AdminJson.firstString(merged, const ['student_name', 'name']) ?? '',
       rollNo: AdminJson.firstString(merged, const ['roll_no', 'roll']),
@@ -248,6 +253,7 @@ class AdminResultRow {
 }
 
 class AdminSubjectMark {
+  final String? resultId;
   final String subjectId;
   final String subjectName;
   final num? marks;
@@ -256,6 +262,7 @@ class AdminSubjectMark {
   final Map<String, dynamic> raw;
 
   const AdminSubjectMark({
+    this.resultId,
     required this.subjectId,
     required this.subjectName,
     this.marks,
@@ -270,6 +277,11 @@ class AdminSubjectMark {
         : const <String, dynamic>{};
     final merged = {...subject, ...json};
     return AdminSubjectMark(
+      resultId: AdminJson.firstString(json, const [
+        'result_id',
+        'student_result_id',
+        'id',
+      ]),
       subjectId:
           AdminJson.firstString(merged, const ['subject_id', 'id']) ?? '',
       subjectName:
@@ -326,22 +338,31 @@ class AdminRoutinePeriod {
     final merged = {...klass, ...teacher, ...subject, ...json};
     return AdminRoutinePeriod(
       id: AdminJson.idOf(json),
-      classId: AdminJson.firstString(merged, const ['class_id']),
-      className: AdminJson.firstString(merged, const [
-        'class_name',
-        'class_title',
-        'name',
-      ]),
-      subjectId: AdminJson.firstString(merged, const ['subject_id']),
-      subjectName: AdminJson.firstString(merged, const [
-        'subject_name',
-        'subject_title',
-      ]),
-      teacherId: AdminJson.firstString(merged, const ['teacher_id', 'user_id']),
-      teacherName: AdminJson.firstString(merged, const [
-        'teacher_name',
-        'teacher_title',
-      ]),
+      classId:
+          AdminJson.firstString(json, const ['class_id']) ??
+          AdminJson.firstString(klass, const ['id']),
+      className:
+          AdminJson.firstString(json, const ['class_name', 'class_title']) ??
+          AdminJson.firstString(klass, const ['name', 'title']),
+      subjectId:
+          AdminJson.firstString(json, const ['subject_id']) ??
+          AdminJson.firstString(subject, const ['id']),
+      subjectName:
+          AdminJson.firstString(json, const [
+            'subject_name',
+            'subject_title',
+          ]) ??
+          AdminJson.firstString(subject, const ['name', 'title']),
+      teacherId:
+          AdminJson.firstString(json, const ['teacher_id']) ??
+          AdminJson.firstString(teacher, const ['user_id', 'id']),
+      teacherName:
+          AdminJson.firstString(json, const [
+            'teacher_name',
+            'teacher_title',
+          ]) ??
+          AdminJson.firstString(teacher, const ['name', 'title']) ??
+          AdminJson.firstString(AdminJson.map(teacher['user']), const ['name']),
       day: AdminJson.firstString(merged, const ['day', 'day_name']),
       startTime: AdminJson.firstString(merged, const ['start_time', 'start']),
       endTime: AdminJson.firstString(merged, const ['end_time', 'end']),
@@ -384,9 +405,15 @@ class AdminDiaryEntry {
     final merged = {...klass, ...subject, ...json};
     return AdminDiaryEntry(
       id: AdminJson.idOf(json),
-      classId: AdminJson.firstString(merged, const ['class_id']),
-      className: AdminJson.firstString(merged, const ['class_name']),
-      subjectName: AdminJson.firstString(merged, const ['subject_name']),
+      classId:
+          AdminJson.firstString(json, const ['class_id']) ??
+          AdminJson.firstString(klass, const ['id']),
+      className:
+          AdminJson.firstString(json, const ['class_name']) ??
+          AdminJson.firstString(klass, const ['name', 'title']),
+      subjectName:
+          AdminJson.firstString(json, const ['subject_name']) ??
+          AdminJson.firstString(subject, const ['name', 'title']),
       title: AdminJson.firstString(merged, const ['title']) ?? '',
       description: AdminJson.firstString(merged, const ['description']),
       diaryDate: AdminJson.firstString(merged, const ['diary_date', 'date']),

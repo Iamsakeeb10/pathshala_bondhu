@@ -117,6 +117,9 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
         if (sectionId == null && sheet.sectionId != null) {
           sectionId = sheet.sectionId;
         }
+        if (sectionId == null && sections.length == 1) {
+          sectionId = sections.first.id;
+        }
         if (classes.isEmpty && sheet.classes.isNotEmpty) {
           classes = sheet.classes;
         }
@@ -303,14 +306,48 @@ class AdminAttendanceRecordsProvider extends ChangeNotifier {
     }
     _notify();
     try {
-      final result = teacher
-          ? await service.getTeacherRecords(date: dateFilter, page: target)
-          : await service.getStudentRecords(
-              classId: classId,
-              date: dateFilter,
-              studentId: studentId,
-              page: target,
-            );
+      AdminAttendanceRecordPage result;
+      if (!teacher &&
+          ((classId ?? '').isNotEmpty ||
+              (studentId ?? '').isNotEmpty ||
+              (dateFilter ?? '').isNotEmpty)) {
+        final loaded = <AdminAttendanceEntry>[];
+        final seen = <String>{};
+        var pageNumber = 1;
+        var hasMorePages = true;
+        while (hasMorePages && pageNumber <= 50) {
+          final current = await service.getStudentRecords(
+            classId: classId,
+            date: dateFilter,
+            studentId: studentId,
+            page: pageNumber,
+          );
+          for (final item in current.items) {
+            final key = item.id.isNotEmpty
+                ? item.id
+                : '${item.personId}|${item.date}';
+            if (seen.add(key)) loaded.add(item);
+          }
+          hasMorePages =
+              current.info.hasMore &&
+              current.items.isNotEmpty &&
+              current.info.page >= pageNumber;
+          pageNumber++;
+        }
+        result = AdminAttendanceRecordPage(
+          items: loaded,
+          info: AdminPageInfo(page: 1, total: loaded.length, hasMore: false),
+        );
+      } else {
+        result = teacher
+            ? await service.getTeacherRecords(date: dateFilter, page: target)
+            : await service.getStudentRecords(
+                classId: classId,
+                date: dateFilter,
+                studentId: studentId,
+                page: target,
+              );
+      }
       if (generation != _generation) return;
       if (more) {
         final ids = items.map((item) => item.id).toSet();

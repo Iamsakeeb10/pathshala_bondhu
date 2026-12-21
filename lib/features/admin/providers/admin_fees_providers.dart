@@ -70,6 +70,28 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
       if (options.classes.isNotEmpty) {
         _classes = options.classes;
         notifyListeners();
+        return;
+      }
+    } catch (_) {}
+    try {
+      final amounts = await _service.getMonthlyFeeAmounts();
+      final seen = <String>{};
+      final classes = <AdminOption>[];
+      for (final item in amounts) {
+        final id = item.classId?.trim() ?? '';
+        if (id.isEmpty || !seen.add(id)) continue;
+        classes.add(
+          AdminOption(
+            id: id,
+            label: (item.className ?? '').trim().isEmpty
+                ? id
+                : item.className!.trim(),
+          ),
+        );
+      }
+      if (classes.isNotEmpty) {
+        _classes = classes;
+        notifyListeners();
       }
     } catch (_) {}
   }
@@ -539,7 +561,7 @@ class AdminMonthlyFeeFormProvider extends ChangeNotifier {
     final generation = ++_generation;
     notifyListeners();
     final fields = <String, dynamic>{
-      'student_id': studentId,
+      'student_id': int.tryParse(studentId) ?? studentId,
       'payment_year': year,
       'month': month,
       'amount': amount,
@@ -1175,6 +1197,28 @@ class AdminFeeReportsProvider extends ChangeNotifier {
       final options = await _service.getMonthlyFeeCreateOptions();
       if (options.classes.isNotEmpty) {
         _classes = options.classes;
+        notifyListeners();
+        return;
+      }
+    } catch (_) {}
+    try {
+      final amounts = await _service.getMonthlyFeeAmounts();
+      final seen = <String>{};
+      final classes = <AdminOption>[];
+      for (final item in amounts) {
+        final id = item.classId?.trim() ?? '';
+        if (id.isEmpty || !seen.add(id)) continue;
+        classes.add(
+          AdminOption(
+            id: id,
+            label: (item.className ?? '').trim().isEmpty
+                ? id
+                : item.className!.trim(),
+          ),
+        );
+      }
+      if (classes.isNotEmpty) {
+        _classes = classes;
         notifyListeners();
       }
     } catch (_) {}

@@ -69,7 +69,7 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
   final Set<String> _selectedStudentIds = <String>{};
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
-  bool _can(AdminAction action) => canViewAdminExams(_policy, action);
+  bool _can(AdminAction action) => canViewAdminResults(_policy, action);
 
   @override
   void initState() {
@@ -567,6 +567,26 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
                           color: AppColors.mutedOf(sheetContext),
                         ),
                       ),
+                      if (_can(AdminAction.edit) &&
+                          (subject.resultId ?? '').trim().isNotEmpty)
+                        IconButton(
+                          tooltip: l10n.translate('edit'),
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          onPressed: () async {
+                            final resultId = subject.resultId!.trim();
+                            final changed = await _correctMark(
+                              resultId,
+                              subject.marks,
+                            );
+                            if (changed != true || !sheetContext.mounted) {
+                              return;
+                            }
+                            Navigator.of(sheetContext).pop();
+                            if (!mounted) return;
+                            await _loadResults();
+                            await _openStudentResult(row);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -574,6 +594,57 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
         ),
       ),
     );
+  }
+
+  Future<bool?> _correctMark(String resultId, num? initial) async {
+    final controller = TextEditingController(
+      text: initial == null ? '' : initial.toString(),
+    );
+    final l10n = AppLocalizations.of(context)!;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.translate('admin_edit_mark')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(labelText: l10n.translate('admin_marks')),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.translate('cancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = num.tryParse(controller.text.trim());
+              if (value == null || value < 0 || value > 100) return;
+              Navigator.of(dialogContext).pop(true);
+            },
+            child: Text(l10n.translate('save')),
+          ),
+        ],
+      ),
+    );
+    final value = num.tryParse(controller.text.trim());
+    controller.dispose();
+    if (saved != true || !mounted || value == null) return false;
+    try {
+      await _service.updateResult(resultId, marks: value);
+      if (mounted) {
+        showAdminSnack(context, l10n.translate('admin_marks_saved'));
+      }
+      return true;
+    } catch (error) {
+      if (mounted) {
+        showAdminSnack(
+          context,
+          localizeAdminError(context, adminErrorText(error)),
+        );
+      }
+      return false;
+    }
   }
 
   @override
@@ -885,30 +956,35 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
             ),
           AppGroupedCard(
             children: [
-              for (final row in _results)
-                AppListRow(
-                  icon: Icons.leaderboard_outlined,
-                  title: row.studentName.isEmpty
-                      ? l10n.translate('not_available')
-                      : row.studentName,
-                  subtitle: [
-                    if (row.position != null)
-                      '${l10n.translate('admin_position')}: ${row.position}',
-                    if (row.total != null)
-                      '${l10n.translate('admin_total_marks')}: ${row.total}',
-                    if ((row.grade ?? '').isNotEmpty) row.grade!,
-                  ].join(' · '),
-                  trailing: row.gpa == null
-                      ? null
-                      : Text(
-                          'GPA ${row.gpa}',
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.mutedOf(context),
-                          ),
-                        ),
-                  onTap: () => _openStudentResult(row),
+              for (var index = 0; index < _results.length; index++)
+                Builder(
+                  builder: (context) {
+                    final row = _results[index];
+                    final position = row.position ?? index + 1;
+                    return AppListRow(
+                      icon: Icons.leaderboard_outlined,
+                      title: row.studentName.isEmpty
+                          ? l10n.translate('not_available')
+                          : row.studentName,
+                      subtitle: [
+                        '${l10n.translate('admin_position')}: $position',
+                        if (row.total != null)
+                          '${l10n.translate('admin_total_marks')}: ${row.total}',
+                        if ((row.grade ?? '').isNotEmpty) row.grade!,
+                      ].join(' · '),
+                      trailing: row.gpa == null
+                          ? null
+                          : Text(
+                              'GPA ${row.gpa}',
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.mutedOf(context),
+                              ),
+                            ),
+                      onTap: () => _openStudentResult(row),
+                    );
+                  },
                 ),
             ],
           ),

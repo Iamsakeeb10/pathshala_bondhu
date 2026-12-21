@@ -181,7 +181,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               ],
             ),
           ),
-          if (canViewNotifications(AdminAccessPolicy(widget.session))) ...[
+          if (canOpenAdminInbox(AdminAccessPolicy(widget.session))) ...[
             SizedBox(width: 8.w),
             AppBarCircleButton(
               icon: Icons.notifications_outlined,
@@ -374,6 +374,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       return true;
     }
     if (path.contains('/school/profile')) return true;
+    if (path.contains('/school-media') ||
+        path.contains('/invoice-customizer') ||
+        path.contains('/grade-system') ||
+        path.contains('/grades') ||
+        path.contains('/routines/settings') ||
+        path.contains('/staff-account')) {
+      return true;
+    }
+    if ((path.contains('/questions/') &&
+            (path.endsWith('/create') || path.contains('/edit'))) ||
+        (path.contains('/classes/') && path.contains('/edit')) ||
+        (path.contains('/students/') && path.contains('/edit')) ||
+        (path.contains('/admissions/') && path.contains('/edit'))) {
+      return true;
+    }
     if (path.contains('/diar') &&
         (path.endsWith('/create') || path.contains('/edit'))) {
       return true;
@@ -496,9 +511,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       case AdminHomeDestination.leaves:
         return policy.canViewLeaves;
       case AdminHomeDestination.sendNotice:
-      case AdminHomeDestination.sentHistory:
-      case AdminHomeDestination.inbox:
         return canViewNotifications(policy);
+      case AdminHomeDestination.sentHistory:
+        return canViewNotificationHistory(policy) ||
+            canViewNotifications(policy);
+      case AdminHomeDestination.inbox:
+        return canOpenAdminInbox(policy);
       case AdminHomeDestination.classes:
         return canViewAdminClasses(policy, AdminAction.view);
       case AdminHomeDestination.teachers:

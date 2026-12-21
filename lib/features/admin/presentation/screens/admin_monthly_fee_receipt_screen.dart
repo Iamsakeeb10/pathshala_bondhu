@@ -113,6 +113,21 @@ class _AdminMonthlyFeeReceiptScreenState
     }
   }
 
+  Future<void> _shareReceipt(AppLocalizations l10n) async {
+    final fee = _fee;
+    if (fee == null) return;
+    await shareAdminText(
+      context,
+      monthlyFeeShareText(
+        l10n,
+        fee,
+        widget.session.school.name,
+        showAmounts: widget.session.canSeeFinance,
+      ),
+      copiedMessage: l10n.translate('admin_fee_receipt_copied'),
+    );
+  }
+
   Future<void> _edit() async {
     final fee = _fee;
     if (fee == null) return;
@@ -157,7 +172,7 @@ class _AdminMonthlyFeeReceiptScreenState
                     AppBarCircleButton(
                       icon: Icons.ios_share_rounded,
                       tooltip: l10n.translate('admin_share_receipt'),
-                      onTap: () => _copyReceipt(l10n),
+                      onTap: () => _shareReceipt(l10n),
                     ),
                 ],
               ),

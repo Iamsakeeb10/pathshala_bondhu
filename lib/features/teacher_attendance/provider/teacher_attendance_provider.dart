@@ -8,18 +8,19 @@ class TeacherAttendanceProvider extends ChangeNotifier {
   // State
   bool _isLoading = false;
   String? _errorMessage;
-  
+
   // Selection Data
   List<TeacherClass> _classes = [];
   List<TeacherAcademicSession> _sessions = [];
-  
+
   // Current Selection
   TeacherClass? _selectedClass;
   TeacherAcademicSession? _selectedSession;
-  
+
   // Mark Attendance State
   List<TeacherStudent> _students = [];
-  Map<int, String> _attendanceMap = {}; // studentId (int ID) -> status ('present'/'absent')
+  Map<int, String> _attendanceMap =
+      {}; // studentId (int ID) -> status ('present'/'absent')
   Map<int, String> _remarksMap = {}; // studentId (int ID) -> remarks (optional)
   bool _isSubmitting = false;
   bool _isAlreadySubmitted = false;
@@ -38,12 +39,12 @@ class TeacherAttendanceProvider extends ChangeNotifier {
   List<TeacherAcademicSession> get sessions => _sessions;
   TeacherClass? get selectedClass => _selectedClass;
   TeacherAcademicSession? get selectedSession => _selectedSession;
-  
+
   List<TeacherStudent> get students => _students;
   Map<int, String> get attendanceMap => _attendanceMap;
   Map<int, String> get remarksMap => _remarksMap;
   bool get isSubmitting => _isSubmitting;
-  
+
   List<AttendanceHistoryRecord> get historyRecords => _historyRecords;
   DateTime get selectedHistoryDate => _selectedHistoryDate;
   bool get isLoadingHistory => _isLoadingHistory;
@@ -63,7 +64,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
 
       _classes = results[0] as List<TeacherClass>;
       _sessions = results[1] as List<TeacherAcademicSession>;
-      
+
       // Auto-select current session if available
       try {
         _selectedSession = _sessions.firstWhere((s) => s.isCurrent == '1');
@@ -95,7 +96,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
     // We already have the IDs passed from navigation, but we might want to ensure
     // we have the full objects or just fetch the students directly.
     // For this implementation, we'll fetch students using the IDs.
-    
+
     _isLoading = true;
     _errorMessage = null;
     _attendanceMap.clear();
@@ -110,7 +111,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
       } catch (_) {
         if (_classes.isNotEmpty) _selectedClass = _classes.first;
       }
-      
+
       try {
         _selectedSession = _sessions.firstWhere((s) => s.id == sessionId);
       } catch (_) {
@@ -120,17 +121,16 @@ class TeacherAttendanceProvider extends ChangeNotifier {
       // Check if attendance already exists for today
       final today = DateTime.now();
       final todayStr = today.toIso8601String().split('T')[0];
-      
+
+      List<AttendanceHistoryRecord> existingRecords = const [];
       try {
-        final existingRecords = await _service.getAttendanceHistory(
+        existingRecords = await _service.getAttendanceHistory(
           classId: classId,
           academicSessionId: sessionId,
           date: todayStr,
         );
-        _isAlreadySubmitted = existingRecords.isNotEmpty;
       } catch (_) {
-        // If check fails, assume not submitted
-        _isAlreadySubmitted = false;
+        existingRecords = const [];
       }
 
       _students = await _service.getStudents(
@@ -138,19 +138,17 @@ class TeacherAttendanceProvider extends ChangeNotifier {
         academicSessionId: sessionId,
       );
 
-      // Default all to present initially? Or leave empty?
-      // Requirement: Active Academic Session must be selected by default (handled in selection)
-      // Requirement: Select All -> Present/Absent buttons
-      // Let's initialize as empty or present? Usually safe to leave unselected or default present.
-      // Let's default to present for better UX, or let user check select all.
-      // Based on UI req "Select All -> Present", implies they initiate action.
-      // But keeping map valid is good.
-      
-      if (!_isAlreadySubmitted) {
-        for (var student in _students) {
-          _attendanceMap[student.id] = 'present';
-        }
+      final existingByStudent = <int, AttendanceHistoryRecord>{
+        for (final record in existingRecords) record.student.id: record,
+      };
+      for (final student in _students) {
+        final existing = existingByStudent[student.id];
+        _attendanceMap[student.id] = existing?.status ?? 'present';
+        final remarks = existing?.remarks?.trim() ?? '';
+        if (remarks.isNotEmpty) _remarksMap[student.id] = remarks;
       }
+      // A saved sheet can always be opened again and corrected by saving it.
+      _isAlreadySubmitted = false;
 
       _isLoading = false;
       notifyListeners();
@@ -218,9 +216,9 @@ class TeacherAttendanceProvider extends ChangeNotifier {
       );
 
       await _service.submitAttendance(payload);
-      
-      // Mark as already submitted after successful submission
-      _isAlreadySubmitted = true;
+
+      // Keep the sheet editable so a saved day can be corrected by saving again.
+      _isAlreadySubmitted = false;
       _isSubmitting = false;
       notifyListeners();
       return true;
@@ -247,7 +245,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
         academicSessionId: _selectedSession!.id,
         date: dateStr,
       );
-      
+
       _isLoadingHistory = false;
       notifyListeners();
     } catch (e) {

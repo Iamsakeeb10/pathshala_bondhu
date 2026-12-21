@@ -252,6 +252,8 @@ class AdminMutationResult {
       AdminJson.idOf(data['student']),
       AdminJson.idOf(data['admission']),
       AdminJson.idOf(data['parent']),
+      AdminJson.idOf(data['class']),
+      AdminJson.idOf(data['school_class']),
       AdminJson.firstString(root, const ['id']),
     ];
     return AdminMutationResult(
