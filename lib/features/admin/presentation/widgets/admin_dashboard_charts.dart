@@ -40,12 +40,18 @@ class AdminAttendanceRatesCard extends StatelessWidget {
           rate: studentRate!,
           label: studentLabel,
           color: AppColors.primary,
+          alignment: showTeacher && teacherRate != null
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
         ),
       if (showTeacher && teacherRate != null)
         _AttendanceRing(
           rate: teacherRate!,
           label: teacherLabel,
           color: AppColors.onWarningContainer,
+          alignment: showStudent && studentRate != null
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.center,
         ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
@@ -57,10 +63,13 @@ class AdminAttendanceRatesCard extends StatelessWidget {
         children: [
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0)
-              Container(
-                width: 1,
-                height: 44.h,
-                color: AppColors.borderOf(context),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                child: Container(
+                  width: 1,
+                  height: 44.h,
+                  color: AppColors.borderOf(context),
+                ),
               ),
             Expanded(child: items[i]),
           ],
@@ -74,18 +83,20 @@ class _AttendanceRing extends StatelessWidget {
   final num rate;
   final String label;
   final Color color;
+  final MainAxisAlignment alignment;
 
   const _AttendanceRing({
     required this.rate,
     required this.label,
     required this.color,
+    this.alignment = MainAxisAlignment.center,
   });
 
   @override
   Widget build(BuildContext context) {
     final normalized = (rate / 100).clamp(0.0, 1.0).toDouble();
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: alignment,
       children: [
         SizedBox(
           width: 46.w,
@@ -95,25 +106,32 @@ class _AttendanceRing extends StatelessWidget {
             children: [
               CircularProgressIndicator(
                 value: normalized,
-                strokeWidth: 5.r,
+                strokeWidth: 4.r,
                 strokeCap: StrokeCap.round,
                 color: color,
                 backgroundColor: AppColors.borderOf(context),
               ),
-              Text(
-                _percentText(rate),
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 10.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkOf(context),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.r),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _percentText(rate),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 9.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
+                      height: 1,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ),
         SizedBox(width: 10.w),
-        Expanded(
+        Flexible(
           child: Text(
             label,
             maxLines: 2,
