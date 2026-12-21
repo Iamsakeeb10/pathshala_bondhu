@@ -12,7 +12,6 @@ import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
-import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../data/services/admin_parents_service.dart';
@@ -585,9 +584,62 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     final statusLabel = student.isLeft
         ? l10n.translate('admin_left')
         : l10n.translate('admin_current');
+    final canViewResults = canViewAdminResults(policy, AdminAction.view);
+    final canMarkLeft = !student.isLeft && canMarkStudentLeft(policy);
+
+    final actions = <Widget>[
+      if (phone.isNotEmpty)
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_call_guardian'),
+          icon: Icons.call_outlined,
+          label: l10n.translate('admin_call_guardian'),
+          onTap: () => openAdminPhone(
+            context,
+            phone,
+            l10n.translate('admin_call_unavailable'),
+            l10n.translate('admin_call_failed'),
+          ),
+        ),
+      if (canViewFees)
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_fee_history'),
+          icon: Icons.receipt_long_outlined,
+          label: l10n.translate('admin_fee_history'),
+          onTap: () => _openFeeHistory(student),
+        ),
+      if (canViewResults)
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_results'),
+          icon: Icons.leaderboard_outlined,
+          label: l10n.translate('admin_results'),
+          onTap: () => _openResults(student),
+        ),
+      if (policy.canViewStudentAttendance)
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_attendance_records'),
+          icon: Icons.fact_check_outlined,
+          label: l10n.translate('admin_attendance_records'),
+          onTap: () => _openAttendance(student),
+        ),
+      if (policy.canViewLeaves)
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_leave_requests'),
+          icon: Icons.event_busy_outlined,
+          label: l10n.translate('admin_leave_requests'),
+          onTap: () => _openLeaves(student),
+        ),
+      if (canMarkLeft)
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_left_action'),
+          icon: Icons.logout_rounded,
+          label: l10n.translate('admin_student_left'),
+          destructive: true,
+          onTap: () => _markLeft(student),
+        ),
+    ];
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 28.h),
+      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 32.h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -595,7 +647,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
             padding: EdgeInsets.all(16.w),
             decoration: BoxDecoration(
               color: AppColors.surfaceOf(context),
-              borderRadius: BorderRadius.circular(16.r),
+              borderRadius: BorderRadius.circular(20.r),
               border: Border.all(color: AppColors.borderOf(context)),
             ),
             child: Row(
@@ -606,154 +658,89 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        style: TextStyle(
-                          fontSize: 19.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.inkOf(context),
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 19.sp,
+                                fontWeight: FontWeight.w700,
+                                height: 1.2,
+                                color: AppColors.inkOf(context),
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 8.w),
+                          AppStatusChip(
+                            label: statusLabel,
+                            positive: !student.isLeft,
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 4.h),
+                      SizedBox(height: 5.h),
                       Text(
                         '$classText · ${l10n.translate('roll')} $rollText',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 13.sp,
+                          fontWeight: FontWeight.w500,
+                          height: 1.25,
                           color: AppColors.mutedOf(context),
                         ),
                       ),
                       if (student.sessionName?.trim().isNotEmpty == true) ...[
-                        SizedBox(height: 2.h),
+                        SizedBox(height: 4.h),
                         Text(
-                          '${l10n.translate('admin_session')}: ${student.sessionName!.trim()}',
+                          '${l10n.translate('admin_session')} ${student.sessionName!.trim()}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12.sp,
                             color: AppColors.mutedOf(context),
                           ),
                         ),
                       ],
-                      SizedBox(height: 8.h),
-                      AppStatusChip(
-                        label: statusLabel,
-                        positive: !student.isLeft,
-                      ),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: 12.h),
-          Row(
-            children: [
-              if (canEdit) ...[
-                Expanded(
-                  child: CustomButton(
-                    text: l10n.translate('admin_edit_student'),
-                    icon: Icons.edit_outlined,
-                    isOutlined: true,
-                    onPressed: () => _edit(student),
-                  ),
-                ),
-                if (phone.isNotEmpty) SizedBox(width: 10.w),
-              ],
-              if (phone.isNotEmpty)
-                Expanded(
-                  child: CustomButton(
-                    text: l10n.translate('admin_call_guardian'),
-                    icon: Icons.call_outlined,
-                    onPressed: () => openAdminPhone(
-                      context,
-                      phone,
-                      l10n.translate('admin_call_unavailable'),
-                      l10n.translate('admin_call_failed'),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          if (canViewFees) ...[
-            SizedBox(height: 10.h),
-            CustomButton(
-              key: const ValueKey('admin_student_fee_history'),
-              text: l10n.translate('admin_fee_history'),
-              icon: Icons.receipt_long_outlined,
-              isOutlined: true,
-              onPressed: () => _openFeeHistory(student),
-            ),
-          ],
-          if (canViewAdminResults(policy, AdminAction.view)) ...[
-            SizedBox(height: 10.h),
-            CustomButton(
-              key: const ValueKey('admin_student_results'),
-              text: l10n.translate('admin_results'),
-              icon: Icons.leaderboard_outlined,
-              isOutlined: true,
-              onPressed: () => _openResults(student),
-            ),
-          ],
-          if (policy.canViewStudentAttendance) ...[
-            SizedBox(height: 10.h),
-            CustomButton(
-              key: const ValueKey('admin_student_attendance_records'),
-              text: l10n.translate('admin_attendance_records'),
-              icon: Icons.fact_check_outlined,
-              isOutlined: true,
-              onPressed: () => _openAttendance(student),
-            ),
-          ],
-          if (policy.canViewLeaves) ...[
-            SizedBox(height: 10.h),
-            CustomButton(
-              key: const ValueKey('admin_student_leave_requests'),
-              text: l10n.translate('admin_leave_requests'),
-              icon: Icons.event_busy_outlined,
-              isOutlined: true,
-              onPressed: () => _openLeaves(student),
-            ),
-          ],
-          if (!student.isLeft && canMarkStudentLeft(policy)) ...[
-            SizedBox(height: 10.h),
-            CustomButton(
-              key: const ValueKey('admin_student_left_action'),
-              text: l10n.translate('admin_student_left'),
-              icon: Icons.logout_rounded,
-              isOutlined: true,
-              onPressed: () => _markLeft(student),
-            ),
-          ],
           if (canEdit) ...[
             SizedBox(height: 10.h),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-              decoration: BoxDecoration(
-                color: AppColors.warningContainerOf(
-                  context,
-                ).withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.swap_horiz_rounded,
-                    size: 18.sp,
-                    color: AppColors.onWarningContainerOf(context),
-                  ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      l10n.translate('admin_move_class_hint'),
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: AppColors.onWarningContainerOf(context),
-                      ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 16.sp,
+                  color: AppColors.mutedOf(context),
+                ),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    l10n.translate('admin_move_class_hint'),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      height: 1.3,
+                      color: AppColors.mutedOf(context),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
-          SizedBox(height: 18.h),
+          if (actions.isNotEmpty) ...[
+            SizedBox(height: 18.h),
+            AppSectionHeader(title: l10n.translate('admin_shortcuts')),
+            _actionGrid(actions),
+          ],
+          SizedBox(height: 14.h),
           AppSectionHeader(title: l10n.translate('admin_admission_details')),
           AppGroupedCard(
             children: [
@@ -806,13 +793,12 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
                 label: l10n.translate('admin_admission_date'),
                 value: _dateOrNA(l10n, student.admissionDate),
               ),
-              _row(
-                context,
-                l10n,
-                icon: Icons.flag_outlined,
-                label: l10n.translate('admin_student_status'),
-                value: statusLabel,
-              ),
+            ],
+          ),
+          SizedBox(height: 14.h),
+          AppSectionHeader(title: l10n.translate('admin_guardian_contact')),
+          AppGroupedCard(
+            children: [
               _row(
                 context,
                 l10n,
@@ -858,6 +844,32 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _actionGrid(List<Widget> tiles) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      final hasSecond = i + 1 < tiles.length;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: tiles[i]),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: hasSecond ? tiles[i + 1] : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < tiles.length) rows.add(SizedBox(height: 10.h));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
     );
   }
 
@@ -938,6 +950,83 @@ class _StudentAvatar extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => fallback,
               ),
+      ),
+    );
+  }
+}
+
+class _ProfileActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  const _ProfileActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = destructive ? AppColors.error : AppColors.primary;
+    final iconBg = destructive
+        ? AppColors.error.withValues(alpha: isDark ? 0.18 : 0.10)
+        : (isDark ? AppColors.borderDark : AppColors.lightSage);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16.r),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(
+              color: destructive
+                  ? AppColors.error.withValues(alpha: 0.22)
+                  : AppColors.borderOf(context),
+            ),
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 64.h),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 11.h),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36.w,
+                    height: 36.w,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(11.r),
+                    ),
+                    child: Icon(icon, size: 18.sp, color: accent),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                        color: destructive
+                            ? AppColors.error
+                            : AppColors.inkOf(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
