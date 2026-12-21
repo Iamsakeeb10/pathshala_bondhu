@@ -127,9 +127,13 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
     final l10n = AppLocalizations.of(context)!;
     Widget body;
     if (_loading) {
-      body = Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 3, itemHeight: 64),
+      body = ListView(
+        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+        children: [
+          LoadingShimmer(height: 196.h, width: double.infinity),
+          SizedBox(height: 20.h),
+          LoadingShimmer(height: 48.h, width: double.infinity),
+        ],
       );
     } else if (_forbidden) {
       body = ErrorState(

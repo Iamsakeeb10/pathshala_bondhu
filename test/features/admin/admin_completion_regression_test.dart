@@ -265,6 +265,25 @@ void main() {
     expect(adapter.requests[1].data['email'], 'updated@example.com');
   });
 
+  test('profile update accepts success responses without data', () async {
+    final adapter = _RouteAdapter(
+      (_) => const _StubResponse(200, {
+        'success': true,
+        'message': 'profile-updated',
+        'redirect_to': '/api/v1/admin/profile',
+      }),
+    );
+    final service = AdminAuthService(dio: _dio(adapter), retryDelays: const []);
+
+    final updated = await service.updateProfile(
+      name: 'Rashed Islam Rashed',
+      email: 'Rashed@Example.com',
+    );
+
+    expect(updated.name, 'Rashed Islam Rashed');
+    expect(updated.email, 'Rashed@Example.com');
+  });
+
   testWidgets('profile hides edit and password actions after a 403', (
     tester,
   ) async {

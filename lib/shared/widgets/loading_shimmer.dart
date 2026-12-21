@@ -37,6 +37,7 @@ class LoadingShimmer extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: ListView.separated(
+        padding: EdgeInsets.zero,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: itemCount,

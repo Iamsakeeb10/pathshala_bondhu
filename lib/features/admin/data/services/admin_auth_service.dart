@@ -177,7 +177,19 @@ class AdminAuthService {
         ApiEndpoints.adminProfileUpdate,
         data: {'name': name.trim(), 'email': email.trim().toLowerCase()},
       );
-      final data = _unwrapEnvelope(response.data);
+      final raw = response.data;
+      if (raw is! Map) throw _invalidResponse();
+      final map = raw.map((key, value) => MapEntry(key.toString(), value));
+      if (map['success'] == false) {
+        throw ApiException.fromResponse(null, map);
+      }
+      final nested = map['data'];
+      final data = nested is Map
+          ? nested.map((key, value) => MapEntry(key.toString(), value))
+          : map;
+      if (data['success'] == false) {
+        throw ApiException.fromResponse(null, data);
+      }
       return AdminProfile.fromJson(
         data,
         fallbackName: name,
