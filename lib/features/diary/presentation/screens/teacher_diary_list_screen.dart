@@ -109,6 +109,7 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: () {
           context.push('/teacher/diaries/create');
         },

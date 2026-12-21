@@ -137,6 +137,7 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
       floatingActionButton: _forbidden
           ? null
           : FloatingActionButton.extended(
+              heroTag: null,
               onPressed: _openApplySheet,
               backgroundColor: AppColors.primary,
               foregroundColor: AppColors.onPrimary,

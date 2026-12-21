@@ -19,9 +19,11 @@ import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
+import '../../data/services/admin_parents_service.dart';
 import '../../data/services/admin_students_service.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_parent.dart';
+import '../../models/admin_student.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_admission_form_provider.dart';
 import '../../utils/admin_access_policy.dart';
@@ -95,6 +97,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     _service = widget.service ?? AdminStudentsService();
     _provider = AdminAdmissionFormProvider(service: _service);
     _provider.addListener(_populateAdmission);
+    _provider.addListener(_selectDefaultSession);
     _admissionDate = DateTime.now();
     _admissionDateController.text = adminDateDisplay(
       adminIsoDate(_admissionDate!),
@@ -114,6 +117,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
   @override
   void dispose() {
     _provider.removeListener(_populateAdmission);
+    _provider.removeListener(_selectDefaultSession);
     _provider.dispose();
     _nameController.dispose();
     _rollController.dispose();
@@ -139,6 +143,45 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     } else {
       await _provider.loadForCreate();
     }
+  }
+
+  bool _defaultSessionApplied = false;
+
+  /// Selects the school's current session, matching the website admission form.
+  void _selectDefaultSession() {
+    if (!mounted || widget.isEdit || _defaultSessionApplied) return;
+    if (!_provider.isInitialized || _provider.isLoading) return;
+    final sessions = _provider.options.sessions;
+    if (sessions.isEmpty) return;
+    _defaultSessionApplied = true;
+    if ((_sessionId ?? '').trim().isNotEmpty) return;
+
+    final current = _provider.options.currentValues;
+    final preferred = [
+      current['current_session_id'],
+      current['currentSessionId'],
+      current['academic_session_id'],
+    ].map((value) => value?.toString().trim() ?? '');
+
+    String? selected;
+    for (final id in preferred) {
+      if (id.isEmpty) continue;
+      if (sessions.any((option) => option.id.trim() == id)) {
+        selected = id;
+        break;
+      }
+    }
+    if (selected == null) {
+      for (final option in sessions) {
+        final flag = option.raw['is_current'];
+        if (flag == true || flag == 1 || flag == '1' || flag == 'true') {
+          selected = option.id.trim();
+          break;
+        }
+      }
+    }
+    if (selected == null || selected.isEmpty) return;
+    setState(() => _sessionId = selected);
   }
 
   void _populateAdmission() {
@@ -460,10 +503,155 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     }
     if (result.hasCredentials) {
       await showAdminCredentialsSheet(context, result);
+    } else if (newStudent) {
+      final fallback = await _credentialsFromCreatedStudent(result);
+      if (!mounted) return;
+      if (fallback.hasCredentials) {
+        await showAdminCredentialsSheet(context, fallback);
+      }
     }
     if (!mounted) return;
     showAdminSnack(context, l10n.translate('admin_admission_saved'));
     Navigator.of(context).pop(true);
+  }
+
+  /// Builds the copy/share details when the create response omits `credentials`.
+  ///
+  /// The live response can be `{success, message, redirect_to}`, with the new
+  /// student ID only inside the message. The student record and its parent then
+  /// provide the login IDs that the credentials sheet can show.
+  Future<AdminMutationResult> _credentialsFromCreatedStudent(
+    AdminMutationResult result,
+  ) async {
+    final message = result.message?.trim() ?? '';
+    final messageId = RegExp(
+      r'(?:student\s*id|শিক্ষার্থী\s*আইডি)\s*[:：]?\s*([A-Za-z0-9-]+)',
+      caseSensitive: false,
+    ).firstMatch(message)?.group(1);
+
+    String? studentLoginId = messageId;
+    String? studentRecordId;
+    String? parentRecordId = _parentMode == 'existing'
+        ? _existingParentId?.trim()
+        : null;
+    String? parentLoginId;
+    String? parentName;
+
+    try {
+      final query = (messageId ?? _nameController.text).trim();
+      if (query.isNotEmpty) {
+        final page = await _service.getStudents(
+          search: query,
+          status: 'current',
+        );
+        AdminStudent? match;
+        for (final student in page.items) {
+          if (messageId != null && student.displayId == messageId) {
+            match = student;
+            break;
+          }
+          if (match == null &&
+              student.name.trim().toLowerCase() ==
+                  _nameController.text.trim().toLowerCase()) {
+            match = student;
+          }
+        }
+        if (match != null) {
+          studentRecordId = match.id;
+          if (match.displayId.trim().isNotEmpty) {
+            studentLoginId = match.displayId.trim();
+          }
+          if ((match.parentId ?? '').trim().isNotEmpty) {
+            parentRecordId = match.parentId!.trim();
+          }
+          parentName = match.parentName;
+        }
+      }
+    } catch (_) {
+      // The success message can still provide the student ID.
+    }
+
+    if ((studentRecordId ?? '').isNotEmpty) {
+      try {
+        final detail = await _service.getStudent(studentRecordId!);
+        if (detail.displayId.trim().isNotEmpty &&
+            (studentLoginId ?? '').isEmpty) {
+          studentLoginId = detail.displayId.trim();
+        }
+        final linkedParent = detail.parentId?.trim() ?? '';
+        if (linkedParent.isNotEmpty) parentRecordId = linkedParent;
+        parentName ??= detail.parentName;
+        final parentRaw = detail.raw['parent'];
+        if (parentRaw is Map) {
+          final unique = parentRaw['parent_unique_id']?.toString().trim() ?? '';
+          if (unique.isNotEmpty) parentLoginId = unique;
+        }
+        final nestedStudent = detail.raw['student'];
+        if (nestedStudent is Map && nestedStudent['parent'] is Map) {
+          final unique =
+              (nestedStudent['parent'] as Map)['parent_unique_id']
+                  ?.toString()
+                  .trim() ??
+              '';
+          if (unique.isNotEmpty) parentLoginId = unique;
+        }
+      } catch (_) {
+        // Keep the IDs already collected.
+      }
+    }
+
+    if ((parentLoginId ?? '').isEmpty && (parentRecordId ?? '').isNotEmpty) {
+      try {
+        final parent = await AdminParentsService().getParent(parentRecordId!);
+        if ((parent.parentUniqueId ?? '').trim().isNotEmpty) {
+          parentLoginId = parent.parentUniqueId!.trim();
+        } else if (parent.displayId.trim().isNotEmpty) {
+          parentLoginId = parent.displayId.trim();
+        }
+        if (parent.displayName.trim().isNotEmpty) {
+          parentName = parent.displayName.trim();
+        }
+      } catch (_) {
+        if (_parentMode == 'existing' &&
+            (_existingParentLabel ?? '').trim().isNotEmpty) {
+          parentName ??= _existingParentLabel!.trim();
+        }
+      }
+    }
+
+    final credentials = <AdminCredential>[
+      if ((studentLoginId ?? '').trim().isNotEmpty)
+        AdminCredential(
+          title: 'Student',
+          fields: {
+            'student_id': studentLoginId!.trim(),
+            if (_nameController.text.trim().isNotEmpty)
+              'name': _nameController.text.trim(),
+          },
+        ),
+      if ((parentLoginId ?? '').trim().isNotEmpty ||
+          (parentName ?? '').trim().isNotEmpty)
+        AdminCredential(
+          title: 'Parent',
+          fields: {
+            if ((parentLoginId ?? '').trim().isNotEmpty)
+              'parent_id': parentLoginId!.trim(),
+            if ((parentName ?? '').trim().isNotEmpty)
+              'name': parentName!.trim(),
+          },
+        ),
+    ];
+
+    if (credentials.isEmpty && message.isNotEmpty) {
+      credentials.add(AdminCredential(title: '', fields: {'message': message}));
+    }
+
+    return AdminMutationResult(
+      message: result.message,
+      id: result.id,
+      credentials: credentials,
+      payload: result.payload,
+    );
   }
 
   List<DropdownMenuItem<String>> _optionItems(
@@ -887,7 +1075,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     return AdminFormCard(
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
               width: 44.w,

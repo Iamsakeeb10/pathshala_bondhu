@@ -211,6 +211,55 @@ void main() {
     await expectLater(service.getStudent('1'), throwsA(isA<ApiException>()));
   });
 
+  test('parses camelCase admission options used by the website', () {
+    final options = AdminFormOptions.fromJson({
+      'classes': [
+        {'id': 1, 'name': 'Class One'},
+      ],
+      'academicSessions': [
+        {'id': 4, 'title': '2026', 'is_current': true},
+        {'id': 5, 'title': '2027', 'is_current': false},
+      ],
+      'currentSessionId': 4,
+      'feeTypes': [
+        {'id': 7, 'name': 'Admission Fee'},
+      ],
+    });
+
+    expect(options.sessions.map((option) => option.id), ['4', '5']);
+    expect(options.sessions.map((option) => option.label), ['2026', '2027']);
+    expect(options.currentValues['currentSessionId'], 4);
+    expect(options.feeTypes.single.label, 'Admission Fee');
+    expect(options.classes.single.label, 'Class One');
+  });
+
+  test(
+    'searchParents falls back to the parent directory and filters it',
+    () async {
+      final adapter = _RecordingAdapter([
+        _StubResponse(200, {'success': true, 'data': []}),
+        _StubResponse(200, {
+          'success': true,
+          'data': {
+            'parents': [
+              {'id': 9, 'father_name': 'Karim', 'parent_phone': '01700000000'},
+              {'id': 10, 'father_name': 'Rahim', 'parent_phone': '01811111111'},
+            ],
+          },
+        }),
+      ]);
+      final service = _service(adapter);
+
+      final parents = await service.searchParents('0170');
+
+      expect(adapter.requests[0].path, '/admin/students/search-parents');
+      expect(adapter.requests[1].path, '/admin/parents');
+      expect(parents, hasLength(1));
+      expect(parents.single.id, '9');
+      expect(parents.single.displayName, 'Karim');
+    },
+  );
+
   test('parses student create options and merges current values', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {
@@ -476,13 +525,18 @@ void main() {
       final empty = await service.searchParents('   ');
 
       expect(adapter.requests[0].path, '/admin/students/search-parents');
-      expect(adapter.requests[0].queryParameters, {'search': 'Karim'});
+      expect(adapter.requests[0].queryParameters, {
+        'search': 'Karim',
+        'phone': 'Karim',
+      });
       expect(parents, hasLength(1));
       expect(parents.single.id, '9');
       expect(parents.single.displayName, 'Karim');
       expect(parents.single.children.single.name, 'Rahim');
       expect(parents.single.children.single.className, 'Class Three');
+      expect(adapter.requests[1].path, '/admin/students/search-parents');
       expect(adapter.requests[1].queryParameters, isEmpty);
+      expect(adapter.requests[2].path, '/admin/parents');
       expect(empty, isEmpty);
     },
   );

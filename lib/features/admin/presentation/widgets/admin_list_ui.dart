@@ -125,6 +125,9 @@ class AdminCircularFab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FloatingActionButton(
+      // Admin tabs stay mounted together in an IndexedStack, so the default
+      // shared hero tag would put duplicate heroes in one subtree.
+      heroTag: null,
       tooltip: tooltip,
       backgroundColor: AppColors.primary,
       foregroundColor: AppColors.onPrimary,

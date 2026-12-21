@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../models/admin_admission.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_json.dart';
@@ -99,12 +100,64 @@ class AdminStudentsService {
     return AdminMutationResult.fromJson(payload);
   }
 
+  /// Searches existing parents for sibling admission.
+  ///
+  /// The website searches with the `phone` query parameter, while the API
+  /// reference documents `search`. Both are sent so either server contract
+  /// returns matches. When that endpoint returns nothing or fails, the parent
+  /// directory is used and filtered locally.
   Future<List<AdminParent>> searchParents(String query) async {
     final trimmed = query.trim();
-    final payload = await _api.get(
-      ApiEndpoints.adminStudentSearchParents,
-      queryParameters: trimmed.isEmpty ? null : {'search': trimmed},
-    );
+    List<AdminParent> found = const [];
+    ApiException? searchError;
+    try {
+      final payload = await _api.get(
+        ApiEndpoints.adminStudentSearchParents,
+        queryParameters: trimmed.isEmpty
+            ? null
+            : {'search': trimmed, 'phone': trimmed},
+      );
+      found = _parentsFrom(payload);
+    } on ApiException catch (error) {
+      searchError = error;
+    }
+
+    if (found.isNotEmpty) return found;
+
+    try {
+      final directory = await _parentsFromDirectory();
+      final matches = _filterParents(directory, trimmed);
+      if (matches.isNotEmpty || searchError == null) return matches;
+    } on ApiException {
+      if (searchError == null) return found;
+    }
+
+    throw searchError;
+  }
+
+  Future<List<AdminParent>> _parentsFromDirectory() async {
+    final parents = <String, AdminParent>{};
+    var page = 1;
+    while (page <= 20) {
+      final payload = await _api.get(
+        ApiEndpoints.adminParents,
+        queryParameters: {'page': page},
+      );
+      final result = AdminParentPage.fromPayload(payload, page: page);
+      for (final parent in result.items) {
+        if (parent.id.isEmpty && parent.displayName.isEmpty) continue;
+        parents.putIfAbsent(
+          parent.id.isNotEmpty ? parent.id : parent.displayName,
+          () => parent,
+        );
+      }
+      if (!result.hasMore || result.items.isEmpty) break;
+      page = result.page + 1;
+    }
+    return parents.values.toList(growable: false);
+  }
+
+  static List<AdminParent> _parentsFrom(dynamic payload) {
     final items = _extractList(payload, const [
       'parents',
       'items',
@@ -117,6 +170,23 @@ class AdminStudentsService {
         .where(
           (parent) => parent.id.isNotEmpty || parent.displayName.isNotEmpty,
         )
+        .toList(growable: false);
+  }
+
+  static List<AdminParent> _filterParents(
+    List<AdminParent> parents,
+    String query,
+  ) {
+    final needle = query.trim().toLowerCase();
+    if (needle.isEmpty) return parents;
+    final digits = needle.replaceAll(RegExp(r'[^0-9]'), '');
+    return parents
+        .where((parent) {
+          if (parent.searchableText.contains(needle)) return true;
+          if (digits.length < 3) return false;
+          final phone = (parent.phone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+          return phone.contains(digits);
+        })
         .toList(growable: false);
   }
 
