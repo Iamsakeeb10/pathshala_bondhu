@@ -4,7 +4,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/providers/language_provider.dart';
-import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/providers/theme_provider.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/services/logout_service.dart';
@@ -111,12 +110,12 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
           ),
           Expanded(
             child: ListView(
-              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 16.h),
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 32.h),
               children: [
                 Material(
                   color: AppColors.surfaceOf(context),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    borderRadius: BorderRadius.circular(20.r),
                     side: BorderSide(color: AppColors.borderOf(context)),
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -129,7 +128,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       child: Row(
                         children: [
                           CircleAvatar(
-                            radius: 28.r,
+                            radius: 30.r,
                             backgroundColor:
                                 Theme.of(context).brightness == Brightness.dark
                                 ? AppColors.borderDark
@@ -142,14 +141,15 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                                     name.isNotEmpty
                                         ? name[0].toUpperCase()
                                         : '?',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.primary,
-                                      fontWeight: FontWeight.w600,
+                                      fontSize: 22.sp,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   )
                                 : null,
                           ),
-                          SizedBox(width: 12.w),
+                          SizedBox(width: 14.w),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,13 +161,15 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.w600,
+                                    fontSize: 19.sp,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.2,
                                     color: AppColors.inkOf(context),
                                   ),
                                 ),
                                 if (user?.email != null &&
-                                    user!.email!.trim().isNotEmpty)
+                                    user!.email!.trim().isNotEmpty) ...[
+                                  SizedBox(height: 4.h),
                                   Text(
                                     user.email!.trim(),
                                     maxLines: 1,
@@ -177,30 +179,65 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                                       color: AppColors.mutedOf(context),
                                     ),
                                   ),
-                                Text(
-                                  session == null
-                                      ? l10n.translate('role_admin')
-                                      : adminRoleLabel(l10n, session),
-                                  style: TextStyle(
-                                    fontSize: 14.sp,
-                                    color: AppColors.mutedOf(context),
+                                ],
+                                SizedBox(height: 8.h),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 8.w,
+                                    vertical: 3.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.10,
+                                    ),
+                                    borderRadius: BorderRadius.circular(999.r),
+                                  ),
+                                  child: Text(
+                                    session == null
+                                        ? l10n.translate('role_admin')
+                                        : adminRoleLabel(l10n, session),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11.sp,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primary,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          if (_profileAllowed)
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppColors.mutedOf(context),
+                          if (_profileAllowed) ...[
+                            SizedBox(width: 8.w),
+                            Container(
+                              width: 32.w,
+                              height: 32.w,
+                              decoration: BoxDecoration(
+                                color: AppColors.lightSage.withValues(
+                                  alpha:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? 0.12
+                                      : 0.8,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 18.sp,
+                                color: AppColors.primary,
+                              ),
                             ),
+                          ],
                         ],
                       ),
                     ),
                   ),
                 ),
-                SizedBox(height: 16.h),
                 if (_profileAllowed) ...[
+                  SizedBox(height: 18.h),
+                  AppSectionHeader(title: l10n.translate('account')),
                   AppGroupedCard(
                     children: [
                       AppListRow(
@@ -215,8 +252,9 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                       ),
                     ],
                   ),
-                  SizedBox(height: 16.h),
                 ],
+                SizedBox(height: 18.h),
+                AppSectionHeader(title: l10n.translate('preferences')),
                 AppGroupedCard(
                   children: [
                     AppListRow(
@@ -242,7 +280,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                     ),
                   ],
                 ),
-                SizedBox(height: 16.h),
+                SizedBox(height: 18.h),
                 AppGroupedCard(
                   children: [
                     AppListRow(

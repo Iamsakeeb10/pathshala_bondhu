@@ -1,9 +1,13 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/network/api_exception.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
@@ -12,6 +16,7 @@ import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/school_logo.dart';
 import '../../models/admin_profile.dart';
 import '../../providers/admin_session_provider.dart';
+import '../../utils/admin_role_label.dart';
 import '../widgets/admin_form_widgets.dart';
 
 class AdminProfileEditScreen extends StatefulWidget {
@@ -126,16 +131,45 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final school = context.watch<AdminSessionProvider>().session?.school;
+    final session = context.watch<AdminSessionProvider>().session;
+    final school = session?.school;
     final logoUrl = school?.logoUrl?.trim();
+    final profileName = _profile?.name.trim() ?? '';
+    final displayName = profileName.isNotEmpty
+        ? profileName
+        : (session?.user.name.trim() ?? '');
+    final profileEmail = _profile?.email?.trim() ?? '';
+    final displayEmail = profileEmail.isNotEmpty
+        ? profileEmail
+        : (session?.user.email?.trim() ?? '');
+    final avatarUrl = ImageUrlHelper.resolveAvatarUrl(
+      _profile?.avatarUrl ?? session?.user.avatarUrl,
+    );
+
     Widget body;
     if (_loading) {
       body = ListView(
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 32.h),
         children: [
-          LoadingShimmer(height: 196.h, width: double.infinity),
+          LoadingShimmer(
+            height: 96.h,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(20.r),
+          ),
+          SizedBox(height: 18.h),
+          LoadingShimmer(
+            height: 14.h,
+            width: 110.w,
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+          SizedBox(height: 10.h),
+          LoadingShimmer(
+            height: 196.h,
+            width: double.infinity,
+            borderRadius: BorderRadius.circular(20.r),
+          ),
           SizedBox(height: 20.h),
-          LoadingShimmer(height: 48.h, width: double.infinity),
+          LoadingShimmer(height: 52.h, width: double.infinity),
         ],
       );
     } else if (_forbidden) {
@@ -150,8 +184,100 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
       );
     } else {
       body = ListView(
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 32.h),
         children: [
+          Container(
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              borderRadius: BorderRadius.circular(20.r),
+              border: Border.all(color: AppColors.borderOf(context)),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28.r,
+                  backgroundColor:
+                      Theme.of(context).brightness == Brightness.dark
+                      ? AppColors.borderDark
+                      : AppColors.lightSage,
+                  backgroundImage: avatarUrl.isNotEmpty
+                      ? CachedNetworkImageProvider(avatarUrl)
+                      : null,
+                  child: avatarUrl.isEmpty
+                      ? Text(
+                          displayName.isNotEmpty
+                              ? displayName[0].toUpperCase()
+                              : '?',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 20.sp,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      : null,
+                ),
+                SizedBox(width: 14.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        displayName.isNotEmpty
+                            ? displayName
+                            : l10n.translate('not_available'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                          color: AppColors.inkOf(context),
+                        ),
+                      ),
+                      if (displayEmail.isNotEmpty) ...[
+                        SizedBox(height: 4.h),
+                        Text(
+                          displayEmail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.sp,
+                            color: AppColors.mutedOf(context),
+                          ),
+                        ),
+                      ],
+                      if (session != null) ...[
+                        SizedBox(height: 8.h),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 3.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(999.r),
+                          ),
+                          child: Text(
+                            adminRoleLabel(l10n, session),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 14.h),
+          AppSectionHeader(title: l10n.translate('account')),
           Form(
             key: _formKey,
             child: AdminFormCard(
@@ -199,7 +325,9 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
           SizedBox(height: 20.h),
           CustomButton(
             text: l10n.translate('save'),
+            icon: Icons.check_rounded,
             isLoading: _saving,
+            height: 50.h,
             onPressed: _save,
           ),
         ],
@@ -212,6 +340,7 @@ class _AdminProfileEditScreenState extends State<AdminProfileEditScreen> {
         children: [
           CustomAppBar(
             title: l10n.translate('edit_profile'),
+            subtitle: displayName.trim().isEmpty ? null : displayName.trim(),
             titleLeading: logoUrl != null && logoUrl.isNotEmpty
                 ? SchoolLogo(logoUrl: logoUrl, size: 30)
                 : null,
