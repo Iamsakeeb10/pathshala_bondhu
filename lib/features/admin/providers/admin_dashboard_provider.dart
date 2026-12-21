@@ -11,6 +11,13 @@ import '../utils/admin_v1_access.dart';
 
 typedef AdminDashboardClassLoader = Future<List<AdminClassSummary>> Function();
 
+class _AttendanceLookup {
+  final int? count;
+  final bool succeeded;
+
+  const _AttendanceLookup({required this.count, required this.succeeded});
+}
+
 class AdminDashboardProvider extends ChangeNotifier {
   final AdminDashboardService _service;
   final AdminDashboardClassLoader? _classLoader;
@@ -22,6 +29,8 @@ class AdminDashboardProvider extends ChangeNotifier {
   int? _fallbackUnpaidFeesCount;
   num? _fallbackUnpaidFeesAmount;
   List<AdminClassSummary>? _classSummaries;
+  bool _studentAttendanceEmpty = false;
+  bool _teacherAttendanceEmpty = false;
   bool _isLoading = false;
   bool _isForbidden = false;
   bool _isInitialized = false;
@@ -74,6 +83,14 @@ class AdminDashboardProvider extends ChangeNotifier {
       _dashboard?.recentAdmissions ?? const [];
   List<AdminClassSummary> get classSummaries =>
       _classSummaries ?? const <AdminClassSummary>[];
+
+  /// True when today's student attendance request succeeded with no records.
+  bool get studentAttendanceNotTaken =>
+      _studentAttendanceEmpty && todayStudentAttendance == null;
+
+  /// True when today's teacher attendance request succeeded with no records.
+  bool get teacherAttendanceNotTaken =>
+      _teacherAttendanceEmpty && todayTeacherAttendance == null;
   num? get netBalance => _dashboard?.netBalance;
 
   Future<void> load({required AdminSession session, bool force = false}) async {
@@ -143,8 +160,10 @@ class AdminDashboardProvider extends ChangeNotifier {
           ? _safeClasses(_classLoader())
           : null;
 
-      final studentCount = await _safeInt(studentFuture);
-      final teacherCount = await _safeInt(teacherFuture);
+      final studentLookup = await _safeAttendance(studentFuture);
+      final teacherLookup = await _safeAttendance(teacherFuture);
+      final studentCount = studentLookup?.count;
+      final teacherCount = teacherLookup?.count;
       final pendingLeaves = await _safeInt(leavesFuture);
       final dues = await _safeDues(duesFuture);
       final classes = await classesFuture;
@@ -157,6 +176,14 @@ class AdminDashboardProvider extends ChangeNotifier {
       _fallbackTeacherAttendance = teacherCount == null
           ? null
           : AdminAttendanceSummary.fromCount(teacherCount);
+      _studentAttendanceEmpty =
+          studentLookup != null &&
+          studentLookup.succeeded &&
+          studentLookup.count == null;
+      _teacherAttendanceEmpty =
+          teacherLookup != null &&
+          teacherLookup.succeeded &&
+          teacherLookup.count == null;
       _fallbackPendingLeaves = pendingLeaves;
       _fallbackUnpaidFeesCount = dues?.count;
       _fallbackUnpaidFeesAmount = dues?.amount;
@@ -220,6 +247,8 @@ class AdminDashboardProvider extends ChangeNotifier {
       _fallbackUnpaidFeesCount = null;
       _fallbackUnpaidFeesAmount = null;
       _classSummaries = null;
+      _studentAttendanceEmpty = false;
+      _teacherAttendanceEmpty = false;
     }
     notifyListeners();
   }
@@ -232,6 +261,19 @@ class AdminDashboardProvider extends ChangeNotifier {
     _fallbackUnpaidFeesCount = null;
     _fallbackUnpaidFeesAmount = null;
     _classSummaries = null;
+    _studentAttendanceEmpty = false;
+    _teacherAttendanceEmpty = false;
+  }
+
+  static Future<_AttendanceLookup?> _safeAttendance(
+    Future<int?>? future,
+  ) async {
+    if (future == null) return null;
+    try {
+      return _AttendanceLookup(count: await future, succeeded: true);
+    } catch (_) {
+      return const _AttendanceLookup(count: null, succeeded: false);
+    }
   }
 
   static Future<List<AdminClassSummary>?> _safeClasses(

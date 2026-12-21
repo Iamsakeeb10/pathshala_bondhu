@@ -8,30 +8,28 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/theme/app_radius.dart';
+import '../../../notifications/providers/notification_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_list_row.dart'
     show AppGroupedCard, AppListRow;
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart'
-    show
-        AppActionGrid,
-        AppActionTile,
-        AppMetricCard,
-        AppSectionHeader,
-        dashboardCardDecoration;
+    show AppSectionHeader, dashboardCardDecoration;
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../widgets/admin_dashboard_charts.dart';
+import '../widgets/admin_drawer_scope.dart';
+import '../widgets/admin_menu_button.dart';
 import '../../models/admin_dashboard.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_dashboard_provider.dart';
 import '../../utils/admin_access_policy.dart';
+import '../../utils/admin_drawer_menu.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_v1_access.dart';
 import '../../utils/admin_navigation.dart';
-import '../../utils/admin_role_label.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   final AdminSession session;
@@ -50,10 +48,17 @@ class AdminHomeScreen extends StatefulWidget {
 }
 
 class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  bool _moreOverviewOpen = false;
+  bool _classesShownAbove = false;
+  bool _admissionsShownInMonth = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _load();
+      _loadUnreadCount();
+    });
   }
 
   @override
@@ -71,6 +76,21 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       session: widget.session,
       force: force,
     );
+  }
+
+  void _loadUnreadCount() {
+    if (!mounted) return;
+    if (!canOpenAdminInbox(AdminAccessPolicy(widget.session))) return;
+    final notifications = _notificationProvider(context);
+    notifications?.fetchUnreadCount();
+  }
+
+  NotificationProvider? _notificationProvider(BuildContext context) {
+    try {
+      return context.read<NotificationProvider>();
+    } on ProviderNotFoundException {
+      return null;
+    }
   }
 
   @override
@@ -101,9 +121,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
                           backgroundColor: AppColors.borderOf(context),
                         ),
                       ),
-                    ..._dashboardSections(context, l10n, admin, policy),
-                    ..._shortcutSection(context, l10n, policy),
-                    ..._moduleSection(context, l10n, policy),
+                    ..._body(context, l10n, admin, policy),
                   ],
                 ),
               ),
@@ -112,6 +130,168 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ],
       ),
     );
+  }
+
+  List<Widget> _body(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+  ) {
+    final children = <Widget>[];
+
+    if (admin.isForbidden) {
+      children.addAll(_shortcutSection(context, l10n, policy));
+      return children;
+    }
+
+    final dashboardReady = admin.hasDashboard;
+    if (dashboardReady && admin.hasError) {
+      children.add(_errorBanner(context, l10n, admin));
+      children.add(SizedBox(height: 12.h));
+    }
+
+    if (admin.isLoading && !admin.hasDashboard) {
+      children.add(_dashboardShimmer());
+    }
+
+    if (dashboardReady) {
+      final today = _todayCards(context, l10n, admin, policy);
+      if (today.isNotEmpty) {
+        children.add(
+          AppSectionHeader(title: l10n.translate('admin_today_overview')),
+        );
+        children.add(SizedBox(height: 12.h));
+        children.add(_metricGrid(today));
+        children.add(SizedBox(height: 24.h));
+      }
+
+      final attention = _attentionCards(
+        context,
+        l10n,
+        admin,
+        policy,
+        admin.dashboard!,
+      );
+      if (attention.isNotEmpty) {
+        children.add(
+          AppSectionHeader(title: l10n.translate('admin_needs_attention')),
+        );
+        children.add(SizedBox(height: 8.h));
+        for (var i = 0; i < attention.length; i++) {
+          children.add(
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: i == attention.length - 1 ? 0 : 10.h,
+              ),
+              child: attention[i],
+            ),
+          );
+        }
+        children.add(SizedBox(height: 8.h));
+      }
+    }
+
+    final shortcuts = _shortcutSection(context, l10n, policy);
+    if (shortcuts.isNotEmpty) {
+      children.addAll(shortcuts);
+    }
+
+    if (admin.isLoading && !admin.hasDashboard) {
+      return children;
+    }
+
+    if (admin.hasError && !admin.hasDashboard) {
+      children.add(SizedBox(height: 12.h));
+      children.add(
+        SizedBox(
+          height: 300.h,
+          child: ErrorState(
+            message: localizeAdminError(
+              context,
+              admin.errorMessage ?? l10n.translate('admin_unexpected_error'),
+            ),
+            onRetry: _load,
+          ),
+        ),
+      );
+      return children;
+    }
+
+    if (!admin.hasDashboard) {
+      if (shortcuts.isEmpty) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 32.h),
+            child: EmptyState(
+              message: l10n.translate('admin_no_dashboard_data'),
+              icon: Icons.dashboard_outlined,
+            ),
+          ),
+        );
+      }
+      return children;
+    }
+
+    final dashboard = admin.dashboard!;
+    final canShowFinance =
+        policy.canViewIncomeExpense && (dashboard.showFinance ?? true);
+
+    final month = _monthCards(context, l10n, admin, policy, canShowFinance);
+    if (month.isNotEmpty) {
+      children.add(SizedBox(height: 24.h));
+      children.add(AppSectionHeader(title: l10n.translate('admin_this_month')));
+      children.add(SizedBox(height: 12.h));
+      children.add(_metricGrid(month));
+    }
+
+    final overview = _moreOverview(
+      context,
+      l10n,
+      admin,
+      policy,
+      dashboard,
+      canShowFinance,
+    );
+    if (overview.isNotEmpty) {
+      children.add(SizedBox(height: 24.h));
+      children.add(_moreOverviewSection(context, l10n, overview));
+    }
+
+    final recent = admin.recentAdmissions;
+    if (policy.canViewStudents && recent.isNotEmpty) {
+      children.add(SizedBox(height: 24.h));
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_recent_admissions')),
+      );
+      children.add(SizedBox(height: 12.h));
+      children.add(
+        AppGroupedCard(
+          children: [
+            for (final admission in recent.take(5))
+              AppListRow(
+                icon: Icons.person_add_alt_1_outlined,
+                title: admission.name,
+                subtitle: _admissionSubtitle(admission),
+                onTap: () => widget.onOpenAdmission?.call(admission.id),
+              ),
+          ],
+        ),
+      );
+    }
+
+    if (children.isEmpty) {
+      children.add(
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 32.h),
+          child: EmptyState(
+            message: l10n.translate('admin_no_dashboard_data'),
+            icon: Icons.dashboard_outlined,
+          ),
+        ),
+      );
+    }
+    return children;
   }
 
   String _greeting(AppLocalizations l10n) {
@@ -142,18 +322,22 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final statusBarHeight = MediaQuery.of(context).padding.top;
     final name = widget.session.user.name.trim();
     final greeting = _greeting(l10n);
-    final title = name.isEmpty ? greeting : '$greeting, $name';
     final schoolName = widget.session.school.name.trim();
-    final dashboard = admin.dashboard;
-    final today = dashboard?.todayLabel?.trim();
-    final monthLabel = dashboard?.monthLabel?.trim();
+    final today = admin.dashboard?.todayLabel?.trim();
     final subtitle = [
       today != null && today.isNotEmpty ? today : _shortDate(context),
-      if (monthLabel != null && monthLabel.isNotEmpty) monthLabel,
       if (schoolName.isNotEmpty) schoolName else l10n.translate('admin_panel'),
-      adminRoleLabel(l10n, widget.session),
     ].join(' · ');
     final logoUrl = widget.session.school.logoUrl?.trim();
+    final showMenu = AdminDrawerScope.maybeOf(context) != null;
+
+    NotificationProvider? notifications;
+    try {
+      notifications = context.watch<NotificationProvider>();
+    } on ProviderNotFoundException {
+      notifications = null;
+    }
+    final unread = notifications?.unreadCount ?? 0;
 
     return Container(
       width: double.infinity,
@@ -162,30 +346,45 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (showMenu) ...[const AdminMenuButton(), SizedBox(width: 10.w)],
           if (logoUrl != null && logoUrl.isNotEmpty) ...[
-            _schoolLogo(logoUrl),
+            SizedBox(width: 40.w, height: 40.w, child: _schoolLogo(logoUrl)),
             SizedBox(width: 10.w),
           ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (name.isNotEmpty) ...[
+                  Text(
+                    greeting,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.mutedOf(context),
+                      height: 1.2,
+                    ),
+                  ),
+                  SizedBox(height: 1.h),
+                ],
                 Text(
-                  title,
+                  name.isEmpty ? greeting : name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 24.sp,
+                    fontSize: 20.sp,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
-                    letterSpacing: -0.4,
+                    letterSpacing: -0.3,
                     color: AppColors.inkOf(context),
                   ),
                 ),
-                SizedBox(height: 3.h),
+                SizedBox(height: 2.h),
                 Text(
                   subtitle,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5.sp,
@@ -197,8 +396,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           ),
           if (canOpenAdminInbox(AdminAccessPolicy(widget.session))) ...[
             SizedBox(width: 8.w),
-            AppBarCircleButton(
+            BadgeAction(
               icon: Icons.notifications_outlined,
+              count: unread,
               tooltip: l10n.translate('admin_inbox'),
               onTap: () =>
                   widget.onOpenDestination?.call(AdminHomeDestination.inbox),
@@ -251,29 +451,29 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final leavesAllowed =
         policy.canViewLeaves &&
         _hasAnyFeature(policy, const ['leave_management', 'leaves']);
-    final tiles = <AppActionTile>[
+    final tiles = <_AdminShortcutTile>[
       if (attendanceAllowed)
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.fact_check_outlined,
           label: l10n.translate('admin_take_attendance'),
           onTap: () =>
               widget.onOpenDestination?.call(AdminHomeDestination.attendance),
         ),
       if (canViewAdminQr(policy, AdminAction.view))
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.qr_code_scanner_rounded,
           label: l10n.translate('admin_scan_qr'),
           onTap: () => widget.onOpenDestination?.call(AdminHomeDestination.qr),
         ),
       if (_canOpenFees(policy) && canManageFees(policy, AdminAction.create))
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.payments_outlined,
           label: l10n.translate('admin_collect_fee'),
           onTap: () =>
               widget.onOpenDestination?.call(AdminHomeDestination.collectFee),
         ),
       if (_canOpenFees(policy))
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.receipt_long_outlined,
           label: l10n.translate('admin_dues'),
           onTap: () =>
@@ -281,7 +481,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       if (policy.canViewStudents &&
           canManageStudents(policy, AdminAction.create))
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.person_add_alt_1_outlined,
           label: l10n.translate('admin_admit_student'),
           onTap: () => widget.onOpenDestination?.call(
@@ -289,7 +489,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           ),
         ),
       if (leavesAllowed)
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.event_available_outlined,
           label: l10n.translate('admin_approve_leave'),
           onTap: () =>
@@ -297,7 +497,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ),
       if (canViewNotifications(policy) &&
           canSendNotifications(policy, AdminAction.create))
-        AppActionTile(
+        _AdminShortcutTile(
           icon: Icons.campaign_outlined,
           label: l10n.translate('admin_send_notice'),
           onTap: () =>
@@ -306,213 +506,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     ];
     if (tiles.isEmpty) return const [];
     return [
-      SizedBox(height: 24.h),
+      SizedBox(height: 16.h),
       AppSectionHeader(title: l10n.translate('admin_shortcuts')),
       SizedBox(height: 12.h),
-      AppActionGrid(tiles: tiles),
+      _shortcutGrid(tiles),
     ];
-  }
-
-  List<Widget> _moduleSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    AdminAccessPolicy policy,
-  ) {
-    final entries = <_HomeModuleEntry>[];
-    void collect(List<AdminMenuItem> items) {
-      for (final item in items) {
-        if (item.isLink &&
-            (item.label == null || item.label!.trim().isNotEmpty)) {
-          final path = normalizeAdminPath(item.apiPath ?? '');
-          if (_isV1VisibleModule(item, path, policy)) {
-            entries.add(
-              _HomeModuleEntry(
-                item: item,
-                destination: adminDestinationForPath(path),
-                order: entries.length,
-              ),
-            );
-          }
-        }
-        if (item.children.isNotEmpty) collect(item.children);
-      }
-    }
-
-    collect(widget.session.menu);
-    entries.sort((a, b) {
-      final rank = _moduleRank(
-        a.item,
-        a.destination,
-      ).compareTo(_moduleRank(b.item, b.destination));
-      return rank != 0 ? rank : a.order.compareTo(b.order);
-    });
-
-    if (entries.isEmpty) return const [];
-
-    return [
-      SizedBox(height: 24.h),
-      AppSectionHeader(title: l10n.translate('admin_your_modules')),
-      SizedBox(height: 12.h),
-      AppGroupedCard(
-        children: [
-          for (final entry in entries)
-            Builder(
-              builder: (context) {
-                final destination = entry.destination;
-                final allowed =
-                    destination == null ||
-                    _destinationAllowed(destination, policy);
-                return AppListRow(
-                  icon: _iconForMenu(entry.item),
-                  title: entry.item.label ?? l10n.translate('not_available'),
-                  trailing: allowed && destination != null
-                      ? null
-                      : const SizedBox.shrink(),
-                  onTap: allowed && destination != null
-                      ? () => widget.onOpenDestination?.call(destination)
-                      : null,
-                );
-              },
-            ),
-        ],
-      ),
-    ];
-  }
-
-  bool _isV1VisibleModule(
-    AdminMenuItem item,
-    String path,
-    AdminAccessPolicy policy,
-  ) {
-    final normalized = path.toLowerCase();
-    if (normalized.isEmpty || _isExcludedModulePath(normalized)) return false;
-    final feeLink =
-        normalized.contains('/monthly-fees') ||
-        normalized.contains('/fee-collection') ||
-        normalized.contains('/fee-types') ||
-        normalized.contains('/monthly-fee-amounts');
-    if (policy.isRouteDenied(normalized) ||
-        (!policy.isMenuLinkAllowed(normalized) &&
-            !(feeLink && _canOpenFees(policy)))) {
-      return false;
-    }
-    final destination = adminDestinationForPath(normalized);
-    if (destination == null) return _isDashboardPath(normalized);
-    return _destinationAllowed(destination, policy);
-  }
-
-  bool _isExcludedModulePath(String path) {
-    if (path.contains('/online-exam')) return true;
-    if (path.contains('/question-paper')) return true;
-    if (path.contains('/transfer-certificate')) return true;
-    if (path.contains('/staff-role') || path.contains('/staff-access')) {
-      return true;
-    }
-    if (path.contains('/book-list') || path.contains('/promotion')) return true;
-    if (path.contains('/subject') || path.contains('/academic-session')) {
-      return true;
-    }
-    if (path.contains('/leaves/types') ||
-        path.contains('/leaves/balances') ||
-        path.contains('/leave-type')) {
-      return true;
-    }
-    if (path.contains('/expense-type')) return true;
-    if (path.contains('/semester') ||
-        path.contains('/annual-result') ||
-        path.contains('/marksheet') ||
-        path.contains('/admit-card')) {
-      return true;
-    }
-    if (path.contains('/school/profile')) return true;
-    if (path.contains('/school-media') ||
-        path.contains('/invoice-customizer') ||
-        path.contains('/grade-system') ||
-        path.contains('/grades') ||
-        path.contains('/routines/settings') ||
-        path.contains('/staff-account')) {
-      return true;
-    }
-    if ((path.contains('/questions/') &&
-            (path.endsWith('/create') || path.contains('/edit'))) ||
-        (path.contains('/classes/') && path.contains('/edit')) ||
-        (path.contains('/students/') && path.contains('/edit')) ||
-        (path.contains('/admissions/') && path.contains('/edit'))) {
-      return true;
-    }
-    if (path.contains('/diar') &&
-        (path.endsWith('/create') || path.contains('/edit'))) {
-      return true;
-    }
-    if ((path.contains('/fee-type') ||
-            path.contains('/monthly-fee-amount') ||
-            path.contains('/teachers') ||
-            path.contains('/employees')) &&
-        (path.endsWith('/create') ||
-            path.contains('/edit') ||
-            path.contains('/delete'))) {
-      return true;
-    }
-    return false;
-  }
-
-  bool _isDashboardPath(String path) {
-    return path == '/admin/dashboard' || path.endsWith('/dashboard');
-  }
-
-  int _moduleRank(AdminMenuItem item, AdminHomeDestination? destination) {
-    final key = '${item.label ?? ''} ${item.apiPath ?? ''}'.toLowerCase();
-    if (destination == AdminHomeDestination.qr) return 95;
-    if (destination == AdminHomeDestination.studentAttendance ||
-        destination == AdminHomeDestination.teacherAttendance ||
-        destination == AdminHomeDestination.attendance ||
-        key.contains('attendance')) {
-      return 10;
-    }
-    if (destination == AdminHomeDestination.leaves || key.contains('leave')) {
-      return 20;
-    }
-    if (destination == AdminHomeDestination.teachers ||
-        key.contains('teacher')) {
-      return 30;
-    }
-    if (destination == AdminHomeDestination.employees ||
-        key.contains('employee')) {
-      return 40;
-    }
-    if (destination == AdminHomeDestination.sendNotice ||
-        destination == AdminHomeDestination.sentHistory ||
-        destination == AdminHomeDestination.inbox ||
-        key.contains('notice') ||
-        key.contains('notification') ||
-        key.contains('sms')) {
-      return 50;
-    }
-    if (destination == AdminHomeDestination.exams) return 60;
-    if (destination == AdminHomeDestination.routines ||
-        destination == AdminHomeDestination.examRoutine) {
-      return 70;
-    }
-    if (key.contains('exam') || key.contains('result')) return 60;
-    if (destination == AdminHomeDestination.diary || key.contains('diary')) {
-      return 75;
-    }
-    if (destination == AdminHomeDestination.classes ||
-        key.contains('class') ||
-        key.contains('batch')) {
-      return 80;
-    }
-    if (destination == AdminHomeDestination.questions ||
-        key.contains('question')) {
-      return 85;
-    }
-    if (destination == AdminHomeDestination.incomeExpenses ||
-        key.contains('expense') ||
-        key.contains('finance') ||
-        key.contains('income')) {
-      return 90;
-    }
-    return 100;
   }
 
   bool _canOpenFees(AdminAccessPolicy policy) {
@@ -530,146 +528,203 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return const {'feecollection', 'fees'}.any(features.contains);
   }
 
-  bool _destinationAllowed(
-    AdminHomeDestination destination,
-    AdminAccessPolicy policy,
-  ) {
-    switch (destination) {
-      case AdminHomeDestination.students:
-      case AdminHomeDestination.admissions:
-      case AdminHomeDestination.admissionForm:
-        return policy.canViewStudents;
-      case AdminHomeDestination.parents:
-        return policy.canViewParents;
-      case AdminHomeDestination.monthlyFees:
-      case AdminHomeDestination.dues:
-      case AdminHomeDestination.feeTypes:
-      case AdminHomeDestination.classFees:
-      case AdminHomeDestination.reports:
-      case AdminHomeDestination.collectFee:
-        return _canOpenFees(policy);
-      case AdminHomeDestination.otherFees:
-        return policy.canViewIncomeExpense || policy.canViewFees;
-      case AdminHomeDestination.profile:
-        return true;
-      case AdminHomeDestination.studentAttendance:
-        return policy.canViewStudentAttendance;
-      case AdminHomeDestination.teacherAttendance:
-        return policy.canViewTeacherAttendance;
-      case AdminHomeDestination.attendance:
-        return policy.canViewStudentAttendance ||
-            policy.canViewTeacherAttendance;
-      case AdminHomeDestination.leaves:
-        return policy.canViewLeaves;
-      case AdminHomeDestination.sendNotice:
-        return canViewNotifications(policy);
-      case AdminHomeDestination.sentHistory:
-        return canViewNotificationHistory(policy) ||
-            canViewNotifications(policy);
-      case AdminHomeDestination.inbox:
-        return canOpenAdminInbox(policy);
-      case AdminHomeDestination.classes:
-        return canViewAdminClasses(policy, AdminAction.view);
-      case AdminHomeDestination.teachers:
-        return canViewAdminTeachers(policy, AdminAction.view);
-      case AdminHomeDestination.employees:
-        return canViewAdminEmployees(policy, AdminAction.view);
-      case AdminHomeDestination.exams:
-        return canViewAdminExams(policy, AdminAction.view);
-      case AdminHomeDestination.qr:
-        return canViewAdminQr(policy, AdminAction.view);
-      case AdminHomeDestination.incomeExpenses:
-        return canViewAdminExpenses(policy, AdminAction.view);
-      case AdminHomeDestination.routines:
-      case AdminHomeDestination.diary:
-      case AdminHomeDestination.examRoutine:
-        return canViewAdminRoutines(policy, AdminAction.view);
-      case AdminHomeDestination.questions:
-        return canViewAdminQuestions(policy, AdminAction.view);
-    }
+  Widget _dashboardShimmer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 2.h, bottom: 10.h),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: LoadingShimmer(
+              width: 96.w,
+              height: 16.h,
+              borderRadius: BorderRadius.circular(6.r),
+            ),
+          ),
+        ),
+        _metricGrid([
+          for (var i = 0; i < 4; i++)
+            LoadingShimmer(
+              height: 112.h,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+            ),
+        ]),
+      ],
+    );
   }
 
-  List<Widget> _dashboardSections(
+  Widget _shortcutGrid(List<Widget> tiles) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      final hasSecond = i + 1 < tiles.length;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: tiles[i]),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: hasSecond ? tiles[i + 1] : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < tiles.length) rows.add(SizedBox(height: 12.h));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+  }
+
+  Widget _metricGrid(List<Widget> cards) {
+    final rows = <Widget>[];
+    for (var i = 0; i < cards.length; i += 2) {
+      final hasSecond = i + 1 < cards.length;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: cards[i]),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: hasSecond ? cards[i + 1] : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < cards.length) rows.add(SizedBox(height: 10.h));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+  }
+
+  Widget _moreOverviewSection(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<Widget> content,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            onTap: () => setState(() => _moreOverviewOpen = !_moreOverviewOpen),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 48.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AppSectionHeader(
+                      title: l10n.translate('admin_more_overview'),
+                    ),
+                  ),
+                  AnimatedRotation(
+                    turns: _moreOverviewOpen ? 0.5 : 0,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      color: AppColors.mutedOf(context),
+                      size: 24.sp,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          alignment: Alignment.topCenter,
+          curve: Curves.easeOut,
+          child: _moreOverviewOpen
+              ? Padding(
+                  padding: EdgeInsets.only(top: 8.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: content,
+                  ),
+                )
+              : const SizedBox(width: double.infinity),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _moreOverview(
     BuildContext context,
     AppLocalizations l10n,
     AdminDashboardProvider admin,
     AdminAccessPolicy policy,
+    AdminDashboard dashboard,
+    bool canShowFinance,
   ) {
-    if (admin.isForbidden) {
-      return _forbiddenSections(context, l10n, admin, policy);
-    }
-
-    if (admin.isLoading && !admin.hasDashboard) {
-      return [_dashboardShimmer()];
-    }
-
-    if (admin.hasError && !admin.hasDashboard) {
-      return [
-        SizedBox(
-          height: 300.h,
-          child: ErrorState(
-            message: localizeAdminError(
-              context,
-              admin.errorMessage ?? l10n.translate('admin_unexpected_error'),
-            ),
-            onRetry: _load,
-          ),
-        ),
-      ];
-    }
-
-    if (!admin.hasDashboard) {
-      return [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 32.h),
-          child: EmptyState(
-            message: l10n.translate('admin_no_dashboard_data'),
-            icon: Icons.dashboard_outlined,
-          ),
-        ),
-      ];
-    }
-
-    final dashboard = admin.dashboard!;
-    final canShowFinance =
-        policy.canViewIncomeExpense && (dashboard.showFinance ?? true);
     final children = <Widget>[];
     void addSpacing() {
       if (children.isNotEmpty) children.add(SizedBox(height: 20.h));
     }
 
-    if (admin.hasError) {
-      children.add(_errorBanner(context, l10n, admin));
-      children.add(SizedBox(height: 12.h));
+    final secondary = <Widget>[];
+    void addCard({
+      required IconData icon,
+      required String label,
+      required String value,
+      VoidCallback? onTap,
+    }) {
+      secondary.add(
+        _HomeMetricCard(icon: icon, label: label, value: value, onTap: onTap),
+      );
     }
 
-    final metrics = _metricCards(
-      context,
-      l10n,
-      admin,
-      policy,
-      dashboard,
-      canShowFinance,
-    );
-    if (metrics.isNotEmpty) {
-      children.add(AppSectionHeader(title: l10n.translate('admin_overview')));
-      children.add(SizedBox(height: 8.h));
-      children.add(
-        GridView.builder(
-          shrinkWrap: true,
-          primary: false,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10.h,
-            crossAxisSpacing: 10.w,
-            mainAxisExtent: 112.h,
-          ),
-          itemCount: metrics.length,
-          itemBuilder: (context, index) => metrics[index],
-        ),
+    if (dashboard.totalClasses != null && !_classesShownAbove) {
+      addCard(
+        icon: Icons.class_outlined,
+        label: l10n.translate('admin_classes_count'),
+        value: _count(dashboard.totalClasses!),
+        onTap: canViewAdminClasses(policy, AdminAction.view)
+            ? () => widget.onOpenDestination?.call(AdminHomeDestination.classes)
+            : null,
       );
+    }
+    if (dashboard.totalSubjects != null) {
+      addCard(
+        icon: Icons.menu_book_outlined,
+        label: l10n.translate('admin_subjects_count'),
+        value: _count(dashboard.totalSubjects!),
+      );
+    }
+    if (policy.canViewStudents &&
+        dashboard.newAdmissions != null &&
+        !_admissionsShownInMonth) {
+      addCard(
+        icon: Icons.person_add_alt_1_outlined,
+        label: l10n.translate('admin_new_admissions'),
+        value: _count(dashboard.newAdmissions!),
+        onTap: () =>
+            widget.onOpenDestination?.call(AdminHomeDestination.admissions),
+      );
+    }
+    if (dashboard.upcomingExams != null) {
+      addCard(
+        icon: Icons.quiz_outlined,
+        label: l10n.translate('admin_upcoming_exams'),
+        value: _count(dashboard.upcomingExams!),
+        onTap: canViewAdminExams(policy, AdminAction.view)
+            ? () => widget.onOpenDestination?.call(AdminHomeDestination.exams)
+            : null,
+      );
+    }
+    if (secondary.isNotEmpty) {
+      children.add(_metricGrid(secondary));
     }
 
     final showStudentRate =
@@ -694,25 +749,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           showTeacher: showTeacherRate,
         ),
       );
-    }
-
-    final attention = _attentionCards(context, l10n, admin, policy, dashboard);
-    if (attention.isNotEmpty) {
-      addSpacing();
-      children.add(
-        AppSectionHeader(title: l10n.translate('admin_needs_attention')),
-      );
-      children.add(SizedBox(height: 8.h));
-      for (var i = 0; i < attention.length; i++) {
-        children.add(
-          Padding(
-            padding: EdgeInsets.only(
-              bottom: i == attention.length - 1 ? 0 : 10.h,
-            ),
-            child: attention[i],
-          ),
-        );
-      }
     }
 
     if (canShowFinance && dashboard.financialTrend.isNotEmpty) {
@@ -773,89 +809,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       );
     }
 
-    final recent = admin.recentAdmissions;
-    if (policy.canViewStudents && recent.isNotEmpty) {
-      addSpacing();
-      children.add(
-        AppSectionHeader(title: l10n.translate('admin_recent_admissions')),
-      );
-      children.add(SizedBox(height: 8.h));
-      children.add(
-        AppGroupedCard(
-          children: [
-            for (final admission in recent.take(5))
-              AppListRow(
-                icon: Icons.person_add_alt_1_outlined,
-                title: admission.name,
-                subtitle: _admissionSubtitle(admission),
-                onTap: () => widget.onOpenAdmission?.call(admission.id),
-              ),
-          ],
-        ),
-      );
-    }
-
-    if (children.isEmpty) {
-      children.add(
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 32.h),
-          child: EmptyState(
-            message: l10n.translate('admin_no_dashboard_data'),
-            icon: Icons.dashboard_outlined,
-          ),
-        ),
-      );
-    }
     return children;
-  }
-
-  Widget _dashboardShimmer() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: EdgeInsets.only(top: 2.h, bottom: 10.h),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: LoadingShimmer(
-              width: 96.w,
-              height: 16.h,
-              borderRadius: BorderRadius.circular(6.r),
-            ),
-          ),
-        ),
-        GridView.builder(
-          shrinkWrap: true,
-          primary: false,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10.h,
-            crossAxisSpacing: 10.w,
-            mainAxisExtent: 112.h,
-          ),
-          itemCount: 6,
-          itemBuilder: (context, index) =>
-              LoadingShimmer(borderRadius: BorderRadius.circular(AppRadius.xl)),
-        ),
-        SizedBox(height: 20.h),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: LoadingShimmer(
-            width: 110.w,
-            height: 16.h,
-            borderRadius: BorderRadius.circular(6.r),
-          ),
-        ),
-        SizedBox(height: 8.h),
-        LoadingShimmer(
-          height: 130.h,
-          width: double.infinity,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-      ],
-    );
   }
 
   List<Widget> _attentionCards(
@@ -867,15 +821,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   ) {
     final cards = <Widget>[];
 
-    if (policy.canViewLeaves && admin.pendingLeaves != null) {
-      final pending = admin.pendingLeaves!;
+    if (policy.canViewLeaves &&
+        admin.pendingLeaves != null &&
+        admin.pendingLeaves! > 0) {
       cards.add(
         _alertCard(
           context,
           icon: Icons.event_busy_outlined,
           title: l10n.translate('admin_pending_leaves'),
-          value: _count(pending),
-          warning: pending > 0,
+          value: _count(admin.pendingLeaves!),
+          warning: true,
           actionLabel: l10n.translate('view_all'),
           onTap: () =>
               widget.onOpenDestination?.call(AdminHomeDestination.leaves),
@@ -886,7 +841,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (policy.canViewFees) {
       final unpaidCount = admin.unpaidFeesCount;
       final unpaidAmount = admin.unpaidFeesAmount;
-      if (unpaidCount != null || unpaidAmount != null) {
+      final hasUnpaid =
+          (unpaidCount != null && unpaidCount > 0) ||
+          (unpaidAmount != null && unpaidAmount > 0);
+      if (hasUnpaid) {
         cards.add(
           _alertCard(
             context,
@@ -904,9 +862,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
 
     final studentMissing =
-        policy.canViewStudentAttendance && admin.todayStudentAttendance == null;
+        policy.canViewStudentAttendance && admin.studentAttendanceNotTaken;
     final teacherMissing =
-        policy.canViewTeacherAttendance && admin.todayTeacherAttendance == null;
+        policy.canViewTeacherAttendance && admin.teacherAttendanceNotTaken;
     if (studentMissing || teacherMissing) {
       cards.add(
         _alertCard(
@@ -1049,51 +1007,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  List<Widget> _forbiddenSections(
-    BuildContext context,
-    AppLocalizations l10n,
-    AdminDashboardProvider admin,
-    AdminAccessPolicy policy,
-  ) {
-    final children = <Widget>[
-      Container(
-        decoration: dashboardCardDecoration(context),
-        padding: EdgeInsets.all(20.w),
-        child: Column(
-          children: [
-            Icon(
-              Icons.lock_outline_rounded,
-              size: 40.sp,
-              color: AppColors.mutedOf(context),
-            ),
-            SizedBox(height: 12.h),
-            Text(
-              l10n.translate('admin_access_denied'),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 17.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.inkOf(context),
-              ),
-            ),
-            if ((admin.errorMessage ?? '').trim().isNotEmpty) ...[
-              SizedBox(height: 6.h),
-              Text(
-                localizeAdminError(context, admin.errorMessage!.trim()),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.mutedOf(context),
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    ];
-    return children;
-  }
-
   Widget _errorBanner(
     BuildContext context,
     AppLocalizations l10n,
@@ -1138,13 +1051,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     );
   }
 
-  List<Widget> _metricCards(
+  List<Widget> _todayCards(
     BuildContext context,
     AppLocalizations l10n,
     AdminDashboardProvider admin,
     AdminAccessPolicy policy,
-    AdminDashboard dashboard,
-    bool canShowFinance,
   ) {
     final cards = <Widget>[];
     void addCard({
@@ -1156,7 +1067,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       VoidCallback? onTap,
     }) {
       cards.add(
-        AppMetricCard(
+        _HomeMetricCard(
           icon: icon,
           label: label,
           value: value,
@@ -1172,6 +1083,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         icon: Icons.groups_outlined,
         label: l10n.translate('admin_active_students'),
         value: _count(admin.activeStudents!),
+        onTap: () =>
+            widget.onOpenDestination?.call(AdminHomeDestination.students),
       );
     }
     if (policy.canViewTeachers && admin.activeTeachers != null) {
@@ -1179,39 +1092,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         icon: Icons.school_outlined,
         label: l10n.translate('admin_active_teachers'),
         value: _count(admin.activeTeachers!),
-      );
-    }
-    if (dashboard.totalClasses != null) {
-      addCard(
-        icon: Icons.class_outlined,
-        label: l10n.translate('admin_classes_count'),
-        value: _count(dashboard.totalClasses!),
-        onTap: () =>
-            widget.onOpenDestination?.call(AdminHomeDestination.classes),
-      );
-    }
-    if (dashboard.totalSubjects != null) {
-      addCard(
-        icon: Icons.menu_book_outlined,
-        label: l10n.translate('admin_subjects_count'),
-        value: _count(dashboard.totalSubjects!),
-      );
-    }
-    if (policy.canViewStudents && dashboard.newAdmissions != null) {
-      addCard(
-        icon: Icons.person_add_alt_1_outlined,
-        label: l10n.translate('admin_new_admissions'),
-        value: _count(dashboard.newAdmissions!),
-        onTap: () =>
-            widget.onOpenDestination?.call(AdminHomeDestination.admissions),
-      );
-    }
-    if (dashboard.upcomingExams != null) {
-      addCard(
-        icon: Icons.quiz_outlined,
-        label: l10n.translate('admin_upcoming_exams'),
-        value: _count(dashboard.upcomingExams!),
-        onTap: () => widget.onOpenDestination?.call(AdminHomeDestination.exams),
+        onTap:
+            adminDrawerDestinationAllowed(AdminHomeDestination.teachers, policy)
+            ? () =>
+                  widget.onOpenDestination?.call(AdminHomeDestination.teachers)
+            : null,
       );
     }
 
@@ -1257,23 +1142,114 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           icon: Icons.payments_outlined,
           label: l10n.translate('admin_fees_today'),
           value: _money(admin.todayFeesCollected!),
+          onTap: _canOpenFees(policy)
+              ? () => widget.onOpenDestination?.call(
+                  AdminHomeDestination.monthlyFees,
+                )
+              : null,
         );
       }
-      if (admin.monthFeesCollected != null) {
+      final unpaidCount = admin.unpaidFeesCount;
+      final unpaidAmount = admin.unpaidFeesAmount;
+      if (unpaidCount != null || unpaidAmount != null) {
+        final hasDue = (unpaidCount ?? 0) > 0 || (unpaidAmount ?? 0) > 0;
         addCard(
-          icon: Icons.account_balance_wallet_outlined,
-          label: l10n.translate('admin_fees_this_month'),
-          value: _money(admin.monthFeesCollected!),
+          icon: Icons.receipt_long_outlined,
+          label: l10n.translate('admin_unpaid_fees'),
+          value: unpaidAmount != null
+              ? _money(unpaidAmount)
+              : _count(unpaidCount!),
+          caption: unpaidAmount != null && unpaidCount != null
+              ? _count(unpaidCount)
+              : null,
+          warning: hasDue,
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.dues),
         );
       }
     }
 
+    _classesShownAbove = false;
+    if (cards.isNotEmpty && cards.length.isOdd) {
+      final pendingLeaves = admin.pendingLeaves;
+      final dashboard = admin.dashboard;
+      if (policy.canViewLeaves && pendingLeaves != null) {
+        addCard(
+          icon: Icons.event_busy_outlined,
+          label: l10n.translate('admin_pending_leaves'),
+          value: _count(pendingLeaves),
+          warning: pendingLeaves > 0,
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.leaves),
+        );
+      } else if (dashboard?.totalClasses != null) {
+        _classesShownAbove = true;
+        addCard(
+          icon: Icons.class_outlined,
+          label: l10n.translate('admin_classes_count'),
+          value: _count(dashboard!.totalClasses!),
+          onTap: canViewAdminClasses(policy, AdminAction.view)
+              ? () =>
+                    widget.onOpenDestination?.call(AdminHomeDestination.classes)
+              : null,
+        );
+      }
+    }
+
+    return cards;
+  }
+
+  List<Widget> _monthCards(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+    bool canShowFinance,
+  ) {
+    final cards = <Widget>[];
+    void addCard({
+      required IconData icon,
+      required String label,
+      required String value,
+      bool warning = false,
+      VoidCallback? onTap,
+    }) {
+      cards.add(
+        _HomeMetricCard(
+          icon: icon,
+          label: label,
+          value: value,
+          warning: warning,
+          onTap: onTap,
+        ),
+      );
+    }
+
+    if (policy.canViewFees && admin.monthFeesCollected != null) {
+      addCard(
+        icon: Icons.account_balance_wallet_outlined,
+        label: l10n.translate('admin_fees_this_month'),
+        value: _money(admin.monthFeesCollected!),
+        onTap: _canOpenFees(policy)
+            ? () => widget.onOpenDestination?.call(
+                AdminHomeDestination.monthlyFees,
+              )
+            : null,
+      );
+    }
+
     if (canShowFinance) {
+      final openFinance = canViewAdminExpenses(policy, AdminAction.view)
+          ? () => widget.onOpenDestination?.call(
+              AdminHomeDestination.incomeExpenses,
+            )
+          : null;
       if (admin.monthIncome != null) {
         addCard(
           icon: Icons.trending_up_rounded,
           label: l10n.translate('admin_income_month'),
           value: _money(admin.monthIncome!),
+          onTap: openFinance,
         );
       }
       if (admin.monthExpense != null) {
@@ -1282,6 +1258,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_expense_month'),
           value: _money(admin.monthExpense!),
           warning: true,
+          onTap: openFinance,
         );
       }
       if (admin.netBalance != null) {
@@ -1290,11 +1267,101 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_net_balance'),
           value: _money(admin.netBalance!),
           warning: admin.netBalance! < 0,
+          onTap: openFinance,
+        );
+      }
+    }
+
+    _admissionsShownInMonth = false;
+    if (cards.isNotEmpty && cards.length.isOdd) {
+      final dashboard = admin.dashboard;
+      final monthlyAdmissions = dashboard == null
+          ? null
+          : _admissionsThisMonth(dashboard);
+      final admissions = monthlyAdmissions ?? dashboard?.newAdmissions;
+      if (policy.canViewStudents && admissions != null) {
+        _admissionsShownInMonth = true;
+        addCard(
+          icon: Icons.person_add_alt_1_outlined,
+          label: l10n.translate('admin_new_admissions'),
+          value: _count(admissions),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.admissions),
+        );
+      } else if (dashboard?.totalClasses != null && !_classesShownAbove) {
+        _classesShownAbove = true;
+        addCard(
+          icon: Icons.class_outlined,
+          label: l10n.translate('admin_classes_count'),
+          value: _count(dashboard!.totalClasses!),
+          onTap: canViewAdminClasses(policy, AdminAction.view)
+              ? () =>
+                    widget.onOpenDestination?.call(AdminHomeDestination.classes)
+              : null,
         );
       }
     }
 
     return cards;
+  }
+
+  /// Admissions recorded for the dashboard month, from the admissions trend.
+  static int? _admissionsThisMonth(AdminDashboard dashboard) {
+    final trend = dashboard.admissionsTrend;
+    if (trend.isEmpty) return null;
+
+    final reference = _referenceMonth(dashboard);
+    if (reference != null) {
+      for (final point in trend.reversed) {
+        if (_monthNumber(point.month) == reference) return point.count;
+      }
+    }
+    return trend.last.count;
+  }
+
+  static int? _referenceMonth(AdminDashboard dashboard) {
+    final month = dashboard.month?.trim();
+    if (month != null && month.isNotEmpty) {
+      final match = RegExp(r'^(\d{4})-(\d{1,2})').firstMatch(month);
+      if (match != null) return int.tryParse(match.group(2)!);
+      final named = _monthNumber(month);
+      if (named != null) return named;
+    }
+    final label = dashboard.monthLabel;
+    if (label != null) {
+      final named = _monthNumber(label);
+      if (named != null) return named;
+    }
+    return DateTime.now().month;
+  }
+
+  static int? _monthNumber(String value) {
+    const names = [
+      'jan',
+      'feb',
+      'mar',
+      'apr',
+      'may',
+      'jun',
+      'jul',
+      'aug',
+      'sep',
+      'oct',
+      'nov',
+      'dec',
+    ];
+    final normalized = value.trim().toLowerCase();
+    final numeric = RegExp(
+      r'(?:^|\D)(\d{4})-(\d{1,2})(?:\D|$)',
+    ).firstMatch(normalized);
+    if (numeric != null) {
+      final month = int.tryParse(numeric.group(2)!);
+      if (month != null && month >= 1 && month <= 12) return month;
+    }
+    for (var i = 0; i < names.length; i++) {
+      if (RegExp('\\b${names[i]}').hasMatch(normalized)) return i + 1;
+    }
+    return null;
   }
 
   static String? _attendanceValue(AdminAttendanceSummary summary) {
@@ -1329,39 +1396,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     return parts.isEmpty ? null : parts.join(' · ');
   }
 
-  static IconData _iconForMenu(AdminMenuItem item) {
-    final key = '${item.label ?? ''} ${item.icon ?? ''} ${item.apiPath ?? ''}'
-        .toLowerCase();
-    if (key.contains('student') || key.contains('admission')) {
-      return Icons.groups_outlined;
-    }
-    if (key.contains('teacher') || key.contains('employee')) {
-      return Icons.school_outlined;
-    }
-    if (key.contains('attendance')) return Icons.fact_check_outlined;
-    if (key.contains('fee') || key.contains('due')) {
-      return Icons.payments_outlined;
-    }
-    if (key.contains('expense') || key.contains('finance')) {
-      return Icons.account_balance_outlined;
-    }
-    if (key.contains('leave')) return Icons.event_busy_outlined;
-    if (key.contains('parent')) return Icons.family_restroom_outlined;
-    if (key.contains('diary')) return Icons.menu_book_outlined;
-    if (key.contains('routine')) return Icons.calendar_view_week_outlined;
-    if (key.contains('exam') || key.contains('result')) {
-      return Icons.assignment_outlined;
-    }
-    if (key.contains('notice') || key.contains('notification')) {
-      return Icons.notifications_outlined;
-    }
-    if (key.contains('dashboard')) return Icons.dashboard_outlined;
-    if (key.contains('profile') || key.contains('account')) {
-      return Icons.person_outline;
-    }
-    return Icons.apps_outlined;
-  }
-
   static String _count(int value) =>
       NumberFormat.decimalPattern('en').format(value);
 
@@ -1374,14 +1408,168 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 }
 
-class _HomeModuleEntry {
-  final AdminMenuItem item;
-  final AdminHomeDestination? destination;
-  final int order;
+/// Admin shortcut tile whose label can use two lines.
+class _AdminShortcutTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
-  const _HomeModuleEntry({
-    required this.item,
-    required this.destination,
-    required this.order,
+  const _AdminShortcutTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
   });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Ink(
+          decoration: dashboardCardDecoration(context),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 84.h),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40.w,
+                    height: 40.w,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.borderDark
+                          : AppColors.lightSage,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Icon(icon, size: 20.sp, color: AppColors.primary),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkOf(context),
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Metric card that grows with its text so long labels can use two lines.
+class _HomeMetricCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? caption;
+  final bool warning;
+  final VoidCallback? onTap;
+
+  const _HomeMetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.caption,
+    this.warning = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconBg = warning
+        ? (isDark ? AppColors.borderDark : AppColors.warningContainer)
+        : (isDark ? AppColors.borderDark : AppColors.lightSage);
+    final iconColor = warning
+        ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
+        : AppColors.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Ink(
+          decoration: dashboardCardDecoration(context),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 112.h),
+            child: Padding(
+              padding: EdgeInsets.all(10.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 30.w,
+                    height: 30.w,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Icon(icon, size: 16.sp, color: iconColor),
+                  ),
+                  SizedBox(height: 10.h),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 20.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.inkOf(context),
+                          height: 1.1,
+                        ),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
+                          height: 1.2,
+                        ),
+                      ),
+                      if (caption != null) ...[
+                        SizedBox(height: 1.h),
+                        Text(
+                          caption!,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 10.5.sp,
+                            color: AppColors.mutedOf(context),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

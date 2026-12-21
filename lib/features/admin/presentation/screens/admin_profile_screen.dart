@@ -17,6 +17,8 @@ import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../profile/presentation/pages/settings_screen.dart';
 import '../../providers/admin_session_provider.dart';
 import '../../utils/admin_role_label.dart';
+import '../widgets/admin_drawer_scope.dart';
+import '../widgets/admin_menu_button.dart';
 import 'admin_change_password_screen.dart';
 import 'admin_profile_edit_screen.dart';
 
@@ -94,7 +96,13 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('profile'), showBackButton: false),
+          CustomAppBar(
+            title: l10n.translate('profile'),
+            showBackButton: false,
+            leading: AdminDrawerScope.maybeOf(context) == null
+                ? null
+                : const AdminMenuButton(),
+          ),
           Expanded(
             child: ListView(
               padding: EdgeInsets.all(16.w),

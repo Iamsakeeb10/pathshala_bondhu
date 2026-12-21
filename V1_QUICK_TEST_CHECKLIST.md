@@ -18,7 +18,7 @@ Scope: `ADMIN_APP_IMPLEMENTATION_PLAN.md` (v1 scope) and `API.md`
 - [ ] **Admin login**: sign in with email/password. App opens Admin Home and loads session from `/v1/admin/me`.
 - [ ] **Accountant login**: sign in on Admin role. Dashboard and allowed finance modules load; disallowed modules remain hidden.
 - [ ] **Staff login**: sign in with staff credentials. Only permitted modules/actions are visible; create/edit/delete buttons hidden when not permitted; finance amounts hidden when `see_finance` is false.
-- [ ] **Staff without dashboard**: Home shows allowed menu modules/shortcuts instead of a 403 error screen.
+- [ ] **Staff without dashboard**: Home shows allowed shortcuts, and the navigation drawer shows allowed modules, instead of a 403 error screen.
 - [ ] **Profile**: open Profile, view own details; edit name/email; save and reload.
 - [ ] **Change password**: change password with valid confirmation; reject wrong current password/short mismatch.
 - [ ] **Push token**: fresh login attempts device-token registration; 403 failure shows a non-blocking warning and app continues.
@@ -33,7 +33,7 @@ Scope: `ADMIN_APP_IMPLEMENTATION_PLAN.md` (v1 scope) and `API.md`
 - [ ] **Dashboard fallbacks**: when dashboard omits attendance/leave/dues, figures still load from the documented fallback endpoints.
 - [ ] **Recent admissions**: recent admission rows show and open the matching admission/student.
 - [ ] **Shortcuts**: Attendance, Scan QR, Collect fee, Dues, Admit student, Approve leave, and Send notice open the correct screens and respect permissions.
-- [ ] **Module list**: module list matches `/v1/admin/me` menu, hides website/postponed entries, and shows **Attendance** first.
+- [ ] **Navigation drawer**: the hamburger button opens the drawer from Home, Students, Fees, and Profile. Drawer groups expand and collapse. Entries follow the allowed `/v1/admin/me` menu, hide website/postponed entries, and show **Attendance** first in Daily work. Home no longer lists modules at the bottom.
 - [ ] **Tabs**: bottom tabs show Home, Students, Fees, Profile (hidden tabs disappear when disabled/unavailable).
 
 ## 3. Students, admission, and parents

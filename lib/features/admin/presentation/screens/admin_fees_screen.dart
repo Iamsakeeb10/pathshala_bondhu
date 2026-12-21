@@ -20,7 +20,9 @@ import '../../providers/admin_fees_providers.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_navigation.dart';
+import '../widgets/admin_drawer_scope.dart';
 import '../widgets/admin_fee_widgets.dart';
+import '../widgets/admin_menu_button.dart';
 import '../widgets/admin_form_widgets.dart';
 import 'admin_class_fee_form_screen.dart';
 import 'admin_fee_collect_screen.dart';
@@ -525,21 +527,37 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    l10n.translate('fees'),
-                    style: TextStyle(
-                      fontSize: 22.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(context),
-                    ),
-                  ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    l10n.translate('admin_fees_subtitle'),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: AppColors.mutedOf(context),
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      if (AdminDrawerScope.maybeOf(context) != null) ...[
+                        const AdminMenuButton(),
+                        SizedBox(width: 12.w),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.translate('fees'),
+                              style: TextStyle(
+                                fontSize: 22.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.inkOf(context),
+                              ),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              l10n.translate('admin_fees_subtitle'),
+                              style: TextStyle(
+                                fontSize: 12.sp,
+                                color: AppColors.mutedOf(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   if (sections.isNotEmpty) ...[
                     SizedBox(height: 12.h),

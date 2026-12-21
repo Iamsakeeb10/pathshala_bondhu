@@ -196,9 +196,9 @@ void main() {
     expect(find.text('৳5,000'), findsOneWidget);
     expect(find.text('Collected this month'), findsOneWidget);
     expect(find.text('৳120,000'), findsOneWidget);
-    expect(find.text('Unpaid fees'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
-    expect(find.text('৳18,000'), findsOneWidget);
+    expect(find.text('Unpaid fees'), findsWidgets);
+    expect(find.text('12'), findsWidgets);
+    expect(find.text('৳18,000'), findsWidgets);
     expect(find.text('Income this month'), findsOneWidget);
     expect(find.text('৳150,000'), findsOneWidget);
     expect(find.text('Expense this month'), findsOneWidget);
@@ -210,11 +210,91 @@ void main() {
     expect(find.text('Collect fee'), findsOneWidget);
     expect(find.text('Dues'), findsOneWidget);
     expect(find.text('Admit student'), findsOneWidget);
-    expect(find.text('Your modules'), findsOneWidget);
+    expect(find.text('Your modules'), findsNothing);
 
-    final attendance = tester.getTopLeft(find.text('Student attendance')).dy;
-    final students = tester.getTopLeft(find.text('Students').last).dy;
-    expect(attendance, lessThan(students));
+    final shortcuts = tester.getTopLeft(find.text('Shortcuts')).dy;
+    final today = tester.getTopLeft(find.text('Today at a glance')).dy;
+    final attention = tester.getTopLeft(find.text('Needs attention')).dy;
+    final recent = tester.getTopLeft(find.text('Recent admissions')).dy;
+    expect(today, lessThan(attention));
+    expect(attention, lessThan(shortcuts));
+    expect(shortcuts, lessThan(recent));
+
+    final nameText = tester.widget<Text>(find.text('School Manager'));
+    expect(nameText.maxLines, 1);
+  });
+
+  testWidgets('long header name stays on one line', (tester) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()..dashboard = _dashboard;
+    final provider = AdminDashboardProvider(service: service);
+    const longName =
+        'Mohammad Rashed Islam Chowdhury With A Very Long Family Name';
+    final session = AdminSession(
+      user: const AdminUser(id: '1', name: longName),
+      school: const AdminSchool(
+        id: '1',
+        name: 'Demo School With A Long Name',
+        isActive: true,
+      ),
+      features: _features,
+      menu: _menu,
+    );
+
+    await tester.pumpWidget(_app(session: session, provider: provider));
+    await tester.pumpAndSettle();
+
+    final nameText = tester.widget<Text>(find.text(longName));
+    expect(nameText.maxLines, 1);
+    expect(nameText.overflow, TextOverflow.ellipsis);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('more overview stays collapsed until it is opened', (
+    tester,
+  ) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        activeStudents: 120,
+        totalClasses: 6,
+        totalSubjects: 14,
+      );
+    final provider = AdminDashboardProvider(service: service);
+
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('More overview'), findsOneWidget);
+    await tester.ensureVisible(find.text('More overview'));
+    expect(find.text('Subjects'), findsNothing);
+
+    await tester.tap(find.text('More overview'));
+    await tester.pumpAndSettle();
+    expect(find.text('Classes'), findsOneWidget);
+    expect(find.text('Subjects'), findsOneWidget);
+  });
+
+  testWidgets('attention hides items that have nothing pending', (
+    tester,
+  ) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        activeStudents: 10,
+        todayStudentAttendance: AdminAttendanceSummary(present: 8, total: 10),
+        todayTeacherAttendance: AdminAttendanceSummary(present: 2, total: 2),
+        unpaidFeesCount: 0,
+        unpaidFeesAmount: 0,
+        pendingLeaves: 0,
+      );
+    final provider = AdminDashboardProvider(service: service);
+
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Needs attention'), findsNothing);
+    expect(find.text('Attendance not taken'), findsNothing);
   });
 
   testWidgets('staff home hides finance and denied modules', (tester) async {
@@ -253,120 +333,163 @@ void main() {
     expect(find.text('Pending leaves'), findsNothing);
   });
 
-  testWidgets(
-    'home modules keep v1 order and hide website or postponed entries',
-    (tester) async {
-      setViewport(tester);
-      final service = _FakeDashboardService()..dashboard = _dashboard;
-      final provider = AdminDashboardProvider(service: service);
-      const session = AdminSession(
-        user: AdminUser(id: '1', name: 'School Manager'),
-        school: AdminSchool(id: '1', name: 'Demo School', isActive: true),
-        features: {
-          'student_attendance',
-          'leave_management',
-          'sms_notifications',
-          'Employees',
-          'Exams & grading',
-          'Class routine',
-          'Class diary',
-        },
-        menu: [
-          AdminMenuItem(
-            type: 'link',
-            label: 'Classes',
-            apiPath: '/api/v1/admin/classes',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Online Exams',
-            apiPath: '/api/v1/admin/online-exams',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Class Diary',
-            apiPath: '/api/v1/admin/diaries',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Question Papers',
-            apiPath: '/api/v1/admin/question-papers',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Exams',
-            apiPath: '/api/v1/admin/exams',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Employees',
-            apiPath: '/api/v1/admin/employees',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Notifications',
-            apiPath: '/api/v1/admin/notifications',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Class Routines',
-            apiPath: '/api/v1/admin/routines/class',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Teachers',
-            apiPath: '/api/v1/admin/teachers',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Leaves',
-            apiPath: '/api/v1/admin/leaves',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Student attendance',
-            apiPath: '/api/v1/admin/student-attendance',
-          ),
-          AdminMenuItem(
-            type: 'link',
-            label: 'Transfer Certificates',
-            apiPath: '/api/v1/admin/transfer-certificates',
-          ),
+  testWidgets('odd today and month grids gain one more card', (tester) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        activeStudents: 23,
+        activeTeachers: 5,
+        unpaidFeesCount: 23,
+        unpaidFeesAmount: 9900,
+        monthIncome: 900,
+        monthExpense: 4000,
+        pendingLeaves: 0,
+        month: '2026-12',
+        newAdmissions: 10,
+        totalClasses: 2,
+        admissionsTrend: [
+          AdminAdmissionsTrendPoint(month: 'Nov', count: 0),
+          AdminAdmissionsTrendPoint(month: 'Dec', count: 3),
         ],
       );
+    final provider = AdminDashboardProvider(service: service);
 
-      await tester.pumpWidget(_app(session: session, provider: provider));
-      await tester.pumpAndSettle();
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Online Exams'), findsNothing);
-      expect(find.text('Question Papers'), findsNothing);
-      expect(find.text('Transfer Certificates'), findsNothing);
+    expect(find.text('Active students'), findsOneWidget);
+    expect(find.text('Active teachers'), findsOneWidget);
+    expect(find.text('Unpaid fees'), findsWidgets);
+    expect(find.text('Pending leaves'), findsOneWidget);
 
-      final ordered = [
-        'Student attendance',
-        'Leaves',
-        'Teachers',
+    expect(find.text('Income this month'), findsOneWidget);
+    expect(find.text('Expense this month'), findsOneWidget);
+    expect(find.text('Net balance'), findsOneWidget);
+    expect(find.text('New admissions'), findsOneWidget);
+
+    final admissions = tester.getTopLeft(find.text('New admissions')).dy;
+    final month = tester.getTopLeft(find.text('This month')).dy;
+    expect(admissions, greaterThan(month));
+
+    final pending = tester.getTopLeft(find.text('Pending leaves')).dy;
+    final today = tester.getTopLeft(find.text('Today at a glance')).dy;
+    final attention = tester.getTopLeft(find.text('Needs attention')).dy;
+    expect(pending, greaterThan(today));
+    expect(pending, lessThan(attention));
+
+    await tester.ensureVisible(find.text('More overview'));
+    await tester.tap(find.text('More overview'));
+    await tester.pumpAndSettle();
+    expect(find.text('New admissions'), findsOneWidget);
+    expect(find.text('Classes'), findsOneWidget);
+  });
+
+  testWidgets('even metric grids keep their existing cards', (tester) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()..dashboard = _dashboard;
+    final provider = AdminDashboardProvider(service: service);
+
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pending leaves'), findsOneWidget);
+    expect(find.text('New admissions'), findsNothing);
+    expect(find.text('Net balance'), findsOneWidget);
+  });
+
+  testWidgets('home no longer shows the module list', (tester) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()..dashboard = _dashboard;
+    final provider = AdminDashboardProvider(service: service);
+    const session = AdminSession(
+      user: AdminUser(id: '1', name: 'School Manager'),
+      school: AdminSchool(id: '1', name: 'Demo School', isActive: true),
+      features: {
+        'student_attendance',
+        'leave_management',
+        'sms_notifications',
         'Employees',
-        'Notifications',
-        'Exams',
-        'Class Routines',
-        'Class Diary',
-        'Classes',
-      ];
-      for (final label in ordered) {
-        expect(find.text(label), findsWidgets, reason: label);
-      }
-      final positions = [
-        for (final label in ordered)
-          tester.getTopLeft(find.text(label).last).dy,
-      ];
-      for (var index = 1; index < positions.length; index++) {
-        expect(positions[index - 1], lessThan(positions[index]));
-      }
-    },
-  );
+        'Exams & grading',
+        'Class routine',
+        'Class diary',
+      },
+      menu: [
+        AdminMenuItem(
+          type: 'link',
+          label: 'Classes',
+          apiPath: '/api/v1/admin/classes',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Online Exams',
+          apiPath: '/api/v1/admin/online-exams',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Class Diary',
+          apiPath: '/api/v1/admin/diaries',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Question Papers',
+          apiPath: '/api/v1/admin/question-papers',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Exams',
+          apiPath: '/api/v1/admin/exams',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Employees',
+          apiPath: '/api/v1/admin/employees',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Notifications',
+          apiPath: '/api/v1/admin/notifications',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Class Routines',
+          apiPath: '/api/v1/admin/routines/class',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Teachers',
+          apiPath: '/api/v1/admin/teachers',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Leaves',
+          apiPath: '/api/v1/admin/leaves',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Student attendance',
+          apiPath: '/api/v1/admin/student-attendance',
+        ),
+        AdminMenuItem(
+          type: 'link',
+          label: 'Transfer Certificates',
+          apiPath: '/api/v1/admin/transfer-certificates',
+        ),
+      ],
+    );
 
-  testWidgets('403 dashboard shows access denied and filtered module list', (
+    await tester.pumpWidget(_app(session: session, provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Online Exams'), findsNothing);
+    expect(find.text('Question Papers'), findsNothing);
+    expect(find.text('Transfer Certificates'), findsNothing);
+    expect(find.text('Your modules'), findsNothing);
+    expect(find.text('Class Routines'), findsNothing);
+    expect(find.text('Class Diary'), findsNothing);
+    expect(find.text('Employees'), findsNothing);
+  });
+
+  testWidgets('403 dashboard omits access denied and shows shortcuts', (
     tester,
   ) async {
     setViewport(tester);
@@ -391,18 +514,17 @@ void main() {
     await tester.pumpWidget(_app(session: session, provider: provider));
     await tester.pumpAndSettle();
 
-    expect(find.text('Access denied'), findsOneWidget);
+    expect(find.text('Access denied'), findsNothing);
     expect(
       find.text('Dashboard is not available for this staff account.'),
-      findsOneWidget,
+      findsNothing,
     );
-    expect(find.text('Your modules'), findsOneWidget);
-    expect(find.text('Students'), findsOneWidget);
-    expect(find.text('Dashboard'), findsOneWidget);
+    expect(find.text('Your modules'), findsNothing);
+    expect(find.text('Dashboard'), findsNothing);
+    expect(find.text('Dues'), findsOneWidget);
 
     expect(find.text('Teachers'), findsNothing);
     expect(find.text('Student attendance'), findsNothing);
-    expect(find.text('Fees'), findsOneWidget);
     expect(find.text('Leaves'), findsNothing);
     expect(find.text('Notifications'), findsNothing);
   });

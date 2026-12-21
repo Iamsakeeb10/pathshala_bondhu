@@ -9,8 +9,13 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_nav.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/error_state.dart';
+import '../../../../core/services/logout_service.dart';
+import '../../utils/admin_drawer_menu.dart';
+import '../widgets/admin_drawer_scope.dart';
+import '../widgets/admin_navigation_drawer.dart';
 import '../../data/services/admin_fees_service.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_session_provider.dart';
@@ -51,6 +56,11 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
   int _navigationSequence = 0;
   bool _pushWarningShown = false;
   AdminSessionProvider? _sessionProvider;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  String? _expandedGroupId;
+  bool _expansionChosen = false;
+  AdminHomeDestination? _currentDestination;
+  String? _drawerAccountKey;
 
   @override
   void initState() {
@@ -220,10 +230,77 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     }
   }
 
+  void _openDrawer() {
+    _scaffoldKey.currentState?.openDrawer();
+  }
+
+  void _closeDrawer() {
+    final scaffold = _scaffoldKey.currentState;
+    if (scaffold?.isDrawerOpen ?? false) scaffold!.closeDrawer();
+  }
+
+  Future<void> _logoutFromDrawer() async {
+    _closeDrawer();
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await AnimatedDialog.show<bool>(
+      context: context,
+      title: l10n.translate('logout'),
+      message: l10n.translate('are_you_sure_logout'),
+      icon: Icons.logout_rounded,
+      iconColor: AppColors.error,
+      confirmText: l10n.translate('logout'),
+      cancelText: l10n.translate('cancel'),
+      isDestructive: true,
+      confirmColor: AppColors.error,
+      onConfirm: () => Navigator.of(context).pop(true),
+      onCancel: () => Navigator.of(context).pop(false),
+    );
+    if (confirmed == true && mounted) {
+      await LogoutService.logout(context);
+    }
+  }
+
+  String? _initialExpandedGroup(
+    List<AdminDrawerNode> nodes,
+    String currentTab,
+  ) {
+    if (_expansionChosen) {
+      if (_expandedGroupId == null) return null;
+      if (nodes.any((node) => node.id == _expandedGroupId)) {
+        return _expandedGroupId;
+      }
+    }
+    final destination = _currentDestination;
+    if (destination != null) {
+      for (final node in nodes) {
+        if (node.isExpandable && node.containsDestination(destination)) {
+          return node.id;
+        }
+      }
+    }
+    final AdminDrawerGroup? tabGroup = switch (currentTab) {
+      'students' => AdminDrawerGroup.people,
+      'fees' => AdminDrawerGroup.fees,
+      _ => null,
+    };
+    if (tabGroup != null) {
+      for (final node in nodes) {
+        if (node.isExpandable && node.group == tabGroup) return node.id;
+      }
+    }
+    for (final node in nodes) {
+      if (node.isExpandable && node.group == AdminDrawerGroup.daily) {
+        return node.id;
+      }
+    }
+    return null;
+  }
+
   void _openDestination(
     AdminHomeDestination destination, {
     String? admissionId,
   }) {
+    setState(() => _currentDestination = destination);
     if (_openDailyDestination(destination)) return;
     final tabs = _sessionProvider?.session == null
         ? const <_AdminTab>[]
@@ -356,32 +433,74 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       });
     }
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Column(
-        children: [
-          if (admin.isLoading)
-            LinearProgressIndicator(
-              minHeight: 2.h,
-              color: AppColors.primary,
-              backgroundColor: AppColors.borderOf(context),
+    final accountKey = '${session.user.id}|${session.school.id}';
+    if (_drawerAccountKey != accountKey) {
+      _drawerAccountKey = accountKey;
+      _expandedGroupId = null;
+      _expansionChosen = false;
+      _currentDestination = null;
+    }
+    final drawerNodes = buildAdminDrawerMenu(session);
+    final currentTab = tabs[clampedIndex].key;
+    final expandedGroupId = _initialExpandedGroup(drawerNodes, currentTab);
+
+    return AdminDrawerScope(
+      openDrawer: _openDrawer,
+      child: Scaffold(
+        key: _scaffoldKey,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        drawer: AdminNavigationDrawer(
+          session: session,
+          nodes: drawerNodes,
+          expandedGroupId: expandedGroupId,
+          currentDestination: _currentDestination,
+          homeSelected: currentTab == 'home' && _currentDestination == null,
+          profileSelected: currentTab == 'profile',
+          currentTab: currentTab,
+          onExpandedGroupChanged: (id) {
+            setState(() {
+              _expandedGroupId = id;
+              _expansionChosen = true;
+            });
+          },
+          onOpenDestination: _openDestination,
+          onOpenHome: () {
+            setState(() {
+              _currentIndex = 0;
+              _currentDestination = null;
+            });
+          },
+          onClose: _closeDrawer,
+          onLogout: _logoutFromDrawer,
+        ),
+        body: Column(
+          children: [
+            if (admin.isLoading)
+              LinearProgressIndicator(
+                minHeight: 2.h,
+                color: AppColors.primary,
+                backgroundColor: AppColors.borderOf(context),
+              ),
+            if (admin.errorMessage != null) _syncBanner(context, admin, l10n),
+            Expanded(
+              child: IndexedStack(
+                index: clampedIndex,
+                children: [for (final tab in tabs) tab.page],
+              ),
             ),
-          if (admin.errorMessage != null) _syncBanner(context, admin, l10n),
-          Expanded(
-            child: IndexedStack(
-              index: clampedIndex,
-              children: [for (final tab in tabs) tab.page],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: AppBottomNav(
-        selectedIndex: clampedIndex,
-        onSelected: (index) => setState(() => _currentIndex = index),
-        items: [
-          for (final tab in tabs)
-            AppBottomNavItem(icon: tab.icon, label: tab.label),
-        ],
+          ],
+        ),
+        bottomNavigationBar: AppBottomNav(
+          selectedIndex: clampedIndex,
+          onSelected: (index) => setState(() {
+            _currentIndex = index;
+            _currentDestination = null;
+          }),
+          items: [
+            for (final tab in tabs)
+              AppBottomNavItem(icon: tab.icon, label: tab.label),
+          ],
+        ),
       ),
     );
   }

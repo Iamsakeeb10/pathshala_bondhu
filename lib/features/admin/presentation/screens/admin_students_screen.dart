@@ -28,7 +28,9 @@ import '../../providers/admin_students_provider.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_navigation.dart';
+import '../widgets/admin_drawer_scope.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_menu_button.dart';
 import 'admin_admission_form_screen.dart';
 import 'admin_admission_receipt_screen.dart';
 import 'admin_parent_detail_screen.dart';
@@ -317,6 +319,9 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                   title: l10n.translate('students'),
                   subtitle: l10n.translate('admin_students_subtitle'),
                   showBackButton: false,
+                  leading: AdminDrawerScope.maybeOf(context) == null
+                      ? null
+                      : const AdminMenuButton(),
                 ),
                 Expanded(child: body),
               ],
