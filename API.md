@@ -98,7 +98,25 @@ Answer `200`: `{ "token": "1|abc...", "user": { "id": 5, "name": "...", "school_
 · `401` wrong email or password · `403` the account is not a teacher.
 
 #### `POST /v1/teacher/logout` — Sign out
-Revokes the token.
+Revokes the token and stops push notifications to this phone. Send the phone's FCM token as `device_id`
+(optional, but without it push stops only when the account is not signed in anywhere else).
+
+```json
+{ "device_id": "fcm-token-from-firebase" }
+```
+
+#### `POST /v1/teacher/device-token` — Save push-notification token
+Call after login and every time Firebase gives the app a new FCM token (`onTokenRefresh`).
+
+| Field | Required | Notes |
+|---|---|---|
+| `device_id` | yes | FCM token, max 255 |
+
+```json
+{ "device_id": "fcm-token-from-firebase" }
+```
+
+Answer `200`: `{ "success": true, "message": "Device saved." }` · `403` not a teacher account.
 
 #### `GET /v1/teacher/me` — My account
 The user with the teacher record.
@@ -306,6 +324,26 @@ most answers return a list with one entry per child (`student_id`, name, class, 
 Answer `200`: `{ "token": "...", "parent": { ... } }` · `401` wrong ID or password.
 
 #### `POST /v1/parent/logout` — Sign out
+Revokes the token and stops push notifications to this phone. Send the phone's FCM token as `device_id`
+(optional, but without it push stops only when the account is not signed in anywhere else).
+
+```json
+{ "device_id": "fcm-token-from-firebase" }
+```
+
+#### `POST /v1/parent/device-token` — Save push-notification token
+Call after login and every time Firebase gives the app a new FCM token (`onTokenRefresh`).
+
+| Field | Required | Notes |
+|---|---|---|
+| `device_id` | yes | FCM token, max 255 |
+
+```json
+{ "device_id": "fcm-token-from-firebase" }
+```
+
+Answer `200`: `{ "success": true, "message": "Device saved." }` · `403` not a parent account · `409` the parent has no user account.
+
 #### `GET /v1/parent/me` — My account
 #### `GET /v1/parent/students` — My children
 
@@ -369,6 +407,40 @@ Save each answer as it is chosen. When time runs out the exam is handed in autom
 | DELETE | `/v1/notifications/delete-multiple` | `notification_ids: [1, 2]` |
 | DELETE | `/v1/notifications/delete-all-read` | Delete all read ones |
 
+A push notification is listed here even when the user had no phone registered at the time.
+
+### Push notifications (FCM)
+
+What the phone receives when the school sends a notification (`POST /v1/admin/notifications/send`).
+Each message has both `notification` (title, body) and `data`. Every `data` value is a **string**.
+
+```json
+{
+  "message": {
+    "token": "<device FCM token>",
+    "notification": { "title": "Holiday", "body": "School is closed tomorrow." },
+    "data": {
+      "type": "announcement",
+      "user_id": "45",
+      "school_id": "1",
+      "class_id": "3",
+      "delivery_channel": "push"
+    }
+  }
+}
+```
+
+| `data` key | Notes |
+|---|---|
+| `type` | The `notification_type` sent by the admin; `announcement` when not given |
+| `user_id` | User who receives it |
+| `school_id` | School that sent it |
+| `class_id` | Class ID when one was sent, otherwise an empty string `""` |
+| `delivery_channel` | `push` or `both` |
+
+There is no `route` key, so choose the screen from `type`. No Android `channel_id` or `priority` is set: set the
+app's default channel with `com.google.firebase.messaging.default_notification_channel_id` in `AndroidManifest.xml`.
+
 ### App update check
 
 #### `POST /app/check-update` — No token needed
@@ -411,7 +483,7 @@ The interactive guide with sample answers is at `/docs/admin-api` (and `docs/adm
 
 ### Admin endpoints (289)
 
-Paths start with `/v1/admin`. Built 20 December 2026 from the endpoint snapshot.
+Paths start with `/v1/admin`. Built 21 December 2026 from the endpoint snapshot.
 
 - [Sign in](#51-sign-in)
 - [Account](#52-account)

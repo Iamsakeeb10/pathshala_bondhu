@@ -58,9 +58,18 @@ class LogoutService {
   ///
   /// Then navigates to login screen preventing back navigation.
   /// Best-effort server sign out so the current token is revoked.
-  static Future<void> _revokeServerToken(String path) async {
+  static Future<void> _revokeServerToken(
+    String path, {
+    String? deviceId,
+  }) async {
     try {
-      await DioClient().dio.post(path);
+      final normalizedDeviceId = deviceId?.trim();
+      await DioClient().dio.post(
+        path,
+        data: normalizedDeviceId != null && normalizedDeviceId.isNotEmpty
+            ? {'device_id': normalizedDeviceId}
+            : null,
+      );
     } catch (e) {
       debugPrint('⚠️ Server logout failed for $path: $e');
     }
@@ -93,9 +102,14 @@ class LogoutService {
           await _revokeServerToken(ApiEndpoints.adminLogout);
         }
       } else if ((auth?.isTeacher ?? false) || role == UserRole.teacher) {
-        await _revokeServerToken(ApiEndpoints.teacherLogout);
+        final deviceId = await TokenStorage.getFcmToken();
+        await _revokeServerToken(
+          ApiEndpoints.teacherLogout,
+          deviceId: deviceId,
+        );
       } else if ((auth?.isParent ?? false) || role == UserRole.parent) {
-        await _revokeServerToken(ApiEndpoints.parentLogout);
+        final deviceId = await TokenStorage.getFcmToken();
+        await _revokeServerToken(ApiEndpoints.parentLogout, deviceId: deviceId);
       }
 
       // 1. Clear all persistent storage (including chat caches)

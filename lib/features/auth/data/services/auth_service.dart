@@ -14,7 +14,7 @@ class AuthService {
 
   /// Parent login
   /// Returns ParentLoginResponse with token and parent info
-  /// 
+  ///
   /// [deviceId] - Optional FCM device token for push notifications
   Future<ParentLoginResponse> parentLogin({
     required String parentId,
@@ -33,7 +33,9 @@ class AuthService {
         data: request.toJson(),
       );
 
-      return ParentLoginResponse.fromJson(response.data as Map<String, dynamic>);
+      return ParentLoginResponse.fromJson(
+        response.data as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
@@ -43,7 +45,7 @@ class AuthService {
 
   /// Teacher login
   /// Returns TeacherLoginResponse with token and teacher info
-  /// 
+  ///
   /// [deviceId] - Optional FCM device token for push notifications
   Future<TeacherLoginResponse> teacherLogin({
     required String email,
@@ -72,6 +74,29 @@ class AuthService {
     }
   }
 
+  /// Register a refreshed FCM token for the signed-in teacher.
+  Future<void> registerTeacherDeviceToken(String deviceId) async {
+    await _registerDeviceToken(ApiEndpoints.teacherDeviceToken, deviceId);
+  }
+
+  /// Register a refreshed FCM token for the signed-in parent.
+  Future<void> registerParentDeviceToken(String deviceId) async {
+    await _registerDeviceToken(ApiEndpoints.parentDeviceToken, deviceId);
+  }
+
+  Future<void> _registerDeviceToken(String path, String deviceId) async {
+    final normalized = deviceId.trim();
+    if (normalized.isEmpty) return;
+
+    try {
+      await _dioClient.post(path, data: {'device_id': normalized});
+    } on DioException catch (e) {
+      throw _handleDioException(e);
+    } catch (e) {
+      throw Exception('Unexpected error registering device token: $e');
+    }
+  }
+
   /// Get parent profile
   /// Requires authentication token (handled by interceptor)
   Future<ParentUser> getParentProfile() async {
@@ -95,7 +120,9 @@ class AuthService {
 
       final data = response.data as Map<String, dynamic>;
       // API response structure: { "user": { ... } }
-      return TeacherUserWithDetails.fromJson(data['user'] as Map<String, dynamic>);
+      return TeacherUserWithDetails.fromJson(
+        data['user'] as Map<String, dynamic>,
+      );
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
@@ -106,10 +133,7 @@ class AuthService {
   /// Update parent profile
   Future<void> updateParentProfile(Map<String, dynamic> data) async {
     try {
-      await _dioClient.put(
-        ApiEndpoints.parentProfileUpdate,
-        data: data,
-      );
+      await _dioClient.put(ApiEndpoints.parentProfileUpdate, data: data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
@@ -120,10 +144,7 @@ class AuthService {
   /// Update teacher profile
   Future<void> updateTeacherProfile(Map<String, dynamic> data) async {
     try {
-      await _dioClient.put(
-        ApiEndpoints.teacherProfileUpdate,
-        data: data,
-      );
+      await _dioClient.put(ApiEndpoints.teacherProfileUpdate, data: data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {

@@ -14,6 +14,7 @@ import '../../app/constants/user_role.dart';
 import '../../app/router/root_navigator_key.dart';
 import '../../core/network/token_storage.dart';
 import '../../features/admin/data/services/admin_auth_service.dart';
+import '../../features/auth/data/services/auth_service.dart';
 import '../../features/chat/providers/conversations_provider.dart';
 import '../../features/notifications/providers/notification_provider.dart';
 import '../../firebase_options.dart';
@@ -329,7 +330,7 @@ class NotificationService {
   }
 
   /// Handle notification opened (background / terminated)
-  static void _handleNotificationOpen(RemoteMessage message) {
+  static Future<void> _handleNotificationOpen(RemoteMessage message) async {
     print('🔔 Notification opened from background/terminated');
     print('   Message ID: ${message.messageId}');
     print('   Data: ${message.data}');
@@ -339,7 +340,7 @@ class NotificationService {
       // Fetch updated unread count
       context.read<NotificationProvider>().fetchUnreadCount();
 
-      final notifType = message.data['type'] as String?;
+      final notifType = message.data['type'];
 
       // ✅ Refresh conversations for new message (Realtime Sync)
       if (notifType == 'new_message') {
@@ -364,7 +365,11 @@ class NotificationService {
     final Map<String, dynamic> data = Map<String, dynamic>.from(message.data);
     data.remove('route');
 
-    final payload = NotificationPayload(route: route, data: data);
+    final role = await TokenStorage.getUserRole();
+    final payload = NotificationPayload(
+      route: route ?? resolveRoute(NotificationPayload(data: data), role: role),
+      data: data,
+    );
     _onNotificationTap?.call(payload);
   }
 
@@ -387,7 +392,11 @@ class NotificationService {
     final Map<String, dynamic> data = Map<String, dynamic>.from(message.data);
     data.remove('route');
 
-    final payload = NotificationPayload(route: route, data: data);
+    final role = await TokenStorage.getUserRole();
+    final payload = NotificationPayload(
+      route: route ?? resolveRoute(NotificationPayload(data: data), role: role),
+      data: data,
+    );
     final channel = _channelForMessage(message);
 
     const iosDetails = DarwinNotificationDetails(
@@ -544,28 +553,52 @@ class NotificationService {
   }
 
   /// Registers a refreshed FCM token for the currently signed-in role.
-  ///
-  /// Admin has `POST /v1/admin/device-token`.
-  ///
-  /// LIMITATION: Teacher and parent currently have no token-refresh endpoint in
-  /// API.md (only login accepts `device_id`). The refreshed token is still
-  /// cached locally and will be sent with the next login. Once the backend adds
-  /// `/v1/teacher/device-token` and `/v1/parent/device-token`, wire those calls
-  /// here.
   static Future<void> registerRefreshedToken(
     UserRole role,
     String token,
   ) async {
-    if (role == UserRole.admin) {
-      try {
-        await AdminAuthService().registerDeviceToken(token);
-      } catch (e) {
-        debugPrint('Failed to register refreshed admin device token: $e');
+    try {
+      switch (role) {
+        case UserRole.admin:
+          await AdminAuthService().registerDeviceToken(token);
+        case UserRole.teacher:
+          await AuthService().registerTeacherDeviceToken(token);
+        case UserRole.parent:
+          await AuthService().registerParentDeviceToken(token);
       }
-      return;
+    } catch (e) {
+      debugPrint('Failed to register refreshed ${role.name} device token: $e');
+    }
+  }
+
+  /// Resolves the screen to open from a push notification payload.
+  ///
+  /// The backend sends `data.type` (and no `route`), so the screen is chosen
+  /// from the type. A `route` value is still honored when present.
+  static String resolveRoute(NotificationPayload payload, {UserRole? role}) {
+    final explicitRoute = payload.route?.trim();
+    if (explicitRoute != null && explicitRoute.isNotEmpty) {
+      return explicitRoute.startsWith('/') ? explicitRoute : '/$explicitRoute';
     }
 
-    // No-op for teacher and parent until the backend endpoints exist.
+    final data = payload.data ?? const <String, dynamic>{};
+    final type = (data['type'] ?? data['notification_type'] ?? '')
+        .toString()
+        .toLowerCase();
+
+    if (role == UserRole.admin) return '/notifications';
+    if (type == 'new_message' ||
+        type.contains('chat') ||
+        type.contains('message')) {
+      return '/conversations';
+    }
+    if (type.contains('fee')) return '/fees';
+    if (type.contains('attendance')) return '/attendance';
+    if (type.contains('diary') || type.contains('homework')) {
+      return role == UserRole.teacher ? '/teacher/diaries' : '/parent/diaries';
+    }
+    if (type.contains('result') || type.contains('exam')) return '/results';
+    return '/notifications';
   }
 
   /// Subscribe to topic

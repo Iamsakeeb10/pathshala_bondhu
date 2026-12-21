@@ -83,10 +83,9 @@ Future<void> _appMain() async {
       print('📦 Payload: ${payload.toJson()}');
       print('➡️ Route: ${payload.route}');
 
-      // Determine target route
-      String targetRoute = payload.route?.startsWith('/') == true
-          ? payload.route!
-          : '/${payload.route ?? 'notifications'}';
+      // Determine target route from the payload route, or the notification type.
+      final role = await TokenStorage.getUserRole();
+      final targetRoute = NotificationService.resolveRoute(payload, role: role);
 
       // Use addPostFrameCallback to ensure router is ready
       WidgetsBinding.instance.addPostFrameCallback((_) {

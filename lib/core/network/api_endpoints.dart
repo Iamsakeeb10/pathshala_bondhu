@@ -11,12 +11,20 @@ class ApiEndpoints {
   // ========== Authentication Endpoints ==========
 
   /// Teacher login endpoint
-  /// POST: { "email": "string", "password": "string" }
+  /// POST: { "email": "string", "password": "string", "device_id": "string" }
   static const String teacherLogin = '/teacher/login';
 
   /// Parent login endpoint
-  /// POST: { "parent_id": "string", "password": "string" }
+  /// POST: { "parent_id": "string", "password": "string", "device_id": "string" }
   static const String parentLogin = '/parent/login';
+
+  /// Register FCM device token for teacher push notifications
+  /// POST with Bearer token
+  static const String teacherDeviceToken = '/teacher/device-token';
+
+  /// Register FCM device token for parent push notifications
+  /// POST with Bearer token
+  static const String parentDeviceToken = '/parent/device-token';
 
   /// Get parent profile
   /// GET with Bearer token
