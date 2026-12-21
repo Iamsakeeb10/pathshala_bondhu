@@ -273,6 +273,54 @@ void main() {
       ]);
     });
 
+    test('drawer rows use unique icons', () {
+      final nodes = buildAdminDrawerMenu(
+        _session(
+          menu: [
+            _link('Dashboard', '/api/v1/admin/dashboard'),
+            AdminMenuItem(
+              type: 'group',
+              label: 'Student',
+              children: [
+                _link('All Students', '/api/v1/admin/students'),
+                _link('Admissions', '/api/v1/admin/admissions'),
+                _link('Parents', '/api/v1/admin/parents'),
+              ],
+            ),
+            _link('Teachers', '/api/v1/admin/teachers'),
+            _link('Employees', '/api/v1/admin/employees'),
+            _link('Student attendance', '/api/v1/admin/student-attendance'),
+            _link('Teacher attendance', '/api/v1/admin/teacher-attendance'),
+            _link('Monthly fees', '/api/v1/admin/monthly-fees'),
+            _link('Unpaid fees', '/api/v1/admin/monthly-fees/unpaid'),
+            _link('Fee types', '/api/v1/admin/fee-types'),
+            _link('Other fees', '/api/v1/admin/fee-collections'),
+            _link('Class fees', '/api/v1/admin/monthly-fee-amounts'),
+            _link('Class Routines', '/api/v1/admin/routines/class'),
+            _link('Exam Routines', '/api/v1/admin/routines/exam'),
+            _link('Notifications', '/api/v1/admin/notifications'),
+            _link('Sent history', '/api/v1/admin/notifications/history'),
+            _link('Inbox', '/api/v1/notifications'),
+            _link('Exams', '/api/v1/admin/exams'),
+            _link('Classes', '/api/v1/admin/classes'),
+          ],
+        ),
+      );
+
+      final icons = <IconData>[
+        Icons.home_outlined,
+        Icons.person_outline,
+        Icons.logout_rounded,
+      ];
+      void visit(AdminDrawerNode node) {
+        icons.add(node.icon);
+        node.children.forEach(visit);
+      }
+
+      nodes.forEach(visit);
+      expect(icons.toSet(), hasLength(icons.length));
+    });
+
     test('hides dashboard, postponed entries, and duplicate destinations', () {
       final nodes = buildAdminDrawerMenu(
         _session(

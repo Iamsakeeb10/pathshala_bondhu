@@ -174,28 +174,37 @@ AdminDrawerGroup? adminDrawerGroupFor(AdminHomeDestination destination) {
 IconData adminDrawerIconFor(AdminHomeDestination? destination, String label) {
   switch (destination) {
     case AdminHomeDestination.students:
+      return Icons.badge_outlined;
     case AdminHomeDestination.admissions:
+      return Icons.how_to_reg_outlined;
     case AdminHomeDestination.admissionForm:
-      return Icons.groups_outlined;
+      return Icons.person_add_alt_1_outlined;
     case AdminHomeDestination.parents:
       return Icons.family_restroom_outlined;
     case AdminHomeDestination.teachers:
-    case AdminHomeDestination.employees:
       return Icons.school_outlined;
+    case AdminHomeDestination.employees:
+      return Icons.work_outline;
     case AdminHomeDestination.studentAttendance:
-    case AdminHomeDestination.teacherAttendance:
-    case AdminHomeDestination.attendance:
       return Icons.fact_check_outlined;
+    case AdminHomeDestination.teacherAttendance:
+      return Icons.co_present_outlined;
+    case AdminHomeDestination.attendance:
+      return Icons.checklist_outlined;
     case AdminHomeDestination.qr:
       return Icons.qr_code_scanner_rounded;
     case AdminHomeDestination.leaves:
       return Icons.event_busy_outlined;
     case AdminHomeDestination.monthlyFees:
+      return Icons.calendar_month_outlined;
     case AdminHomeDestination.collectFee:
+      return Icons.point_of_sale_outlined;
     case AdminHomeDestination.otherFees:
+      return Icons.price_change_outlined;
     case AdminHomeDestination.feeTypes:
+      return Icons.category_outlined;
     case AdminHomeDestination.classFees:
-      return Icons.payments_outlined;
+      return Icons.table_chart_outlined;
     case AdminHomeDestination.dues:
       return Icons.receipt_long_outlined;
     case AdminHomeDestination.reports:
@@ -205,8 +214,9 @@ IconData adminDrawerIconFor(AdminHomeDestination? destination, String label) {
     case AdminHomeDestination.exams:
       return Icons.assignment_outlined;
     case AdminHomeDestination.routines:
-    case AdminHomeDestination.examRoutine:
       return Icons.calendar_view_week_outlined;
+    case AdminHomeDestination.examRoutine:
+      return Icons.event_note_outlined;
     case AdminHomeDestination.diary:
       return Icons.menu_book_outlined;
     case AdminHomeDestination.classes:
@@ -216,17 +226,46 @@ IconData adminDrawerIconFor(AdminHomeDestination? destination, String label) {
     case AdminHomeDestination.sendNotice:
       return Icons.campaign_outlined;
     case AdminHomeDestination.sentHistory:
+      return Icons.history_outlined;
     case AdminHomeDestination.inbox:
-      return Icons.notifications_outlined;
+      return Icons.inbox_outlined;
     case AdminHomeDestination.profile:
       return Icons.person_outline;
     case null:
       break;
   }
   final key = label.toLowerCase();
-  if (key.contains('attendance')) return Icons.fact_check_outlined;
+  if (key.contains('import')) return Icons.upload_file_outlined;
+  if (key.contains('new admission')) return Icons.note_add_outlined;
+  if (key.contains('add student') || key.contains('create student')) {
+    return Icons.person_add_outlined;
+  }
+  if (key.contains('admission')) return Icons.how_to_reg_outlined;
+  if (key.contains('student attendance')) return Icons.fact_check_outlined;
+  if (key.contains('teacher attendance')) return Icons.co_present_outlined;
+  if (key.contains('attendance')) return Icons.checklist_outlined;
+  if (key.contains('teacher')) return Icons.school_outlined;
+  if (key.contains('employee')) return Icons.work_outline;
+  if (key.contains('parent')) return Icons.family_restroom_outlined;
+  if (key.contains('student')) return Icons.badge_outlined;
+  if (key.contains('fee type')) return Icons.category_outlined;
+  if (key.contains('collect')) return Icons.point_of_sale_outlined;
+  if (key.contains('due') || key.contains('unpaid')) {
+    return Icons.receipt_long_outlined;
+  }
   if (key.contains('fee')) return Icons.payments_outlined;
-  if (key.contains('student')) return Icons.groups_outlined;
+  if (key.contains('exam routine')) return Icons.event_note_outlined;
+  if (key.contains('routine')) return Icons.calendar_view_week_outlined;
+  if (key.contains('diary')) return Icons.menu_book_outlined;
+  if (key.contains('exam')) return Icons.assignment_outlined;
+  if (key.contains('question')) return Icons.quiz_outlined;
+  if (key.contains('class')) return Icons.class_outlined;
+  if (key.contains('leave')) return Icons.event_busy_outlined;
+  if (key.contains('history')) return Icons.history_outlined;
+  if (key.contains('inbox')) return Icons.inbox_outlined;
+  if (key.contains('notice') || key.contains('notification')) {
+    return Icons.campaign_outlined;
+  }
   return Icons.folder_outlined;
 }
 
@@ -566,7 +605,64 @@ List<AdminDrawerNode> buildAdminDrawerMenu(AdminSession session) {
       ),
     );
   }
-  return result;
+  return _withUniqueIcons(result);
+}
+
+/// Icons kept for the drawer rows that sit outside the module list.
+final Set<IconData> _reservedDrawerIcons = {
+  Icons.home_outlined,
+  Icons.person_outline,
+  Icons.logout_rounded,
+};
+
+const List<IconData> _spareDrawerIcons = [
+  Icons.apps_outlined,
+  Icons.widgets_outlined,
+  Icons.dashboard_customize_outlined,
+  Icons.view_list_outlined,
+  Icons.grid_view_outlined,
+  Icons.layers_outlined,
+  Icons.bookmark_outline,
+  Icons.label_outline,
+  Icons.article_outlined,
+  Icons.description_outlined,
+  Icons.inventory_2_outlined,
+  Icons.topic_outlined,
+  Icons.source_outlined,
+  Icons.library_books_outlined,
+  Icons.collections_bookmark_outlined,
+  Icons.rule_outlined,
+  Icons.task_outlined,
+  Icons.list_alt_outlined,
+  Icons.summarize_outlined,
+  Icons.space_dashboard_outlined,
+];
+
+/// Gives every drawer row its own icon, including nested server items.
+List<AdminDrawerNode> _withUniqueIcons(List<AdminDrawerNode> nodes) {
+  final used = <IconData>{..._reservedDrawerIcons};
+
+  IconData choose(IconData preferred) {
+    if (used.add(preferred)) return preferred;
+    for (final spare in _spareDrawerIcons) {
+      if (used.add(spare)) return spare;
+    }
+    return preferred;
+  }
+
+  AdminDrawerNode visit(AdminDrawerNode node) {
+    return AdminDrawerNode(
+      id: node.id,
+      label: node.label,
+      labelKey: node.labelKey,
+      icon: choose(node.icon),
+      destination: node.destination,
+      children: [for (final child in node.children) visit(child)],
+      group: node.group,
+    );
+  }
+
+  return [for (final node in nodes) visit(node)];
 }
 
 String _groupLabelKey(AdminDrawerGroup group) {
@@ -591,11 +687,11 @@ IconData _groupIcon(AdminDrawerGroup group) {
     case AdminDrawerGroup.people:
       return Icons.groups_outlined;
     case AdminDrawerGroup.fees:
-      return Icons.payments_outlined;
+      return Icons.account_balance_wallet_outlined;
     case AdminDrawerGroup.academics:
-      return Icons.school_outlined;
+      return Icons.auto_stories_outlined;
     case AdminDrawerGroup.communication:
-      return Icons.campaign_outlined;
+      return Icons.forum_outlined;
   }
 }
 
@@ -613,7 +709,7 @@ List<AdminDrawerNode> _nestAttendance(List<AdminDrawerNode> nodes) {
   final nested = AdminDrawerNode(
     id: 'attendance-group',
     labelKey: 'attendance',
-    icon: Icons.fact_check_outlined,
+    icon: Icons.checklist_outlined,
     destination: AdminHomeDestination.attendance,
     children: _sortNodes(attendance),
   );

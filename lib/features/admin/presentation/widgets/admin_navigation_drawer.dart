@@ -113,7 +113,6 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
                       widget.onOpenHome();
                     },
                   ),
-                  SizedBox(height: 4.h),
                   if (widget.nodes.isEmpty)
                     Padding(
                       padding: EdgeInsets.symmetric(
@@ -131,37 +130,14 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
                     ),
                   for (final node in widget.nodes)
                     Padding(
-                      padding: EdgeInsets.only(bottom: 8.h),
-                      child: node.isExpandable
-                          ? Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceOf(context),
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.xl,
-                                ),
-                                border: Border.all(
-                                  color: AppColors.borderOf(context),
-                                ),
-                              ),
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 4.w,
-                                vertical: 4.h,
-                              ),
-                              child: _node(
-                                context,
-                                l10n,
-                                node,
-                                depth: 0,
-                                topLevel: true,
-                              ),
-                            )
-                          : _node(
-                              context,
-                              l10n,
-                              node,
-                              depth: 0,
-                              topLevel: true,
-                            ),
+                      padding: EdgeInsets.only(bottom: 2.h),
+                      child: _node(
+                        context,
+                        l10n,
+                        node,
+                        depth: 0,
+                        topLevel: true,
+                      ),
                     ),
                 ],
               ),
@@ -332,8 +308,8 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
               onTap: toggle,
               borderRadius: BorderRadius.circular(AppRadius.md),
               child: SizedBox(
-                width: 48.w,
-                height: 48.h,
+                width: 44.w,
+                height: 44.h,
                 child: Icon(
                   expanded
                       ? Icons.keyboard_arrow_up_rounded
@@ -407,7 +383,7 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final start = 10.w + depth * 16.w;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 2.h),
+      padding: EdgeInsets.symmetric(vertical: 1.h),
       child: Material(
         color: selected
             ? (isDark ? AppColors.borderDark : AppColors.lightSage)
@@ -417,13 +393,13 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(AppRadius.lg),
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 48.h),
+            constraints: BoxConstraints(minHeight: 44.h),
             child: Padding(
               padding: EdgeInsetsDirectional.only(
                 start: start,
                 end: trailing == null ? 10.w : 0,
-                top: 6.h,
-                bottom: 6.h,
+                top: 4.h,
+                bottom: 4.h,
               ),
               child: Row(
                 children: [
