@@ -182,23 +182,44 @@ class AdminDashboardService {
       final map = _mapValue(data);
       final rows = _rowsFromAttendanceMap({
         ...map,
-        'data': map['monthly_fees'] ?? map['unpaid_fees'] ?? map['data'],
+        'data':
+            map['monthly_fees'] ??
+            map['unpaid_fees'] ??
+            map['students'] ??
+            map['data'],
       });
       for (final row in rows) {
         final id = AdminJsonKey.stringId(row);
         if (id.isEmpty || seen.add(id)) items.add(row);
       }
-      final meta = map['meta'] is Map
-          ? _mapValue(map['meta'])
-          : map['pagination'] is Map
-          ? _mapValue(map['pagination'])
+      final paginationSource = map['students'] is Map
+          ? _mapValue(map['students'])
+          : map['monthly_fees'] is Map
+          ? _mapValue(map['monthly_fees'])
+          : map;
+      final meta = paginationSource['meta'] is Map
+          ? _mapValue(paginationSource['meta'])
+          : paginationSource['pagination'] is Map
+          ? _mapValue(paginationSource['pagination'])
           : const <String, dynamic>{};
-      final total = _asInt(meta['total'] ?? map['total']);
+      final total = _asInt(
+        meta['total'] ?? paginationSource['total'] ?? map['total'],
+      );
       if (total != null && total > 0) reportedTotal = total;
       final current =
-          _asInt(meta['current_page'] ?? map['current_page']) ?? page;
-      final last = _asInt(meta['last_page'] ?? map['last_page']);
-      final next = meta['next_page_url'] ?? map['next_page_url'];
+          _asInt(
+            meta['current_page'] ??
+                paginationSource['current_page'] ??
+                map['current_page'],
+          ) ??
+          page;
+      final last = _asInt(
+        meta['last_page'] ?? paginationSource['last_page'] ?? map['last_page'],
+      );
+      final next =
+          meta['next_page_url'] ??
+          paginationSource['next_page_url'] ??
+          map['next_page_url'];
       hasMore =
           rows.isNotEmpty &&
           ((last != null && current < last) ||
@@ -391,6 +412,7 @@ class AdminDashboardService {
           _asNum(map['amount']) ??
           _asNum(map['due_amount']) ??
           _asNum(map['monthly_fee_amount']) ??
+          _asNum(map['fee_amount']) ??
           _asNum(map['fee']);
       if (value != null) {
         total += value;

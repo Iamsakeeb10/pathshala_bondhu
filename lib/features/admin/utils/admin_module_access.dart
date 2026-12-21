@@ -97,6 +97,7 @@ bool canSendNotifications(AdminAccessPolicy policy, AdminAction action) {
     'sms_notifications',
     'SMS & notifications',
     'notifications',
+    'sms',
   ])) {
     return false;
   }
@@ -165,6 +166,7 @@ bool canViewNotificationHistory(AdminAccessPolicy policy) {
     'sms_notifications',
     'SMS & notifications',
     'notifications',
+    'sms',
   ])) {
     return false;
   }

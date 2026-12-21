@@ -7,9 +7,13 @@ import '../data/services/admin_dashboard_service.dart';
 import '../models/admin_dashboard.dart';
 import '../models/admin_session.dart';
 import '../utils/admin_access_policy.dart';
+import '../utils/admin_v1_access.dart';
+
+typedef AdminDashboardClassLoader = Future<List<AdminClassSummary>> Function();
 
 class AdminDashboardProvider extends ChangeNotifier {
   final AdminDashboardService _service;
+  final AdminDashboardClassLoader? _classLoader;
 
   AdminDashboard? _dashboard;
   AdminAttendanceSummary? _fallbackStudentAttendance;
@@ -17,17 +21,22 @@ class AdminDashboardProvider extends ChangeNotifier {
   int? _fallbackPendingLeaves;
   int? _fallbackUnpaidFeesCount;
   num? _fallbackUnpaidFeesAmount;
+  List<AdminClassSummary>? _classSummaries;
   bool _isLoading = false;
   bool _isForbidden = false;
   bool _isInitialized = false;
   String? _errorMessage;
   String? _sessionKey;
+  String? _accountKey;
   int _generation = 0;
   AdminSession? _queuedSession;
   bool _queuedForce = false;
 
-  AdminDashboardProvider({AdminDashboardService? service})
-    : _service = service ?? AdminDashboardService();
+  AdminDashboardProvider({
+    AdminDashboardService? service,
+    AdminDashboardClassLoader? classLoader,
+  }) : _service = service ?? AdminDashboardService(),
+       _classLoader = classLoader;
 
   bool get isLoading => _isLoading;
   bool get isForbidden => _isForbidden;
@@ -63,22 +72,35 @@ class AdminDashboardProvider extends ChangeNotifier {
       _dashboard?.unpaidFeesCount ?? _fallbackUnpaidFeesCount;
   List<AdminRecentAdmission> get recentAdmissions =>
       _dashboard?.recentAdmissions ?? const [];
+  List<AdminClassSummary> get classSummaries =>
+      _classSummaries ?? const <AdminClassSummary>[];
+  num? get netBalance => _dashboard?.netBalance;
 
   Future<void> load({required AdminSession session, bool force = false}) async {
     final key = jsonEncode(session.toJson());
+    final accountKey = '${session.user.id}|${session.school.id}';
+    if (!force &&
+        _isInitialized &&
+        !_isLoading &&
+        _dashboard != null &&
+        _accountKey == accountKey) {
+      _sessionKey = key;
+      return;
+    }
     if (!force && key == _sessionKey && _isInitialized && !_isLoading) return;
     if (_isLoading) {
-      if (force || key != _sessionKey) {
+      if (force) {
         _queuedSession = session;
-        _queuedForce = _queuedForce || force;
+        _queuedForce = true;
       }
       return;
     }
 
-    if (_sessionKey != key) {
+    if (_sessionKey != key || _accountKey != accountKey) {
       _clearData();
     }
     _sessionKey = key;
+    _accountKey = accountKey;
     _isLoading = true;
     _errorMessage = null;
     _isForbidden = false;
@@ -116,11 +138,16 @@ class AdminDashboardProvider extends ChangeNotifier {
               policy.canViewFees
           ? _service.getUnpaidFeesSummary()
           : null;
+      final classesFuture =
+          _classLoader != null && canViewAdminClasses(policy, AdminAction.view)
+          ? _safeClasses(_classLoader())
+          : null;
 
       final studentCount = await _safeInt(studentFuture);
       final teacherCount = await _safeInt(teacherFuture);
       final pendingLeaves = await _safeInt(leavesFuture);
       final dues = await _safeDues(duesFuture);
+      final classes = await classesFuture;
       if (generation != _generation) return;
 
       _dashboard = dashboard;
@@ -133,6 +160,7 @@ class AdminDashboardProvider extends ChangeNotifier {
       _fallbackPendingLeaves = pendingLeaves;
       _fallbackUnpaidFeesCount = dues?.count;
       _fallbackUnpaidFeesAmount = dues?.amount;
+      if (classes != null) _classSummaries = classes;
       _isLoading = false;
       _isForbidden = false;
       _isInitialized = true;
@@ -170,6 +198,7 @@ class AdminDashboardProvider extends ChangeNotifier {
     _queuedSession = null;
     _queuedForce = false;
     _sessionKey = null;
+    _accountKey = null;
     _clearData();
     _isLoading = false;
     _isForbidden = false;
@@ -190,6 +219,7 @@ class AdminDashboardProvider extends ChangeNotifier {
       _fallbackPendingLeaves = null;
       _fallbackUnpaidFeesCount = null;
       _fallbackUnpaidFeesAmount = null;
+      _classSummaries = null;
     }
     notifyListeners();
   }
@@ -201,6 +231,17 @@ class AdminDashboardProvider extends ChangeNotifier {
     _fallbackPendingLeaves = null;
     _fallbackUnpaidFeesCount = null;
     _fallbackUnpaidFeesAmount = null;
+    _classSummaries = null;
+  }
+
+  static Future<List<AdminClassSummary>?> _safeClasses(
+    Future<List<AdminClassSummary>> future,
+  ) async {
+    try {
+      return await future;
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<int?> _safeInt(Future<int?>? future) async {

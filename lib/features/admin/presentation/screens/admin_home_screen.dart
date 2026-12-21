@@ -23,6 +23,7 @@ import '../../../../shared/widgets/dashboard_widgets.dart'
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
+import '../widgets/admin_dashboard_charts.dart';
 import '../../models/admin_dashboard.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_dashboard_provider.dart';
@@ -82,7 +83,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          _header(context, l10n),
+          _header(context, l10n, admin),
           Expanded(
             child: AppRefreshable(
               onRefresh: () => _load(force: true),
@@ -133,48 +134,61 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
   }
 
-  Widget _header(BuildContext context, AppLocalizations l10n) {
+  Widget _header(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+  ) {
     final statusBarHeight = MediaQuery.of(context).padding.top;
     final name = widget.session.user.name.trim();
     final greeting = _greeting(l10n);
     final title = name.isEmpty ? greeting : '$greeting, $name';
     final schoolName = widget.session.school.name.trim();
+    final dashboard = admin.dashboard;
+    final today = dashboard?.todayLabel?.trim();
+    final monthLabel = dashboard?.monthLabel?.trim();
     final subtitle = [
-      _shortDate(context),
+      today != null && today.isNotEmpty ? today : _shortDate(context),
+      if (monthLabel != null && monthLabel.isNotEmpty) monthLabel,
       if (schoolName.isNotEmpty) schoolName else l10n.translate('admin_panel'),
       adminRoleLabel(l10n, widget.session),
     ].join(' · ');
+    final logoUrl = widget.session.school.logoUrl?.trim();
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 16.h, 16.w, 12.h),
+      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 14.h, 16.w, 10.h),
       color: AppColors.pageOf(context),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          if (logoUrl != null && logoUrl.isNotEmpty) ...[
+            _schoolLogo(logoUrl),
+            SizedBox(width: 10.w),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 26.sp,
+                    fontSize: 24.sp,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
                     letterSpacing: -0.4,
                     color: AppColors.inkOf(context),
                   ),
                 ),
-                SizedBox(height: 4.h),
+                SizedBox(height: 3.h),
                 Text(
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     color: AppColors.mutedOf(context),
                   ),
                 ),
@@ -195,16 +209,53 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     );
   }
 
+  Widget _schoolLogo(String url) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Image.network(
+        url,
+        width: 40.w,
+        height: 40.w,
+        fit: BoxFit.cover,
+        errorBuilder: (context, _, __) => Container(
+          width: 40.w,
+          height: 40.w,
+          color: AppColors.lightSage,
+          child: Icon(
+            Icons.school_outlined,
+            size: 20.sp,
+            color: AppColors.primary,
+          ),
+        ),
+      ),
+    );
+  }
+
+  bool _hasAnyFeature(AdminAccessPolicy policy, List<String> names) {
+    if (policy.session.features.isEmpty) return true;
+    return policy.features.matchesAny(names);
+  }
+
   List<Widget> _shortcutSection(
     BuildContext context,
     AppLocalizations l10n,
     AdminAccessPolicy policy,
   ) {
+    final attendanceAllowed =
+        (policy.canViewStudentAttendance || policy.canViewTeacherAttendance) &&
+        _hasAnyFeature(policy, const [
+          'student_attendance',
+          'smart_attendance',
+          'teacher_attendance',
+        ]);
+    final leavesAllowed =
+        policy.canViewLeaves &&
+        _hasAnyFeature(policy, const ['leave_management', 'leaves']);
     final tiles = <AppActionTile>[
-      if (policy.canViewStudentAttendance || policy.canViewTeacherAttendance)
+      if (attendanceAllowed)
         AppActionTile(
           icon: Icons.fact_check_outlined,
-          label: l10n.translate('attendance'),
+          label: l10n.translate('admin_take_attendance'),
           onTap: () =>
               widget.onOpenDestination?.call(AdminHomeDestination.attendance),
         ),
@@ -237,7 +288,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             AdminHomeDestination.admissionForm,
           ),
         ),
-      if (policy.canViewLeaves)
+      if (leavesAllowed)
         AppActionTile(
           icon: Icons.event_available_outlined,
           label: l10n.translate('admin_approve_leave'),
@@ -549,12 +600,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
 
     if (admin.isLoading && !admin.hasDashboard) {
-      return [
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 48.h),
-          child: Center(child: LoadingShimmer.list()),
-        ),
-      ];
+      return [_dashboardShimmer()];
     }
 
     if (admin.hasError && !admin.hasDashboard) {
@@ -584,13 +630,27 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       ];
     }
 
+    final dashboard = admin.dashboard!;
+    final canShowFinance =
+        policy.canViewIncomeExpense && (dashboard.showFinance ?? true);
     final children = <Widget>[];
+    void addSpacing() {
+      if (children.isNotEmpty) children.add(SizedBox(height: 20.h));
+    }
+
     if (admin.hasError) {
       children.add(_errorBanner(context, l10n, admin));
       children.add(SizedBox(height: 12.h));
     }
 
-    final metrics = _metricCards(context, l10n, admin, policy);
+    final metrics = _metricCards(
+      context,
+      l10n,
+      admin,
+      policy,
+      dashboard,
+      canShowFinance,
+    );
     if (metrics.isNotEmpty) {
       children.add(AppSectionHeader(title: l10n.translate('admin_overview')));
       children.add(SizedBox(height: 8.h));
@@ -602,9 +662,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           padding: EdgeInsets.zero,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            mainAxisSpacing: 12.h,
-            crossAxisSpacing: 12.w,
-            mainAxisExtent: 144.h,
+            mainAxisSpacing: 10.h,
+            crossAxisSpacing: 10.w,
+            mainAxisExtent: 112.h,
           ),
           itemCount: metrics.length,
           itemBuilder: (context, index) => metrics[index],
@@ -612,9 +672,110 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       );
     }
 
+    final showStudentRate =
+        policy.canViewStudentAttendance &&
+        dashboard.studentAttendanceRate != null;
+    final showTeacherRate =
+        policy.canViewTeacherAttendance &&
+        dashboard.teacherAttendanceRate != null;
+    if (showStudentRate || showTeacherRate) {
+      addSpacing();
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_attendance_rates')),
+      );
+      children.add(SizedBox(height: 8.h));
+      children.add(
+        AdminAttendanceRatesCard(
+          studentRate: dashboard.studentAttendanceRate,
+          teacherRate: dashboard.teacherAttendanceRate,
+          studentLabel: l10n.translate('admin_student_attendance_rate'),
+          teacherLabel: l10n.translate('admin_teacher_attendance_rate'),
+          showStudent: showStudentRate,
+          showTeacher: showTeacherRate,
+        ),
+      );
+    }
+
+    final attention = _attentionCards(context, l10n, admin, policy, dashboard);
+    if (attention.isNotEmpty) {
+      addSpacing();
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_needs_attention')),
+      );
+      children.add(SizedBox(height: 8.h));
+      for (var i = 0; i < attention.length; i++) {
+        children.add(
+          Padding(
+            padding: EdgeInsets.only(
+              bottom: i == attention.length - 1 ? 0 : 10.h,
+            ),
+            child: attention[i],
+          ),
+        );
+      }
+    }
+
+    if (canShowFinance && dashboard.financialTrend.isNotEmpty) {
+      addSpacing();
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_financial_trend')),
+      );
+      children.add(SizedBox(height: 8.h));
+      children.add(
+        AdminFinancialTrendChart(
+          points: dashboard.financialTrend,
+          incomeLabel: l10n.translate('admin_income_legend'),
+          expenseLabel: l10n.translate('admin_expense_legend'),
+        ),
+      );
+    }
+
+    if (policy.canViewStudents && dashboard.admissionsTrend.isNotEmpty) {
+      addSpacing();
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_admissions_trend')),
+      );
+      children.add(SizedBox(height: 8.h));
+      children.add(
+        AdminAdmissionsTrendChart(points: dashboard.admissionsTrend),
+      );
+    }
+
+    if (canViewAdminClasses(policy, AdminAction.view) &&
+        admin.classSummaries.isNotEmpty) {
+      addSpacing();
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_students_per_class')),
+      );
+      children.add(SizedBox(height: 8.h));
+      children.add(AdminClassBars(classes: admin.classSummaries));
+    }
+
+    if (dashboard.recentUsers.isNotEmpty) {
+      addSpacing();
+      children.add(
+        AppSectionHeader(title: l10n.translate('admin_recently_joined')),
+      );
+      children.add(SizedBox(height: 8.h));
+      children.add(
+        AppGroupedCard(
+          children: [
+            for (final user in dashboard.recentUsers.take(5))
+              AppListRow(
+                icon: Icons.person_outline,
+                title: user.name,
+                subtitle: _recentUserSubtitle(user),
+                trailing: const SizedBox.shrink(),
+                onTap: null,
+              ),
+          ],
+        ),
+      );
+    }
+
     final recent = admin.recentAdmissions;
     if (policy.canViewStudents && recent.isNotEmpty) {
-      if (children.isNotEmpty) children.add(SizedBox(height: 20.h));
+      addSpacing();
       children.add(
         AppSectionHeader(title: l10n.translate('admin_recent_admissions')),
       );
@@ -646,6 +807,246 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       );
     }
     return children;
+  }
+
+  Widget _dashboardShimmer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: 2.h, bottom: 10.h),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: LoadingShimmer(
+              width: 96.w,
+              height: 16.h,
+              borderRadius: BorderRadius.circular(6.r),
+            ),
+          ),
+        ),
+        GridView.builder(
+          shrinkWrap: true,
+          primary: false,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10.h,
+            crossAxisSpacing: 10.w,
+            mainAxisExtent: 112.h,
+          ),
+          itemCount: 6,
+          itemBuilder: (context, index) =>
+              LoadingShimmer(borderRadius: BorderRadius.circular(AppRadius.xl)),
+        ),
+        SizedBox(height: 20.h),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LoadingShimmer(
+            width: 110.w,
+            height: 16.h,
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+        ),
+        SizedBox(height: 8.h),
+        LoadingShimmer(
+          height: 130.h,
+          width: double.infinity,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _attentionCards(
+    BuildContext context,
+    AppLocalizations l10n,
+    AdminDashboardProvider admin,
+    AdminAccessPolicy policy,
+    AdminDashboard dashboard,
+  ) {
+    final cards = <Widget>[];
+
+    if (policy.canViewLeaves && admin.pendingLeaves != null) {
+      final pending = admin.pendingLeaves!;
+      cards.add(
+        _alertCard(
+          context,
+          icon: Icons.event_busy_outlined,
+          title: l10n.translate('admin_pending_leaves'),
+          value: _count(pending),
+          warning: pending > 0,
+          actionLabel: l10n.translate('view_all'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.leaves),
+        ),
+      );
+    }
+
+    if (policy.canViewFees) {
+      final unpaidCount = admin.unpaidFeesCount;
+      final unpaidAmount = admin.unpaidFeesAmount;
+      if (unpaidCount != null || unpaidAmount != null) {
+        cards.add(
+          _alertCard(
+            context,
+            icon: Icons.receipt_long_outlined,
+            title: l10n.translate('admin_unpaid_fees'),
+            value: unpaidCount != null ? _count(unpaidCount) : null,
+            caption: unpaidAmount != null ? _money(unpaidAmount) : null,
+            warning: true,
+            actionLabel: l10n.translate('view_all'),
+            onTap: () =>
+                widget.onOpenDestination?.call(AdminHomeDestination.dues),
+          ),
+        );
+      }
+    }
+
+    final studentMissing =
+        policy.canViewStudentAttendance && admin.todayStudentAttendance == null;
+    final teacherMissing =
+        policy.canViewTeacherAttendance && admin.todayTeacherAttendance == null;
+    if (studentMissing || teacherMissing) {
+      cards.add(
+        _alertCard(
+          context,
+          icon: Icons.fact_check_outlined,
+          title: l10n.translate('admin_attendance_not_taken'),
+          caption: l10n.translate('admin_attendance_prompt'),
+          actionLabel: l10n.translate('admin_take_attendance'),
+          onTap: () =>
+              widget.onOpenDestination?.call(AdminHomeDestination.attendance),
+        ),
+      );
+    }
+
+    return cards;
+  }
+
+  Widget _alertCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    String? value,
+    String? caption,
+    String? actionLabel,
+    VoidCallback? onTap,
+    bool warning = false,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconBg = warning
+        ? (isDark ? AppColors.borderDark : AppColors.warningContainer)
+        : (isDark ? AppColors.borderDark : AppColors.lightSage);
+    final iconColor = warning
+        ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
+        : AppColors.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Ink(
+          decoration: dashboardCardDecoration(context),
+          padding: EdgeInsets.fromLTRB(12.w, 10.h, 8.w, 10.h),
+          child: Row(
+            children: [
+              Container(
+                width: 34.w,
+                height: 34.w,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(icon, size: 17.sp, color: iconColor),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkOf(context),
+                        height: 1.2,
+                      ),
+                    ),
+                    if (value != null || caption != null) ...[
+                      SizedBox(height: 2.h),
+                      Row(
+                        children: [
+                          if (value != null)
+                            Text(
+                              value,
+                              style: TextStyle(
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.inkOf(context),
+                              ),
+                            ),
+                          if (value != null && caption != null)
+                            SizedBox(width: 8.w),
+                          if (caption != null)
+                            Flexible(
+                              child: Text(
+                                caption,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w500,
+                                  color: warning
+                                      ? AppColors.onWarningContainerOf(context)
+                                      : AppColors.mutedOf(context),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (actionLabel != null)
+                TextButton(
+                  onPressed: onTap,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                    minimumSize: Size(0, 32.h),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: Text(
+                    actionLabel,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String? _recentUserSubtitle(AdminRecentUser user) {
+    final parts = [user.role, user.joined]
+        .whereType<String>()
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList(growable: false);
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 
   List<Widget> _forbiddenSections(
@@ -742,6 +1143,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     AppLocalizations l10n,
     AdminDashboardProvider admin,
     AdminAccessPolicy policy,
+    AdminDashboard dashboard,
+    bool canShowFinance,
   ) {
     final cards = <Widget>[];
     void addCard({
@@ -776,6 +1179,39 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         icon: Icons.school_outlined,
         label: l10n.translate('admin_active_teachers'),
         value: _count(admin.activeTeachers!),
+      );
+    }
+    if (dashboard.totalClasses != null) {
+      addCard(
+        icon: Icons.class_outlined,
+        label: l10n.translate('admin_classes_count'),
+        value: _count(dashboard.totalClasses!),
+        onTap: () =>
+            widget.onOpenDestination?.call(AdminHomeDestination.classes),
+      );
+    }
+    if (dashboard.totalSubjects != null) {
+      addCard(
+        icon: Icons.menu_book_outlined,
+        label: l10n.translate('admin_subjects_count'),
+        value: _count(dashboard.totalSubjects!),
+      );
+    }
+    if (policy.canViewStudents && dashboard.newAdmissions != null) {
+      addCard(
+        icon: Icons.person_add_alt_1_outlined,
+        label: l10n.translate('admin_new_admissions'),
+        value: _count(dashboard.newAdmissions!),
+        onTap: () =>
+            widget.onOpenDestination?.call(AdminHomeDestination.admissions),
+      );
+    }
+    if (dashboard.upcomingExams != null) {
+      addCard(
+        icon: Icons.quiz_outlined,
+        label: l10n.translate('admin_upcoming_exams'),
+        value: _count(dashboard.upcomingExams!),
+        onTap: () => widget.onOpenDestination?.call(AdminHomeDestination.exams),
       );
     }
 
@@ -830,26 +1266,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           value: _money(admin.monthFeesCollected!),
         );
       }
-      final unpaidCount = admin.unpaidFeesCount;
-      final unpaidAmount = admin.unpaidFeesAmount;
-      if (unpaidCount != null || unpaidAmount != null) {
-        addCard(
-          icon: Icons.receipt_long_outlined,
-          label: l10n.translate('admin_unpaid_fees'),
-          value: unpaidCount != null
-              ? _count(unpaidCount)
-              : _money(unpaidAmount!),
-          caption: unpaidCount != null && unpaidAmount != null
-              ? _money(unpaidAmount)
-              : null,
-          warning: true,
-          onTap: () =>
-              widget.onOpenDestination?.call(AdminHomeDestination.dues),
-        );
-      }
     }
 
-    if (policy.canViewIncomeExpense) {
+    if (canShowFinance) {
       if (admin.monthIncome != null) {
         addCard(
           icon: Icons.trending_up_rounded,
@@ -865,17 +1284,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           warning: true,
         );
       }
-    }
-
-    if (policy.canViewLeaves && admin.pendingLeaves != null) {
-      addCard(
-        icon: Icons.event_busy_outlined,
-        label: l10n.translate('admin_pending_leaves'),
-        value: _count(admin.pendingLeaves!),
-        warning: true,
-        onTap: () =>
-            widget.onOpenDestination?.call(AdminHomeDestination.leaves),
-      );
+      if (admin.netBalance != null) {
+        addCard(
+          icon: Icons.account_balance_outlined,
+          label: l10n.translate('admin_net_balance'),
+          value: _money(admin.netBalance!),
+          warning: admin.netBalance! < 0,
+        );
+      }
     }
 
     return cards;

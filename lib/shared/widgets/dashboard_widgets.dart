@@ -107,20 +107,20 @@ class AppMetricCard extends StatelessWidget {
         child: Ink(
           decoration: dashboardCardDecoration(context),
           child: Padding(
-            padding: EdgeInsets.all(12.w),
+            padding: EdgeInsets.all(10.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      width: 36.w,
-                      height: 36.w,
+                      width: 30.w,
+                      height: 30.w,
                       decoration: BoxDecoration(
                         color: iconBg,
                         borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
-                      child: Icon(icon, size: 18.sp, color: iconColor),
+                      child: Icon(icon, size: 16.sp, color: iconColor),
                     ),
                     if (badge != null) ...[
                       SizedBox(width: 4.w),
@@ -131,7 +131,7 @@ class AppMetricCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.end,
                           style: TextStyle(
-                            fontSize: 11.sp,
+                            fontSize: 10.sp,
                             fontWeight: FontWeight.w600,
                             color: iconColor,
                           ),
@@ -146,32 +146,32 @@ class AppMetricCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 22.sp,
+                    fontSize: 20.sp,
                     fontWeight: FontWeight.w700,
                     color: AppColors.inkOf(context),
-                    height: 1.15,
+                    height: 1.1,
                   ),
                 ),
                 SizedBox(height: 2.h),
                 Text(
                   label,
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 11.5.sp,
                     fontWeight: FontWeight.w500,
                     color: AppColors.mutedOf(context),
                     height: 1.2,
                   ),
                 ),
                 if (caption != null) ...[
-                  SizedBox(height: 2.h),
+                  SizedBox(height: 1.h),
                   Text(
                     caption!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 10.5.sp,
                       color: AppColors.mutedOf(context),
                     ),
                   ),

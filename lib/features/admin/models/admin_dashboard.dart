@@ -122,11 +122,115 @@ class AdminDuesSummary {
   bool get hasValue => count != null || amount != null;
 }
 
+class AdminFinancialTrendPoint {
+  final String month;
+  final num income;
+  final num expense;
+
+  const AdminFinancialTrendPoint({
+    required this.month,
+    this.income = 0,
+    this.expense = 0,
+  });
+
+  factory AdminFinancialTrendPoint.fromJson(Map<String, dynamic> json) {
+    return AdminFinancialTrendPoint(
+      month: _stringValue(json['month'] ?? json['label']),
+      income: _asNum(json['income'] ?? json['total_income']) ?? 0,
+      expense: _asNum(json['expense'] ?? json['total_expense']) ?? 0,
+    );
+  }
+}
+
+class AdminAdmissionsTrendPoint {
+  final String month;
+  final int count;
+
+  const AdminAdmissionsTrendPoint({required this.month, this.count = 0});
+
+  factory AdminAdmissionsTrendPoint.fromJson(Map<String, dynamic> json) {
+    return AdminAdmissionsTrendPoint(
+      month: _stringValue(json['month'] ?? json['label']),
+      count:
+          _asCount(json['count'] ?? json['total'] ?? json['admissions']) ?? 0,
+    );
+  }
+}
+
+class AdminRecentUser {
+  final String id;
+  final String name;
+  final String? role;
+  final String? joined;
+
+  const AdminRecentUser({
+    this.id = '',
+    required this.name,
+    this.role,
+    this.joined,
+  });
+
+  factory AdminRecentUser.fromJson(Map<String, dynamic> json) {
+    return AdminRecentUser(
+      id: _stringValue(json['id']),
+      name: _stringValue(
+        json['name'] ?? json['full_name'] ?? json['student_name'],
+      ),
+      role: _nullableString(
+        json['role'] ?? json['role_label'] ?? json['role_name'],
+      ),
+      joined: _nullableString(
+        json['joined'] ??
+            json['joined_at'] ??
+            json['created_at'] ??
+            json['created_human'] ??
+            json['date'],
+      ),
+    );
+  }
+}
+
+class AdminClassSummary {
+  final String id;
+  final String name;
+  final int? numericValue;
+  final int studentsCount;
+
+  const AdminClassSummary({
+    this.id = '',
+    required this.name,
+    this.numericValue,
+    this.studentsCount = 0,
+  });
+
+  factory AdminClassSummary.fromJson(Map<String, dynamic> json) {
+    return AdminClassSummary(
+      id: _stringValue(json['id']),
+      name: _stringValue(json['name'] ?? json['title'] ?? json['label']),
+      numericValue: _asInt(json['numeric_value'] ?? json['numericValue']),
+      studentsCount:
+          _asCount(
+            json['students_count'] ??
+                json['student_count'] ??
+                json['students'] ??
+                json['total_students'],
+          ) ??
+          0,
+    );
+  }
+}
+
 class AdminDashboard {
   final int? activeStudents;
   final int? activeTeachers;
+  final int? totalClasses;
+  final int? totalSubjects;
+  final int? newAdmissions;
+  final int? upcomingExams;
   final AdminAttendanceSummary? todayStudentAttendance;
   final AdminAttendanceSummary? todayTeacherAttendance;
+  final num? studentAttendanceRate;
+  final num? teacherAttendanceRate;
   final num? todayFeesCollected;
   final num? monthFeesCollected;
   final int? unpaidFeesCount;
@@ -134,13 +238,27 @@ class AdminDashboard {
   final num? monthIncome;
   final num? monthExpense;
   final int? pendingLeaves;
+  final bool? showFinance;
+  final String? todayLabel;
+  final String? month;
+  final String? monthLabel;
+  final bool isGlobal;
+  final List<AdminFinancialTrendPoint> financialTrend;
+  final List<AdminAdmissionsTrendPoint> admissionsTrend;
+  final List<AdminRecentUser> recentUsers;
   final List<AdminRecentAdmission> recentAdmissions;
 
   const AdminDashboard({
     this.activeStudents,
     this.activeTeachers,
+    this.totalClasses,
+    this.totalSubjects,
+    this.newAdmissions,
+    this.upcomingExams,
     this.todayStudentAttendance,
     this.todayTeacherAttendance,
+    this.studentAttendanceRate,
+    this.teacherAttendanceRate,
     this.todayFeesCollected,
     this.monthFeesCollected,
     this.unpaidFeesCount,
@@ -148,14 +266,28 @@ class AdminDashboard {
     this.monthIncome,
     this.monthExpense,
     this.pendingLeaves,
+    this.showFinance,
+    this.todayLabel,
+    this.month,
+    this.monthLabel,
+    this.isGlobal = false,
+    this.financialTrend = const [],
+    this.admissionsTrend = const [],
+    this.recentUsers = const [],
     this.recentAdmissions = const [],
   });
 
   bool get hasSummaryData =>
       activeStudents != null ||
       activeTeachers != null ||
+      totalClasses != null ||
+      totalSubjects != null ||
+      newAdmissions != null ||
+      upcomingExams != null ||
       todayStudentAttendance != null ||
       todayTeacherAttendance != null ||
+      studentAttendanceRate != null ||
+      teacherAttendanceRate != null ||
       todayFeesCollected != null ||
       monthFeesCollected != null ||
       unpaidFeesCount != null ||
@@ -163,7 +295,15 @@ class AdminDashboard {
       monthIncome != null ||
       monthExpense != null ||
       pendingLeaves != null ||
+      financialTrend.isNotEmpty ||
+      admissionsTrend.isNotEmpty ||
+      recentUsers.isNotEmpty ||
       recentAdmissions.isNotEmpty;
+
+  num? get netBalance {
+    if (monthIncome == null || monthExpense == null) return null;
+    return monthIncome! - monthExpense!;
+  }
 
   factory AdminDashboard.fromJson(Map<String, dynamic> json) {
     final maps = _collectCandidateMaps(json);
@@ -239,6 +379,7 @@ class AdminDashboard {
           'expense_this_month',
           'expense_month',
           'total_expense',
+          'total_expenses',
           'expense',
         ]) ??
         _pickNum(financeMaps, const [
@@ -246,7 +387,40 @@ class AdminDashboard {
           'month_expense',
           'monthly_expense',
           'total_expense',
+          'total_expenses',
         ]);
+
+    final financialTrendRaw = _pickValue(maps, const [
+      'financial_trend',
+      'financialTrend',
+    ]);
+    final financialTrend = _asList(financialTrendRaw)
+        .whereType<Map>()
+        .map((item) => AdminFinancialTrendPoint.fromJson(_mapValue(item)))
+        .where((item) => item.month.isNotEmpty)
+        .toList(growable: false);
+
+    final admissionsTrendRaw = _pickValue(maps, const [
+      'admissions_trend',
+      'admissionsTrend',
+    ]);
+    final admissionsTrend = _asList(admissionsTrendRaw)
+        .whereType<Map>()
+        .map((item) => AdminAdmissionsTrendPoint.fromJson(_mapValue(item)))
+        .where((item) => item.month.isNotEmpty)
+        .toList(growable: false);
+
+    final recentUsersRaw = _pickValue(maps, const [
+      'recentUsers',
+      'recent_users',
+      'recently_joined',
+      'recentJoined',
+    ]);
+    final recentUsers = _asList(recentUsersRaw)
+        .whereType<Map>()
+        .map((item) => AdminRecentUser.fromJson(_mapValue(item)))
+        .where((item) => item.name.isNotEmpty)
+        .toList(growable: false);
 
     final recentRaw = _pickValue(maps, const [
       'recent_admissions',
@@ -322,6 +496,7 @@ class AdminDashboard {
             'students_count',
             'total_active_students',
             'students_active',
+            'total_students',
           ]) ??
           _pickNestedCount(maps, const ['students', 'student_stats']),
       activeTeachers:
@@ -331,14 +506,21 @@ class AdminDashboard {
             'teachers_count',
             'total_active_teachers',
             'teachers_active',
+            'total_teachers',
           ]) ??
           _pickNestedCount(maps, const ['teachers', 'teacher_stats']),
+      totalClasses: _pickInt(maps, const ['total_classes', 'classes_count']),
+      totalSubjects: _pickInt(maps, const ['total_subjects', 'subjects_count']),
+      newAdmissions: _pickInt(maps, const ['new_admissions']),
+      upcomingExams: _pickInt(maps, const ['upcoming_exams']),
       todayStudentAttendance: studentAttendanceRaw == null
           ? null
           : AdminAttendanceSummary.fromJson(studentAttendanceRaw),
       todayTeacherAttendance: teacherAttendanceRaw == null
           ? null
           : AdminAttendanceSummary.fromJson(teacherAttendanceRaw),
+      studentAttendanceRate: _pickNum(maps, const ['student_attendance_rate']),
+      teacherAttendanceRate: _pickNum(maps, const ['teacher_attendance_rate']),
       todayFeesCollected: todayFees,
       monthFeesCollected: monthFees,
       unpaidFeesCount: unpaidFeesCount ?? fromContainers.count,
@@ -346,6 +528,14 @@ class AdminDashboard {
       monthIncome: monthIncome,
       monthExpense: monthExpense,
       pendingLeaves: pendingLeaves,
+      showFinance: _pickBool(maps, const ['show_finance', 'showFinance']),
+      todayLabel: _pickString(maps, const ['today', 'today_label']),
+      month: _pickString(maps, const ['month']),
+      monthLabel: _pickString(maps, const ['monthLabel', 'month_label']),
+      isGlobal: _pickBool(maps, const ['is_global', 'isGlobal']) ?? false,
+      financialTrend: financialTrend,
+      admissionsTrend: admissionsTrend,
+      recentUsers: recentUsers,
       recentAdmissions: recentAdmissions,
     );
   }
@@ -484,6 +674,29 @@ num? _pickNum(List<Map<String, dynamic>> maps, List<String> keys) {
 
 int? _pickInt(List<Map<String, dynamic>> maps, List<String> keys) {
   return _asCount(_pickValue(maps, keys));
+}
+
+String? _pickString(List<Map<String, dynamic>> maps, List<String> keys) {
+  final value = _pickValue(maps, keys);
+  if (value == null || value is Map || value is List) return null;
+  final text = value.toString().trim();
+  return text.isEmpty ? null : text;
+}
+
+bool? _pickBool(List<Map<String, dynamic>> maps, List<String> keys) {
+  final value = _pickValue(maps, keys);
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final normalized = value.trim().toLowerCase();
+    if (normalized == 'true' || normalized == '1' || normalized == 'yes') {
+      return true;
+    }
+    if (normalized == 'false' || normalized == '0' || normalized == 'no') {
+      return false;
+    }
+  }
+  return null;
 }
 
 int? _pickNestedCount(

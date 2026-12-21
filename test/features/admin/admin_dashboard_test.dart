@@ -107,6 +107,66 @@ void main() {
     expect(dashboard.hasSummaryData, isTrue);
   });
 
+  test('parses v1 dashboard stats, trends, labels and recent users', () {
+    final dashboard = AdminDashboard.fromJson({
+      'today': 'Mon, 21 Dec 2026',
+      'month': '2026-12',
+      'monthLabel': 'December 2026',
+      'stats': {
+        'total_users': 50,
+        'total_schools': 5,
+        'total_students': 23,
+        'total_teachers': 5,
+        'total_classes': 2,
+        'total_subjects': 6,
+        'upcoming_exams': 0,
+        'new_admissions': 10,
+        'total_income': 900,
+        'total_expenses': 4000,
+        'student_attendance_rate': 87.5,
+        'teacher_attendance_rate': 20,
+        'show_finance': true,
+        'is_global': false,
+        'financial_trend': [
+          {'month': 'Nov', 'income': 500, 'expense': 0},
+          {'month': 'Dec', 'income': 900, 'expense': 4000},
+        ],
+        'admissions_trend': [
+          {'month': 'Nov', 'count': 0},
+          {'month': 'Dec', 'count': 3},
+        ],
+      },
+      'recentUsers': [
+        {
+          'id': 90,
+          'name': 'Ruma Begum',
+          'role': 'Guardian',
+          'joined': '1 day ago',
+        },
+      ],
+    });
+
+    expect(dashboard.activeStudents, 23);
+    expect(dashboard.activeTeachers, 5);
+    expect(dashboard.totalClasses, 2);
+    expect(dashboard.totalSubjects, 6);
+    expect(dashboard.newAdmissions, 10);
+    expect(dashboard.upcomingExams, 0);
+    expect(dashboard.studentAttendanceRate, 87.5);
+    expect(dashboard.teacherAttendanceRate, 20);
+    expect(dashboard.monthIncome, 900);
+    expect(dashboard.monthExpense, 4000);
+    expect(dashboard.netBalance, -3100);
+    expect(dashboard.showFinance, isTrue);
+    expect(dashboard.todayLabel, 'Mon, 21 Dec 2026');
+    expect(dashboard.monthLabel, 'December 2026');
+    expect(dashboard.financialTrend, hasLength(2));
+    expect(dashboard.admissionsTrend.last.count, 3);
+    expect(dashboard.recentUsers.single.name, 'Ruma Begum');
+    expect(dashboard.recentUsers.single.role, 'Guardian');
+    expect(dashboard.recentUsers.single.joined, '1 day ago');
+  });
+
   test('fetches and unwraps the dashboard envelope', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {
