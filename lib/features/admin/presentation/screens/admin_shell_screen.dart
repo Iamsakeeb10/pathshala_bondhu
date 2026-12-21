@@ -300,10 +300,52 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     return null;
   }
 
+  bool _openPushedDestination(
+    AdminHomeDestination destination, {
+    String? admissionId,
+  }) {
+    final session = _sessionProvider?.session;
+    if (session == null) return false;
+    final policy = AdminAccessPolicy(session);
+    final receiptId = admissionId?.trim() ?? '';
+    if (destination == AdminHomeDestination.admissionForm &&
+        canManageStudents(policy, AdminAction.create)) {
+      _openAdmissionPage(
+        AdminAdmissionFormScreen(
+          session: session,
+          service: AdminStudentsService(),
+        ),
+        tab: 'students',
+        section: null,
+      );
+      return true;
+    }
+    if (destination == AdminHomeDestination.admissions &&
+        receiptId.isNotEmpty) {
+      _openAdmissionPage(
+        AdminAdmissionReceiptScreen(
+          admissionId: receiptId,
+          session: session,
+          service: AdminStudentsService(),
+        ),
+        tab: 'students',
+        section: null,
+      );
+      return true;
+    }
+    if (destination == AdminHomeDestination.collectFee &&
+        _canOpenCollect(session)) {
+      _openCollectPage(session, tab: 'fees', section: 'collect');
+      return true;
+    }
+    return false;
+  }
+
   void _openDestination(
     AdminHomeDestination destination, {
     String? admissionId,
   }) {
+    if (_openPushedDestination(destination, admissionId: admissionId)) return;
     setState(() => _currentDestination = destination);
     if (_openDailyDestination(destination)) return;
     final tabs = _sessionProvider?.session == null
@@ -311,7 +353,6 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         : _tabs(_sessionProvider!.session!, AppLocalizations.of(context)!);
     String tab;
     String? section;
-    var openAdmissionForm = false;
     switch (destination) {
       case AdminHomeDestination.students:
         tab = 'students';
@@ -325,7 +366,6 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
       case AdminHomeDestination.admissionForm:
         tab = 'students';
         section = 'students';
-        openAdmissionForm = true;
       case AdminHomeDestination.monthlyFees:
         tab = 'fees';
         section = 'monthly';
@@ -372,13 +412,6 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     }
     final index = tabs.indexWhere((item) => item.key == tab);
     if (index < 0) return;
-    final session = _sessionProvider!.session!;
-    final policy = AdminAccessPolicy(session);
-    final receiptId = admissionId?.trim() ?? '';
-    final opensAdmissionForm =
-        openAdmissionForm && canManageStudents(policy, AdminAction.create);
-    final opensAdmissionReceipt = receiptId.isNotEmpty;
-    final opensCollect = section == 'collect' && _canOpenCollect(session);
 
     setState(() {
       _currentIndex = index;
@@ -391,31 +424,6 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
         sequence: _navigationSequence,
       );
     });
-
-    // Push admission and collection pages in the same frame as the tab change
-    // so the list underneath is not shown first.
-    if (opensAdmissionForm) {
-      _openAdmissionPage(
-        AdminAdmissionFormScreen(
-          session: session,
-          service: AdminStudentsService(),
-        ),
-        tab: tab,
-        section: section,
-      );
-    } else if (opensAdmissionReceipt) {
-      _openAdmissionPage(
-        AdminAdmissionReceiptScreen(
-          admissionId: receiptId,
-          session: session,
-          service: AdminStudentsService(),
-        ),
-        tab: tab,
-        section: 'admissions',
-      );
-    } else if (opensCollect) {
-      _openCollectPage(session, tab: tab, section: section);
-    }
   }
 
   /// Matches the collect permission used by [AdminFeesScreen].

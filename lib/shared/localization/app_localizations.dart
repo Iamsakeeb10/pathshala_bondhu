@@ -766,6 +766,7 @@ class AppLocalizations {
       'admin_edit_parent': 'Edit parent',
       'admin_edit_admission': 'Edit admission',
       'admin_student_profile': 'Student profile',
+      'admin_student_details': 'Student details',
       'admin_parent_profile': 'Parent profile',
       'admin_no_students': 'No students found',
       'admin_no_students_hint':
@@ -2100,6 +2101,7 @@ class AppLocalizations {
       'admin_edit_parent': 'অভিভাবক সম্পাদনা',
       'admin_edit_admission': 'ভর্তি সম্পাদনা',
       'admin_student_profile': 'শিক্ষার্থীর প্রোফাইল',
+      'admin_student_details': 'শিক্ষার্থীর তথ্য',
       'admin_parent_profile': 'অভিভাবকের প্রোফাইল',
       'admin_no_students': 'কোনো শিক্ষার্থী পাওয়া যায়নি',
       'admin_no_students_hint':

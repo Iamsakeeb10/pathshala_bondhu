@@ -27,6 +27,7 @@ import '../../providers/admin_admission_form_provider.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminAdmissionFormScreen extends StatefulWidget {
   final AdminSession session;
@@ -227,13 +228,8 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
   }
 
   Future<void> _pickStudent() async {
-    final selected = await showModalBottomSheet<AdminOption>(
+    final selected = await showAdminFilterSheet<AdminOption>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
       builder: (_) => ChangeNotifierProvider<AdminAdmissionFormProvider>.value(
         value: _provider,
         child: const _AdminStudentPickerSheet(),
@@ -247,13 +243,8 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
   }
 
   Future<void> _pickParent() async {
-    final selected = await showModalBottomSheet<AdminOption>(
+    final selected = await showAdminFilterSheet<AdminOption>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
       builder: (_) => _AdminParentPickerSheet(
         service: _service,
         initialOptions: _provider.options.parents,
@@ -511,6 +502,12 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
           final title = widget.isEdit
               ? l10n.translate('admin_edit_admission')
               : l10n.translate('admin_admission');
+          final admissionName = provider.admission?.studentName?.trim();
+          final subtitle = widget.isEdit
+              ? (admissionName != null && admissionName.isNotEmpty
+                    ? admissionName
+                    : _existingStudentLabel?.trim())
+              : null;
           final policy = AdminAccessPolicy(widget.session);
           final canSubmit = widget.isEdit
               ? canManageStudents(policy, AdminAction.edit)
@@ -523,7 +520,10 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                       (widget.admissionId ?? '').trim()) ||
               ((provider.isLoading || !provider.isInitialized) &&
                   (provider.admission == null || !widget.isEdit))) {
-            body = Center(child: LoadingShimmer.list());
+            body = Padding(
+              padding: EdgeInsets.all(16.w),
+              child: LoadingShimmer.list(itemCount: 5),
+            );
           } else if ((provider.hasError || provider.isForbidden) &&
               (provider.admission == null || !widget.isEdit)) {
             body = ErrorState(
@@ -535,7 +535,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
               onRetry: _load,
             );
           } else if (!canSubmit) {
-            body = ErrorState(
+            body = EmptyState(
               message: l10n.translate('admin_permission_denied'),
               icon: Icons.lock_outline_rounded,
             );
@@ -547,7 +547,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             body: Column(
               children: [
-                CustomAppBar(title: title),
+                CustomAppBar(title: title, subtitle: subtitle),
                 Expanded(child: body),
               ],
             ),
@@ -584,7 +584,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     final showAdmissionDetails = isEdit || _feeLines.isNotEmpty;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 28.h),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
       child: Form(
         key: _formKey,
         child: Column(
@@ -592,7 +592,9 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
           children: [
             if (!isEdit) ...[
               AppSectionHeader(title: l10n.translate('admin_admit_student')),
-              AppFilterChipRow(
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
                 children: [
                   AppFilterChip(
                     label: l10n.translate('admin_new_student'),
@@ -606,8 +608,9 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                   ),
                 ],
               ),
-              SizedBox(height: 10.h),
+              SizedBox(height: 12.h),
             ],
+            AppSectionHeader(title: l10n.translate('admin_student_details')),
             if (newStudent)
               AdminFormCard(
                 children: [
@@ -628,7 +631,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                           : null;
                     },
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 16.h),
                   AdminFormDropdown<String>(
                     label: l10n.translate('admin_class_batch'),
                     value: _classId?.isEmpty == true ? null : _classId,
@@ -643,7 +646,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                           : null;
                     },
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 16.h),
                   CustomTextField(
                     label: l10n.translate('roll'),
                     controller: _rollController,
@@ -657,7 +660,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                           : null;
                     },
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 16.h),
                   AdminFormDropdown<String>(
                     label: l10n.translate('admin_session'),
                     value: _sessionId?.isEmpty == true ? null : _sessionId,
@@ -672,14 +675,14 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                           : null;
                     },
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 16.h),
                   AdminFormDropdown<String>(
                     label: l10n.translate('admin_gender'),
                     value: _gender,
                     items: genderOptions,
                     onChanged: (value) => setState(() => _gender = value ?? ''),
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 16.h),
                   AdminDateInput(
                     label: l10n.translate('admin_date_of_birth'),
                     controller: _dobController,
@@ -705,9 +708,10 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
             else
               _selectedStudentCard(context, l10n, isEdit: isEdit),
             if (newStudent) ...[
-              SizedBox(height: 18.h),
-              AppSectionHeader(title: l10n.translate('parent')),
-              AppFilterChipRow(
+              AppSectionHeader(title: l10n.translate('admin_guardian_contact')),
+              Wrap(
+                spacing: 8.w,
+                runSpacing: 8.h,
                 children: [
                   AppFilterChip(
                     label: l10n.translate('admin_existing_parent'),
@@ -740,6 +744,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                         return null;
                       },
                     ),
+                    SizedBox(height: 4.h),
                     Align(
                       alignment: Alignment.centerLeft,
                       child: TextButton.icon(
@@ -760,26 +765,26 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                         controller: _motherNameController,
                         validator: (_) => _serverError('mother_name'),
                       ),
-                      SizedBox(height: 14.h),
+                      SizedBox(height: 16.h),
                       CustomTextField(
                         label: l10n.translate('father_job'),
                         controller: _fatherJobController,
                         validator: (_) => _serverError('father_job'),
                       ),
-                      SizedBox(height: 14.h),
+                      SizedBox(height: 16.h),
                       CustomTextField(
                         label: l10n.translate('mother_job'),
                         controller: _motherJobController,
                         validator: (_) => _serverError('mother_job'),
                       ),
-                      SizedBox(height: 14.h),
+                      SizedBox(height: 16.h),
                       CustomTextField(
                         label: l10n.translate('admin_parent_phone'),
                         controller: _parentPhoneController,
                         keyboardType: TextInputType.phone,
                         validator: (_) => _serverError('parent_phone'),
                       ),
-                      SizedBox(height: 14.h),
+                      SizedBox(height: 16.h),
                       CustomTextField(
                         label: l10n.translate('address'),
                         controller: _addressController,
@@ -789,77 +794,39 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                   ],
                 ),
             ],
-            SizedBox(height: 18.h),
-            AppSectionHeader(
-              title: l10n.translate('admin_fee_items'),
-              trailing: TextButton.icon(
-                key: const ValueKey('admin_add_fee_line'),
-                onPressed: _addFeeLine,
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: Text(l10n.translate('admin_add_fee_line')),
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.all(14.w),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceOf(context),
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: AppColors.borderOf(context)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.translate(
-                      (isEdit || !newStudent)
-                          ? 'admin_existing_student_fee_hint'
-                          : 'admin_fees_optional_hint',
-                    ),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: AppColors.mutedOf(context),
-                    ),
+            AppSectionHeader(title: l10n.translate('admin_fee_items')),
+            AdminFormCard(
+              children: [
+                Text(
+                  l10n.translate(
+                    (isEdit || !newStudent)
+                        ? 'admin_existing_student_fee_hint'
+                        : 'admin_fees_optional_hint',
                   ),
-                  if (_feeLines.isNotEmpty) ...[
-                    SizedBox(height: 12.h),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 3,
-                          child: Text(
-                            l10n.translate('admin_fee_type'),
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.mutedOf(context),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 8.w),
-                        Expanded(
-                          flex: 2,
-                          child: Text(
-                            l10n.translate('admin_amount'),
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.mutedOf(context),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 36.w),
-                      ],
-                    ),
-                  ],
-                  for (var i = 0; i < _feeLines.length; i++) ...[
-                    SizedBox(height: 8.h),
-                    _feeLineRow(context, l10n, provider, i),
-                  ],
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    height: 1.3,
+                    color: AppColors.mutedOf(context),
+                  ),
+                ),
+                for (var i = 0; i < _feeLines.length; i++) ...[
+                  SizedBox(height: 12.h),
+                  _feeLineRow(context, l10n, provider, i),
                 ],
-              ),
+                SizedBox(height: 14.h),
+                CustomButton(
+                  key: const ValueKey('admin_add_fee_line'),
+                  text: l10n.translate('admin_add_fee_line'),
+                  icon: Icons.add_rounded,
+                  isOutlined: true,
+                  onPressed: _addFeeLine,
+                ),
+              ],
             ),
             if (showAdmissionDetails) ...[
-              SizedBox(height: 18.h),
+              AppSectionHeader(
+                title: l10n.translate('admin_admission_details'),
+              ),
               AdminFormCard(
                 children: [
                   AdminDateInput(
@@ -877,7 +844,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                       return null;
                     },
                   ),
-                  SizedBox(height: 14.h),
+                  SizedBox(height: 16.h),
                   CustomTextField(
                     label: l10n.translate('admin_notes_optional'),
                     controller: _notesController,
@@ -887,7 +854,7 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                 ],
               ),
             ],
-            SizedBox(height: 18.h),
+            SizedBox(height: 24.h),
             CustomButton(
               key: const ValueKey('admin_save_admission'),
               text: l10n.translate(
@@ -903,124 +870,111 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     );
   }
 
+  Widget _selectionCard(
+    BuildContext context,
+    AppLocalizations l10n, {
+    required IconData icon,
+    required Key pickKey,
+    required String pickLabel,
+    required String? selectedId,
+    required String? selectedLabel,
+    required VoidCallback onPick,
+    required VoidCallback onClear,
+    required bool canClear,
+  }) {
+    final selected = selectedId?.trim().isNotEmpty == true;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return AdminFormCard(
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44.w,
+              height: 44.w,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.borderDark : AppColors.lightSage,
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(icon, color: AppColors.primary, size: 22.sp),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                selected ? (selectedLabel ?? selectedId!) : pickLabel,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                  color: selected
+                      ? AppColors.inkOf(context)
+                      : AppColors.mutedOf(context),
+                ),
+              ),
+            ),
+            if (selected && canClear)
+              IconButton(
+                tooltip: l10n.translate('clear'),
+                onPressed: onClear,
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 20.sp,
+                  color: AppColors.mutedOf(context),
+                ),
+              ),
+          ],
+        ),
+        SizedBox(height: 12.h),
+        CustomButton(
+          key: pickKey,
+          text: pickLabel,
+          icon: Icons.search_rounded,
+          isOutlined: true,
+          onPressed: onPick,
+        ),
+      ],
+    );
+  }
+
   Widget _selectedStudentCard(
     BuildContext context,
     AppLocalizations l10n, {
     required bool isEdit,
   }) {
-    final selected = _existingStudentId?.trim().isNotEmpty == true;
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.borderOf(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.person_search_outlined,
-                color: AppColors.primary,
-                size: 22.sp,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Text(
-                  selected
-                      ? (_existingStudentLabel ?? _existingStudentId!)
-                      : l10n.translate('admin_select_student'),
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? AppColors.inkOf(context)
-                        : AppColors.mutedOf(context),
-                  ),
-                ),
-              ),
-              if (selected && !isEdit)
-                IconButton(
-                  tooltip: l10n.translate('clear'),
-                  onPressed: () => setState(() {
-                    _existingStudentId = null;
-                    _existingStudentLabel = null;
-                  }),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          CustomButton(
-            key: const ValueKey('admin_pick_student'),
-            text: l10n.translate('admin_select_student'),
-            icon: Icons.search_rounded,
-            isOutlined: true,
-            onPressed: _pickStudent,
-          ),
-          if (isEdit || _existingStudentId != null) SizedBox(height: 0.h),
-        ],
-      ),
+    return _selectionCard(
+      context,
+      l10n,
+      icon: Icons.person_search_outlined,
+      pickKey: const ValueKey('admin_pick_student'),
+      pickLabel: l10n.translate('admin_select_student'),
+      selectedId: _existingStudentId,
+      selectedLabel: _existingStudentLabel,
+      onPick: _pickStudent,
+      canClear: !isEdit,
+      onClear: () => setState(() {
+        _existingStudentId = null;
+        _existingStudentLabel = null;
+      }),
     );
   }
 
   Widget _selectedParentCard(BuildContext context, AppLocalizations l10n) {
-    final selected = _existingParentId?.trim().isNotEmpty == true;
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.borderOf(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.family_restroom_outlined,
-                color: AppColors.primary,
-                size: 22.sp,
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Text(
-                  selected
-                      ? (_existingParentLabel ?? _existingParentId!)
-                      : l10n.translate('admin_select_parent'),
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? AppColors.inkOf(context)
-                        : AppColors.mutedOf(context),
-                  ),
-                ),
-              ),
-              if (selected)
-                IconButton(
-                  tooltip: l10n.translate('clear'),
-                  onPressed: () => setState(() {
-                    _existingParentId = null;
-                    _existingParentLabel = null;
-                  }),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          CustomButton(
-            key: const ValueKey('admin_pick_parent'),
-            text: l10n.translate('admin_select_parent'),
-            icon: Icons.search_rounded,
-            isOutlined: true,
-            onPressed: _pickParent,
-          ),
-        ],
-      ),
+    return _selectionCard(
+      context,
+      l10n,
+      icon: Icons.family_restroom_outlined,
+      pickKey: const ValueKey('admin_pick_parent'),
+      pickLabel: l10n.translate('admin_select_parent'),
+      selectedId: _existingParentId,
+      selectedLabel: _existingParentLabel,
+      onPick: _pickParent,
+      canClear: true,
+      onClear: () => setState(() {
+        _existingParentId = null;
+        _existingParentLabel = null;
+      }),
     );
   }
 
@@ -1064,60 +1018,83 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     int index,
   ) {
     final line = _feeLines[index];
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          flex: 3,
-          child: AppSurfaceDropdown<String>(
-            key: ValueKey('admin_fee_type_$index'),
-            value: line.feeTypeId?.trim().isEmpty ?? true
-                ? null
-                : line.feeTypeId!.trim(),
-            hint: l10n.translate('admin_fee_type'),
-            items: _feeTypeItems(line.feeTypeId),
-            onChanged: (value) {
-              setState(() {
-                line.feeTypeId = value;
-                for (final option in provider.options.feeTypes) {
-                  if (option.id == value) {
-                    line.feeTypeLabel = option.label;
-                    break;
-                  }
-                }
-              });
-            },
+    return Container(
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(
+        color: AppColors.pageOf(context),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: AppColors.borderOf(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: AdminLabeledField(
+                  label: l10n.translate('admin_fee_type'),
+                  child: AppSurfaceDropdown<String>(
+                    key: ValueKey('admin_fee_type_$index'),
+                    value: line.feeTypeId?.trim().isEmpty ?? true
+                        ? null
+                        : line.feeTypeId!.trim(),
+                    hint: l10n.translate('admin_fee_type'),
+                    items: _feeTypeItems(line.feeTypeId),
+                    onChanged: (value) {
+                      setState(() {
+                        line.feeTypeId = value;
+                        for (final option in provider.options.feeTypes) {
+                          if (option.id == value) {
+                            line.feeTypeLabel = option.label;
+                            break;
+                          }
+                        }
+                      });
+                    },
+                  ),
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Padding(
+                padding: EdgeInsets.only(bottom: 2.h),
+                child: IconButton(
+                  key: ValueKey('admin_remove_fee_$index'),
+                  tooltip: l10n.translate('admin_remove'),
+                  onPressed: () => _removeFeeLine(index),
+                  icon: Icon(
+                    Icons.delete_outline_rounded,
+                    color: AppColors.error,
+                    size: 22.sp,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-        SizedBox(width: 8.w),
-        Expanded(
-          flex: 2,
-          child: TextFormField(
-            key: ValueKey('admin_fee_amount_$index'),
-            controller: line.amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
-            decoration: InputDecoration(
-              hintText: l10n.translate('admin_amount'),
-              counterText: '',
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: 12.w,
-                vertical: 14.h,
+          SizedBox(height: 12.h),
+          AdminLabeledField(
+            label: l10n.translate('admin_amount'),
+            child: TextFormField(
+              key: ValueKey('admin_fee_amount_$index'),
+              controller: line.amountController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: Theme.of(context).textTheme.bodyLarge,
+              decoration: InputDecoration(
+                hintText: l10n.translate('admin_amount'),
+                counterText: '',
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 16.w,
+                  vertical: 16.h,
+                ),
+                filled: true,
+                fillColor: Theme.of(context).inputDecorationTheme.fillColor,
               ),
             ),
           ),
-        ),
-        IconButton(
-          key: ValueKey('admin_remove_fee_$index'),
-          tooltip: l10n.translate('admin_remove'),
-          onPressed: () => _removeFeeLine(index),
-          icon: Icon(
-            Icons.delete_outline_rounded,
-            color: AppColors.error,
-            size: 22.sp,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
