@@ -118,7 +118,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final cardsBottom = tester.getRect(find.text('Classes')).bottom;
+      // Measure the card edge: the label now sits near the top of the card,
+      // so the label's bottom no longer marks the bottom of the card.
+      final classesCard = find
+          .ancestor(of: find.text('Classes'), matching: find.byType(Ink))
+          .first;
+      final cardsBottom = tester.getRect(classesCard).bottom;
       final overviewTop = tester.getTopLeft(find.text('More overview')).dy;
       expect(find.text('Active students'), findsOneWidget);
       expect(find.text('Classes'), findsOneWidget);
