@@ -427,6 +427,7 @@ class AdminDiaryEntry {
 }
 
 class AdminQrCard {
+  final String id;
   final String studentId;
   final String name;
   final String? className;
@@ -436,6 +437,7 @@ class AdminQrCard {
   final Map<String, dynamic> raw;
 
   const AdminQrCard({
+    required this.id,
     required this.studentId,
     required this.name,
     this.className,
@@ -451,6 +453,10 @@ class AdminQrCard {
         : const <String, dynamic>{};
     final merged = {...student, ...json};
     return AdminQrCard(
+      id:
+          AdminJson.firstString(student, const ['id']) ??
+          AdminJson.firstString(json, const ['id']) ??
+          '',
       studentId:
           AdminJson.firstString(merged, const ['student_id', 'id']) ?? '',
       name: AdminJson.firstString(merged, const ['name', 'student_name']) ?? '',

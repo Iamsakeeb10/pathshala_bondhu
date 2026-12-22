@@ -385,7 +385,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
     );
     if (confirmed != true || !mounted) return;
     try {
-      await _service.resetQr(card.studentId);
+      await _service.resetQr(card.id);
       if (!mounted) return;
       showAdminSnack(context, l10n.translate('admin_qr_reset'));
       await _loadCards();
@@ -576,6 +576,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                                 if ((card.token ?? '').isNotEmpty) card.token!,
                               ].join(' · '),
                               onTap: () => _openCard(card),
+                              alignTrailingWithTitle: true,
                               trailing: canReset
                                   ? IconButton(
                                       tooltip: l10n.translate('admin_reset_qr'),

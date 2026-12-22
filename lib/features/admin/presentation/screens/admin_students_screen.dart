@@ -539,10 +539,13 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     );
   }
 
+  /// Student ID stays on its own line, and the class shares the next line
+  /// with the roll and session.
   String? _studentSubtitle(AppLocalizations l10n, AdminStudent student) {
-    final parts = [
-      if (student.displayId.trim().isNotEmpty)
-        '${l10n.translate('admin_student_id')} ${student.displayId.trim()}',
+    final studentId = student.displayId.trim().isNotEmpty
+        ? '${l10n.translate('admin_student_id')} ${student.displayId.trim()}'
+        : '';
+    final classDetails = [
       if ((student.className ?? '').trim().isNotEmpty)
         student.className!.trim(),
       if ((student.rollNo ?? '').trim().isNotEmpty)
@@ -550,7 +553,11 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
       if ((student.sessionName ?? '').trim().isNotEmpty)
         student.sessionName!.trim(),
     ];
-    return parts.isEmpty ? null : parts.join(' · ');
+    final lines = [
+      if (studentId.isNotEmpty) studentId,
+      if (classDetails.isNotEmpty) classDetails.join(' · '),
+    ];
+    return lines.isEmpty ? null : lines.join('\n');
   }
 
   Widget _admissionsSection(BuildContext context, AppLocalizations l10n) {

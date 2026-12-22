@@ -341,9 +341,9 @@ class AdminV1Service {
         .toList(growable: false);
   }
 
-  Future<AdminMutationResult> resetQr(String studentId) async {
+  Future<AdminMutationResult> resetQr(String id) async {
     final payload = await _api.postJson(
-      ApiEndpoints.adminSmartAttendanceResetQr(studentId),
+      ApiEndpoints.adminSmartAttendanceResetQr(id),
     );
     return AdminMutationResult.fromJson(payload);
   }
