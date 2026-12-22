@@ -65,9 +65,43 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
         _service.getSubjects(),
       ]);
       if (!mounted) return;
+      final batches = results[0] as List<AdminClassBatch>;
+      final subjects = results[1] as List<AdminOption>;
+      final details = await Future.wait(
+        batches.map((item) => _service.getClassDetails(item.id)),
+      );
+      if (!mounted) return;
+      final subjectsById = {
+        for (final subject in subjects) subject.id: subject,
+      };
+      List<AdminOption> resolveSubjects(List<AdminOption> raw) {
+        return raw
+            .map(
+              (subject) =>
+                  subject.label == subject.id &&
+                      subjectsById[subject.id] != null
+                  ? subjectsById[subject.id]!
+                  : subject,
+            )
+            .toList(growable: false);
+      }
+
       setState(() {
-        _classes = results[0] as List<AdminClassBatch>;
-        _subjects = results[1] as List<AdminOption>;
+        _subjects = subjects;
+        _classes = [
+          for (var i = 0; i < batches.length; i++)
+            AdminClassBatch(
+              id: batches[i].id,
+              name: batches[i].name,
+              numericValue: batches[i].numericValue,
+              studentsCount:
+                  batches[i].studentsCount ?? details[i]?.studentsCount,
+              subjects: resolveSubjects(
+                details[i]?.subjects ?? batches[i].subjects,
+              ),
+              raw: batches[i].raw,
+            ),
+        ];
         _loading = false;
       });
     } catch (error) {
@@ -183,54 +217,17 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
 
   Future<void> _setMonthlyFee(AdminClassBatch item) async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController();
     final amount = await guardAdminBottomSheet(
       () => showModalBottomSheet<num>(
         context: context,
         isScrollControlled: true,
-        builder: (sheetContext) {
-          final viewInsets = MediaQuery.of(sheetContext).viewInsets.bottom;
-          return Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '${l10n.translate('admin_set_monthly_fee')} · ${item.name}',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(context),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: InputDecoration(
-                    labelText: l10n.translate('admin_monthly_fee_amount'),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                FilledButton(
-                  onPressed: () {
-                    final value = num.tryParse(controller.text.trim());
-                    if (value == null || value < 0) return;
-                    Navigator.of(sheetContext).pop(value);
-                  },
-                  child: Text(l10n.translate('save')),
-                ),
-              ],
-            ),
-          );
-        },
+        builder: (sheetContext) => _MonthlyFeeSheet(
+          title: '${l10n.translate('admin_set_monthly_fee')} · ${item.name}',
+          amountLabel: l10n.translate('admin_monthly_fee_amount'),
+          saveLabel: l10n.translate('save'),
+        ),
       ),
     );
-    controller.dispose();
     if (amount == null || !mounted) return;
     try {
       await _service.setClassMonthlyFee(classId: item.id, amount: amount);
@@ -298,12 +295,16 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
                             title: item.name.isEmpty
                                 ? l10n.translate('not_available')
                                 : item.name,
-                            subtitle: item.subjects.isEmpty
-                                ? l10n.translate('admin_no_subjects_assigned')
-                                : item.subjects
-                                      .map((subject) => subject.label)
-                                      .where((label) => label.isNotEmpty)
-                                      .join(', '),
+                            subtitle: [
+                              item.subjects.isEmpty
+                                  ? l10n.translate('admin_no_subjects_assigned')
+                                  : item.subjects
+                                        .map((subject) => subject.label)
+                                        .where((label) => label.isNotEmpty)
+                                        .join(', '),
+                              if (item.studentsCount != null)
+                                '${l10n.translate('students')}: ${item.studentsCount}',
+                            ].join(' · '),
                             trailing:
                                 _isNewClass(item) &&
                                     ((canEdit && _canAssignSubjects) ||
@@ -347,6 +348,73 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MonthlyFeeSheet extends StatefulWidget {
+  final String title;
+  final String amountLabel;
+  final String saveLabel;
+
+  const _MonthlyFeeSheet({
+    required this.title,
+    required this.amountLabel,
+    required this.saveLabel,
+  });
+
+  @override
+  State<_MonthlyFeeSheet> createState() => _MonthlyFeeSheetState();
+}
+
+class _MonthlyFeeSheetState extends State<_MonthlyFeeSheet> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              widget.title,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w700,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+            SizedBox(height: 16.h),
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(labelText: widget.amountLabel),
+            ),
+            SizedBox(height: 16.h),
+            FilledButton(
+              onPressed: () {
+                final value = num.tryParse(_controller.text.trim());
+                if (value == null || value < 0) return;
+                Navigator.of(context).pop(value);
+              },
+              child: Text(widget.saveLabel),
+            ),
+          ],
+        ),
       ),
     );
   }

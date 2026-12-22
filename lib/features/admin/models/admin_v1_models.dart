@@ -145,6 +145,7 @@ class AdminClassBatch {
   final String id;
   final String name;
   final int? numericValue;
+  final int? studentsCount;
   final List<AdminOption> subjects;
   final Map<String, dynamic> raw;
 
@@ -152,16 +153,23 @@ class AdminClassBatch {
     required this.id,
     required this.name,
     this.numericValue,
+    this.studentsCount,
     this.subjects = const [],
     this.raw = const {},
   });
 
   factory AdminClassBatch.fromJson(Map<String, dynamic> json) {
-    final subjectsRaw = json['subjects'];
+    final subjectsRaw =
+        json['subjects'] ?? json['subject_ids'] ?? json['subject_list'];
     return AdminClassBatch(
       id: AdminJson.idOf(json),
       name: AdminJson.firstString(json, const ['name', 'title']) ?? '',
       numericValue: AdminJson.integer(json['numeric_value']),
+      studentsCount: AdminJson.integer(
+        json['students_count'] ??
+            json['studentsCount'] ??
+            json['total_students'],
+      ),
       subjects: AdminOption.listFrom(subjectsRaw),
       raw: json,
     );

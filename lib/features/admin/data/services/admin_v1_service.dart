@@ -508,6 +508,71 @@ class AdminV1Service {
     return items;
   }
 
+  Future<AdminClassBatch?> getClassDetails(String classId) async {
+    try {
+      final payload = await _api.get(
+        ApiEndpoints.adminClassEditOptions(classId),
+      );
+      final root = adminPayloadMap(payload);
+      Map<String, dynamic>? classMap;
+      for (final key in const [
+        'class',
+        'schoolClass',
+        'school_class',
+        'record',
+      ]) {
+        final value = root[key];
+        if (value is Map) {
+          classMap = AdminJson.map(value);
+          break;
+        }
+      }
+      final currentMap = root['current'] is Map
+          ? AdminJson.map(root['current'])
+          : null;
+      final raw = classMap ?? currentMap ?? root;
+      final candidates = <dynamic>[
+        if (classMap != null) ...[
+          classMap['subjects'],
+          classMap['subject_ids'],
+          classMap['subject_list'],
+        ],
+        root['selected_subjects'],
+        root['selectedSubjects'],
+        root['selected_subject_ids'],
+        root['current_subjects'],
+        root['class_subjects'],
+        root['assigned_subjects'],
+        if (currentMap != null) ...[
+          currentMap['subjects'],
+          currentMap['subject_ids'],
+          currentMap['subject_list'],
+        ],
+        root['subjects'],
+        root['subject_ids'],
+      ];
+      var subjects = const <AdminOption>[];
+      for (final candidate in candidates) {
+        final parsed = AdminOption.listFrom(candidate);
+        if (parsed.isNotEmpty) {
+          subjects = parsed;
+          break;
+        }
+      }
+      final id = AdminJson.idOf(raw);
+      if (id.isEmpty) return null;
+      return AdminClassBatch(
+        id: id,
+        name: AdminJson.firstString(raw, const ['name', 'title']) ?? '',
+        numericValue: AdminJson.integer(raw['numeric_value']),
+        subjects: subjects,
+        raw: raw,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<AdminFormOptions> getClassCreateOptions() async {
     final payload = await _api.get(ApiEndpoints.adminClassCreateOptions);
     return AdminFormOptions.fromJson(payload);
