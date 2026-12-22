@@ -173,11 +173,14 @@ class AppDialogActions extends StatelessWidget {
         if (showCancel) ...[
           Expanded(
             child: SizedBox(
-              height: 46.h,
+              height: 48.h,
               child: OutlinedButton(
                 onPressed: onCancel ?? () => Navigator.of(context).pop(false),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.mutedOf(context),
+                  minimumSize: Size(0, 48.h),
+                  padding: EdgeInsets.symmetric(horizontal: 12.w),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   side: BorderSide(color: AppColors.borderOf(context)),
                   shape: shape,
                 ),
@@ -187,6 +190,7 @@ class AppDialogActions extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 15.sp,
+                    height: 1.15,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -197,13 +201,16 @@ class AppDialogActions extends StatelessWidget {
         ],
         Expanded(
           child: SizedBox(
-            height: 46.h,
+            height: 48.h,
             child: ElevatedButton(
               onPressed: onConfirm ?? () => Navigator.of(context).pop(true),
               style: ElevatedButton.styleFrom(
                 backgroundColor: fill,
                 foregroundColor: AppColors.onPrimary,
                 disabledBackgroundColor: fill.withValues(alpha: 0.5),
+                minimumSize: Size(0, 48.h),
+                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 elevation: 0,
                 shape: shape,
               ),
@@ -211,7 +218,11 @@ class AppDialogActions extends StatelessWidget {
                 confirmText,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 15.sp,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),

@@ -924,6 +924,7 @@ class AdminLeaveType {
 class AdminLeaveFormOptions {
   final List<AdminOption> students;
   final List<AdminOption> teachers;
+  final List<AdminOption> classes;
   final List<AdminLeaveType> types;
 
   /// Set when the optional leave-type list could not be loaded.
@@ -932,6 +933,7 @@ class AdminLeaveFormOptions {
   const AdminLeaveFormOptions({
     this.students = const [],
     this.teachers = const [],
+    this.classes = const [],
     this.types = const [],
     this.typesError,
   });

@@ -41,12 +41,18 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
   String? _typesError;
 
   String _who = 'student';
+  String? _classId;
   String? _personId;
   String? _typeId;
   DateTime? _start;
   DateTime? _end;
   bool _approve = false;
   final _reason = TextEditingController();
+
+  List<AdminOption> _classStudents = const [];
+  bool _studentsLoading = false;
+  String? _studentsError;
+  int _studentsGeneration = 0;
 
   bool _saving = false;
   String? _saveError;
@@ -75,17 +81,24 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
     try {
       final options = await widget.service.getCreateOptions();
       if (!mounted) return;
+      final currentClass = _classId;
+      final classId =
+          (currentClass ?? '').isNotEmpty &&
+              options.classes.any((item) => item.id == currentClass)
+          ? currentClass
+          : options.classes.isNotEmpty
+          ? options.classes.first.id
+          : null;
       setState(() {
         _options = options;
+        _classId = classId;
         _typesError = options.typesError;
         _loading = false;
         _forbidden = false;
-        if (_personId != null &&
-            !options.students.any((item) => item.id == _personId) &&
-            widget.initialStudentId != null) {
-          // Keep the student from the profile even if the options omit it.
-        }
       });
+      if (_who == 'student' && (classId ?? '').isNotEmpty) {
+        await _loadClassStudents(classId!);
+      }
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -102,6 +115,45 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
     }
   }
 
+  Future<void> _loadClassStudents(String classId) async {
+    final generation = ++_studentsGeneration;
+    setState(() {
+      _studentsLoading = true;
+      _studentsError = null;
+      _classStudents = const [];
+    });
+    try {
+      final students = await widget.service.getStudentsByClass(classId);
+      if (!mounted || generation != _studentsGeneration) return;
+      setState(() {
+        _classStudents = students;
+        _studentsLoading = false;
+      });
+    } on ApiException catch (error) {
+      if (!mounted || generation != _studentsGeneration) return;
+      setState(() {
+        _studentsLoading = false;
+        _studentsError = error.message;
+      });
+    } catch (_) {
+      if (!mounted || generation != _studentsGeneration) return;
+      setState(() {
+        _studentsLoading = false;
+        _studentsError = AdminApiHelperFallback.unexpected.message;
+      });
+    }
+  }
+
+  void _onClassChanged(String? value) {
+    if (value == null || value.isEmpty || value == _classId) return;
+    setState(() {
+      _classId = value;
+      _personId = widget.initialStudentId;
+      _localErrors.remove('student_id');
+    });
+    _loadClassStudents(value);
+  }
+
   Future<void> _retryTypes() async {
     try {
       final types = await widget.service.getTypes();
@@ -110,6 +162,7 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
         _options = AdminLeaveFormOptions(
           students: _options.students,
           teachers: _options.teachers,
+          classes: _options.classes,
           types: types,
         );
         _typesError = null;
@@ -124,7 +177,11 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
   }
 
   List<AdminOption> get _people {
-    final source = _who == 'teacher' ? _options.teachers : _options.students;
+    final source = _who == 'teacher'
+        ? _options.teachers
+        : (_classId ?? '').isNotEmpty && _options.classes.isNotEmpty
+        ? _classStudents
+        : _options.students;
     final list = [...source];
     if (_who == 'student' &&
         widget.initialStudentId != null &&
@@ -187,6 +244,7 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
 
   Future<void> _save() async {
     if (_saving) return;
+    FocusScope.of(context).unfocus();
     final l10n = AppLocalizations.of(context)!;
     if (!_validate(l10n)) return;
     if (_approve) {
@@ -322,12 +380,58 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
-              if (people.isEmpty)
+              if (_who == 'student' && _options.classes.isNotEmpty) ...[
+                AdminFormDropdown<String>(
+                  label: l10n.translate('admin_class'),
+                  value: _options.classes.any((item) => item.id == _classId)
+                      ? _classId
+                      : null,
+                  hint: l10n.translate('admin_select_class'),
+                  items: [
+                    for (final option in _options.classes)
+                      DropdownMenuItem(
+                        value: option.id,
+                        child: Text(
+                          option.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _onClassChanged,
+                ),
+                SizedBox(height: 16.h),
+              ],
+              if (_who == 'student' && _studentsLoading)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                  child: Center(
+                    child: SizedBox(
+                      width: 22.w,
+                      height: 22.w,
+                      child: const CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                )
+              else if (_who == 'student' && _studentsError != null)
+                AdminInlineBanner(
+                  message: localizeAdminError(context, _studentsError),
+                  onRetry: () {
+                    final classId = _classId;
+                    if (classId != null && classId.isNotEmpty) {
+                      _loadClassStudents(classId);
+                    }
+                  },
+                )
+              else if (people.isEmpty)
                 AdminInlineBanner(
                   message: _who == 'teacher'
                       ? l10n.translate('admin_no_teachers_attendance')
+                      : (_classId ?? '').isEmpty && _options.classes.isNotEmpty
+                      ? l10n.translate('admin_select_class_first')
                       : l10n.translate('admin_no_students_found'),
-                  onRetry: _load,
+                  onRetry: _who == 'student' && (_classId ?? '').isNotEmpty
+                      ? () => _loadClassStudents(_classId!)
+                      : _load,
                   icon: Icons.person_off_outlined,
                 )
               else
@@ -404,7 +508,6 @@ class _AdminLeaveFormScreenState extends State<AdminLeaveFormScreen> {
               SizedBox(height: 8.h),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: AppColors.primary,
                 title: Text(l10n.translate('admin_approve_immediately')),
                 value: _approve,
                 onChanged: _saving

@@ -20,7 +20,7 @@ class AdminV1Flags {
   static const bool admissionEdit = false;
 
   /// Entering leave on behalf of a teacher.
-  static const bool teacherLeaveEntry = false;
+  static const bool teacherLeaveEntry = true;
 
   /// Viewing leave balances.
   static const bool leaveBalances = false;

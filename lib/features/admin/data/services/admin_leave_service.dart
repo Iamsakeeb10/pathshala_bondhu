@@ -4,6 +4,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../models/admin_daily_work.dart';
 import '../../models/admin_form_models.dart';
+import '../../models/admin_student.dart';
 import 'admin_api_helper.dart';
 
 /// Leave requests, decisions, entry, and balances for the admin app.
@@ -72,9 +73,54 @@ class AdminLeaveService {
     return AdminLeaveFormOptions(
       students: adminOptionsFrom(payload, const ['students', 'student_list']),
       teachers: adminOptionsFrom(payload, const ['teachers', 'teacher_list']),
+      classes: adminOptionsFrom(payload, const [
+        'classes',
+        'class_list',
+        'class_batches',
+        'batches',
+      ]),
       types: types,
       typesError: typesError,
     );
+  }
+
+  Future<List<AdminOption>> getStudentsByClass(String classId) async {
+    final students = <AdminOption>[];
+    final seen = <String>{};
+    var pageNumber = 1;
+    var hasMore = true;
+    while (hasMore && pageNumber <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminStudents,
+        queryParameters: {
+          'class_id': _idValue(classId),
+          'status': 'current',
+          'page': pageNumber,
+        },
+      );
+      if (!adminPayloadIsReadable(payload)) {
+        throw AdminApiHelper.invalidResponse();
+      }
+      final result = AdminStudentPage.fromPayload(payload, page: pageNumber);
+      for (final student in result.items) {
+        if (!seen.add(student.id)) continue;
+        final name = student.name.trim();
+        students.add(
+          AdminOption(
+            id: student.id,
+            label: name.isEmpty ? student.displayId : name,
+            subtitle: student.rollNo,
+            raw: student.raw,
+          ),
+        );
+      }
+      hasMore =
+          result.hasMore &&
+          result.items.isNotEmpty &&
+          result.page >= pageNumber;
+      pageNumber++;
+    }
+    return students;
   }
 
   Future<List<AdminLeaveType>> getTypes() async {

@@ -1271,7 +1271,6 @@ class _StudentLeftSheetState extends State<_StudentLeftSheet> {
           SizedBox(height: 4.h),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            activeThumbColor: AppColors.primary,
             title: Text(
               l10n.translate('admin_student_left_accept_dues'),
               style: TextStyle(
