@@ -24,6 +24,22 @@ class AdminFeeEnrollmentDates {
   DateTime? leftFor({String? id, String? code, String? name}) =>
       _lookup(leftByKey, id: id, code: code, name: name);
 
+  bool isOutsideMonth({
+    String? id,
+    String? code,
+    String? name,
+    required int year,
+    required int monthIndex,
+  }) {
+    final periodStart = DateTime(year, monthIndex + 1, 1);
+    final periodEnd = DateTime(year, monthIndex + 2, 0);
+    final admission = admissionFor(id: id, code: code, name: name);
+    if (admission != null && admission.isAfter(periodEnd)) return true;
+    final leftOn = leftFor(id: id, code: code, name: name);
+    if (leftOn != null && leftOn.isBefore(periodStart)) return true;
+    return false;
+  }
+
   static DateTime? _lookup(
     Map<String, DateTime> source, {
     String? id,
@@ -237,7 +253,7 @@ class AdminFeesService {
     final left = <String, DateTime>{};
     final nameCounts = <String, int>{};
     final nameDates = <String, DateTime>{};
-    final studentIds = <String>{};
+    final joinedNameDates = <String, DateTime>{};
 
     try {
       var page = 1;
@@ -310,25 +326,24 @@ class AdminFeesService {
             final key = '$status:${student.id}';
             if (!seen.add(key)) continue;
             added = true;
-            if (student.id.trim().isNotEmpty) studentIds.add(student.id.trim());
             final name = adminFeeStudentKey(student.name);
             if (status == 'current' && name.isNotEmpty) {
               nameCounts[name] = (nameCounts[name] ?? 0) + 1;
             }
-            final admission = parseAdminFeeDate(student.admissionDate);
+            // joined_on is the month from which monthly fees are owed. It is
+            // set even when the student has no admission record.
+            final admission =
+                parseAdminFeeDate(student.joinedOn) ??
+                parseAdminFeeDate(student.admissionDate);
             if (admission != null) {
-              void keepEarliest(String mapKey) {
-                final current = admissions[mapKey];
-                if (current == null || admission.isBefore(current)) {
-                  admissions[mapKey] = admission;
-                }
-              }
-
               if (student.id.trim().isNotEmpty) {
-                keepEarliest('id:${student.id.trim()}');
+                admissions['id:${student.id.trim()}'] = admission;
               }
               final code = (student.publicId ?? '').trim();
-              if (code.isNotEmpty) keepEarliest('code:$code');
+              if (code.isNotEmpty) admissions['code:$code'] = admission;
+              if (name.isNotEmpty) {
+                joinedNameDates[name] = admission;
+              }
             }
             final leftOn = parseAdminFeeDate(student.leftOn);
             if (leftOn != null) {
@@ -350,63 +365,115 @@ class AdminFeesService {
       if ((nameCounts[entry.key] ?? 1) > 1) continue;
       admissions.putIfAbsent('name:${entry.key}', () => entry.value);
     }
-
-    // The student profile carries the admission date shown for that student.
-    // Admission records can repeat for one student with different dates, so
-    // the profile date replaces the date taken from those records.
-    final ids = studentIds.toList(growable: false);
-    const batchSize = 6;
-    for (var start = 0; start < ids.length; start += batchSize) {
-      final end = start + batchSize < ids.length
-          ? start + batchSize
-          : ids.length;
-      final details = await Future.wait(
-        ids.sublist(start, end).map((id) async {
-          try {
-            final payload = await _api.get(ApiEndpoints.adminStudent(id));
-            if (payload is! Map) return null;
-            return MapEntry(id, AdminStudent.fromJson(payload));
-          } catch (_) {
-            return null;
-          }
-        }),
-      );
-      for (final detail in details) {
-        if (detail == null) continue;
-        final student = detail.value;
-        final id = detail.key;
-        final code = (student.publicId ?? '').trim();
-        final name = adminFeeStudentKey(student.name);
-        final admission = parseAdminFeeDate(student.admissionDate);
-        if (admission != null) {
-          admissions['id:$id'] = admission;
-          if (code.isNotEmpty) admissions['code:$code'] = admission;
-          if (name.isNotEmpty && (nameCounts[name] ?? 1) <= 1) {
-            admissions['name:$name'] = admission;
-          }
-        }
-        final leftOn = parseAdminFeeDate(student.leftOn);
-        if (leftOn != null) {
-          left['id:$id'] = leftOn;
-          if (code.isNotEmpty) left['code:$code'] = leftOn;
-          if (name.isNotEmpty) left['name:$name'] = leftOn;
-        }
-      }
+    for (final entry in joinedNameDates.entries) {
+      if ((nameCounts[entry.key] ?? 1) > 1) continue;
+      admissions['name:${entry.key}'] = entry.value;
     }
 
     return AdminFeeEnrollmentDates(admissionByKey: admissions, leftByKey: left);
   }
 
-  Future<AdminMonthlyFeePage> getUnpaidFees() async {
+  /// Loads the joining and leaving dates for a single student.
+  ///
+  /// `joined_on` is preferred because it is set even when the student has no
+  /// admission record. If the profile cannot be read, the student list is
+  /// used for the same student's joining date.
+  Future<AdminFeeEnrollmentDates> getStudentEnrollmentDates({
+    required String studentId,
+    String? code,
+    String? name,
+  }) async {
+    var resolvedCode = (code ?? '').trim();
+    var resolvedName = (name ?? '').trim();
+    DateTime? admission;
+    DateTime? leftOn;
+    try {
+      final payload = await _api.get(ApiEndpoints.adminStudent(studentId));
+      if (payload is Map) {
+        final student = AdminStudent.fromJson(payload);
+        admission =
+            parseAdminFeeDate(student.joinedOn) ??
+            parseAdminFeeDate(student.admissionDate);
+        leftOn = parseAdminFeeDate(student.leftOn);
+        final publicId = (student.publicId ?? '').trim();
+        if (publicId.isNotEmpty) resolvedCode = publicId;
+        if (student.name.trim().isNotEmpty) {
+          resolvedName = student.name.trim();
+        }
+      }
+    } catch (_) {}
+
+    if (admission == null) {
+      final enrollment = await getFeeEnrollmentDates();
+      admission = enrollment.admissionFor(
+        id: studentId,
+        code: resolvedCode,
+        name: resolvedName,
+      );
+      leftOn ??= enrollment.leftFor(
+        id: studentId,
+        code: resolvedCode,
+        name: resolvedName,
+      );
+      if (admission == null) return enrollment;
+    }
+
+    final admissions = <String, DateTime>{};
+    final left = <String, DateTime>{};
+    void put(Map<String, DateTime> map, DateTime date) {
+      final idKey = studentId.trim();
+      if (idKey.isNotEmpty) map['id:$idKey'] = date;
+      if (resolvedCode.isNotEmpty) map['code:$resolvedCode'] = date;
+      final nameKey = adminFeeStudentKey(resolvedName);
+      if (nameKey.isNotEmpty) map['name:$nameKey'] = date;
+    }
+
+    put(admissions, admission);
+    if (leftOn != null) put(left, leftOn);
+    return AdminFeeEnrollmentDates(admissionByKey: admissions, leftByKey: left);
+  }
+
+  bool _outsideEnrollment({
+    required DateTime? admission,
+    required DateTime? leftOn,
+    required int year,
+    required int monthIndex,
+  }) {
+    final periodStart = DateTime(year, monthIndex + 1, 1);
+    final periodEnd = DateTime(year, monthIndex + 2, 0);
+    if (admission != null && admission.isAfter(periodEnd)) return true;
+    if (leftOn != null && leftOn.isBefore(periodStart)) return true;
+    return false;
+  }
+
+  /// Loads unpaid monthly fees.
+  ///
+  /// The endpoint accepts `class_id`, `month`, and `year`, and excludes
+  /// students who joined after the chosen month. When `month` is omitted,
+  /// the server uses the current month.
+  Future<AdminMonthlyFeePage> getUnpaidFees({
+    String? classId,
+    String? month,
+    int? year,
+    String? studentId,
+    String? rollNo,
+  }) async {
     final items = <AdminMonthlyFee>[];
     final ids = <String>{};
     var page = 1;
     var hasMore = true;
     AdminMonthlyFeePage? first;
+    final filters = <String, dynamic>{
+      if ((classId ?? '').trim().isNotEmpty) 'class_id': classId!.trim(),
+      if ((month ?? '').trim().isNotEmpty) 'month': month!.trim(),
+      if (year != null) 'year': year,
+      if ((studentId ?? '').trim().isNotEmpty) 'student_id': studentId!.trim(),
+      if ((rollNo ?? '').trim().isNotEmpty) 'roll_no': rollNo!.trim(),
+    };
     while (hasMore && page <= 50) {
       final payload = await _api.get(
         ApiEndpoints.adminUnpaidMonthlyFees,
-        queryParameters: {'page': page},
+        queryParameters: {...filters, 'page': page},
       );
       final result = AdminMonthlyFeePage.fromPayload(payload, page: page);
       first ??= result;
@@ -434,6 +501,7 @@ class AdminFeesService {
       total: first?.total ?? items.length,
       lastPage: 1,
       hasMore: false,
+      totalDue: first?.totalDue,
     );
   }
 
@@ -448,7 +516,12 @@ class AdminFeesService {
       queryParameters: query,
     );
     final report = AdminFeeReport.fromJson(payload);
-    if (!_isRedirectReport(payload, report)) return report;
+    if (!_isRedirectReport(payload, report)) {
+      return _excludeMonthsBeforeJoining(
+        report,
+        year: year ?? report.year ?? DateTime.now().year,
+      );
+    }
     return _buildClassReport(
       classId: classId,
       year: year ?? DateTime.now().year,
@@ -466,7 +539,13 @@ class AdminFeesService {
       queryParameters: query,
     );
     final report = AdminFeeReport.fromJson(payload);
-    if (!_isRedirectReport(payload, report)) return report;
+    if (!_isRedirectReport(payload, report)) {
+      return _excludeMonthsBeforeJoining(
+        report,
+        year: year ?? report.year ?? DateTime.now().year,
+        studentId: studentId,
+      );
+    }
     return _buildStudentReport(
       studentId: studentId,
       year: year ?? DateTime.now().year,
@@ -481,6 +560,111 @@ class AdminFeesService {
     final root = AdminJson.map(payload);
     final redirect = AdminJson.firstString(root, const ['redirect_to']);
     return redirect != null;
+  }
+
+  bool _rowBeforeAdmission(AdminFeeReportRow row) {
+    final value = row.raw['before_admission'];
+    if (value == true || value == 1) return true;
+    final text = value?.toString().trim().toLowerCase() ?? '';
+    return text == 'true' || text == '1';
+  }
+
+  /// Removes unpaid report months that fall before the student joined.
+  ///
+  /// Paid months stay visible. Totals are reduced by the due amount of each
+  /// removed month.
+  Future<AdminFeeReport> _excludeMonthsBeforeJoining(
+    AdminFeeReport report, {
+    required int year,
+    String? studentId,
+  }) async {
+    final hasMonthRows = report.rows.any(
+      (row) =>
+          _monthName(row.month ?? row.label) != null &&
+          !row.isPaid &&
+          row.normalizedStatus != 'completed',
+    );
+    final hasMarkedRows = report.rows.any(_rowBeforeAdmission);
+    if (!hasMonthRows && !hasMarkedRows) return report;
+
+    AdminFeeEnrollmentDates enrollment = const AdminFeeEnrollmentDates();
+    if (hasMonthRows) {
+      try {
+        enrollment = studentId != null
+            ? await getStudentEnrollmentDates(studentId: studentId)
+            : await getFeeEnrollmentDates();
+      } catch (_) {}
+    }
+
+    final kept = <AdminFeeReportRow>[];
+    num removedDue = 0;
+    var removed = false;
+    for (final row in report.rows) {
+      final paid = row.isPaid || row.normalizedStatus == 'completed';
+      if (paid) {
+        kept.add(row);
+        continue;
+      }
+      var outside = _rowBeforeAdmission(row);
+      final month = _monthName(row.month ?? row.label);
+      if (!outside && month != null) {
+        final index = _months.indexOf(month);
+        final rowStudentId =
+            AdminJson.firstString(row.raw, const ['student_id']) ??
+            (row.raw['student'] is Map
+                ? AdminJson.firstString(
+                    AdminJson.map(row.raw['student']),
+                    const ['id'],
+                  )
+                : null) ??
+            studentId;
+        final rowYear =
+            AdminJson.integer(
+              AdminJson.firstValue(row.raw, const ['payment_year', 'year']),
+            ) ??
+            year;
+        final rowJoined = parseAdminFeeDate(
+          AdminJson.firstString(row.raw, const ['joined_on']),
+        );
+        if (rowJoined != null && index >= 0) {
+          final periodEnd = DateTime(rowYear, index + 2, 0);
+          outside = rowJoined.isAfter(periodEnd);
+        } else if (index >= 0) {
+          outside = enrollment.isOutsideMonth(
+            id: rowStudentId,
+            name: row.studentName ?? report.studentName,
+            year: rowYear,
+            monthIndex: index,
+          );
+        }
+      }
+      if (outside) {
+        removed = true;
+        removedDue +=
+            row.dueAmount ??
+            ((row.normalizedStatus == 'cancelled') ? 0 : (row.amount ?? 0));
+        continue;
+      }
+      kept.add(row);
+    }
+    if (!removed) return report;
+
+    num? subtract(num? value) {
+      if (value == null) return null;
+      final next = value - removedDue;
+      return next < 0 ? 0 : next;
+    }
+
+    return AdminFeeReport(
+      className: report.className,
+      studentName: report.studentName,
+      year: report.year,
+      totalAmount: subtract(report.totalAmount),
+      paidAmount: report.paidAmount,
+      dueAmount: subtract(report.dueAmount),
+      rows: kept,
+      raw: report.raw,
+    );
   }
 
   Future<List<AdminMonthlyFee>> getAllMonthlyFees({
@@ -610,10 +794,20 @@ class AdminFeesService {
 
     final names = <String, String>{};
     final classByStudent = <String, String>{};
+    final idsByStudent = <String, String>{};
+    final codesByStudent = <String, String>{};
     for (final student in students) {
       final key = _studentKey(student.label);
       if (key.isEmpty) continue;
       names.putIfAbsent(key, () => student.label.trim());
+      final id = student.id.trim();
+      if (id.isNotEmpty) idsByStudent[key] = id;
+      final code = AdminJson.firstString(student.raw, const [
+        'student_code',
+        'studentCode',
+        'student_id',
+      ]);
+      if ((code ?? '').trim().isNotEmpty) codesByStudent[key] = code!.trim();
       final studentClass = AdminJson.firstString(student.raw, const [
         'class_name',
         'class',
@@ -631,6 +825,11 @@ class AdminFeesService {
       }
     }
 
+    var enrollment = const AdminFeeEnrollmentDates();
+    try {
+      enrollment = await getFeeEnrollmentDates();
+    } catch (_) {}
+
     final dueMonths = _dueMonthCount(year);
     final monthlyAmount = _amountForClass(amounts, classId, className);
     final rows = <AdminFeeReportRow>[];
@@ -647,6 +846,18 @@ class AdminFeesService {
         final month = _monthName(fee.month);
         if (month != null) byMonth[month] = fee;
       }
+      final studentId = idsByStudent[entry.key];
+      final studentCode = codesByStudent[entry.key];
+      final admission = enrollment.admissionFor(
+        id: studentId,
+        code: studentCode,
+        name: entry.value,
+      );
+      final leftOn = enrollment.leftFor(
+        id: studentId,
+        code: studentCode,
+        name: entry.value,
+      );
       num paid = 0;
       num due = 0;
       num expected = 0;
@@ -655,7 +866,7 @@ class AdminFeesService {
       for (var index = 0; index < 12; index++) {
         final month = _months[index];
         final fee = byMonth[month];
-        final beforeAdmission = fee?.raw['before_admission'] == true;
+        final beforeAdmission = fee?.isBeforeAdmission == true;
         if (fee != null && fee.isPaid) {
           paid += fee.payable;
           expected += fee.payable;
@@ -664,6 +875,14 @@ class AdminFeesService {
         }
         if (fee != null && fee.isCancelled) continue;
         if (beforeAdmission) continue;
+        if (_outsideEnrollment(
+          admission: admission,
+          leftOn: leftOn,
+          year: year,
+          monthIndex: index,
+        )) {
+          continue;
+        }
         if (index < dueMonths || (fee != null && fee.isPending)) {
           final amount = fee != null && fee.amount > 0
               ? fee.payable
@@ -712,6 +931,7 @@ class AdminFeesService {
     required int year,
   }) async {
     String? studentName;
+    String? studentCode;
     String? classId;
     String? className;
     try {
@@ -726,6 +946,11 @@ class AdminFeesService {
         for (final student in students) {
           if (student.id != studentId) continue;
           studentName = student.label.trim();
+          studentCode = AdminJson.firstString(student.raw, const [
+            'student_code',
+            'studentCode',
+            'student_id',
+          ]);
           classId = option.id;
           className = option.label.trim();
           break;
@@ -746,6 +971,25 @@ class AdminFeesService {
     studentName ??= matched.isEmpty ? null : matched.first.studentName;
     className ??= matched.isEmpty ? null : matched.first.className;
 
+    var enrollment = const AdminFeeEnrollmentDates();
+    try {
+      enrollment = await getStudentEnrollmentDates(
+        studentId: studentId,
+        code: studentCode,
+        name: studentName,
+      );
+    } catch (_) {}
+    final admission = enrollment.admissionFor(
+      id: studentId,
+      code: studentCode,
+      name: studentName,
+    );
+    final leftOn = enrollment.leftFor(
+      id: studentId,
+      code: studentCode,
+      name: studentName,
+    );
+
     final amounts = await _classFeeAmounts();
     final monthlyAmount = _amountForClass(amounts, classId, className);
     final byMonth = <String, AdminMonthlyFee>{};
@@ -762,7 +1006,16 @@ class AdminFeesService {
     for (var index = 0; index < 12; index++) {
       final month = _months[index];
       final fee = byMonth[month];
-      if (fee?.raw['before_admission'] == true && fee?.isPaid != true) {
+      if (fee?.isBeforeAdmission == true && fee?.isPaid != true) {
+        continue;
+      }
+      if (fee?.isPaid != true &&
+          _outsideEnrollment(
+            admission: admission,
+            leftOn: leftOn,
+            year: year,
+            monthIndex: index,
+          )) {
         continue;
       }
       if (fee != null && fee.isCancelled) {

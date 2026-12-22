@@ -101,6 +101,12 @@ class AdminMonthlyFee {
       status == 'unbilled' ||
       status == 'due';
   bool get isCancelled => status == 'cancelled';
+  bool get isBeforeAdmission {
+    final value = raw['before_admission'];
+    if (value == true || value == 1) return true;
+    final text = value?.toString().trim().toLowerCase() ?? '';
+    return text == 'true' || text == '1';
+  }
 
   factory AdminMonthlyFee.fromJson(dynamic value) {
     final payload = AdminJson.map(value);
@@ -354,12 +360,16 @@ class AdminMonthlyFeePage {
   final int? lastPage;
   final bool hasMore;
 
+  /// Due amount reported by the unpaid endpoint for every page.
+  final num? totalDue;
+
   const AdminMonthlyFeePage({
     this.items = const [],
     this.page = 1,
     this.total,
     this.lastPage,
     this.hasMore = false,
+    this.totalDue,
   });
 
   factory AdminMonthlyFeePage.fromPayload(dynamic payload, {int page = 1}) {
@@ -405,12 +415,21 @@ class AdminMonthlyFeePage {
     } else if (nextPageUrl != null) {
       hasMore = true;
     }
+    final data = root['data'] is Map
+        ? AdminJson.map(root['data'])
+        : const <String, dynamic>{};
+    final totalDue = AdminJson.number(
+      AdminJson.firstValue(root, const ['totalDue', 'total_due']) ??
+          AdminJson.firstValue(data, const ['totalDue', 'total_due']),
+    );
+
     return AdminMonthlyFeePage(
       items: items,
       page: currentPage,
       total: total,
       lastPage: lastPage,
       hasMore: hasMore,
+      totalDue: totalDue,
     );
   }
 

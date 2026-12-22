@@ -79,6 +79,10 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
   final List<String> _savedReceiptIds = [];
   String? _partialMessage;
   int _historyGeneration = 0;
+  bool _historyLoading = false;
+  AdminFeeEnrollmentDates _historyEnrollment = const AdminFeeEnrollmentDates();
+  String? _historyStudentCode;
+  String? _historyStudentName;
   Map<String, List<String>> _fieldErrors = const {};
   bool _showMoreDetails = false;
   String? _monthSelectionError;
@@ -281,18 +285,62 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     return '';
   }
 
+  bool _isBeforeAdmission(Map<String, dynamic> raw) {
+    final value = raw['before_admission'];
+    if (value == true || value == 1) return true;
+    final text = value?.toString().trim().toLowerCase() ?? '';
+    return text == 'true' || text == '1';
+  }
+
   void _clearHistory() {
+    _historyGeneration++;
+    _historyLoading = false;
+    _historyEnrollment = const AdminFeeEnrollmentDates();
+    _historyStudentCode = null;
+    _historyStudentName = null;
     _paidMonths.clear();
     _cancelledMonths.clear();
     _dueMonths.clear();
     _pendingIds.clear();
   }
 
+  /// Months before the selected student joined are hidden from the month grid.
+  bool _isBeforeJoining(String month) {
+    if (_isEditing) return false;
+    final studentId = _studentId?.trim() ?? '';
+    if (studentId.isEmpty) return false;
+    final index = kAdminFeeMonths.indexOf(month);
+    if (index < 0) return false;
+    final joinedOn = _historyEnrollment.admissionFor(
+      id: studentId,
+      code: _historyStudentCode,
+      name: _historyStudentName,
+    );
+    if (joinedOn == null) return false;
+    return joinedOn.isAfter(DateTime(_year, index + 2, 0));
+  }
+
+  List<String> get _visibleMonths => [
+    for (final month in kAdminFeeMonths)
+      if (!_isBeforeJoining(month)) month,
+  ];
+
   Future<void> _loadStudentHistory() async {
     final studentId = _studentId?.trim() ?? '';
-    if (studentId.isEmpty || _isEditing) return;
-    if (!canManageFees(_policy, AdminAction.view)) return;
+    if (studentId.isEmpty || _isEditing) {
+      if (_historyLoading && mounted) {
+        setState(() => _historyLoading = false);
+      }
+      return;
+    }
+    if (!canManageFees(_policy, AdminAction.view)) {
+      if (_historyLoading && mounted) {
+        setState(() => _historyLoading = false);
+      }
+      return;
+    }
     final generation = ++_historyGeneration;
+    setState(() => _historyLoading = true);
     final year = _year;
     final classId = _classId;
     final paid = <String>{};
@@ -301,18 +349,87 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     final pending = <String, String>{};
     var loaded = false;
 
+    final selectedStudent = _students
+        .where((option) => option.id == studentId)
+        .firstOrNull;
+    final selectedName = selectedStudent?.label.trim();
+    final studentRaw = selectedStudent?.raw ?? const <String, dynamic>{};
+    final selectedCode =
+        (studentRaw['student_code'] ??
+                studentRaw['studentCode'] ??
+                studentRaw['student_id'])
+            ?.toString()
+            .trim();
+    final joinedOn = parseAdminFeeDate(
+      (studentRaw['joined_on'] ?? studentRaw['joinedOn'])?.toString(),
+    );
+    final optionLeftOn = parseAdminFeeDate(
+      (studentRaw['left_on'] ?? studentRaw['leftOn'])?.toString(),
+    );
+    final enrollmentFuture = joinedOn != null
+        ? Future.value(
+            AdminFeeEnrollmentDates(
+              admissionByKey: {
+                'id:$studentId': joinedOn,
+                if ((selectedCode ?? '').isNotEmpty)
+                  'code:$selectedCode': joinedOn,
+                if ((selectedName ?? '').isNotEmpty)
+                  'name:${adminFeeStudentKey(selectedName)}': joinedOn,
+              },
+              leftByKey: {
+                if (optionLeftOn != null) 'id:$studentId': optionLeftOn,
+              },
+            ),
+          )
+        : Future<AdminFeeEnrollmentDates>.sync(
+            () => _service.getStudentEnrollmentDates(
+              studentId: studentId,
+              code: selectedCode,
+              name: selectedName,
+            ),
+          ).catchError((_) => const AdminFeeEnrollmentDates());
+    final reportFuture = Future<AdminFeeReport>.sync(
+      () => _service.getStudentFeeReport(studentId: studentId, year: year),
+    ).then<AdminFeeReport?>((report) => report).catchError((_) => null);
+    final feesFuture = Future<List<AdminMonthlyFee>>.sync(
+      () => _loadHistoryFees(classId: classId, year: year),
+    ).then<List<AdminMonthlyFee>?>((fees) => fees).catchError((_) => null);
+
+    var enrollment = const AdminFeeEnrollmentDates();
+    try {
+      enrollment = await enrollmentFuture;
+    } catch (_) {}
+
     void classify({
       required String? monthValue,
       required String status,
       required String id,
       int? recordYear,
       bool hasRecord = true,
+      bool beforeAdmission = false,
     }) {
       final month = _canonicalMonth(monthValue);
       if (month == null) return;
       if (recordYear != null && recordYear != year) return;
       final normalized = status.trim().toLowerCase();
-      if (normalized == 'paid' || normalized == 'completed') {
+      final isPaidStatus = normalized == 'paid' || normalized == 'completed';
+      if (!isPaidStatus) {
+        if (beforeAdmission) return;
+        final monthIndex = kAdminFeeMonths.indexWhere(
+          (name) => name.toLowerCase() == month.toLowerCase(),
+        );
+        if (monthIndex >= 0 &&
+            enrollment.isOutsideMonth(
+              id: studentId,
+              code: selectedCode,
+              name: selectedName,
+              year: recordYear ?? year,
+              monthIndex: monthIndex,
+            )) {
+          return;
+        }
+      }
+      if (isPaidStatus) {
         paid.add(month);
         cancelled.remove(month);
         due.remove(month);
@@ -345,10 +462,8 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     }
 
     try {
-      final report = await _service.getStudentFeeReport(
-        studentId: studentId,
-        year: year,
-      );
+      final report = await reportFuture;
+      if (report == null) throw StateError('Student report unavailable');
       loaded = true;
       for (final row in report.rows) {
         final rowStudent =
@@ -375,6 +490,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
           id: id,
           recordYear: recordYear,
           hasRecord: id.isNotEmpty,
+          beforeAdmission: _isBeforeAdmission(row.raw),
         );
       }
       _classifyMonthMap(report.raw, classify);
@@ -383,16 +499,11 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     }
 
     try {
-      var page = 1;
-      var hasMore = true;
-      while (hasMore && page <= 50) {
-        final result = await _service.getMonthlyFees(
-          classId: classId,
-          year: year,
-          page: page,
-        );
-        loaded = true;
-        for (final fee in result.items) {
+      final historyFees = await feesFuture;
+      if (historyFees == null) throw StateError('Monthly fees unavailable');
+      loaded = true;
+      {
+        for (final fee in historyFees) {
           final feeStudent = fee.studentId?.trim() ?? '';
           final selectedName = _students
               .where((option) => option.id == studentId)
@@ -414,20 +525,28 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
             status: _statusOf(fee.raw, fee.status),
             id: fee.id,
             recordYear: fee.paymentYear ?? _yearIn(fee.month),
+            beforeAdmission: fee.isBeforeAdmission,
           );
         }
-        hasMore = result.hasMore && result.items.isNotEmpty;
-        page++;
       }
     } catch (_) {
       // History is optional. Saving still relies on the server uniqueness check.
     }
 
-    if (!loaded ||
-        !mounted ||
+    if (!mounted ||
         generation != _historyGeneration ||
         studentId != _studentId ||
         year != _year) {
+      return;
+    }
+    if (!loaded) {
+      setState(() {
+        _historyLoading = false;
+        _historyEnrollment = enrollment;
+        _historyStudentCode = selectedCode;
+        _historyStudentName = selectedName;
+        _months.removeWhere(_isBeforeJoining);
+      });
       return;
     }
 
@@ -440,12 +559,24 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
         : 0;
     for (var index = 0; index < lastDueMonth; index++) {
       final month = kAdminFeeMonths[index];
-      if (!paid.contains(month) && !cancelled.contains(month)) {
-        due.add(month);
+      if (paid.contains(month) || cancelled.contains(month)) continue;
+      if (enrollment.isOutsideMonth(
+        id: studentId,
+        code: selectedCode,
+        name: selectedName,
+        year: year,
+        monthIndex: index,
+      )) {
+        continue;
       }
+      due.add(month);
     }
 
     setState(() {
+      _historyLoading = false;
+      _historyEnrollment = enrollment;
+      _historyStudentCode = selectedCode;
+      _historyStudentName = selectedName;
       final dueFromRecords = widget.collectFromDues
           ? Map<String, String>.from(_pendingIds)
           : const <String, String>{};
@@ -471,7 +602,29 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       _dueMonths.removeAll(_cancelledMonths);
       _months.removeAll(_paidMonths);
       _months.removeAll(_cancelledMonths);
+      _months.removeWhere(_isBeforeJoining);
     });
+  }
+
+  /// Loads every saved monthly fee page for the selected class and year.
+  Future<List<AdminMonthlyFee>> _loadHistoryFees({
+    required String? classId,
+    required int year,
+  }) async {
+    final fees = <AdminMonthlyFee>[];
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final result = await _service.getMonthlyFees(
+        classId: classId,
+        year: year,
+        page: page,
+      );
+      fees.addAll(result.items);
+      hasMore = result.hasMore && result.items.isNotEmpty;
+      page++;
+    }
+    return fees;
   }
 
   void _classifyMonthMap(
@@ -482,6 +635,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       required String id,
       int? recordYear,
       bool hasRecord,
+      bool beforeAdmission,
     })
     classify,
   ) {
@@ -511,6 +665,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
               recordYear:
                   _intValue(map['payment_year']) ?? _intValue(map['year']),
               hasRecord: id.isNotEmpty,
+              beforeAdmission: _isBeforeAdmission(map),
             );
           } else if (entry != null) {
             classify(
@@ -1136,7 +1291,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
           spacing: spacing,
           runSpacing: 8.h,
           children: [
-            for (final month in kAdminFeeMonths)
+            for (final month in _visibleMonths)
               SizedBox(width: width, child: _monthTile(context, l10n, month)),
           ],
         );
@@ -1422,7 +1577,15 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
                     children: [
                       AdminLabeledField(
                         label: l10n.translate('admin_select_months'),
-                        child: _monthGrid(context, l10n),
+                        child: _historyLoading
+                            ? const Padding(
+                                key: ValueKey('admin_fee_months_loading'),
+                                padding: EdgeInsets.symmetric(vertical: 24),
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              )
+                            : _monthGrid(context, l10n),
                       ),
                       if (!_isEditing) ...[
                         SizedBox(height: 12.h),

@@ -67,6 +67,23 @@ class _RouteAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+class _DelayedRouteAdapter extends _RouteAdapter {
+  _DelayedRouteAdapter(super.handler);
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.path.contains('student-report') ||
+        options.path.endsWith('/students/39')) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
 Dio _dio(_RouteAdapter adapter, {bool language = false}) {
   final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'));
   dio.httpClientAdapter = adapter;
@@ -1038,6 +1055,229 @@ void main() {
       ),
     );
     expect(dueLabel.style?.color, AppColors.error);
+  });
+
+  testWidgets('fee collection only marks months from the admission month due', (
+    tester,
+  ) async {
+    _viewport(tester);
+    final adapter = _RouteAdapter((options) {
+      final path = options.path;
+      if (path.contains('student-report')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'message': null,
+          'redirect_to': '/api/v1/admin/monthly-fees',
+        });
+      }
+      if (path.endsWith('/monthly-fees/create')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 9, 'name': 'Class Five'},
+            ],
+          },
+        });
+      }
+      if (path.contains('students-by-class')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'students': [
+            {
+              'id': 39,
+              'student_id': '47442007',
+              'name': 'Mobile student 2',
+              'class_name': 'Class Five',
+            },
+          ],
+        });
+      }
+      if (path.endsWith('/students/39')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'student': {
+              'id': 39,
+              'student_id': '47442007',
+              'name': 'Mobile student 2',
+              'admission_date': null,
+              'joined_on': '2026-12-21',
+            },
+          },
+        });
+      }
+      if (path.endsWith('/monthly-fee-amounts')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'feeAmounts': {
+              'current_page': 1,
+              'last_page': 1,
+              'data': [
+                {
+                  'id': 2,
+                  'class': 'Class Five',
+                  'amount': 500,
+                  'status': 'active',
+                },
+              ],
+            },
+          },
+        });
+      }
+      if (path.endsWith('/monthly-fees')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'monthlyFees': {'current_page': 1, 'last_page': 1, 'data': []},
+          },
+        });
+      }
+      return const _StubResponse(200, {
+        'success': true,
+        'data': {'amount': 500},
+      });
+    });
+
+    await tester.pumpWidget(
+      _app(
+        AdminFeeCollectScreen(
+          session: _session(),
+          initialClassId: '9',
+          initialStudentId: '39',
+          initialYear: 2026,
+          service: AdminFeesService(dio: _dio(adapter), retryDelays: const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-December')),
+        matching: find.text('Due'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-January')),
+        matching: find.text('Due'),
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(const Key('fee-month-December')), findsOneWidget);
+    expect(find.byKey(const Key('fee-month-January')), findsNothing);
+    expect(find.byKey(const Key('fee-month-November')), findsNothing);
+  });
+
+  testWidgets('record monthly fee shows a loader until month statuses load', (
+    tester,
+  ) async {
+    _viewport(tester);
+    final adapter = _DelayedRouteAdapter((options) {
+      final path = options.path;
+      if (path.contains('student-report')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'months': [
+              {'month': 'December', 'status': 'unpaid', 'amount': 500},
+              {'month': 'November', 'status': 'paid', 'amount': 500},
+            ],
+          },
+        });
+      }
+      if (path.endsWith('/students/39')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'student': {
+              'id': 39,
+              'name': 'Mobile student 2',
+              'admission_date': null,
+              'joined_on': '2026-12-21',
+            },
+          },
+        });
+      }
+      if (path.endsWith('/monthly-fees/create')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 9, 'name': 'Class Five'},
+            ],
+            'students': [
+              {'id': 39, 'name': 'Mobile student 2'},
+            ],
+          },
+        });
+      }
+      if (path.contains('students-by-class')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'students': [
+            {'id': 39, 'name': 'Mobile student 2'},
+          ],
+        });
+      }
+      if (path.endsWith('/monthly-fees')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'monthlyFees': {'current_page': 1, 'last_page': 1, 'data': []},
+          },
+        });
+      }
+      return const _StubResponse(200, {
+        'success': true,
+        'data': {'amount': 500},
+      });
+    });
+
+    await tester.pumpWidget(
+      _app(
+        AdminFeeCollectScreen(
+          session: _session(),
+          initialClassId: '9',
+          initialStudentId: '39',
+          initialYear: 2026,
+          service: AdminFeesService(dio: _dio(adapter), retryDelays: const []),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(
+      find.byKey(const ValueKey('admin_fee_months_loading')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('fee-month-December')), findsNothing);
+
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('admin_fee_months_loading')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-December')),
+        matching: find.text('Due'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-January')),
+        matching: find.text('Due'),
+      ),
+      findsNothing,
+    );
+    expect(find.byKey(const Key('fee-month-January')), findsNothing);
   });
 
   testWidgets('month validation error appears under the month grid', (

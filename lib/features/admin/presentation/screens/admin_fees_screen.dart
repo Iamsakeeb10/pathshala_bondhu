@@ -1211,6 +1211,9 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       );
     }
     final fees = provider.fees;
+    if (provider.isLoading && fees.isEmpty && !provider.hasError) {
+      return Center(child: LoadingShimmer.list());
+    }
     return provider.hasError && fees.isEmpty
         ? ErrorState(
             message: localizeAdminError(context, provider.errorMessage!),
@@ -1322,7 +1325,9 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
           ),
         ),
         Expanded(
-          child: provider.hasError && items.isEmpty
+          child: provider.isLoading && items.isEmpty && !provider.hasError
+              ? Center(child: LoadingShimmer.list())
+              : provider.hasError && items.isEmpty
               ? ErrorState(
                   message: localizeAdminError(context, provider.errorMessage!),
                   onRetry: provider.refresh,
@@ -1378,7 +1383,10 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Expanded(
-          child: !provider.isInitialized && !provider.hasError
+          child:
+              (!provider.isInitialized || provider.isLoading) &&
+                  receipts.isEmpty &&
+                  !provider.hasError
               ? Center(child: LoadingShimmer.list())
               : provider.hasError && provider.isForbidden && receipts.isEmpty
               ? ErrorState(
@@ -1442,7 +1450,10 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Expanded(
-          child: !provider.isInitialized && !provider.hasError
+          child:
+              (!provider.isInitialized || provider.isLoading) &&
+                  types.isEmpty &&
+                  !provider.hasError
               ? Center(child: LoadingShimmer.list())
               : provider.hasError && types.isEmpty
               ? ErrorState(
@@ -1491,7 +1502,10 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     return Column(
       children: [
         Expanded(
-          child: !provider.isInitialized && !provider.hasError
+          child:
+              (!provider.isInitialized || provider.isLoading) &&
+                  amounts.isEmpty &&
+                  !provider.hasError
               ? Center(child: LoadingShimmer.list())
               : provider.hasError && amounts.isEmpty
               ? ErrorState(

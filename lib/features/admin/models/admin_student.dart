@@ -15,6 +15,10 @@ class AdminStudent {
   final String? status;
   final String? leftOn;
   final String? admissionDate;
+
+  /// The date monthly fees start: the earliest admission, or the day the
+  /// student was added when there is no admission record.
+  final String? joinedOn;
   final String? parentId;
   final String? parentName;
   final String? parentPhone;
@@ -38,6 +42,7 @@ class AdminStudent {
     this.status,
     this.leftOn,
     this.admissionDate,
+    this.joinedOn,
     this.parentId,
     this.parentName,
     this.parentPhone,
@@ -200,6 +205,9 @@ class AdminStudent {
         'admitted_at',
         'joined_at',
       ]),
+      joinedOn:
+          AdminJson.firstString(rawStudent, const ['joined_on', 'joinedOn']) ??
+          AdminJson.firstString(root, const ['joined_on', 'joinedOn']),
       parentId:
           AdminJson.firstString(rawStudent, const [
             'parent_id',

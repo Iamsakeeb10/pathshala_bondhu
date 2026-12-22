@@ -32,7 +32,7 @@ endpoints shared by both, and the **school admin app**.
 | App | Login | Who | Paths |
 |---|---|---|---|
 | Teacher app | `POST /v1/teacher/login` (email + password) | Accounts with the **teacher** role | `/v1/teacher/...` and the shared paths |
-| Parent app | `POST /v1/parent/login` (parent ID + password) | Parents (one login sees all their children) | `/v1/student/...`, `/v1/online-exams/...` and the shared paths |
+| Parent app | `POST /v1/parent/login` (mobile number + password) | Parents (one login sees all their children) | `/v1/student/...`, `/v1/online-exams/...` and the shared paths |
 | Admin app | `POST /v1/admin/login` (email + password) | School admin, accountant, staff given access | `/v1/admin/...` only |
 
 A token works only for its own app. For example, a teacher token gets `403` on `/v1/admin/...`
@@ -70,6 +70,7 @@ teacher and parent apps:
 | Smart attendance (QR ID cards) | `/v1/teacher/smart-attendance/*` |
 | Leave management | `/v1/teacher/leaves*`, `/v1/student/leaves*` |
 | Online exams | `/v1/online-exams/*` |
+| Student progress | `/v1/teacher/progress`, `/v1/student/progress`, `/v1/progress/toppers` |
 
 ---
 
@@ -242,6 +243,61 @@ Query: `date` (required). Totals present / absent / leave for the school.
 #### `POST /v1/teacher-attendance/bulk-mark` — Mark many teachers
 `{ "date": "2026-12-20", "attendances": [ { "teacher_id": 2, "status": "present" } ] }`
 
+### Student progress (daily rating, plan feature: Student progress)
+
+A teacher rates students each day on homework, discipline and good habits, 0 to 10 points each. Parents see the
+result at once. When several teachers rate a student on one day, the day's score is their average.
+
+#### `GET /v1/teacher/progress` — Rating sheet of a class
+
+| Query | Required | Notes |
+|---|---|---|
+| `class_id` | yes | |
+| `date` | no | `YYYY-MM-DD`, default today, not in the future |
+
+Build the form from `criteria`. `scores`, `score` and `note` are this teacher's own rating, `null` when not rated yet.
+
+```json
+{
+  "date": "2026-12-21",
+  "criteria": [
+    { "key": "homework", "label": "Homework", "max": 10 },
+    { "key": "discipline", "label": "Discipline", "max": 10 },
+    { "key": "attention", "label": "Attention in class", "max": 10 },
+    { "key": "behaviour", "label": "Good behaviour", "max": 10 },
+    { "key": "cleanliness", "label": "Cleanliness", "max": 10 }
+  ],
+  "students": [
+    {
+      "student": { "id": 41, "name": "Rahim", "class": "Class 5", "roll_no": "12", "photo_url": null },
+      "scores": { "homework": 8, "discipline": 9 }, "score": 85, "note": "Good work"
+    }
+  ]
+}
+```
+
+#### `POST /v1/teacher/progress` — Save ratings
+
+One student or a whole class (up to 200). Saving again replaces this teacher's rating of that day.
+
+| Field | Required | Notes |
+|---|---|---|
+| `date` | no | default today |
+| `entries[].student_id` | yes | |
+| `entries[].scores` | no | criterion key → 0 to 10. Leave out what was not rated; it does not lower the score. No scores at all removes the rating |
+| `entries[].note` | no | max 500, shown to the parent |
+
+```json
+{
+  "date": "2026-12-21",
+  "entries": [
+    { "student_id": 41, "scores": { "homework": 8, "discipline": 9, "behaviour": 10 }, "note": "Good work" }
+  ]
+}
+```
+
+Answer `200`: `{ "message": "Progress saved.", "date": "2026-12-21", "saved": 1 }` · `403` not a teacher · `422` see `errors`.
+
 ### Routine
 
 #### `GET /v1/teacher/routines` — My class routine
@@ -308,20 +364,42 @@ Body for add or edit: `class_id`, `subject_id`, `question_type` (`mcq`, `true_fa
 
 ## 3. Parent app
 
-Sign in with the **parent ID** printed on the admission form. One login covers all of the parent's children:
+Sign in with the **mobile number** the school saved for the parent, and the password. One login covers all of the parent's children:
 most answers return a list with one entry per child (`student_id`, name, class, and the data).
 
 ### Sign in and profile
 
 #### `POST /v1/parent/login` — Parent login
 
+No token needed.
+
 | Field | Required | Notes |
 |---|---|---|
-| `parent_id` | yes | The parent's unique ID |
+| `phone` | yes, unless `parent_id` is sent | Mobile number. `01711000000`, `+880 1711-000000` and Bangla digits all work |
 | `password` | yes | |
+| `parent_id` | no | The parent's unique ID. Older apps may keep signing in with this and `password` |
 | `device_id` | no | FCM token for push notifications |
 
-Answer `200`: `{ "token": "...", "parent": { ... } }` · `401` wrong ID or password.
+```json
+{ "phone": "01711000000", "password": "123456", "device_id": "fcm-token" }
+```
+
+| Answer | Meaning |
+|---|---|
+| `200` | `{ "token": "...", "parent": { ... } }` |
+| `401` | Wrong number or password |
+| `409` | The number and password fit more than one account (e.g. children in two schools). Show `accounts`, then send the same call again with the chosen `parent_id` added |
+| `429` | Too many wrong passwords (5 a minute, 30 an hour per number). Wait `Retry-After` seconds |
+
+```json
+{
+  "message": "This number has more than one account. Choose one.",
+  "accounts": [
+    { "parent_id": "11110001", "school": "School A", "students": ["Rahim"] },
+    { "parent_id": "22220002", "school": "School B", "students": ["Karim"] }
+  ]
+}
+```
 
 #### `POST /v1/parent/logout` — Sign out
 Revokes the token and stops push notifications to this phone. Send the phone's FCM token as `device_id`
@@ -349,7 +427,7 @@ Answer `200`: `{ "success": true, "message": "Device saved." }` · `403` not a p
 
 #### `PUT /v1/parent/profile` — Update profile
 Optional: `father_name`, `mother_name`, `father_job`, `mother_job`, `parent_phone`, `address`,
-`password` + `password_confirmation` (min 8).
+`password` + `password_confirmation` (min 8). Changing `parent_phone` changes the number used to sign in.
 
 ### My children's school life
 
@@ -364,6 +442,34 @@ Optional: `father_name`, `mother_name`, `father_job`, `mother_job`, `parent_phon
 | GET | `/v1/booklist` | Book list of the class | |
 
 Month and year default to now.
+
+### Progress (plan feature: Student progress)
+
+#### `GET /v1/student/progress` — Daily, weekly or monthly progress
+
+| Query | Notes |
+|---|---|
+| `period` | `day` (default), `week` (Sunday to Saturday) or `month` |
+| `date` | Any day in the period, `YYYY-MM-DD`, default today |
+| `student_id` | One child; default all children |
+
+`score` is 0 to 100, `null` when no teacher has rated the child in the period. `days` is for the chart.
+`class_rank` is `null` when the child has too few rated days (see *Toppers* in section 4).
+
+```json
+{
+  "period": "week", "from": "2026-12-20", "to": "2026-12-26",
+  "children": [
+    {
+      "student": { "id": 41, "name": "Rahim", "class": "Class 5", "roll_no": "12", "photo_url": null },
+      "score": 87.5, "days_rated": 2, "class_rank": 1,
+      "criteria": [ { "key": "homework", "label": "Homework", "max": 10, "score": 8.5 } ],
+      "days": [ { "date": "2026-12-20", "score": 85 }, { "date": "2026-12-21", "score": 90 } ],
+      "notes": [ { "date": "2026-12-21", "teacher": "Karim Sir", "note": "Good work" } ]
+    }
+  ]
+}
+```
 
 ### Leave for a child (plan feature: Leave management)
 
@@ -441,6 +547,29 @@ Each message has both `notification` (title, body) and `data`. Every `data` valu
 There is no `route` key, so choose the screen from `type`. No Android `channel_id` or `priority` is set: set the
 app's default channel with `com.google.firebase.messaging.default_notification_channel_id` in `AndroidManifest.xml`.
 
+### Toppers (plan feature: Student progress)
+
+#### `GET /v1/progress/toppers` — Best students of the school
+
+For every parent and teacher of the school.
+
+| Query | Notes |
+|---|---|
+| `period`, `date` | As in `GET /v1/student/progress`; without them, today's toppers |
+| `class_id` | Only one class; default the whole school |
+
+The first three places. Students with the same score share a place, so there can be more than three (50 at most).
+For a week or month, a student needs ratings on at least half as many days as the most-rated student of the class.
+
+```json
+{
+  "period": "day", "from": "2026-12-21", "to": "2026-12-21",
+  "toppers": [
+    { "rank": 1, "score": 96, "days_rated": 1, "student": { "id": 41, "name": "Rahim", "class": "Class 5", "roll_no": "12", "photo_url": null } }
+  ]
+}
+```
+
 ### App update check
 
 #### `POST /app/check-update` — No token needed
@@ -481,9 +610,9 @@ The admin path `/v1/admin/smart-attendance/scan` is for the admin and for staff 
 
 The interactive guide with sample answers is at `/docs/admin-api` (and `docs/admin-api/index.html`).
 
-### Admin endpoints (289)
+### Admin endpoints (291)
 
-Paths start with `/v1/admin`. Built 21 December 2026 from the endpoint snapshot.
+Paths start with `/v1/admin`. Built 22 December 2026 from the endpoint snapshot.
 
 - [Sign in](#51-sign-in)
 - [Account](#52-account)
@@ -1019,17 +1148,33 @@ Moves the class's students to `target_class_id` in session `new_session` (create
 }
 ```
 
+#### `GET /v1/admin/student-progress` — Student progress and toppers
+
+Who: Admin, staff with **Student progress: view** · Plan feature: **Student progress**
+
+Query (all optional): `period` (`day` | `week` | `month`), `date` (any day in the period, default today), `class_id`, `page`. `toppers` are the first three places, ties included; `students` lists everyone, `score` is `null` when not rated and `rank` is `null` with too few rated days. Ratings are given in the teacher app.
+
+#### `GET /v1/admin/student-progress/{student}` — Progress of one student
+
+Who: Admin, staff with **Student progress: view** · Plan feature: **Student progress**
+
+Query (optional): `period` (default `month`), `date`. Average per criterion, score per day and the teachers' notes.
+
+| Field | In | Type | Required | Notes |
+|---|---|---|---|---|
+| `student` | path | integer | required | id |
+
 #### `GET /v1/admin/students` — List students
 
 Who: Admin, staff with **Students & admissions: view**
 
-Query (all optional): `search`, `class_id`, `status` (`current` | `left`), `page`.
+Query (all optional): `search`, `class_id`, `status` (`current` | `left`), `page`. Each row has `joined_on` (Y-m-d) and `joined_from`: the earliest admission date (`admission`), or the day the student was added when there is no admission record (`added`). Monthly fees are owed from that month.
 
 #### `POST /v1/admin/students` — Admit a student (with parent)
 
 Who: Admin, staff with **Students & admissions: add** · Send as `multipart/form-data`
 
-`parent_mode`: `existing` + `parent_id` (find it with *Search parents*), or `new` + the parent fields (father_name, parent_phone…). The answer carries `credentials`: the new student/parent login details. **Show them to the admin once**; they are not shown again. Photo: multipart `avatar`.
+`parent_mode`: `existing` + `parent_id` (find it with *Search parents*), or `new` + the parent fields (father_name, parent_phone…). When `parent_phone` already belongs to a parent of the school, the student is added to that parent: no new login is made, `credentials` is empty and `message` names the parent. The answer carries `credentials`: the new student/parent login details. **Show them to the admin once**; they are not shown again. Photo: multipart `avatar`.
 
 | Field | In | Type | Required | Notes |
 |---|---|---|---|---|
@@ -1072,6 +1217,8 @@ Who: Admin, staff with **Students & admissions: add**
 #### `GET /v1/admin/students/{student}` — Get one student
 
 Who: Admin, staff with **Students & admissions: view**
+
+`student.admission_date` is the earliest admission record (d M Y), or `null` when the student has none. `student.joined_on` (Y-m-d) is always set: the admission date, or the day the student was added (`joined_from` = `admission` | `added`). Monthly fees are owed from that month.
 
 | Field | In | Type | Required | Notes |
 |---|---|---|---|---|
@@ -3729,7 +3876,7 @@ Query: `class_id`.
 
 Who: Admin, Accountant, staff with **Fee collection: view** · Plan feature: **Fee collection**
 
-Query (optional): `class_id`, `month`, `year`, `status`, `search`, `page`.
+Query (optional): `class_id`, `month` (English name), `year`, `status`, `search`, `page`. Lists **saved fee records only**: a student with no record for a month (not billed yet) is not here, so an empty list does not mean nothing is owed. For who owes a month's fee, use *Unpaid monthly fees (dues)*.
 
 #### `POST /v1/admin/monthly-fees` — Record a monthly fee
 
@@ -3844,6 +3991,8 @@ Query: `student_id`, `year`.
 #### `GET /v1/admin/monthly-fees/unpaid` — Unpaid monthly fees (dues)
 
 Who: Admin, Accountant, staff with **Fee collection: view** · Plan feature: **Fee collection**
+
+The website's *Unpaid* screen: who owes the fee for one month, and how much. Query (all optional): `class_id`, `month`, `year`, `student_id`, `roll_no`, `page`. `month` may be the English name (`May`, any case), its first three letters, or its number (`5`); left out, it is the current month. An unreadable `month` or `year` is refused (422) rather than replaced by the current month, and `filters` in the answer shows the month and year actually used. A student is owed from the month of `joined_on` (earliest admission, or the day they were added: `joined_from` = `admission` | `added`), so students who joined after the chosen month are not listed. `status`: `pending` (billed, not paid; `monthly_fee_id` set) or `unbilled` (no fee record for the month: owed at the class's monthly fee). `totalDue` and `totalCount` cover every page; show them as the due figure rather than adding up rows. A future month has no dues.
 
 #### `GET /v1/admin/students-by-class` — Students of a class (for fee screens)
 
