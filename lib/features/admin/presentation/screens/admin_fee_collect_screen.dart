@@ -145,7 +145,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     if (_prefilled) return;
     _prefilled = true;
     final options = _provider.options;
-    final existing = widget.initialFee ?? _provider.existing;
+    final existing = _provider.existing ?? widget.initialFee;
     final current = options?.currentValues ?? const <String, dynamic>{};
 
     final classId =

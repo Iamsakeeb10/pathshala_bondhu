@@ -317,6 +317,62 @@ void main() {
     expect(page.total, 12);
   });
 
+  test('service parses monthly fee detail wrapped in monthlyFee', () async {
+    final adapter = _RecordingAdapter([
+      _StubResponse(200, {
+        'success': true,
+        'data': {
+          'monthlyFee': {
+            'id': 18,
+            'class_id': 10,
+            'student_id': 34,
+            'student': 'Mou Rani',
+            'class': 'Class Four',
+            'month': 'December',
+            'payment_year': 2026,
+            'amount': 400,
+            'discount': 0,
+            'status': 'paid',
+            'paid_date': '2026-12-22',
+            'notes': 'Cash',
+          },
+        },
+      }),
+    ]);
+    final service = _service(adapter);
+
+    final fee = await service.getMonthlyFee('18');
+
+    expect(adapter.requests.single.path, '/admin/monthly-fees/18');
+    expect(fee.id, '18');
+    expect(fee.studentId, '34');
+    expect(fee.classId, '10');
+    expect(fee.studentName, 'Mou Rani');
+    expect(fee.className, 'Class Four');
+    expect(fee.month, 'December');
+    expect(fee.paymentYear, 2026);
+    expect(fee.amount, 400);
+    expect(fee.status, 'paid');
+    expect(fee.payable, 400);
+  });
+
+  test('monthly fee names are not treated as ids', () {
+    final fee = AdminMonthlyFee.fromJson({
+      'id': 18,
+      'student': 'Mou Rani',
+      'class': 'Class Four',
+      'month': 'December',
+      'payment_year': 2026,
+      'amount': 400,
+      'status': 'paid',
+    });
+
+    expect(fee.studentId, isNull);
+    expect(fee.classId, isNull);
+    expect(fee.studentName, 'Mou Rani');
+    expect(fee.className, 'Class Four');
+  });
+
   test('service posts monthly fee and fee collection payloads', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {
@@ -462,8 +518,18 @@ void main() {
     );
     expect(
       find.byKey(const ValueKey('admin_fees_reminder_button')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('admin_fees_more_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Share fee list'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('admin_fees_reminder_button')),
       findsOneWidget,
     );
+    await tester.tapAt(const Offset(10, 800));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('admin_fees_filter_button')));
     await tester.pumpAndSettle();

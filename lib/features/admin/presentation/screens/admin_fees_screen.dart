@@ -57,6 +57,76 @@ String _visibleMoney(BuildContext context, num value) {
   return adminMoney(value);
 }
 
+class _AppBarMoreMenu extends StatelessWidget {
+  const _AppBarMoreMenu({
+    super.key,
+    required this.tooltip,
+    required this.itemBuilder,
+    required this.onSelected,
+    this.buttonSize,
+    this.iconSize,
+    this.menuGap = 8,
+  });
+
+  final String tooltip;
+  final List<PopupMenuEntry<String>> Function(BuildContext context) itemBuilder;
+  final ValueChanged<String> onSelected;
+  final double? buttonSize;
+  final double? iconSize;
+  final double menuGap;
+
+  Future<void> _showMenu(BuildContext context) async {
+    final button = context.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (button == null || overlay == null) return;
+    final rect = Rect.fromPoints(
+      button.localToGlobal(Offset.zero, ancestor: overlay),
+      button.localToGlobal(
+        button.size.bottomRight(Offset.zero),
+        ancestor: overlay,
+      ),
+    );
+    final value = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTRB(rect.left, rect.top, rect.right, rect.bottom + menuGap.h),
+        Offset.zero & overlay.size,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+      items: itemBuilder(context),
+    );
+    if (value != null && context.mounted) onSelected(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = buttonSize ?? 40.w;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.surfaceOf(context),
+        shape: CircleBorder(
+          side: BorderSide(color: AppColors.borderOf(context)),
+        ),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => _showMenu(context),
+          child: SizedBox(
+            width: size,
+            height: size,
+            child: Icon(
+              Icons.more_vert_rounded,
+              size: iconSize ?? 20.sp,
+              color: AppColors.inkOf(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class AdminFeesScreen extends StatefulWidget {
   final AdminSession session;
   final AdminFeesService? service;
@@ -736,12 +806,75 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
                         onTap: () =>
                             _openFilters(l10n, activeSection, sections),
                       ),
-                    if (_canRemind && _canViewFees)
-                      AppBarCircleButton(
-                        key: const ValueKey('admin_fees_reminder_button'),
-                        icon: Icons.send_rounded,
-                        tooltip: l10n.translate('admin_send_reminder'),
-                        onTap: _openReminder,
+                    if (activeSection == 'monthly')
+                      ListenableBuilder(
+                        listenable: _monthlyProvider,
+                        builder: (context, _) {
+                          final fees = _monthlyProvider.fees;
+                          return _AppBarMoreMenu(
+                            key: const ValueKey('admin_fees_more_button'),
+                            tooltip: l10n.translate('admin_more_details'),
+                            buttonSize: 40.w,
+                            iconSize: 20.sp,
+                            menuGap: 8,
+                            onSelected: (value) {
+                              if (value == 'share') {
+                                _shareMonthlyFees(context, l10n, fees);
+                              } else if (value == 'remind') {
+                                _openReminder();
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem<String>(
+                                value: 'share',
+                                enabled: fees.isNotEmpty,
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.share_outlined,
+                                      size: 18.sp,
+                                      color: AppColors.primary,
+                                    ),
+                                    SizedBox(width: 12.w),
+                                    Text(
+                                      l10n.translate('admin_share_fee_list'),
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.inkOf(context),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (_canRemind && _canViewFees)
+                                PopupMenuItem<String>(
+                                  key: const ValueKey(
+                                    'admin_fees_reminder_button',
+                                  ),
+                                  value: 'remind',
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.send_rounded,
+                                        size: 18.sp,
+                                        color: AppColors.primary,
+                                      ),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        l10n.translate('admin_send_reminder'),
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w500,
+                                          color: AppColors.inkOf(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                   ],
                 ),
@@ -895,80 +1028,70 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       );
     }
     final fees = provider.fees;
-    return Column(
-      children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              onPressed: fees.isEmpty
-                  ? null
-                  : () => shareAdminText(
-                      context,
-                      [
-                        l10n.translate('admin_monthly_fees'),
-                        for (final fee in fees)
-                          [
-                            fee.studentName ?? '',
-                            fee.className ?? '',
-                            '${adminMonthLabel(l10n, fee.month)} ${fee.paymentYear ?? ''}',
-                            _visibleMoney(context, fee.payable),
-                            adminFeeStatusLabel(l10n, fee.status),
-                          ].where((part) => part.trim().isNotEmpty).join(' · '),
-                      ].join('\n'),
-                      copiedMessage: l10n.translate('admin_fee_list_copied'),
+    return provider.hasError && fees.isEmpty
+        ? ErrorState(
+            message: localizeAdminError(context, provider.errorMessage!),
+            onRetry: provider.retry,
+          )
+        : fees.isEmpty && provider.isInitialized
+        ? EmptyState(
+            icon: Icons.receipt_long_outlined,
+            message: l10n.translate('admin_no_fees'),
+            subMessage: l10n.translate('admin_no_fees_hint'),
+          )
+        : RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: provider.refresh,
+            child: ListView.separated(
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 96.h),
+              itemCount: fees.length + (provider.hasMore ? 1 : 0),
+              separatorBuilder: (_, __) => SizedBox(height: 10.h),
+              itemBuilder: (context, index) {
+                if (index >= fees.length) {
+                  return Center(
+                    child: TextButton(
+                      onPressed: provider.isLoadingMore
+                          ? null
+                          : provider.loadMore,
+                      child: Text(
+                        l10n.translate(
+                          provider.isLoadingMore
+                              ? 'admin_loading_more'
+                              : 'admin_load_more',
+                        ),
+                      ),
                     ),
-              icon: const Icon(Icons.share_outlined, size: 16),
-              label: Text(l10n.translate('admin_share_fee_list')),
+                  );
+                }
+                return _MonthlyFeeTile(
+                  fee: fees[index],
+                  onTap: () => _openMonthlyReceipt(fees[index]),
+                );
+              },
             ),
-          ),
-        ),
-        Expanded(
-          child: provider.hasError && fees.isEmpty
-              ? ErrorState(
-                  message: localizeAdminError(context, provider.errorMessage!),
-                  onRetry: provider.retry,
-                )
-              : fees.isEmpty && provider.isInitialized
-              ? EmptyState(
-                  icon: Icons.receipt_long_outlined,
-                  message: l10n.translate('admin_no_fees'),
-                  subMessage: l10n.translate('admin_no_fees_hint'),
-                )
-              : RefreshIndicator(
-                  color: AppColors.primary,
-                  onRefresh: provider.refresh,
-                  child: ListView.separated(
-                    padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 96.h),
-                    itemCount: fees.length + (provider.hasMore ? 1 : 0),
-                    separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                    itemBuilder: (context, index) {
-                      if (index >= fees.length) {
-                        return Center(
-                          child: TextButton(
-                            onPressed: provider.isLoadingMore
-                                ? null
-                                : provider.loadMore,
-                            child: Text(
-                              l10n.translate(
-                                provider.isLoadingMore
-                                    ? 'admin_loading_more'
-                                    : 'admin_load_more',
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-                      return _MonthlyFeeTile(
-                        fee: fees[index],
-                        onTap: () => _openMonthlyReceipt(fees[index]),
-                      );
-                    },
-                  ),
-                ),
-        ),
-      ],
+          );
+  }
+
+  void _shareMonthlyFees(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<AdminMonthlyFee> fees,
+  ) {
+    if (fees.isEmpty) return;
+    shareAdminText(
+      context,
+      [
+        l10n.translate('admin_monthly_fees'),
+        for (final fee in fees)
+          [
+            fee.studentName ?? '',
+            fee.className ?? '',
+            '${adminMonthLabel(l10n, fee.month)} ${fee.paymentYear ?? ''}',
+            _visibleMoney(context, fee.payable),
+            adminFeeStatusLabel(l10n, fee.status),
+          ].where((part) => part.trim().isNotEmpty).join(' · '),
+      ].join('\n'),
+      copiedMessage: l10n.translate('admin_fee_list_copied'),
     );
   }
 

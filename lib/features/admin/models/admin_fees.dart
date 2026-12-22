@@ -85,9 +85,14 @@ class AdminMonthlyFee {
   bool get isCancelled => status == 'cancelled';
 
   factory AdminMonthlyFee.fromJson(dynamic value) {
-    final root = AdminJson.map(value);
+    final payload = AdminJson.map(value);
+    final root = payload['data'] is Map
+        ? AdminJson.map(payload['data'])
+        : payload;
     final rawFee = root['monthly_fee'] is Map
         ? AdminJson.map(root['monthly_fee'])
+        : root['monthlyFee'] is Map
+        ? AdminJson.map(root['monthlyFee'])
         : root;
     final studentRaw = _firstNonEmptyMap([rawFee, root], const ['student']);
     final userRaw = AdminJson.firstMap(studentRaw, const ['user', 'account']);
@@ -116,7 +121,7 @@ class AdminMonthlyFee {
       studentId:
           AdminJson.firstString(rawFee, const ['student_id', 'studentId']) ??
           AdminJson.firstString(studentRaw, const ['id']) ??
-          AdminJson.idOf(rawFee['student']),
+          _nestedId(rawFee['student']),
       studentName:
           AdminJson.firstString(rawFee, const [
             'student_name',
@@ -144,7 +149,7 @@ class AdminMonthlyFee {
             'batch_id',
           ]) ??
           AdminJson.firstString(classRaw, const ['id']) ??
-          AdminJson.idOf(rawFee['class']),
+          _nestedId(rawFee['class']),
       className:
           AdminJson.firstString(rawFee, const [
             'class_name',
@@ -156,7 +161,11 @@ class AdminMonthlyFee {
             'className',
             'batch_name',
           ]) ??
-          AdminJson.firstString(classRaw, const ['name', 'title', 'label']),
+          AdminJson.firstString(classRaw, const ['name', 'title', 'label']) ??
+          (rawFee['class'] is String &&
+                  (rawFee['class'] as String).trim().isNotEmpty
+              ? (rawFee['class'] as String).trim()
+              : null),
       rollNo:
           AdminJson.firstString(rawFee, const ['roll_no', 'rollNo', 'roll']) ??
           AdminJson.firstString(studentRaw, const [
@@ -271,6 +280,19 @@ class AdminMonthlyFee {
           .toList(growable: false);
     }
     return const [];
+  }
+
+  static String? _nestedId(dynamic value) {
+    if (value is Map) {
+      final id = AdminJson.idOf(value);
+      return id.isEmpty ? null : id;
+    }
+    if (value is num) return value.toString();
+    if (value is String) {
+      final trimmed = value.trim();
+      if (trimmed.isNotEmpty && int.tryParse(trimmed) != null) return trimmed;
+    }
+    return null;
   }
 
   static Map<String, dynamic> _firstNonEmptyMap(
@@ -403,7 +425,8 @@ class AdminMonthlyFeeOptions {
     final current = <String, dynamic>{};
     final currentRaw = merged['current'] ?? merged['values'];
     if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
-    final nested = merged['monthly_fee'] ?? merged['record'];
+    final nested =
+        merged['monthly_fee'] ?? merged['monthlyFee'] ?? merged['record'];
     if (nested is Map) {
       final map = AdminJson.map(nested);
       for (final entry in map.entries) {

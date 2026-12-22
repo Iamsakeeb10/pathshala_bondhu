@@ -177,13 +177,14 @@ class AdminFormDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasValue = value != null && items.any((item) => item.value == value);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: Theme.of(context).textTheme.titleMedium),
         SizedBox(height: 8.h),
         DropdownButtonFormField<T>(
-          value: value,
+          value: hasValue ? value : null,
           isExpanded: true,
           items: items,
           onChanged: onChanged,
