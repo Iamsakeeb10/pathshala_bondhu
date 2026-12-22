@@ -1,187 +1,779 @@
-I/Choreographer(13856): Skipped 32 frames! The application may be doing too much work on its main thread.
-W/OnBackInvokedCallback(13856): OnBackInvokedCallback is not enabled for the application.
-W/OnBackInvokedCallback(13856): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter (13856): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class*id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}], feeAmounts: {9: 500, 10: 400}, years: [2027, 2026, 2025, 2024, 2023]}}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/fee-types?page=1
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/fee-types?page=1
-I/flutter (13856): 📥 Data: {success: true, data: {feeTypes: {current_page: 1, data: [{id: 2, name: Session Fee, description: null, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/fee-types?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/fee-types?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/fee-types?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/fee-types, per_page: 15, prev_page_url: null, to: 1, total: 1}, filters: {search: , status: }}}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter (13856): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}], feeAmounts: {9: 500, 10: 400}, years: [2027, 2026, 2025, 2024, 2023]}}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts
-I/flutter (13856): 📥 Data: {success: true, data: {feeAmounts: {current_page: 1, data: [{id: 3, class: Class Four, amount: 400, status: active, created_at: 2026-01-30}, {id: 2, class: Class Five, amount: 500, status: active, created_at: 2026-01-30}], first_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts, per_page: 15, prev_page_url: null, to: 2, total: 2}, filters: {class_id: , status: }, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}]}}
-I/flutter (13856): ❌ [ERROR] null https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter (13856): ⚠️ Message: The request connection took longer than 0:00:20.000000 and it was aborted. To get rid of this exception, try raising the RequestOptions.connectTimeout above the duration of 0:00:20.000000 or improve the response time of the server.
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=1
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter (13856): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}], feeAmounts: {9: 500, 10: 400}, years: [2027, 2026, 2025, 2024, 2023]}}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=1
-I/flutter (13856): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 39, student_id: 47442007, name: Mobile student 2, avatar: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, class: Class Five, roll_no: 22, fee_amount: 500, status: unbilled, monthly_fee_id: null}, {id: 14, student_id: 32060523, name: Nayeem Ahmed, avatar: null, class: Class Five, roll_no: 4, fee_amount: 500, status: unbilled, monthly_fee_id: null}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, fee_amount: 500, status: unbilled, monthly_fee_id: null}, {id: 21, student_id: 61020264, name: Dummy Student, avatar: null, class: Class Five, roll_no: 55, fee_amount: 500, status: unbilled, monthly_fee_id: null}, {id: 22, student_id: 93353443, name: Rahat Sarkar, avatar: null, class: Class Five, roll_no: 58, fee_amount: 500, status: unbilled, monthly_fee_id: null}, {id: 23, student_id: 94530200, name: Ekramul Hasan, avatar: https://pathshalabondhu.top/stor
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
-I/flutter (13856): 📥 Data: {success: true, data: {students: {current_page: 2, data: [{id: 40, student_id: 94695506, name: Mobi student with fee, avatar: https://pathshalabondhu.top/storage/avatars/g2j09xR1lgINsqITRxsFwTsZ8U1LsQJWhzGEFBG3.jpg, class: Class Four, roll_no: 33, fee_amount: 400, status: unbilled, monthly_fee_id: null}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, fee_amount: 400, status: unbilled, monthly_fee_id: null}, {id: 41, student_id: 61895135, name: Dummy, avatar: null, class: Class Four, roll_no: 44, fee_amount: 400, status: unbilled, monthly_fee_id: null}, {id: 17, student_id: 63671800, name: Mim Akter, avatar: null, class: Class Four, roll_no: 5, fee_amount: 400, status: unbilled, monthly_fee_id: null}, {id: 28, student_id: 61538933, name: Nana Khan, avatar: null, class: Class Four, roll_no: 55, fee_amount: 400, status: unbilled, monthly_fee_id: null}, {id: 18, student_id: 81793220, name: Robi Hasan, avatar: null, class: Class Four, roll_no: 6, fee_amou
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1
-I/flutter (13856): 📥 Data: {success: true, data: {feeAmounts: {current_page: 1, data: [{id: 3, class: Class Four, amount: 400, status: active, created_at: 2026-01-30}, {id: 2, class: Class Five, amount: 500, status: active, created_at: 2026-01-30}], first_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts, per_page: 15, prev_page_url: null, to: 2, total: 2}, filters: {class_id: , status: }, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}]}}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/admissions?page=1
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter (13856): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 41, name: Dummy, student_id: 61895135, session: 2026, roll_no: 44, class: Class Four, left_on: 2026-12-22}, {id: 40, name: Mobi student with fee, student_id: 94695506, session: 2026, roll_no: 33, class: Class Four, left_on: null}, {id: 39, name: Mobile student 2, student_id: 47442007, session: 2026, roll_no: 22, class: Class Five, left_on: null}, {id: 38, name: Mobile student, student_id: 88781018, session: 2026, roll_no: 22, class: Class Four, left_on: null}, {id: 37, name: Chat User, student_id: 20611437, session: 2026, roll_no: 99, class: Class Five, left_on: null}, {id: 35, name: আসিফ মাহমুদ, student_id: 74023085, session: 2026, roll_no: 107, class: Class Four, left_on: null}, {id: 36, name: নুসরাত জাহান, student_id: 37924106, session: 2026, roll_no: 108, class: Class Four, left_on: null}, {id: 33, name: Shuvo Das, student_id: 55672491, session: 2026, roll_no: 105, class: Class Four, left_o
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/parents?page=1
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/admissions?page=1
-I/flutter (13856): 📥 Data: {success: true, data: {admissions: {current_page: 1, data: [{id: 17, student_name: Tania Sultana, student_code: 78850987, cost: 400.00, admission_date: 22 Dec 2026}, {id: 16, student_name: Dummy, student_code: 61895135, cost: 400.00, admission_date: 22 Dec 2026}, {id: 15, student_name: Mobi student with fee, student_code: 94695506, cost: 400.00, admission_date: 22 Dec 2026}, {id: 14, student_name: Chat User, student_code: 20611437, cost: 500.00, admission_date: 21 Dec 2026}, {id: 12, student_name: আসিফ মাহমুদ, student_code: 74023085, cost: 0.00, admission_date: 01 Jan 2026}, {id: 13, student_name: নুসরাত জাহান, student_code: 37924106, cost: 0.00, admission_date: 01 Jan 2026}, {id: 11, student_name: Shuvo Das, student_code: 55672491, cost: 0.00, admission_date: 01 Feb 2026}, {id: 10, student_name: Tania Sultana, student_code: 78850987, cost: 0.00, admission_date: 01 Feb 2026}, {id: 7, student_name: Imran Hossain, student_code: 62801854, cost: 0.00, admissio
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/parents?page=1
-I/flutter (13856): 📥 Data: {success: true, data: {parents: {current_page: 1, data: [{id: 31, father_name: mobile parent first, father_job: null, mother_name: null, mother_job: null, parent_unique_id: 98351072, parent_phone: 01714325526, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 29, father_name: আব্দুল মালেক, father_job: কৃষক, mother_name: রুমা বেগম, mother_job: গৃহিণী, parent_unique_id: 40612748, parent_phone: 01321000106, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 30, father_name: শফিকুল ইসলাম, father_job: দোকানদার, mother_name: ফাতেমা খাতুন, mother_job: গৃহিণী, parent_unique_id: 80262764, parent_phone: 01421000107, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 27, father_name: Gopal Das, father_job: Teacher, mother_name: Mita Rani Das, m
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter (13856): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 41, name: Dummy, student_id: 61895135, session: 2026, roll_no: 44, class: Class Four, left_on: 2026-12-22}, {id: 40, name: Mobi student with fee, student_id: 94695506, session: 2026, roll_no: 33, class: Class Four, left_on: null}, {id: 39, name: Mobile student 2, student_id: 47442007, session: 2026, roll_no: 22, class: Class Five, left_on: null}, {id: 38, name: Mobile student, student_id: 88781018, session: 2026, roll_no: 22, class: Class Four, left_on: null}, {id: 37, name: Chat User, student_id: 20611437, session: 2026, roll_no: 99, class: Class Five, left_on: null}, {id: 35, name: আসিফ মাহমুদ, student_id: 74023085, session: 2026, roll_no: 107, class: Class Four, left_on: null}, {id: 36, name: নুসরাত জাহান, student_id: 37924106, session: 2026, roll_no: 108, class: Class Four, left_on: null}, {id: 33, name: Shuvo Das, student_id: 55672491, session: 2026, roll_no: 105, class: Class Four, left_o
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students?page=2&status=current
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students?page=2&status=current
-I/flutter (13856): 📥 Data: {success: true, data: {students: {current_page: 2, data: [{id: 23, name: Ekramul Hasan, student_id: 94530200, session: 2026, roll_no: 66, class: Class Five, left_on: null}, {id: 22, name: Rahat Sarkar, student_id: 93353443, session: 2026, roll_no: 58, class: Class Five, left_on: null}, {id: 21, name: Dummy Student, student_id: 61020264, session: 2026, roll_no: 55, class: Class Five, left_on: null}, {id: 20, name: Rumon Hasan, student_id: 14881827, session: 2026, roll_no: 8, class: Class Five, left_on: null}, {id: 19, name: Roki Hasan, student_id: 14096214, session: 2026, roll_no: 7, class: Class Five, left_on: null}, {id: 18, name: Robi Hasan, student_id: 81793220, session: 2026, roll_no: 6, class: Class Four, left_on: null}, {id: 17, name: Mim Akter, student_id: 63671800, session: 2026, roll_no: 5, class: Class Four, left_on: null}, {id: 16, name: Rifat Hasan, student_id: 26233942, session: 2026, roll_no: 4, class: Class Four, left_on: null}, {id: 15, name: Fahim Rahman, student_id: 79109995, ses
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students?page=1&status=left
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students?page=1&status=left
-I/flutter (13856): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 13, name: Rakib Hasan, student_id: 63832375, session: 2026, roll_no: 3, class: Class Five, left_on: 2026-12-17}], first_page_url: https://pathshalabondhu.top/api/v1/admin/students?status=left&page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/students?status=left&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/students?status=left&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/students, per_page: 15, prev_page_url: null, to: 1, total: 1}, filters: {search: , status: left, class_id: }, stats: {current: 28, new_this_month: 18, left: 1, classes: [{id: 10, name: Class Four, count: 19}, {id: 9, name: Class Five, count: 9}]}}}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/41
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/40
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/39
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/38
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/37
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/35
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/40
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 40, name: Mobi student with fee, avatar_url: https://pathshalabondhu.top/storage/avatars/g2j09xR1lgINsqITRxsFwTsZ8U1LsQJWhzGEFBG3.jpg, student_id: 94695506, roll_no: 33, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 22 Dec 2026, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 40, student_id: 94695506, name: Mobi student with fee, class: Class Four, roll_no: 33, photo_url: https://pathshalabondhu.top/storage/avatars/g2j09xR1lgINsqITRxsFwTsZ8U1LsQJWhzGEFBG3.jpg, parent_name: Monir Hasan, address: Palashbari, Gaibandha, qr: https://pathshalabondhu.top/smart-attendance/s/WOZ9JvhxF2ipKOhoPaKT}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url:
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/41
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 41, name: Dummy, avatar_url: null, student_id: 61895135, roll_no: 44, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 22 Dec 2026, gender: male, date_of_birth: 2008-12-21, left_on: 2026-12-22}, canIssueTc: true, tcId: 2, idCard: {student: {id: 41, student_id: 61895135, name: Dummy, class: Class Four, roll_no: 44, photo_url: null, parent_name: Nur Alam, address: Debipur, Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/WHOxv8SW3gNHnvk9B3Ys}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Nur
-I/flutter (31398): locationUpdate: {lat: 25.29909, lon: 89.2225693, alt: -15.0, vertical_accuracy: 1.1397944688796997, horizontal_accuracy: 20.0, course: -1.0, course_accuracy: -1.0, speed: -1.0, speed_accuracy: -1.0, logging_enabled: true}
-I/flutter (31398): getLocationTrackingStopTime: 0
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/37
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 37, name: Chat User, avatar_url: null, student_id: 20611437, roll_no: 99, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 21 Dec 2026, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 37, student_id: 20611437, name: Chat User, class: Class Five, roll_no: 99, photo_url: null, parent_name: আব্দুল মালেক, address: ঘোড়াঘাট, দিনাজপুর, qr: https://pathshalabondhu.top/smart-attendance/s/UNnkIPELAI9as1JwMr5K}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/38
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 38, name: Mobile student, avatar_url: null, student_id: 88781018, roll_no: 22, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: male, date_of_birth: 2012-12-21, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 38, student_id: 88781018, name: Mobile student, class: Class Four, roll_no: 22, photo_url: null, parent_name: আব্দুল মালেক, address: ঘোড়াঘাট, দিনাজপুর, qr: https://pathshalabondhu.top/smart-attendance/s/qwpLyW5oH9dOIRoKXFq9}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/39
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 39, name: Mobile student 2, avatar_url: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, student_id: 47442007, roll_no: 22, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: male, date_of_birth: 2009-12-21, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 39, student_id: 47442007, name: Mobile student 2, class: Class Five, roll_no: 22, photo_url: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, parent_name: আব্দুল মালেক, address: ঘোড়াঘাট, দিনাজপুর, qr: https://pathshalabondhu.top/smart-attendance/s/Tx5KnYnB4fMHSZiY0ju5}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনা�
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/35
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 35, name: আসিফ মাহমুদ, avatar_url: null, student_id: 74023085, roll_no: 107, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Jan 2026, gender: male, date_of_birth: 2015-08-19, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 35, student_id: 74023085, name: আসিফ মাহমুদ, class: Class Four, roll_no: 107, photo_url: null, parent_name: আব্দুল মালেক, address: ঘোড়াঘাট, দিনাজপুর, qr: https://pathshalabondhu.top/smart-attendance/s/G0eCidPEVscdsz9N5qfK}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: mo
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/36
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/33
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/34
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/32
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/29
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/30
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/30
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 30, name: Samia Akter, avatar_url: null, student_id: 27684514, roll_no: 102, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Jan 2026, gender: female, date_of_birth: 2016-06-09, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 30, student_id: 27684514, name: Samia Akter, class: Class Four, roll_no: 102, photo_url: null, parent_name: Abul Hossain, address: Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/XYWo1ISu7X8Lj8PaUgJr}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_na
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/29
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 29, name: Imran Hossain, avatar_url: null, student_id: 62801854, roll_no: 101, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Jan 2026, gender: male, date_of_birth: 2016-02-14, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 29, student_id: 62801854, name: Imran Hossain, class: Class Four, roll_no: 101, photo_url: null, parent_name: Abul Hossain, address: Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/d6q6AkGa9diXvl3doaYc}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father*
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/36
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 36, name: নুসরাত জাহান, avatar*url: null, student_id: 37924106, roll_no: 108, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Jan 2026, gender: female, date_of_birth: 2016-11-02, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 36, student_id: 37924106, name: নুসরাত জাহান, class: Class Four, roll_no: 108, photo_url: null, parent_name: শফিকুল ইসলাম, address: রংপুর, qr: https://pathshalabondhu.top/smart-attendance/s/XeYz09OwcviDIbu5ON6L}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscap
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/34
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 34, name: Mou Rani, avatar_url: null, student_id: 61317274, roll_no: 106, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: female, date_of_birth: 2016-05-05, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 34, student_id: 61317274, name: Mou Rani, class: Class Four, roll_no: 106, photo_url: null, parent_name: Biplob Roy, address: Bogura, qr: https://pathshalabondhu.top/smart-attendance/s/UKwD7huTB5ODFVEIzQZR}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Biplob Roy, father_job:
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/32
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 32, name: Tania Sultana, avatar_url: null, student_id: 78850987, roll_no: 104, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Feb 2026, gender: female, date_of_birth: 2016-03-11, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 32, student_id: 78850987, name: Tania Sultana, class: Class Four, roll_no: 104, photo_url: null, parent_name: Jalal Uddin, address: Rangpur Sadar, qr: https://pathshalabondhu.top/smart-attendance/s/avsLdddOT5XThG38OqvZ}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name:
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/33
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 33, name: Shuvo Das, avatar_url: null, student_id: 55672491, roll_no: 105, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Feb 2026, gender: male, date_of_birth: 2015-12-27, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 33, student_id: 55672491, name: Shuvo Das, class: Class Four, roll_no: 105, photo_url: null, parent_name: Gopal Das, address: Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/ShUS1FUvx1xGELjQAjEb}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Gopal Das, fathe
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/31
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/27
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/28
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/23
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/22
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/21
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/31
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 31, name: Rakib Hasan, avatar_url: null, student_id: 49704846, roll_no: 103, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 01 Jan 2026, gender: male, date_of_birth: 2015-09-21, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 31, student_id: 49704846, name: Rakib Hasan, class: Class Four, roll_no: 103, photo_url: null, parent_name: Monir Hasan, address: Palashbari, Gaibandha, qr: https://pathshalabondhu.top/smart-attendance/s/i5zCpy6ImZutvnTe3XgX}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_nam
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/27
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 27, name: Shakib Ahmed, avatar_url: null, student_id: 36991968, roll_no: 66, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 19 Dec 2026, gender: male, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 27, student_id: 36991968, name: Shakib Ahmed, class: Class Four, roll_no: 66, photo_url: null, parent_name: Test Parent Account, address: New Sonali Bank er samne, Raniganj Bazar, Ghoraghat Thana, qr: https://pathshalabondhu.top/smart-attendance/s/c0xMMl1hARA2FWJwvgBH}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e},
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/28
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 28, name: Nana Khan, avatar_url: null, student_id: 61538933, roll_no: 55, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 19 Dec 2026, gender: male, date_of_birth: 2010-03-11, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 28, student_id: 61538933, name: Nana Khan, class: Class Four, roll_no: 55, photo_url: null, parent_name: null, address: null, qr: https://pathshalabondhu.top/smart-attendance/s/huBcOXyunBG3WdmkfaBr}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: null, admissions: [{id: 6, date: 19 Dec 2
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/23
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 23, name: Ekramul Hasan, avatar_url: https://pathshalabondhu.top/storage/avatars/h3Ax8UtmuAtQDqwlFALk6Y0LA6cuIX2cqOeoDzf2.png, student_id: 94530200, roll_no: 66, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: 11 Dec 2026, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 23, student_id: 94530200, name: Ekramul Hasan, class: Class Five, roll_no: 66, photo_url: https://pathshalabondhu.top/storage/avatars/h3Ax8UtmuAtQDqwlFALk6Y0LA6cuIX2cqOeoDzf2.png, parent_name: Nur Alam, address: Debipur, Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/FF1vogSXx7KfIJHiZ6AE}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://path
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/22
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 22, name: Rahat Sarkar, avatar_url: null, student_id: 93353443, roll_no: 58, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 22, student_id: 93353443, name: Rahat Sarkar, class: Class Five, roll_no: 58, photo_url: null, parent_name: Azijul Haque, address: Debipur, qr: https://pathshalabondhu.top/smart-attendance/s/TJNdxNDiDOW0uQo0hdW3}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Azijul Haque, father_jo
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/21
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 21, name: Dummy Student, avatar_url: null, student_id: 61020264, roll_no: 55, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 21, student_id: 61020264, name: Dummy Student, class: Class Five, roll_no: 55, photo_url: null, parent_name: Test Parent Account, address: New Sonali Bank er samne, Raniganj Bazar, Ghoraghat Thana, qr: https://pathshalabondhu.top/smart-attendance/s/aBWAzkc3trpXW0RIrZk1}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can*
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/20
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/19
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/18
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/17
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/16
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/15
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/20
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 20, name: Rumon Hasan, avatar_url: null, student_id: 14881827, roll_no: 8, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 20, student_id: 14881827, name: Rumon Hasan, class: Class Five, roll_no: 8, photo_url: null, parent_name: Md. Shahed Ahmed, address: Nurpur, qr: https://pathshalabondhu.top/smart-attendance/s/lSypLecR9gL4JHC75WrB}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Md. Shahed Ahmed, father
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/16
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 16, name: Rifat Hasan, avatar_url: null, student_id: 26233942, roll_no: 4, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 16, student_id: 26233942, name: Rifat Hasan, class: Class Four, roll_no: 4, photo_url: null, parent_name: Abu Hasan, address: Binnagari, Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/Qt0xz01y4k5oOcDFKQ6v}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Abu Has
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/17
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 17, name: Mim Akter, avatar_url: null, student_id: 63671800, roll_no: 5, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 17, student_id: 63671800, name: Mim Akter, class: Class Four, roll_no: 5, photo_url: null, parent_name: Md. Kamal Uddin, address: Palogari, qr: https://pathshalabondhu.top/smart-attendance/s/SODK59Mj55KWcSKrCH9C}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Md. Kamal Uddin, father_job
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/15
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 15, name: Fahim Rahman, avatar_url: null, student_id: 79109995, roll_no: 5, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 15, student_id: 79109995, name: Fahim Rahman, class: Class Five, roll_no: 5, photo_url: null, parent_name: Nur Alam, address: Debipur, Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/5TNOTwLUtI1EixiOZjdj}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Nur Alam
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/19
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 19, name: Roki Hasan, avatar_url: null, student_id: 14096214, roll_no: 7, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 19, student_id: 14096214, name: Roki Hasan, class: Class Five, roll_no: 7, photo_url: null, parent_name: Masud Rana, address: Binnagari, qr: https://pathshalabondhu.top/smart-attendance/s/LwSJj53dSlNswPPiuAYt}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Masud Rana, father_job: Softw
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/18
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 18, name: Robi Hasan, avatar_url: null, student_id: 81793220, roll_no: 6, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 18, student_id: 81793220, name: Robi Hasan, class: Class Four, roll_no: 6, photo_url: null, parent_name: Azijul Haque, address: Debipur, qr: https://pathshalabondhu.top/smart-attendance/s/KlVRprkA3YQi9vz9RxXC}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Azijul Haque, father_job: Bus
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/14
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/12
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/11
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/10
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students/13
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/12
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 12, name: Tania Akter, avatar_url: null, student_id: 50905304, roll_no: 3, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 12, student_id: 50905304, name: Tania Akter, class: Class Four, roll_no: 3, photo_url: null, parent_name: Md. Kamal Uddin, address: Palogari, qr: https://pathshalabondhu.top/smart-attendance/s/mM4MUjZmpL5y0ial1ndq}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Md. Kamal Uddin, father
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/14
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 14, name: Nayeem Ahmed, avatar_url: null, student_id: 32060523, roll_no: 4, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 14, student_id: 32060523, name: Nayeem Ahmed, class: Class Five, roll_no: 4, photo_url: null, parent_name: Md. Anwar Hossain, address: Debipur, qr: https://pathshalabondhu.top/smart-attendance/s/ZdsGPhqQUZSAgJQkPOxP}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Md. Anwar Hossain, f
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/11
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 11, name: Arafat Hossain, avatar_url: null, student_id: 19337223, roll_no: 1, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 11, student_id: 19337223, name: Arafat Hossain, class: Class Four, roll_no: 1, photo_url: null, parent_name: Md. Rahim Hossain, address: Nurpur, qr: https://pathshalabondhu.top/smart-attendance/s/f81F7DQHL0Qc8IkxGB35}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Md. Rahim Hossain
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/10
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 10, name: Sajib Hasan, avatar_url: null, student_id: 84008309, roll_no: 2, class: Class Four, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: null}, canIssueTc: true, tcId: null, idCard: {student: {id: 10, student_id: 84008309, name: Sajib Hasan, class: Class Four, roll_no: 2, photo_url: null, parent_name: Abu Hasan, address: Binnagari, Ghoraghat, Dinajpur, qr: https://pathshalabondhu.top/smart-attendance/s/2VqlENkyUJxhskocoACW}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: {father_name: Abu Has
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students/13
-I/flutter (13856): 📥 Data: {success: true, data: {student: {id: 13, name: Rakib Hasan, avatar_url: null, student_id: 63832375, roll_no: 3, class: Class Five, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, session: 2026, admission_date: null, gender: null, date_of_birth: null, left_on: 2026-12-17}, canIssueTc: true, tcId: 1, idCard: {student: {id: 13, student_id: 63832375, name: Rakib Hasan, class: Class Five, roll_no: 3, photo_url: null, parent_name: null, address: null, qr: https://pathshalabondhu.top/smart-attendance/s/aUyzYfNpLWDhcIN9FUEo}, school: {name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, phone: [redacted], logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp}, design: {style: modern, orientation: landscape, primary_color: #2b503e}, can_print: true}, parent: null, admissions: [], exams: [{id: 5, name: ১�
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees?page=1&class_id=9&month=May&year=2026
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees?page=1&class_id=9&month=May&year=2026
-I/flutter (13856): 📥 Data: {success: true, data: {monthlyFees: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fees?class_id=9&month=May&year=2026&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fees?class_id=9&month=May&year=2026&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/monthly-fees?class_id=9&month=May&year=2026&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/monthly-fees, per_page: 15, prev_page_url: null, to: null, total: 0}, filters: {class_id: 9, student_id: , month: May, year: 2026, status: , search: }, isStudent: false, canManage: true, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}], students: [{id: 39, name: Mobile student 2, roll_no: 22}, {id: 13, name: Rakib Hasan (Left), roll_no: 3}, {id: 14, n
-I/flutter (13856): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students-by-class?class_id=9
-I/flutter (13856): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter (13856): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students-by-class?class_id=9
-I/flutter (13856): 📥 Data: {success: true, students: [{id: 39, student_id: 47442007, name: Mobile student 2, roll_number: 22, email: [redacted], class_name: Class Five}, {id: 13, student_id: 63832375, name: Rakib Hasan, roll_number: 3, email: [redacted], class_name: Class Five}, {id: 14, student_id: 32060523, name: Nayeem Ahmed, roll_number: 4, email: [redacted], class_name: Class Five}, {id: 15, student_id: 79109995, name: Fahim Rahman, roll_number: 5, email: [redacted], class_name: Class Five}, {id: 21, student_id: 61020264, name: Dummy Student, roll_number: 55, email: [redacted], class_name: Class Five}, {id: 22, student_id: 93353443, name: Rahat Sarkar, roll_number: 58, email: [redacted], class_name: Class Five}, {id: 23, student_id: 94530200, name: Ekramul Hasan, roll_number: 66, email: [redacted], class_name: Class Five}, {id: 19, student_id: 14096214, name: Roki Hasan, roll_number: 7, email: [redacted], class_name: Class Five}, {id: 20, student_id: 14881827, name: Rumon Hasan, roll_number: 8, email: [redacted], class
+Restarted application in 6,283ms.
+I/FLTFireMsgService(11436): FlutterFirebaseMessagingBackgroundService started!
+W/FLTFireMsgService(11436): Attempted to start a duplicate background isolate. Returning...
+I/flutter (11436): 📢 Created channel: General Notifications
+I/flutter (11436): 📢 Created channel: Fee Payment
+I/flutter (11436): 📢 Created channel: Attendance
+I/flutter (11436): 📢 Created channel: Results
+I/flutter (11436): 📢 Created channel: Announcements
+I/flutter (11436): 📢 Created channel: Reminders
+I/flutter (11436): 📢 Created channel: System Notifications
+I/flutter (11436): 🔔 [NotificationPermission] Loaded state:
+I/flutter (11436): hasRequestedPermission: true
+I/flutter (11436): denialCount: 0
+I/flutter (11436): status: NotificationPermissionStatus.granted
+I/flutter (11436): 🔔 [NotificationPermission] Android SDK: 33
+I/flutter (11436): 🔔 [NotificationPermission] Current status: NotificationPermissionStatus.granted
+I/flutter (11436): 🔔 [NotificationPermission] State saved
+[GoRouter] Full paths for routes:
+├─/ (SplashScreen)
+├─/onboarding (OnboardingScreen)
+├─/login (LoginScreen)
+├─/dashboard (DashboardScreen)
+├─/admin (AdminShellScreen)
+├─/settings (SettingsScreen)
+│ ├─/settings/contact-us (ContactUsScreen)
+│ ├─/settings/privacy-policy (PrivacyPolicyScreen)
+│ └─/settings/terms-conditions (TermsConditionsScreen)
+├─/notification-settings (NotificationSettingsScreen)
+├─/profile/details (ProfileDetailsScreen)
+│ ├─/profile/details/edit (EditProfileScreen)
+│ └─/profile/details/change-password (ChangePasswordScreen)
+├─/books (BooksScreen)
+├─/routines (ClassRoutineScreen)
+├─/exam-routines (ExamRoutineScreen)
+├─/attendance (AttendanceScreen)
+├─/fees (FeesScreen)
+├─/results (ResultScreen)
+├─/teacher-attendance (StatefulWidget)
+├─/teacher/routines (TeacherRoutineScreen)
+├─/teacher/smart-attendance (TeacherQrScreen)
+├─/teacher/leaves (LeaveRequestsScreen)
+├─/parent/leaves (LeaveRequestsScreen)
+├─/teacher/diaries (TeacherDiaryListScreen)
+│ ├─/teacher/diaries/create (CreateDiaryScreen)
+│ ├─/teacher/diaries/:id (StatefulWidget)
+│ └─/teacher/diaries/edit/:id (CreateDiaryScreen)
+├─/parent/diaries (ParentDiaryScreen)
+├─/notifications (NotificationScreen)
+├─/teachers (TeachersScreen)
+├─/parents (ParentsScreen)
+├─/conversations (ConversationsScreen)
+├─/chat-background (ChatBackgroundSelectionScreen)
+├─/teacher-attendance-management (TeacherAttendanceListScreen)
+├─/teacher-attendance/mark (MarkAttendanceScreen)
+└─/question-bank (QuestionBankListScreen)
+├─/question-bank/create (QuestionFormScreen)
+├─/question-bank/edit/:id (QuestionFormScreen)
+└─/question-bank/detail/:id (QuestionDetailScreen)
+known full paths for route names:
+splash => /
+onboarding => /onboarding
+login => /login
+dashboard => /dashboard
+admin => /admin
+settings => /settings
+contact-us => /settings/contact-us
+privacy-policy => /settings/privacy-policy
+terms-conditions => /settings/terms-conditions
+notification-settings => /notification-settings
+profile-details => /profile/details
+edit-profile => /profile/details/edit
+change-password => /profile/details/change-password
+books => /books
+routines => /routines
+exam-routines => /exam-routines
+attendance => /attendance
+fees => /fees
+results => /results
+teacher-attendance => /teacher-attendance
+teacher-routines => /teacher/routines
+teacher-smart-attendance => /teacher/smart-attendance
+teacher-leaves => /teacher/leaves
+parent-leaves => /parent/leaves
+teacher-diaries => /teacher/diaries
+create-diary => /teacher/diaries/create
+teacher-diary-details => /teacher/diaries/:id
+edit-diary => /teacher/diaries/edit/:id
+parent-diaries => /parent/diaries
+notifications => /notifications
+teachers => /teachers
+parents => /parents
+conversations => /conversations
+chat-background => /chat-background
+teacher-attendance-management => /teacher-attendance-management
+mark-teacher-attendance => /teacher-attendance/mark
+question-bank => /question-bank
+create-question => /question-bank/create
+edit-question => /question-bank/edit/:id
+question-details => /question-bank/detail/:id
+[GoRouter] setting initial location /
+[GoRouter] Using MaterialApp configuration
+[GoRouter] going to /admin
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {device_id: [redacted]}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/me
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/dashboard
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/notifications/unread/count
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/admissions?page=1
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees?page=1
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/profile
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/notifications/unread/count
+I/flutter (11436): 📥 Data: {success: true, unread_count: 0}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (11436): 📥 Data: {success: true, message: Device saved.}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes
+I/flutter (11436): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
+I/flutter (11436): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 41, name: Dummy, student_id: 61895135, session: 2026, roll_no: 44, class: Class Four, left_on: 2026-12-22, joined_on: 2026-12-22, joined_from: admission}, {id: 40, name: Mobi student with fee, student_id: 94695506, session: 2026, roll_no: 33, class: Class Four, left_on: null, joined_on: 2026-12-22, joined_from: admission}, {id: 39, name: Mobile student 2, student_id: 47442007, session: 2026, roll_no: 22, class: Class Five, left_on: null, joined_on: 2026-12-21, joined_from: added}, {id: 38, name: Mobile student, student_id: 88781018, session: 2026, roll_no: 22, class: Class Four, left_on: null, joined_on: 2026-12-21, joined_from: added}, {id: 37, name: Chat User, student_id: 20611437, session: 2026, roll_no: 99, class: Class Five, left_on: null, joined_on: 2026-12-21, joined_from: admission}, {id: 35, name: আসিফ মাহমুদ, student_id: 74023085, session: 2026, roll_no: 107, class: Class Four, left_on: null, joined_on: 20
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/admissions?page=1
+I/flutter (11436): 📥 Data: {success: true, data: {admissions: {current_page: 1, data: [{id: 17, student_name: Tania Sultana, student_code: 78850987, cost: 400.00, admission_date: 22 Dec 2026}, {id: 16, student_name: Dummy, student_code: 61895135, cost: 400.00, admission_date: 22 Dec 2026}, {id: 15, student_name: Mobi student with fee, student_code: 94695506, cost: 400.00, admission_date: 22 Dec 2026}, {id: 14, student_name: Chat User, student_code: 20611437, cost: 500.00, admission_date: 21 Dec 2026}, {id: 12, student_name: আসিফ মাহমুদ, student_code: 74023085, cost: 0.00, admission_date: 01 Jan 2026}, {id: 13, student_name: নুসরাত জাহান, student_code: 37924106, cost: 0.00, admission_date: 01 Jan 2026}, {id: 11, student_name: Shuvo Das, student_code: 55672491, cost: 0.00, admission_date: 01 Feb 2026}, {id: 10, student_name: Tania Sultana, student_code: 78850987, cost: 0.00, admission_date: 01 Feb 2026}, {id: 7, student_name: Imran Hossain, student_code: 62801854, cost: 0.00, admissio
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees?page=1
+I/flutter (11436): 📥 Data: {success: true, data: {monthlyFees: {current_page: 1, data: [{id: 18, student: Mou Rani, class: Class Four, month: December, payment_year: 2026, amount: 400, discount: 0, status: paid, paid_date: 2026-12-22, before_admission: false}, {id: 17, student: Rakib Hasan, class: Class Five, month: March, payment_year: 2026, amount: 500, discount: 0, status: paid, paid_date: 2026-12-22, before_admission: false}, {id: 16, student: Rakib Hasan, class: Class Five, month: October, payment_year: 2026, amount: 500, discount: 0, status: paid, paid_date: 2026-12-17, before_admission: false}, {id: 15, student: Rakib Hasan, class: Class Five, month: November, payment_year: 2026, amount: 500, discount: 0, status: paid, paid_date: 2026-12-17, before_admission: false}, {id: 14, student: Rakib Hasan, class: Class Five, month: December, payment_year: 2026, amount: 500, discount: 100, status: paid, paid_date: 2026-12-17, before_admission: false}, {id: 11, student: Mim Akter, class: Class Four, month: January, payment_year
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (11436): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], feeAmounts: {9: 500, 10: 400, 14: 500}, years: [2027, 2026, 2025, 2024, 2023]}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/profile
+I/flutter (11436): 📥 Data: {success: true, data: {status: null}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/dashboard
+I/flutter (11436): 📥 Data: {success: true, data: {today: Tue, 22 Dec 2026, month: 2026-12, monthLabel: December 2026, stats: {total_users: 57, total_schools: 5, total_students: 28, total_teachers: 5, total_classes: 3, total_subjects: 6, upcoming_exams: 0, new_admissions: 14, total_income: 3400, total_expenses: 4000, student_attendance_rate: 94.3, teacher_attendance_rate: 63.6, financial_trend: [{month: Jul, income: 0, expense: 0}, {month: Aug, income: 0, expense: 0}, {month: Sep, income: 0, expense: 0}, {month: Oct, income: 500, expense: 0}, {month: Nov, income: 500, expense: 0}, {month: Dec, income: 3400, expense: 4000}], show_finance: true, admissions_trend: [{month: Jul, count: 0}, {month: Aug, count: 0}, {month: Sep, count: 0}, {month: Oct, count: 0}, {month: Nov, count: 0}, {month: Dec, count: 7}], is_global: false}, recentUsers: [{id: 99, name: mobile parent, role: User, joined: 12 hours ago}, {id: 98, name: Dummy, role: Student, joined: 13 hours ago}, {id: 97, name: Mobi student with fee, role: Student, joined: 13 ho
+I/Choreographer(11436): Skipped 48 frames! The application may be doing too much work on its main thread.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/me
+I/flutter (11436): 📥 Data: {success: true, data: {user: {id: 32, name: Rashed Islam, email: [redacted], avatar_url: null, roles: [school-admin]}, school: {id: 3, name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, email: [redacted], phone: [redacted], address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp, is_active: true}, features: [student_attendance, smart_attendance, teacher_attendance, leave_management, exams, admit_cards, results, question_bank, online_exam, promotion, transfer_certificate, student_progress, class_routine, diary, book_list, parents, sms, fees, expenses, invoice_customizer, employees, staff_access], access: null, menu: [{type: link, label: Dashboard, icon: bi-speedometer2, children: [], api_path: /api/v1/admin/dashboard}, {type: divider, label: null}, {type: link, label: Student, icon: bi-people, children: [{label: All Students, icon: bi-person
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/parents?page=1
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-22
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-22
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/leaves?status=pending
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {device_id: [redacted]}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/parents?page=1
+I/flutter (11436): 📥 Data: {success: true, data: {parents: {current_page: 1, data: [{id: 31, father_name: mobile parent first, father_job: null, mother_name: null, mother_job: null, parent_unique_id: 98351072, parent_phone: 01714325526, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 29, father_name: আব্দুল মালেক, father_job: কৃষক, mother_name: রুমা বেগম, mother_job: গৃহিণী, parent_unique_id: 40612748, parent_phone: 01321000106, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 30, father_name: শফিকুল ইসলাম, father_job: দোকানদার, mother_name: ফাতেমা খাতুন, mother_job: গৃহিণী, parent_unique_id: 80262764, parent_phone: 01421000107, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 27, father_name: Gopal Das, father_job: Teacher, mother_name: Mita Rani Das, m
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-22
+I/flutter (11436): 📥 Data: {success: true, data: {attendances: {current_page: 1, data: [{id: 12, date: 2026-12-22, teacher: Abdul Karim, department: Social Science Department, check_in_time: 08:00, check_out_time: 20:00, status: present, remarks: null, marked_by: Rashed Islam}, {id: 13, date: 2026-12-22, teacher: Abdullah, department: English, check_in_time: null, check_out_time: null, status: present, remarks: null, marked_by: Rashed Islam}, {id: 14, date: 2026-12-22, teacher: Jasim Uddin, department: Religion & Moral Education Department, check_in_time: null, check_out_time: null, status: present, remarks: null, marked_by: Rashed Islam}, {id: 15, date: 2026-12-22, teacher: Kamal Hossain, department: ICT Department, check_in_time: null, check_out_time: null, status: present, remarks: null, marked_by: Rashed Islam}, {id: 16, date: 2026-12-22, teacher: Mir Ali, department: Social Science Department, check_in_time: null, check_out_time: null, status: present, remarks: null, marked_by: Rashed Islam}], first_page_url: https://p
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-22
+I/flutter (11436): 📥 Data: {success: true, data: {attendances: {current_page: 1, data: [{id: 75, date: 2026-12-22, student: Chat User, class: Class Five, status: present, remarks: null, marked_by: Rashed Islam, marked_at: 2026-12-22T05:32:24+00:00, source: manual}, {id: 74, date: 2026-12-22, student: Rumon Hasan, class: Class Five, status: present, remarks: null, marked_by: Rashed Islam, marked_at: 2026-12-22T05:32:24+00:00, source: manual}, {id: 73, date: 2026-12-22, student: Roki Hasan, class: Class Five, status: present, remarks: null, marked_by: Rashed Islam, marked_at: 2026-12-22T05:32:24+00:00, source: manual}, {id: 72, date: 2026-12-22, student: Ekramul Hasan, class: Class Five, status: present, remarks: null, marked_by: Rashed Islam, marked_at: 2026-12-22T05:32:24+00:00, source: manual}, {id: 71, date: 2026-12-22, student: Rahat Sarkar, class: Class Five, status: present, remarks: null, marked_by: Rashed Islam, marked_at: 2026-12-22T05:32:24+00:00, source: manual}, {id: 70, date: 2026-12-22, student: Dummy Student,
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/leaves?status=pending
+I/flutter (11436): 📥 Data: {success: true, data: {leaves: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/leaves, per_page: 20, prev_page_url: null, to: null, total: 0}, filters: {who: , status: pending, search: }, pending: 0}}
+I/Choreographer(11436): Skipped 33 frames! The application may be doing too much work on its main thread.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes
+I/flutter (11436): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid
+I/flutter (11436): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 39, student_id: 47442007, name: Mobile student 2, avatar: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, class: Class Five, roll_no: 22, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-21, joined_from: added}, {id: 14, student_id: 32060523, name: Nayeem Ahmed, avatar: null, class: Class Five, roll_no: 4, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 21, student_id: 61020264, name: Dummy Student, avatar: null, class: Class Five, roll_no: 55, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-10, joined_from: added}, {id: 22, student_id: 93353443, name: Rahat Sarkar, avatar: null, class: Cla
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (11436): 📥 Data: {success: true, message: Device saved.}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
+I/flutter (11436): 📥 Data: {success: true, data: {students: {current_page: 2, data: [{id: 40, student_id: 94695506, name: Mobi student with fee, avatar: https://pathshalabondhu.top/storage/avatars/g2j09xR1lgINsqITRxsFwTsZ8U1LsQJWhzGEFBG3.jpg, class: Class Four, roll_no: 33, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-22, joined_from: admission}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 41, student_id: 61895135, name: Dummy, avatar: null, class: Class Four, roll_no: 44, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-22, joined_from: admission}, {id: 17, student_id: 63671800, name: Mim Akter, avatar: null, class: Class Four, roll_no: 5, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 28, student_id: 61538933, name: Nana Khan, avatar: null, class: Class
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, data: {exams: {current_page: 1, data: [{id: 7, name: বার্ষিক পরীক্ষা, is_active: true}, {id: 5, name: ১ম সাময়িক পরীক্ষা, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/exams, per_page: 10, prev_page_url: null, to: 2, total: 2}}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes?page=1
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes?page=1
+I/flutter (11436): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+[GoRouter] popping /admin
+[GoRouter] restoring /admin
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, data: {exams: {current_page: 1, data: [{id: 7, name: বার্ষিক পরীক্ষা, is_active: true}, {id: 5, name: ১ম সাময়িক পরীক্ষা, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/exams, per_page: 10, prev_page_url: null, to: 2, total: 2}}}
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 424 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 384 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {name: New}
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, message: Exam created successfully., redirect_to: /api/v1/admin/exams}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, data: {exams: {current_page: 1, data: [{id: 8, name: New, is_active: true}, {id: 7, name: বার্ষিক পরীক্ষা, is_active: true}, {id: 5, name: ১ম সাময়িক পরীক্ষা, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/exams, per_page: 10, prev_page_url: null, to: 3, total: 3}}}
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 384 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 384 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ➡️ [REQUEST] PUT https://pathshalabondhu.top/api/v1/admin/exams/8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {name: Ediit, is_active: true}
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams/8
+I/flutter (11436): 📥 Data: {success: true, message: Exam updated successfully., redirect_to: /api/v1/admin/exams}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, data: {exams: {current_page: 1, data: [{id: 8, name: Ediit, is_active: true}, {id: 7, name: বার্ষিক পরীক্ষা, is_active: true}, {id: 5, name: ১ম সাময়িক পরীক্ষা, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/exams, per_page: 10, prev_page_url: null, to: 3, total: 3}}}
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 388 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ➡️ [REQUEST] PUT https://pathshalabondhu.top/api/v1/admin/exams/8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {name: Ediit, is_active: false}
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams/8
+I/flutter (11436): 📥 Data: {success: true, message: Exam updated successfully., redirect_to: /api/v1/admin/exams}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, data: {exams: {current_page: 1, data: [{id: 8, name: Ediit, is_active: false}, {id: 7, name: বার্ষিক পরীক্ষা, is_active: true}, {id: 5, name: ১ম সাময়িক পরীক্ষা, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/exams, per_page: 10, prev_page_url: null, to: 3, total: 3}}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes?page=1
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes?page=1
+I/flutter (11436): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/results/store-student
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {student_id: 39, class_id: 9, exam_id: 7, marks: {5: 80, 6: 80, 7: 80, 8: 50, 9: 80, 10: 80}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/store-student
+I/flutter (11436): 📥 Data: {success: true, message: Results saved successfully, averageGPA: 5.00, grade: A+, status: PASSED, totalSubjects: 6}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {results: {current_page: 1, data: [{key: 39-7, student_id: 39, exam_id: 7, student_name: Mobile student 2, roll_no: 22, avatar_url: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, class_name: Class Five, exam_name: বার্ষিক পরীক্ষা, total_marks: 450, average_gpa: 5.00, grade: A+, status: PASSED}], first_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=7&page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=7&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=7&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/results, per_page: 15, prev_page_url: null, to: 1, total: 1}, classes: [{id: 9, name: Class
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {results: {current_page: 1, data: [{key: 27-7, student_id: 27, exam_id: 7, student_name: Shakib Ahmed, roll_no: 66, avatar_url: null, class_name: Class Four, exam_name: বার্ষিক পরীক্ষা, total_marks: 435, average_gpa: 4.83, grade: A, status: PASSED}], first_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=7&page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=7&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=7&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/results, per_page: 15, prev_page_url: null, to: 1, total: 1}, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 5, name
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/details/27/7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/details/27/7
+I/flutter (11436): 📥 Data: {success: true, data: {student: {name: Shakib Ahmed, roll: 66, avatar: null, class: Class Four}, exam: বার্ষিক পরীক্ষা, subjects: [{name: Bangla, marks: 75.00, grade: A, gpa: 4.00}, {name: English, marks: 80.00, grade: A+, gpa: 5.00}, {name: Mathematics, marks: 80.00, grade: A+, gpa: 5.00}, {name: Information & Communication Technology, marks: 40.00, grade: A+, gpa: 5.00}, {name: Religion & Moral Education, marks: 80.00, grade: A+, gpa: 5.00}, {name: Social Science, marks: 80.00, grade: A+, gpa: 5.00}], total_marks: 435, gpa: 4.83, total_grade: A, status: PASSED}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/details/27/7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/details/27/7
+I/flutter (11436): 📥 Data: {success: true, data: {student: {name: Shakib Ahmed, roll: 66, avatar: null, class: Class Four}, exam: বার্ষিক পরীক্ষা, subjects: [{name: Bangla, marks: 75.00, grade: A, gpa: 4.00}, {name: English, marks: 80.00, grade: A+, gpa: 5.00}, {name: Mathematics, marks: 80.00, grade: A+, gpa: 5.00}, {name: Information & Communication Technology, marks: 40.00, grade: A+, gpa: 5.00}, {name: Religion & Moral Education, marks: 80.00, grade: A+, gpa: 5.00}, {name: Social Science, marks: 80.00, grade: A+, gpa: 5.00}], total_marks: 435, gpa: 4.83, total_grade: A, status: PASSED}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 444 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/results/store-student
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {student_id: 39, class_id: 9, exam_id: 7, marks: {5: 90.0, 6: 80.0, 7: 80.0, 8: 50.0, 9: 80.0, 10: 80.0}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/store-student
+I/flutter (11436): 📥 Data: {success: true, message: Results saved successfully, averageGPA: 5.00, grade: A+, status: PASSED, totalSubjects: 6}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=7
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/7
+I/flutter (11436): 📥 Data: {success: true, data: {schoolClass: {id: 9, name: Class Five}, exam: {id: 7, name: বার্ষিক পরীক্ষা}, students: [{key: 39|7, student_name: Mobile student 2, roll_no: 22, avatar_url: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, total_marks: 460, average_gpa: 5.00, grade: A+, status: PASSED, is_public: false}]}}
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/results/publish
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {items: [9|7], action: publish, scope: class}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/publish
+I/flutter (11436): 📥 Data: {success: true, message: Results for 1 class(es) published successfully., redirect_to: null}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/7
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/7
+I/flutter (11436): 📥 Data: {success: true, data: {schoolClass: {id: 9, name: Class Five}, exam: {id: 7, name: বার্ষিক পরীক্ষা}, students: [{key: 39|7, student_name: Mobile student 2, roll_no: 22, avatar_url: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, total_marks: 460, average_gpa: 5.00, grade: A+, status: PASSED, is_public: true}]}}
+[GoRouter] popping /admin
+[GoRouter] restoring /admin
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 384 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/exams
+I/flutter (11436): 📥 Data: {success: true, data: {exams: {current_page: 1, data: [{id: 8, name: Ediit, is_active: false}, {id: 7, name: বার্ষিক পরীক্ষা, is_active: true}, {id: 5, name: ১ম সাময়িক পরীক্ষা, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/exams?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/exams, per_page: 10, prev_page_url: null, to: 3, total: 3}}}
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes?page=1
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes?page=1
+I/flutter (11436): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {results: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/results, per_page: 15, prev_page_url: null, to: null, total: 0}, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 5, name: ১ম সাময়িক পরীক্ষা}, {id: 7, name: বার্ষিক পরীক্ষা}, {id: 8, name: Ediit}], years: [2025, 2026], filters: {year: 2026, class_id: 10, exam_id: 8, search: }}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/publish-details/10/8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/publish-details/10/8
+I/flutter (11436): 📥 Data: {success: true, data: {schoolClass: {id: 10, name: Class Four}, exam: {id: 8, name: Ediit}, students: []}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/8
+I/flutter (11436): 📥 Data: {success: true, data: {schoolClass: {id: 9, name: Class Five}, exam: {id: 8, name: Ediit}, students: []}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {results: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/results, per_page: 15, prev_page_url: null, to: null, total: 0}, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 5, name: ১ম সাময়িক পরীক্ষা}, {id: 7, name: বার্ষিক পরীক্ষা}, {id: 8, name: Ediit}], years: [2025, 2026], filters: {year: 2026, class_id: 9, exam_id: 8, search: }}}
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+W/OnBackInvokedCallback(11436): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(11436): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InputMethodManager(11436): showSoftInput() view=io.flutter.embedding.android.FlutterView{8c524fc VFE...... .F...... 0,0-720,1504 #1 aid=1073741824} flags=0 reason=SHOW_SOFT_INPUT
+I/AssistStructure(11436): Flattened final assist data: 440 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(11436): The input method toggled cursor monitoring on
+D/InsetsController(11436): show(ime(), fromIme=true)
+D/InsetsController(11436): show(ime(), fromIme=true)
+I/flutter (11436): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/results/store-student
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): 📤 Body: {student_id: 13, class_id: 9, exam_id: 8, marks: {5: 60, 6: 60, 7: 60, 8: 50, 9: 60, 10: 55}}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/store-student
+I/flutter (11436): 📥 Data: {success: true, message: Results saved successfully, averageGPA: 3.67, grade: A−, status: PASSED, totalSubjects: 6}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+D/FlutterJNI(11436): Sending viewport metrics to the engine.
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=10&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {results: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/results?class_id=10&exam_id=8&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/results, per_page: 15, prev_page_url: null, to: null, total: 0}, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 5, name: ১ম সাময়িক পরীক্ষা}, {id: 7, name: বার্ষিক পরীক্ষা}, {id: 8, name: Ediit}], years: [2025, 2026], filters: {year: 2026, class_id: 10, exam_id: 8, search: }}}
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/create?class_id=9&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 7, name: বার্ষিক পরীক্ষা}, {id: 5, name: ১ম সাময়িক পরীক্ষা}], years: [2025, 2026], grades: [{id: 29, name: A+, point: 5, mark_min: 80, mark_max: 100, max_marks: 100, grade_system_id: 5}, {id: 36, name: A+, point: 5, mark_min: 40, mark_max: 50, max_marks: 50, grade_system_id: 6}, {id: 30, name: A, point: 4, mark_min: 70, mark_max: 79, max_marks: 100, grade_system_id: 5}, {id: 37, name: A, point: 4, mark_min: 35, mark_max: 39, max_marks: 50, grade_system_id: 6}, {id: 31, name: A−, point: 3.5, mark_min: 60, mark_max: 69, max_marks: 100, grade_system_id: 5}, {id: 38, name: A−, point: 3.5, mark_min: 30, mark_max: 34, max_marks: 50, grade_system_id: 6}, {id: 32, name: B, point: 3, mark_min: 50, mark_max: 59, max_marks: 100, grade_system_id: 5}, {id: 39, name: B, point: 3, mark_min: 25, mark_max: 29, max_marks:
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8
+I/flutter (11436): 📥 Data: {success: true, data: {results: {current_page: 1, data: [{key: 13-8, student_id: 13, exam_id: 8, student_name: Rakib Hasan, roll_no: 3, avatar_url: null, class_name: Class Five, exam_name: Ediit, total_marks: 345, average_gpa: 3.67, grade: A−, status: PASSED}], first_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8&page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/results?class_id=9&exam_id=8&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/results, per_page: 15, prev_page_url: null, to: 1, total: 1}, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], exams: [{id: 5, name: ১ম সাময়িক পরী
+I/flutter (11436): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/8
+I/flutter (11436): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (11436): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/results/publish-details/9/8
+I/flutter (11436): 📥 Data: {success: true, data: {schoolClass: {id: 9, name: Class Five}, exam: {id: 8, name: Ediit}, students: [{key: 13|8, student_name: Rakib Hasan, roll_no: 3, avatar_url: null, total_marks: 345, average_gpa: 3.67, grade: A−, status: PASSED, is_public: false}]}}

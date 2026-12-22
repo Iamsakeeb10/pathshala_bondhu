@@ -273,6 +273,7 @@ class AdminAsyncBody extends StatelessWidget {
   final Widget child;
   final VoidCallback? onClearFilters;
   final bool filteredEmpty;
+  final Widget? loadingWidget;
 
   const AdminAsyncBody({
     super.key,
@@ -287,16 +288,18 @@ class AdminAsyncBody extends StatelessWidget {
     this.emptyIcon = Icons.inbox_outlined,
     this.onClearFilters,
     this.filteredEmpty = false,
+    this.loadingWidget,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     if (loading && !hasData) {
-      return Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-        child: LoadingShimmer.list(),
-      );
+      return loadingWidget ??
+          Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+            child: LoadingShimmer.list(),
+          );
     }
     if (forbidden && !hasData) {
       return AdminForbiddenState(message: error);

@@ -290,9 +290,16 @@ class ApiEndpoints {
 
   /// Admin exams and results
   static const String adminExams = '/admin/exams';
+  static const String adminExamsCreateOptions = '/admin/exams/create';
   static String adminExam(String id) => '/admin/exams/$id';
+  static String adminExamEditOptions(String id) => '/admin/exams/$id/edit';
   static const String adminAcademicExams = '/admin/academic/exams';
+  static const String adminAcademicExamsCreateOptions =
+      '/admin/academic/exams/create';
   static String adminAcademicExam(String id) => '/admin/academic/exams/$id';
+  static String adminAcademicExamEditOptions(String id) =>
+      '/admin/academic/exams/$id/edit';
+  static const String adminAcademicSemesters = '/admin/academic/semesters';
   static const String adminResults = '/admin/results';
   static const String adminResultCreateOptions = '/admin/results/create';
   static const String adminResultStoreStudent = '/admin/results/store-student';

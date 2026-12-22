@@ -210,7 +210,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         ),
-        builder: (_) => AdminAsyncSheet<List<AdminSubjectMark>>(
+        builder: (_) => AdminAsyncSheet<AdminStudentResult>(
           load: () =>
               service.getStudentResult(studentId: student.id, examId: exam.id),
           closeOnError: true,
@@ -221,12 +221,12 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
               localizeAdminError(context, adminErrorText(error)),
             );
           },
-          builder: (sheetContext, marks) => _ProfileBottomSheetFrame(
+          builder: (sheetContext, result) => _ProfileBottomSheetFrame(
             title: l10n.translate('admin_student_result'),
             subtitle: exam.name.trim().isEmpty ? null : exam.name.trim(),
             icon: Icons.leaderboard_outlined,
             children: [
-              if (marks.isEmpty)
+              if (result.subjects.isEmpty)
                 AdminFormCard(
                   children: [
                     Text(
@@ -238,10 +238,41 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
                     ),
                   ],
                 )
-              else
+              else ...[
+                AdminFormCard(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _resultSummary(
+                            sheetContext,
+                            l10n.translate('admin_total_marks'),
+                            result.total?.toString() ?? '—',
+                          ),
+                        ),
+                        Expanded(
+                          child: _resultSummary(
+                            sheetContext,
+                            l10n.translate('admin_gpa'),
+                            result.gpa?.toString() ?? '—',
+                          ),
+                        ),
+                        Expanded(
+                          child: _resultSummary(
+                            sheetContext,
+                            l10n.translate('admin_grade'),
+                            (result.grade ?? '').trim().isEmpty
+                                ? '—'
+                                : result.grade!.trim(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
                 AppGroupedCard(
                   children: [
-                    for (final mark in marks)
+                    for (final mark in result.subjects)
                       AppListRow(
                         icon: Icons.menu_book_outlined,
                         title: mark.subjectName.isEmpty
@@ -277,10 +308,36 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
                       ),
                   ],
                 ),
+              ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _resultSummary(BuildContext context, String label, String value) {
+    return Column(
+      children: [
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 15.sp,
+            fontWeight: FontWeight.w700,
+            color: AppColors.inkOf(context),
+          ),
+        ),
+        SizedBox(height: 2.h),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 11.sp, color: AppColors.mutedOf(context)),
+        ),
+      ],
     );
   }
 

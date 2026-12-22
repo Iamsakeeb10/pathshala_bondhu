@@ -1,3 +1,4 @@
+import 'admin_daily_work.dart';
 import 'admin_form_models.dart';
 import 'admin_json.dart';
 
@@ -181,6 +182,7 @@ class AdminExam {
   final String name;
   final bool isActive;
   final String? semesterId;
+  final String? semesterName;
   final Map<String, dynamic> raw;
 
   const AdminExam({
@@ -188,18 +190,92 @@ class AdminExam {
     required this.name,
     this.isActive = true,
     this.semesterId,
+    this.semesterName,
     this.raw = const {},
   });
 
   factory AdminExam.fromJson(Map<String, dynamic> json) {
+    final semester = json['semester'] is Map
+        ? AdminJson.map(json['semester'])
+        : const <String, dynamic>{};
     return AdminExam(
       id: AdminJson.idOf(json),
       name: AdminJson.firstString(json, const ['name', 'title']) ?? '',
       isActive: json.containsKey('is_active')
           ? AdminJson.boolean(json['is_active'])
           : true,
-      semesterId: AdminJson.firstString(json, const ['semester_id']),
+      semesterId:
+          AdminJson.firstString(json, const ['semester_id']) ??
+          AdminJson.idOf(semester),
+      semesterName:
+          AdminJson.firstString(json, const ['semester_name']) ??
+          AdminJson.firstString(semester, const ['name', 'title']),
       raw: json,
+    );
+  }
+}
+
+class AdminExamOptions {
+  final List<AdminOption> semesters;
+  final String? semesterId;
+  final bool isActive;
+  final Map<String, dynamic> raw;
+
+  const AdminExamOptions({
+    this.semesters = const [],
+    this.semesterId,
+    this.isActive = true,
+    this.raw = const {},
+  });
+
+  factory AdminExamOptions.fromPayload(dynamic payload) {
+    final root = adminPayloadMap(payload);
+    Map<String, dynamic>? candidate;
+    for (final key in const [
+      'exam',
+      'academicExam',
+      'academic_exam',
+      'current',
+      'prefill',
+      'record',
+    ]) {
+      final value = root[key];
+      if (value is Map) {
+        candidate = AdminJson.map(value);
+        break;
+      }
+    }
+    final current = candidate ?? root;
+    List<AdminOption> semesters = const [];
+    final optionsMap = root['options'] is Map
+        ? AdminJson.map(root['options'])
+        : const <String, dynamic>{};
+    final candidates = <dynamic>[
+      root['semesters'],
+      root['semester_list'],
+      root['academic_semesters'],
+      optionsMap['semesters'],
+      optionsMap['semester_list'],
+    ];
+    for (final value in candidates) {
+      if (value == null) continue;
+      final parsed = AdminOption.listFrom(
+        value,
+      ).where((item) => item.id.isNotEmpty).toList(growable: false);
+      if (parsed.isNotEmpty) {
+        semesters = parsed;
+        break;
+      }
+    }
+    return AdminExamOptions(
+      semesters: semesters,
+      semesterId:
+          AdminJson.firstString(current, const ['semester_id']) ??
+          AdminJson.idOf(current['semester']),
+      isActive: current.containsKey('is_active')
+          ? AdminJson.boolean(current['is_active'])
+          : true,
+      raw: root,
     );
   }
 }
@@ -214,6 +290,8 @@ class AdminResultRow {
   final num? gpa;
   final num? total;
   final int? position;
+  final String? status;
+  final bool? isPublic;
   final Map<String, dynamic> raw;
 
   const AdminResultRow({
@@ -226,6 +304,8 @@ class AdminResultRow {
     this.gpa,
     this.total,
     this.position,
+    this.status,
+    this.isPublic,
     this.raw = const {},
   });
 
@@ -234,27 +314,42 @@ class AdminResultRow {
         ? AdminJson.map(json['student'])
         : const <String, dynamic>{};
     final merged = {...student, ...json};
+    final key = AdminJson.string(json['key']) ?? '';
+    final keyStudentId = key.contains('|')
+        ? key.split('|').first.trim()
+        : (key.contains('-') ? key.split('-').first.trim() : '');
+    final rawPublic = merged['is_public'] ?? merged['published'];
     return AdminResultRow(
       id: AdminJson.idOf(json),
       studentId:
           AdminJson.firstString(json, const ['student_id']) ??
           AdminJson.firstString(student, const ['id', 'student_id']) ??
+          (keyStudentId.isNotEmpty ? keyStudentId : null) ??
           AdminJson.firstString(json, const ['id']) ??
           '',
       studentName:
-          AdminJson.firstString(merged, const ['student_name', 'name']) ?? '',
+          AdminJson.firstString(merged, const [
+            'student_name',
+            'name',
+            'student',
+          ]) ??
+          '',
       rollNo: AdminJson.firstString(merged, const ['roll_no', 'roll']),
       marks: AdminJson.number(
         merged['marks'] ?? merged['mark'] ?? merged['obtained_marks'],
       ),
       grade: AdminJson.firstString(merged, const ['grade']),
-      gpa: AdminJson.number(merged['gpa']),
+      gpa: AdminJson.number(
+        merged['gpa'] ?? merged['average_gpa'] ?? merged['avg_gpa'],
+      ),
       total: AdminJson.number(
         merged['total'] ?? merged['total_marks'] ?? merged['total_obtained'],
       ),
       position: AdminJson.integer(
         merged['position'] ?? merged['rank'] ?? merged['merit_position'],
       ),
+      status: AdminJson.firstString(merged, const ['status', 'result_status']),
+      isPublic: rawPublic == null ? null : AdminJson.boolean(rawPublic),
       raw: merged,
     );
   }
@@ -288,18 +383,92 @@ class AdminSubjectMark {
       resultId: AdminJson.firstString(json, const [
         'result_id',
         'student_result_id',
-        'id',
       ]),
       subjectId:
           AdminJson.firstString(merged, const ['subject_id', 'id']) ?? '',
       subjectName:
-          AdminJson.firstString(merged, const ['subject_name', 'name']) ?? '',
+          AdminJson.firstString(merged, const [
+            'subject_name',
+            'name',
+            'subject',
+          ]) ??
+          '',
       marks: AdminJson.number(
         merged['marks'] ?? merged['mark'] ?? merged['obtained_marks'],
       ),
       grade: AdminJson.firstString(merged, const ['grade']),
       gpa: AdminJson.number(merged['gpa']),
       raw: merged,
+    );
+  }
+}
+
+class AdminStudentResult {
+  final String studentName;
+  final String? rollNo;
+  final String? className;
+  final String? examName;
+  final num? total;
+  final num? gpa;
+  final String? grade;
+  final String? status;
+  final List<AdminSubjectMark> subjects;
+  final Map<String, dynamic> raw;
+
+  const AdminStudentResult({
+    this.studentName = '',
+    this.rollNo,
+    this.className,
+    this.examName,
+    this.total,
+    this.gpa,
+    this.grade,
+    this.status,
+    this.subjects = const [],
+    this.raw = const {},
+  });
+
+  factory AdminStudentResult.fromPayload(dynamic payload) {
+    final root = adminPayloadMap(payload);
+    final student = root['student'] is Map
+        ? AdminJson.map(root['student'])
+        : const <String, dynamic>{};
+    final exam = root['exam'] is Map
+        ? AdminJson.map(root['exam'])
+        : const <String, dynamic>{};
+    final collection = adminFindCollection(root, const [
+      'subjects',
+      'marks',
+      'results',
+      'items',
+      'data',
+    ]);
+    return AdminStudentResult(
+      studentName:
+          AdminJson.firstString(student, const ['name', 'student_name']) ??
+          AdminJson.firstString(root, const ['student_name']) ??
+          '',
+      rollNo:
+          AdminJson.firstString(student, const ['roll_no', 'roll']) ??
+          AdminJson.firstString(root, const ['roll_no', 'roll']),
+      className:
+          AdminJson.firstString(student, const ['class', 'class_name']) ??
+          AdminJson.firstString(root, const ['class_name']),
+      examName:
+          AdminJson.firstString(exam, const ['name']) ??
+          (root['exam'] is String ? AdminJson.string(root['exam']) : null) ??
+          AdminJson.firstString(root, const ['exam_name']),
+      total: AdminJson.number(
+        root['total_marks'] ?? root['total'] ?? root['total_obtained'],
+      ),
+      gpa: AdminJson.number(root['gpa'] ?? root['average_gpa']),
+      grade: AdminJson.firstString(root, const ['total_grade', 'grade']),
+      status: AdminJson.firstString(root, const ['status', 'result_status']),
+      subjects: collection
+          .map(AdminSubjectMark.fromJson)
+          .where((mark) => mark.subjectName.isNotEmpty || mark.marks != null)
+          .toList(growable: false),
+      raw: root,
     );
   }
 }

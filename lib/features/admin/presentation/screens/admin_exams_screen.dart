@@ -5,7 +5,9 @@ import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/app_surface_dropdown.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_v1_models.dart';
@@ -70,76 +72,39 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
 
   Future<void> _editExam([AdminExam? exam]) async {
     final l10n = AppLocalizations.of(context)!;
-    final controller = TextEditingController(text: exam?.name ?? '');
-    var isActive = exam?.isActive ?? true;
-    final saved = await guardAdminBottomSheet(
-      () => showModalBottomSheet<bool>(
+    final draft = await guardAdminBottomSheet(
+      () => showModalBottomSheet<_ExamDraft>(
         context: context,
         isScrollControlled: true,
-        builder: (sheetContext) => StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.fromLTRB(
-                16.w,
-                16.h,
-                16.w,
-                MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.translate(
-                      exam == null ? 'admin_new_exam' : 'admin_edit_exam',
-                    ),
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(sheetContext),
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: l10n.translate('admin_exam_name'),
-                    ),
-                  ),
-                  if (exam != null) ...[
-                    SizedBox(height: 8.h),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(l10n.translate('admin_active')),
-                      value: isActive,
-                      onChanged: (value) =>
-                          setSheetState(() => isActive = value),
-                    ),
-                  ],
-                  SizedBox(height: 16.h),
-                  FilledButton(
-                    onPressed: () {
-                      if (controller.text.trim().isEmpty) return;
-                      Navigator.of(sheetContext).pop(true);
-                    },
-                    child: Text(l10n.translate('save')),
-                  ),
-                ],
-              ),
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        builder: (_) => AdminAsyncSheet<AdminExamOptions>(
+          load: () => _service.getExamFormOptions(exam?.id),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
             );
           },
+          builder: (_, options) => _ExamFormSheet(exam: exam, options: options),
         ),
       ),
     );
-    final name = controller.text.trim();
-    controller.dispose();
-    if (saved != true || !mounted) return;
+    if (draft == null || !mounted) return;
     try {
       if (exam == null) {
-        await _service.createExam(name);
+        await _service.createExam(draft.name, semesterId: draft.semesterId);
       } else {
-        await _service.updateExam(exam.id, name: name, isActive: isActive);
+        await _service.updateExam(
+          exam.id,
+          name: draft.name,
+          isActive: draft.isActive,
+          semesterId: draft.semesterId,
+        );
       }
       if (!mounted) return;
       showAdminSnack(
@@ -172,6 +137,13 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
     await _load();
   }
 
+  String? _examSubtitle(AdminExam exam, AppLocalizations l10n) {
+    if (!exam.isActive) return l10n.translate('admin_inactive');
+    final semester = (exam.semesterName ?? '').trim();
+    if (semester.isNotEmpty) return semester;
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -188,7 +160,10 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
           : null,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('admin_exams_results')),
+          CustomAppBar(
+            title: l10n.translate('admin_exams_results'),
+            subtitle: l10n.translate('admin_exams_subtitle'),
+          ),
           Expanded(
             child: AdminAsyncBody(
               loading: _loading,
@@ -199,6 +174,7 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
               emptyMessage: l10n.translate('admin_no_exams'),
               emptyIcon: Icons.fact_check_outlined,
               onRetry: _load,
+              loadingWidget: const _ExamsShimmer(),
               child: AppRefreshable(
                 onRefresh: _load,
                 child: ListView(
@@ -213,24 +189,44 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
                           onRetry: _load,
                         ),
                       ),
+                    _examsSummary(l10n),
+                    SizedBox(height: 12.h),
                     AppGroupedCard(
                       children: [
                         for (final exam in _exams)
                           AppListRow(
                             icon: Icons.fact_check_outlined,
+                            iconColor: exam.isActive
+                                ? AppColors.primary
+                                : AppColors.mutedOf(context),
                             title: exam.name.isEmpty
                                 ? l10n.translate('not_available')
                                 : exam.name,
-                            subtitle: exam.isActive
-                                ? null
-                                : l10n.translate('admin_inactive'),
-                            trailing: canEdit
-                                ? IconButton(
+                            subtitle: _examSubtitle(exam, l10n),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!exam.isActive)
+                                  Padding(
+                                    padding: EdgeInsets.only(right: 8.w),
+                                    child: AppStatusChip(
+                                      label: l10n.translate('admin_inactive'),
+                                      positive: false,
+                                    ),
+                                  ),
+                                if (canEdit)
+                                  IconButton(
                                     tooltip: l10n.translate('admin_edit_exam'),
                                     onPressed: () => _editExam(exam),
                                     icon: const Icon(Icons.edit_outlined),
                                   )
-                                : null,
+                                else
+                                  Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: AppColors.mutedOf(context),
+                                  ),
+                              ],
+                            ),
                             onTap: () => _openResults(exam),
                           ),
                       ],
@@ -241,6 +237,265 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _examsSummary(AppLocalizations l10n) {
+    final activeCount = _exams.where((exam) => exam.isActive).length;
+    return AdminFormCard(
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 44.w,
+              height: 44.w,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(
+                Icons.fact_check_outlined,
+                size: 22.sp,
+                color: AppColors.primary,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.translate('admin_exams_results'),
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    '${l10n.translate('admin_active')}: $activeCount/${_exams.length}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: AppColors.mutedOf(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ExamsShimmer extends StatelessWidget {
+  const _ExamsShimmer();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+      children: [
+        LoadingShimmer(height: 76.h, width: double.infinity),
+        SizedBox(height: 12.h),
+        for (var i = 0; i < 5; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: 10.h),
+            child: Container(
+              padding: EdgeInsets.all(14.w),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceOf(context),
+                borderRadius: BorderRadius.circular(16.r),
+                border: Border.all(color: AppColors.borderOf(context)),
+              ),
+              child: Row(
+                children: [
+                  LoadingShimmer(
+                    width: 40.w,
+                    height: 40.w,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        LoadingShimmer(height: 16.h, width: 150.w),
+                        SizedBox(height: 8.h),
+                        LoadingShimmer(height: 12.h, width: 90.w),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  LoadingShimmer(
+                    width: 20.w,
+                    height: 20.w,
+                    borderRadius: BorderRadius.circular(6.r),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ExamDraft {
+  final String name;
+  final bool isActive;
+  final String? semesterId;
+
+  const _ExamDraft({
+    required this.name,
+    required this.isActive,
+    this.semesterId,
+  });
+}
+
+class _ExamFormSheet extends StatefulWidget {
+  final AdminExam? exam;
+  final AdminExamOptions options;
+
+  const _ExamFormSheet({this.exam, required this.options});
+
+  @override
+  State<_ExamFormSheet> createState() => _ExamFormSheetState();
+}
+
+class _ExamFormSheetState extends State<_ExamFormSheet> {
+  late final TextEditingController _controller;
+  late bool _isActive;
+  String? _semesterId;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.exam?.name ?? '');
+    _isActive = widget.exam?.isActive ?? widget.options.isActive;
+    final semesterId = widget.options.semesterId ?? widget.exam?.semesterId;
+    _semesterId =
+        semesterId != null &&
+            widget.options.semesters.any((option) => option.id == semesterId)
+        ? semesterId
+        : null;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final viewInsets = MediaQuery.of(context).viewInsets.bottom;
+    final semesters = widget.options.semesters;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40.w,
+                  height: 4.h,
+                  decoration: BoxDecoration(
+                    color: AppColors.borderOf(context),
+                    borderRadius: BorderRadius.circular(2.r),
+                  ),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              Text(
+                l10n.translate(
+                  widget.exam == null ? 'admin_new_exam' : 'admin_edit_exam',
+                ),
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.inkOf(context),
+                ),
+              ),
+              SizedBox(height: 16.h),
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_exam_name'),
+                ),
+              ),
+              if (semesters.isNotEmpty) ...[
+                SizedBox(height: 14.h),
+                AdminLabeledField(
+                  label: l10n.translate('admin_exam_semester'),
+                  child: AppSurfaceDropdown<String>(
+                    value: _semesterId ?? '',
+                    hint: l10n.translate('admin_no_semester'),
+                    items: [
+                      DropdownMenuItem(
+                        value: '',
+                        child: Text(
+                          l10n.translate('admin_no_semester'),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      for (final option in semesters)
+                        DropdownMenuItem(
+                          value: option.id,
+                          child: Text(
+                            option.label.isEmpty ? option.id : option.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) {
+                      final normalized = (value ?? '').trim();
+                      setState(() {
+                        _semesterId = normalized.isEmpty ? null : normalized;
+                      });
+                    },
+                  ),
+                ),
+              ],
+              if (widget.exam != null) ...[
+                SizedBox(height: 8.h),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.translate('admin_active')),
+                  value: _isActive,
+                  onChanged: (value) => setState(() => _isActive = value),
+                ),
+              ],
+              SizedBox(height: 20.h),
+              FilledButton(
+                onPressed: () {
+                  final name = _controller.text.trim();
+                  if (name.isEmpty) return;
+                  Navigator.of(context).pop(
+                    _ExamDraft(
+                      name: name,
+                      isActive: _isActive,
+                      semesterId: _semesterId,
+                    ),
+                  );
+                },
+                child: Text(l10n.translate('save')),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

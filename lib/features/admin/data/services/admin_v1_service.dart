@@ -647,36 +647,151 @@ class AdminV1Service {
   // ------------------------------------------------------------------ Exams
 
   Future<List<AdminExam>> getExams() async {
-    final payload = await _api.get(ApiEndpoints.adminExams);
-    return adminFindCollection(payload, const [
-          'exams',
-          'items',
-          'records',
-          'data',
-        ])
-        .map(AdminExam.fromJson)
-        .where((exam) => exam.id.isNotEmpty)
-        .toList(growable: false);
+    final items = <AdminExam>[];
+    final ids = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminExams,
+        queryParameters: {'page': page},
+      );
+      final current =
+          adminFindCollection(payload, const [
+                'exams',
+                'items',
+                'records',
+                'data',
+              ])
+              .map(AdminExam.fromJson)
+              .where((exam) => exam.id.isNotEmpty)
+              .toList(growable: false);
+      var added = false;
+      for (final exam in current) {
+        if (ids.add(exam.id)) {
+          items.add(exam);
+          added = true;
+        }
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
   }
 
-  Future<AdminMutationResult> createExam(String name) async {
-    final payload = await _api.postJson(
-      ApiEndpoints.adminExams,
-      data: {'name': name.trim()},
-    );
-    return AdminMutationResult.fromJson(payload);
+  Future<List<AdminOption>> getSemesters() async {
+    try {
+      final payload = await _api.get(ApiEndpoints.adminAcademicSemesters);
+      return adminOptionsFrom(payload, const [
+        'semesters',
+        'items',
+        'records',
+        'data',
+      ]);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<AdminExamOptions> getExamFormOptions(String? examId) async {
+    dynamic payload;
+    try {
+      payload = await _api.get(
+        examId == null
+            ? ApiEndpoints.adminAcademicExamsCreateOptions
+            : ApiEndpoints.adminAcademicExamEditOptions(examId),
+      );
+    } on ApiException catch (error) {
+      if (!_shouldUseLegacyExamEndpoint(error)) rethrow;
+      payload = await _api.get(
+        examId == null
+            ? ApiEndpoints.adminExamsCreateOptions
+            : ApiEndpoints.adminExamEditOptions(examId),
+      );
+    }
+    var options = AdminExamOptions.fromPayload(payload);
+    if (options.semesters.isEmpty) {
+      final semesters = await getSemesters();
+      if (semesters.isNotEmpty) {
+        options = AdminExamOptions(
+          semesters: semesters,
+          semesterId: options.semesterId,
+          isActive: options.isActive,
+          raw: options.raw,
+        );
+      }
+    }
+    return options;
+  }
+
+  Future<AdminMutationResult> createExam(
+    String name, {
+    String? semesterId,
+  }) async {
+    final hasSemester = (semesterId ?? '').trim().isNotEmpty;
+    if (!hasSemester) {
+      final payload = await _api.postJson(
+        ApiEndpoints.adminExams,
+        data: {'name': name.trim()},
+      );
+      return AdminMutationResult.fromJson(payload);
+    }
+    final data = <String, dynamic>{
+      'name': name.trim(),
+      'semester_id': _idValue(semesterId!.trim()),
+    };
+    try {
+      final payload = await _api.postJson(
+        ApiEndpoints.adminAcademicExams,
+        data: data,
+      );
+      return AdminMutationResult.fromJson(payload);
+    } on ApiException catch (error) {
+      if (!_shouldUseLegacyExamEndpoint(error)) rethrow;
+      final payload = await _api.postJson(
+        ApiEndpoints.adminExams,
+        data: {'name': name.trim()},
+      );
+      return AdminMutationResult.fromJson(payload);
+    }
   }
 
   Future<AdminMutationResult> updateExam(
     String id, {
     required String name,
     bool? isActive,
+    String? semesterId,
   }) async {
-    final payload = await _api.putJson(
-      ApiEndpoints.adminExam(id),
-      data: {'name': name.trim(), if (isActive != null) 'is_active': isActive},
-    );
-    return AdminMutationResult.fromJson(payload);
+    final data = <String, dynamic>{
+      'name': name.trim(),
+      if (isActive != null) 'is_active': isActive,
+      if ((semesterId ?? '').isNotEmpty)
+        'semester_id': _idValue(semesterId!.trim()),
+    };
+    try {
+      final payload = await _api.putJson(
+        ApiEndpoints.adminAcademicExam(id),
+        data: data,
+      );
+      return AdminMutationResult.fromJson(payload);
+    } on ApiException catch (error) {
+      if (!_shouldUseLegacyExamEndpoint(error)) rethrow;
+      final payload = await _api.putJson(
+        ApiEndpoints.adminExam(id),
+        data: {
+          'name': name.trim(),
+          if (isActive != null) 'is_active': isActive,
+        },
+      );
+      return AdminMutationResult.fromJson(payload);
+    }
+  }
+
+  static bool _shouldUseLegacyExamEndpoint(ApiException error) {
+    return error.kind == ApiErrorKind.notFound || error.statusCode == 405;
   }
 
   // ------------------------------------------------------------------ Results
@@ -749,61 +864,101 @@ class AdminV1Service {
     String? examId,
     int? year,
   }) async {
-    final payload = await _api.get(
-      ApiEndpoints.adminResults,
-      queryParameters: {
-        if ((classId ?? '').isNotEmpty) 'class_id': classId,
-        if ((examId ?? '').isNotEmpty) 'exam_id': examId,
-        if (year != null) 'year': year,
-      },
-    );
-    return adminFindCollection(payload, const [
-          'results',
-          'students',
-          'items',
-          'records',
-          'data',
-        ])
-        .map(AdminResultRow.fromJson)
-        .where((row) => row.studentName.isNotEmpty || row.studentId.isNotEmpty)
-        .toList(growable: false);
+    final items = <AdminResultRow>[];
+    final seen = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminResults,
+        queryParameters: {
+          'page': page,
+          if ((classId ?? '').isNotEmpty) 'class_id': classId,
+          if ((examId ?? '').isNotEmpty) 'exam_id': examId,
+          if (year != null) 'year': year,
+        },
+      );
+      final current =
+          adminFindCollection(payload, const [
+                'results',
+                'students',
+                'items',
+                'records',
+                'data',
+              ])
+              .map(AdminResultRow.fromJson)
+              .where(
+                (row) => row.studentName.isNotEmpty || row.studentId.isNotEmpty,
+              )
+              .toList(growable: false);
+      var added = false;
+      for (var i = 0; i < current.length; i++) {
+        final row = current[i];
+        final key = row.studentId.isNotEmpty
+            ? row.studentId
+            : '${row.studentName}|${row.rollNo ?? ''}|${row.total ?? ''}|$i';
+        if (seen.add(key)) {
+          items.add(row);
+          added = true;
+        }
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
   }
 
-  Future<List<AdminSubjectMark>> getStudentResult({
+  Future<AdminStudentResult> getStudentResult({
     required String studentId,
     required String examId,
   }) async {
     final payload = await _api.get(
       ApiEndpoints.adminResultDetails(studentId, examId),
     );
-    final root = adminPayloadMap(payload);
-    final subjects = adminFindCollection(root, const [
-      'subjects',
-      'marks',
-      'results',
-      'items',
-      'data',
-    ]);
-    return subjects
-        .map(AdminSubjectMark.fromJson)
-        .where((mark) => mark.subjectName.isNotEmpty || mark.marks != null)
-        .toList(growable: false);
+    return AdminStudentResult.fromPayload(payload);
   }
 
   Future<List<AdminResultRow>> getPublishDetails({
     required String classId,
     required String examId,
   }) async {
-    final payload = await _api.get(
-      ApiEndpoints.adminResultsPublishDetails(classId, examId),
-    );
-    return adminFindCollection(payload, const [
-      'students',
-      'results',
-      'items',
-      'records',
-      'data',
-    ]).map(AdminResultRow.fromJson).toList(growable: false);
+    final items = <AdminResultRow>[];
+    final seen = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminResultsPublishDetails(classId, examId),
+        queryParameters: {'page': page},
+      );
+      final current = adminFindCollection(payload, const [
+        'students',
+        'results',
+        'items',
+        'records',
+        'data',
+      ]).map(AdminResultRow.fromJson).toList(growable: false);
+      var added = false;
+      for (var i = 0; i < current.length; i++) {
+        final row = current[i];
+        final key = row.studentId.isNotEmpty
+            ? row.studentId
+            : '${row.studentName}|${row.rollNo ?? ''}|$i';
+        if (seen.add(key)) {
+          items.add(row);
+          added = true;
+        }
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
   }
 
   Future<AdminMutationResult> publish({
@@ -1015,11 +1170,13 @@ class AdminResultSheet {
   final List<AdminOption> students;
   final List<AdminOption> subjects;
   final List<AdminResultRow> existing;
+  final List<AdminOption> years;
 
   const AdminResultSheet({
     this.students = const [],
     this.subjects = const [],
     this.existing = const [],
+    this.years = const [],
   });
 
   factory AdminResultSheet.fromPayload(dynamic payload) {
@@ -1041,6 +1198,9 @@ class AdminResultSheet {
         'existing',
         'items',
       ]).map(AdminResultRow.fromJson).toList(growable: false),
+      years: AdminOption.listFrom(
+        root['years'],
+      ).where((item) => item.id.isNotEmpty).toList(growable: false),
     );
   }
 }
