@@ -1677,7 +1677,9 @@ class _OtherReceiptTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      receipt.studentName ?? '—',
+                      (receipt.studentName ?? '').trim().isEmpty
+                          ? '—'
+                          : receipt.studentName!.trim(),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
@@ -1714,7 +1716,7 @@ class _OtherReceiptTile extends StatelessWidget {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    '${receipt.feeLines.length} ${l10n.translate('admin_fee_items')}',
+                    '${receipt.feeItemCount} ${l10n.translate('admin_fee_items')}',
                     style: TextStyle(
                       fontSize: 11.sp,
                       color: AppColors.mutedOf(context),

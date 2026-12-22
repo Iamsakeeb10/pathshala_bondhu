@@ -60,6 +60,7 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
   final List<_FeeLineDraft> _lines = [];
   List<AdminOption> _students = const [];
   bool _prefilled = false;
+  bool _isReady = false;
   bool _linesUnavailable = false;
   Map<String, List<String>> _fieldErrors = const {};
 
@@ -102,7 +103,21 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
     if (!mounted) return;
     await _provider.initialize();
     if (!mounted) return;
-    await _applyPrefill();
+    try {
+      await _applyPrefill();
+    } catch (_) {
+      // Keep the form usable with an empty fee line when prefill fails.
+    } finally {
+      _markReady();
+    }
+  }
+
+  void _markReady() {
+    if (!mounted || _isReady) return;
+    setState(() {
+      if (_lines.isEmpty) _lines.add(_FeeLineDraft());
+      _isReady = true;
+    });
   }
 
   String? _stringValue(dynamic value) {
@@ -160,6 +175,7 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
       _studentId = studentId;
       _date = _isoDate(date) ?? _date;
       _students = options?.students ?? const [];
+      _isReady = true;
     });
 
     if (classId != null && classId.isNotEmpty) {
@@ -173,10 +189,11 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
   String? _isoDate(String? value) {
     if (value == null || value.trim().isEmpty) return null;
     final parsed = DateTime.tryParse(value.trim());
-    if (parsed == null)
+    if (parsed == null) {
       return value.trim().length >= 10
           ? value.trim().substring(0, 10)
           : value.trim();
+    }
     return adminIsoDate(parsed);
   }
 
@@ -186,8 +203,14 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
     final records = <AdminOtherFeeReceipt>[];
     if (existing != null) records.add(existing);
     final detail = _provider.existing;
-    if (detail != null && !records.any((record) => record.id == detail.id)) {
-      records.add(detail);
+    if (detail != null) {
+      final index = records.indexWhere((record) => record.id == detail.id);
+      if (index == -1) {
+        records.add(detail);
+      } else if (records[index].feeLines.isEmpty &&
+          detail.feeLines.isNotEmpty) {
+        records[index] = detail;
+      }
     }
     final target = existing ?? detail;
     if (target == null) return null;
@@ -486,11 +509,22 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
                                 l10n.translate('admin_unexpected_error'),
                           ),
                           onRetry: () async {
-                            _prefilled = false;
+                            setState(() {
+                              _prefilled = false;
+                              _isReady = false;
+                            });
                             await provider.retry();
-                            await _applyPrefill();
+                            try {
+                              await _applyPrefill();
+                            } catch (_) {
+                              // Keep the form usable with an empty fee line.
+                            } finally {
+                              _markReady();
+                            }
                           },
                         )
+                      : !_isReady
+                      ? Center(child: LoadingShimmer.list())
                       : !canAdd
                       ? EmptyState(
                           icon: Icons.lock_outline,
@@ -600,97 +634,120 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
                     style: TextStyle(fontSize: 12.sp, color: AppColors.error),
                   ),
                 ),
-              SizedBox(height: 16.h),
-              AdminLabeledField(
-                label: l10n.translate('admin_fee_items'),
-                child: Column(
-                  children: [
-                    for (var index = 0; index < _lines.length; index++)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: 12.h),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: AdminFormDropdown<String>(
-                                label: l10n.translate('admin_fee_type'),
-                                value: _lines[index].feeTypeId,
-                                hint: l10n.translate('admin_fee_type'),
-                                items: feeTypes
-                                    .map(
-                                      (option) => DropdownMenuItem<String>(
-                                        value: option.id,
-                                        child: Text(
-                                          option.label,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
+              SizedBox(height: 20.h),
+              Row(
+                children: [
+                  Icon(
+                    Icons.receipt_long_outlined,
+                    size: 18.sp,
+                    color: AppColors.primary,
+                  ),
+                  SizedBox(width: 8.w),
+                  Text(
+                    l10n.translate('admin_fee_items'),
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Divider(
+                      height: 1,
+                      color: AppColors.borderOf(context),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 12.h),
+              Column(
+                children: [
+                  for (var index = 0; index < _lines.length; index++)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 12.h),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: AdminFormDropdown<String>(
+                              label: l10n.translate('admin_fee_type'),
+                              value: _lines[index].feeTypeId,
+                              hint: l10n.translate('admin_fee_type'),
+                              items: feeTypes
+                                  .map(
+                                    (option) => DropdownMenuItem<String>(
+                                      value: option.id,
+                                      child: Text(
+                                        option.label,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    )
-                                    .toList(growable: false),
-                                onChanged: (value) => setState(
-                                  () => _lines[index].feeTypeId = value,
-                                ),
-                                validator: (value) =>
-                                    _serverError('fees.$index.fee_type_id') ??
-                                    (value == null || value.isEmpty
-                                        ? l10n.translate(
-                                            'admin_fee_type_required',
-                                          )
-                                        : null),
-                              ),
-                            ),
-                            SizedBox(width: 8.w),
-                            SizedBox(
-                              width: 120.w,
-                              child: CustomTextField(
-                                label: l10n.translate('admin_amount'),
-                                controller: _lines[index].amountController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                      decimal: true,
                                     ),
-                                validator: (value) {
-                                  final server = _serverError(
-                                    'fees.$index.amount',
-                                  );
-                                  if (server != null) return server;
-                                  final amount = num.tryParse(
-                                    (value ?? '').replaceAll(',', '').trim(),
-                                  );
-                                  if (amount == null || amount < 0) {
-                                    return l10n.translate(
-                                      'admin_amount_required',
-                                    );
-                                  }
-                                  return null;
-                                },
+                                  )
+                                  .toList(growable: false),
+                              onChanged: (value) => setState(
+                                () => _lines[index].feeTypeId = value,
                               ),
+                              validator: (value) =>
+                                  _serverError('fees.$index.fee_type_id') ??
+                                  (value == null || value.isEmpty
+                                      ? l10n.translate(
+                                          'admin_fee_type_required',
+                                        )
+                                      : null),
                             ),
-                            if (_lines.length > 1)
-                              IconButton(
-                                tooltip: l10n.translate('admin_remove'),
-                                icon: const Icon(Icons.remove_circle_outline),
-                                onPressed: () {
-                                  final removed = _lines.removeAt(index);
-                                  removed.amountController.dispose();
-                                  setState(() {});
-                                },
-                              ),
-                          ],
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: () {
-                          setState(() => _lines.add(_FeeLineDraft()));
-                        },
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(l10n.translate('admin_add_fee_line')),
+                          ),
+                          SizedBox(width: 8.w),
+                          SizedBox(
+                            width: 120.w,
+                            child: CustomTextField(
+                              label: l10n.translate('admin_amount'),
+                              controller: _lines[index].amountController,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              validator: (value) {
+                                final server = _serverError(
+                                  'fees.$index.amount',
+                                );
+                                if (server != null) return server;
+                                final amount = num.tryParse(
+                                  (value ?? '').replaceAll(',', '').trim(),
+                                );
+                                if (amount == null || amount < 0) {
+                                  return l10n.translate(
+                                    'admin_amount_required',
+                                  );
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          if (_lines.length > 1)
+                            IconButton(
+                              tooltip: l10n.translate('admin_remove'),
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () {
+                                final removed = _lines.removeAt(index);
+                                removed.amountController.dispose();
+                                setState(() {});
+                              },
+                            ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () {
+                        setState(() => _lines.add(_FeeLineDraft()));
+                      },
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(l10n.translate('admin_add_fee_line')),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
