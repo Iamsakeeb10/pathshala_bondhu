@@ -127,7 +127,11 @@ class AdminMonthlyFee {
             'student_name',
             'full_name',
           ]) ??
-          AdminJson.firstString(userRaw, const ['name']),
+          AdminJson.firstString(userRaw, const ['name']) ??
+          (rawFee['student'] is String &&
+                  (rawFee['student'] as String).trim().isNotEmpty
+              ? (rawFee['student'] as String).trim()
+              : null),
       classId:
           AdminJson.firstString(rawFee, const [
             'class_id',
@@ -221,6 +225,7 @@ class AdminMonthlyFee {
     final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
     for (final key in const [
       'monthly_fees',
+      'monthlyFees',
       'unpaid_fees',
       'unpaid_monthly_fees',
       'dues',
@@ -243,6 +248,7 @@ class AdminMonthlyFee {
           'data',
           'items',
           'monthly_fees',
+          'monthlyFees',
           'unpaid_fees',
           'dues',
           'records',
@@ -355,6 +361,10 @@ class AdminMonthlyFeePage {
     if (data is Map) {
       final map = AdminJson.map(data);
       for (final key in const ['meta', 'pagination']) {
+        final value = map[key];
+        if (value is Map) return AdminJson.map(value);
+      }
+      for (final key in const ['monthlyFees', 'monthly_fees']) {
         final value = map[key];
         if (value is Map) return AdminJson.map(value);
       }

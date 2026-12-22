@@ -29,6 +29,7 @@ import 'package:pathshala_bondhu/features/admin/providers/admin_session_provider
 import 'package:pathshala_bondhu/features/admin/utils/admin_access_policy.dart';
 import 'package:pathshala_bondhu/features/admin/utils/admin_module_access.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
+import 'package:pathshala_bondhu/shared/utils/app_colors.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -681,15 +682,346 @@ void main() {
     await tester.tap(find.text('February'));
     await tester.tap(find.text('March'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -1600));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -1600),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
     expect(posted, ['January', 'February']);
-    expect(find.textContaining('Saved months: January'), findsOneWidget);
-    expect(find.textContaining('Failed month: February'), findsOneWidget);
-    expect(find.textContaining('Unsent months: March'), findsOneWidget);
+    expect(find.textContaining('January was saved.'), findsOneWidget);
+    expect(find.textContaining('February could not be saved.'), findsOneWidget);
+    expect(find.textContaining('March is still selected.'), findsOneWidget);
+    final message = tester.getTopLeft(
+      find.byKey(const Key('fee-partial-message')),
+    );
+    final months = tester.getTopLeft(
+      find.byKey(const Key('fee-month-January')),
+    );
+    final amount = tester.getTopLeft(find.text('Amount'));
+    expect(message.dy, greaterThan(months.dy));
+    expect(message.dy, lessThan(amount.dy));
+  });
+
+  testWidgets('recorded months are marked and paid months cannot be selected', (
+    tester,
+  ) async {
+    _viewport(tester);
+    final posted = <Map<String, dynamic>>[];
+    final adapter = _RouteAdapter((options) {
+      final path = options.path;
+      if (path.contains('student-report')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'monthly_fees': [
+              {'id': 21, 'month': 'January', 'status': 'paid'},
+              {'id': 22, 'month': 'February', 'status': 'pending'},
+              {'id': 23, 'month': 'March', 'status': 'cancelled'},
+            ],
+          },
+        });
+      }
+      if (path.contains('students-by-class')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': [
+            {'id': 1, 'name': 'Rahim'},
+          ],
+        });
+      }
+      if (path.contains('/create')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 3, 'name': 'Class Three'},
+            ],
+            'students': [
+              {'id': 1, 'name': 'Rahim'},
+            ],
+          },
+        });
+      }
+      if ((options.method == 'POST' || options.method == 'PUT') &&
+          path.contains('/monthly-fees')) {
+        posted.add({
+          'method': options.method,
+          'path': path,
+          'data': Map<String, dynamic>.from(options.data as Map),
+        });
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {'id': 22, 'monthly_fee_id': 22},
+        });
+      }
+      return const _StubResponse(200, {
+        'success': true,
+        'data': {'amount': 1200},
+      });
+    });
+
+    await tester.pumpWidget(
+      _app(
+        AdminFeeCollectScreen(
+          session: _session(),
+          initialClassId: '3',
+          initialStudentId: '1',
+          initialYear: 2026,
+          service: AdminFeesService(dio: _dio(adapter), retryDelays: const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-January')),
+        matching: find.text('Paid'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-February')),
+        matching: find.text('Due'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-March')),
+        matching: find.text('Recorded'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('fee-month-January')));
+    await tester.pump();
+    expect(find.text('This month is already paid.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('fee-month-March')));
+    await tester.pump();
+    expect(find.text('This month already has a fee record.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('fee-month-February')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 month selected'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(posted, hasLength(1));
+    expect(posted.single['method'], 'PUT');
+    expect(posted.single['path'], '/admin/monthly-fees/22');
+    expect((posted.single['data'] as Map)['month'], 'February');
+  });
+
+  testWidgets('paid month from the monthly fee list shows the paid icon', (
+    tester,
+  ) async {
+    _viewport(tester);
+    final adapter = _RouteAdapter((options) {
+      final path = options.path;
+      if (path.contains('student-report')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'message': null,
+          'redirect_to': '/api/v1/admin/monthly-fees',
+        });
+      }
+      if (options.method == 'GET' && path.endsWith('/admin/monthly-fees')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'monthlyFees': {
+              'current_page': 1,
+              'last_page': 1,
+              'data': [
+                {
+                  'id': 18,
+                  'student': 'Mou Rani',
+                  'class': 'Class Four',
+                  'month': 'December',
+                  'payment_year': 2026,
+                  'amount': 400,
+                  'discount': 0,
+                  'status': 'paid',
+                  'paid_date': '2026-12-22',
+                  'before_admission': false,
+                },
+                {
+                  'id': 11,
+                  'student': 'Mim Akter',
+                  'class': 'Class Four',
+                  'month': 'January',
+                  'payment_year': 2026,
+                  'amount': 400,
+                  'discount': 0,
+                  'status': 'paid',
+                  'paid_date': '2026-01-30',
+                },
+              ],
+            },
+          },
+        });
+      }
+      if (path.contains('students-by-class')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': [
+            {'id': 34, 'name': 'Mou Rani'},
+          ],
+        });
+      }
+      if (path.contains('/create')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 3, 'name': 'Class Four'},
+            ],
+            'students': [],
+          },
+        });
+      }
+      return const _StubResponse(200, {
+        'success': true,
+        'data': {'amount': 400},
+      });
+    });
+
+    await tester.pumpWidget(
+      _app(
+        AdminFeeCollectScreen(
+          session: _session(),
+          initialClassId: '3',
+          initialStudentId: '34',
+          initialMonth: 'December',
+          initialYear: 2026,
+          service: AdminFeesService(dio: _dio(adapter), retryDelays: const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-December')),
+        matching: find.text('Paid'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-December')),
+        matching: find.text('Due'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-January')),
+        matching: find.text('Paid'),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-December')),
+        matching: find.byIcon(Icons.check_circle_rounded),
+      ),
+      findsOneWidget,
+    );
+
+    final dueLabel = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const Key('fee-month-November')),
+        matching: find.text('Due'),
+      ),
+    );
+    expect(dueLabel.style?.color, AppColors.error);
+  });
+
+  testWidgets('month validation error appears under the month grid', (
+    tester,
+  ) async {
+    _viewport(tester);
+    final adapter = _RouteAdapter((options) {
+      final path = options.path;
+      if (path.contains('student-report')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {'monthly_fees': []},
+        });
+      }
+      if (path.contains('students-by-class')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': [
+            {'id': 1, 'name': 'Rahim'},
+          ],
+        });
+      }
+      if (path.contains('/create')) {
+        return const _StubResponse(200, {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 3, 'name': 'Class Three'},
+            ],
+            'students': [
+              {'id': 1, 'name': 'Rahim'},
+            ],
+          },
+        });
+      }
+      if (options.method == 'POST' && path.endsWith('/admin/monthly-fees')) {
+        return const _StubResponse(422, {
+          'message': 'The month has already been taken.',
+          'errors': {
+            'month': ['The month has already been taken.'],
+          },
+        });
+      }
+      return const _StubResponse(200, {
+        'success': true,
+        'data': {'amount': 1200},
+      });
+    });
+
+    await tester.pumpWidget(
+      _app(
+        AdminFeeCollectScreen(
+          session: _session(),
+          initialClassId: '3',
+          initialStudentId: '1',
+          initialMonth: 'April',
+          initialYear: 2026,
+          service: AdminFeesService(dio: _dio(adapter), retryDelays: const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('April could not be saved.'), findsOneWidget);
+    expect(
+      find.textContaining('The month has already been taken.'),
+      findsOneWidget,
+    );
+    final message = tester.getTopLeft(
+      find.byKey(const Key('fee-partial-message')),
+    );
+    final december = tester.getBottomLeft(
+      find.byKey(const Key('fee-month-December')),
+    );
+    final payment = tester.getTopLeft(find.text('Payment'));
+    expect(message.dy, greaterThan(december.dy));
+    expect(message.dy, lessThan(payment.dy));
   });
 
   testWidgets('collection from dues updates the pending monthly fee', (
@@ -766,7 +1098,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).first, const Offset(0, -1600));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -1600),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();

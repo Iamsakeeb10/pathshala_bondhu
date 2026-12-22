@@ -59,6 +59,8 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
   final _amountController = TextEditingController();
   final _discountController = TextEditingController();
   final _notesController = TextEditingController();
+  final _scrollController = ScrollController();
+  final _monthSectionKey = GlobalKey();
 
   String? _classId;
   String? _studentId;
@@ -70,12 +72,15 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
   bool _prefilled = false;
   bool _savingBatch = false;
   final Set<String> _paidMonths = {};
+  final Set<String> _cancelledMonths = {};
+  final Set<String> _dueMonths = {};
   final Map<String, String> _pendingIds = {};
   final List<String> _savedReceiptIds = [];
   String? _partialMessage;
   int _historyGeneration = 0;
   Map<String, List<String>> _fieldErrors = const {};
   bool _showMoreDetails = false;
+  String? _monthSelectionError;
 
   String? _serverError(String field) {
     final errors = _fieldErrors[field];
@@ -89,6 +94,15 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       widget.feeId != null &&
       widget.feeId!.isNotEmpty;
 
+  bool _isUnavailable(String month) {
+    if (_isEditing) return false;
+    return _paidMonths.contains(month) || _cancelledMonths.contains(month);
+  }
+
+  List<String> get _selectedMonths => kAdminFeeMonths
+      .where((month) => _months.contains(month) && !_isUnavailable(month))
+      .toList();
+
   @override
   void initState() {
     super.initState();
@@ -97,15 +111,26 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       service: _service,
       feeId: widget.feeId,
     );
+    _amountController.addListener(_refreshSummary);
+    _discountController.addListener(_refreshSummary);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
+  }
+
+  void _refreshSummary() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _provider.dispose();
-    _amountController.dispose();
-    _discountController.dispose();
+    _amountController
+      ..removeListener(_refreshSummary)
+      ..dispose();
+    _discountController
+      ..removeListener(_refreshSummary)
+      ..dispose();
     _notesController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -184,8 +209,12 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
           if (fee.isPaid) {
             _paidMonths.add(month);
             _months.remove(month);
+          } else if (fee.isCancelled) {
+            _cancelledMonths.add(month);
+            _months.remove(month);
           } else if (fee.id.isNotEmpty) {
             _pendingIds[month] = fee.id;
+            _dueMonths.add(month);
             _months.add(month);
           } else {
             _months.add(month);
@@ -193,8 +222,6 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
         }
       });
     }
-    await _loadStudentHistory();
-
     if (classId != null && classId.isNotEmpty) {
       if (amount == null) {
         final classAmount = await _provider.lookupClassAmount(classId);
@@ -213,13 +240,17 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
         });
       }
     }
+    await _loadStudentHistory();
   }
 
   String? _canonicalMonth(String? value) {
     final text = value?.trim().toLowerCase() ?? '';
     if (text.isEmpty) return null;
     for (final month in kAdminFeeMonths) {
-      if (month.toLowerCase() == text) return month;
+      final name = month.toLowerCase();
+      if (text == name || RegExp('(^|[^a-z])$name([^a-z]|\$)').hasMatch(text)) {
+        return month;
+      }
     }
     final number = int.tryParse(text);
     if (number != null && number >= 1 && number <= 12) {
@@ -228,46 +259,263 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     return null;
   }
 
+  int? _yearIn(String? value) {
+    final match = RegExp(r'\b(20\d{2})\b').firstMatch(value ?? '');
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  String _statusOf(Map<String, dynamic> raw, String? status) {
+    final text = (status ?? '').trim().toLowerCase();
+    if (text.isNotEmpty) return text;
+    for (final key in const ['is_paid', 'paid']) {
+      final value = raw[key];
+      if (value == true || value == 1 || value == '1' || value == 'true') {
+        return 'paid';
+      }
+    }
+    return '';
+  }
+
+  void _clearHistory() {
+    _paidMonths.clear();
+    _cancelledMonths.clear();
+    _dueMonths.clear();
+    _pendingIds.clear();
+  }
+
   Future<void> _loadStudentHistory() async {
     final studentId = _studentId?.trim() ?? '';
     if (studentId.isEmpty || _isEditing) return;
     if (!canManageFees(_policy, AdminAction.view)) return;
     final generation = ++_historyGeneration;
     final year = _year;
+    final classId = _classId;
+    final paid = <String>{};
+    final cancelled = <String>{};
+    final due = <String>{};
+    final pending = <String, String>{};
+    var loaded = false;
+
+    void classify({
+      required String? monthValue,
+      required String status,
+      required String id,
+      int? recordYear,
+      bool hasRecord = true,
+    }) {
+      final month = _canonicalMonth(monthValue);
+      if (month == null) return;
+      if (recordYear != null && recordYear != year) return;
+      final normalized = status.trim().toLowerCase();
+      if (normalized == 'paid' || normalized == 'completed') {
+        paid.add(month);
+        cancelled.remove(month);
+        due.remove(month);
+        pending.remove(month);
+        return;
+      }
+      if (paid.contains(month)) return;
+      if (normalized == 'cancelled' || normalized == 'canceled') {
+        cancelled.add(month);
+        due.remove(month);
+        pending.remove(month);
+        return;
+      }
+      if (normalized == 'pending' ||
+          normalized == 'unpaid' ||
+          normalized == 'due' ||
+          normalized == 'partial' ||
+          normalized == 'partially_paid') {
+        if (cancelled.contains(month)) return;
+        due.add(month);
+        if (hasRecord &&
+            id.isNotEmpty &&
+            (normalized == 'pending' ||
+                normalized == 'partial' ||
+                normalized == 'partially_paid')) {
+          pending[month] = id;
+        }
+      }
+    }
+
     try {
       final report = await _service.getStudentFeeReport(
         studentId: studentId,
         year: year,
       );
-      if (!mounted ||
-          generation != _historyGeneration ||
-          studentId != _studentId ||
-          year != _year) {
-        return;
-      }
-      final paid = <String>{};
-      final pending = <String, String>{};
+      loaded = true;
       for (final row in report.rows) {
-        final month = _canonicalMonth(row.month ?? row.label);
-        if (month == null) continue;
-        if (row.isPaid) paid.add(month);
+        final rowStudent =
+            row.raw['student_id']?.toString() ??
+            (row.raw['student'] is Map
+                ? (row.raw['student'] as Map)['id']?.toString()
+                : null);
+        if (rowStudent != null &&
+            rowStudent.isNotEmpty &&
+            rowStudent != studentId) {
+          continue;
+        }
         final id =
             row.raw['id']?.toString() ??
             row.raw['monthly_fee_id']?.toString() ??
             '';
-        if (!row.isPaid && id.isNotEmpty && row.raw.containsKey('status')) {
-          pending[month] = id;
-        }
+        final recordYear =
+            _intValue(row.raw['payment_year']) ??
+            _intValue(row.raw['year']) ??
+            _yearIn(row.month ?? row.label);
+        classify(
+          monthValue: row.month ?? row.label,
+          status: _statusOf(row.raw, row.status),
+          id: id,
+          recordYear: recordYear,
+          hasRecord: id.isNotEmpty,
+        );
       }
-      setState(() {
-        _paidMonths
-          ..clear()
-          ..addAll(paid);
-        _pendingIds.addAll(pending);
-        _months.removeAll(paid);
-      });
+      _classifyMonthMap(report.raw, classify);
+    } catch (_) {
+      // The monthly fee list below can still identify recorded months.
+    }
+
+    try {
+      var page = 1;
+      var hasMore = true;
+      while (hasMore && page <= 50) {
+        final result = await _service.getMonthlyFees(
+          classId: classId,
+          year: year,
+          page: page,
+        );
+        loaded = true;
+        for (final fee in result.items) {
+          final feeStudent = fee.studentId?.trim() ?? '';
+          final selectedName = _students
+              .where((option) => option.id == studentId)
+              .map((option) => option.label.trim().toLowerCase())
+              .firstOrNull;
+          final name = (fee.studentName ?? '').trim().toLowerCase();
+          final idMatches = feeStudent.isNotEmpty && feeStudent == studentId;
+          final studentFieldIsName =
+              feeStudent.isNotEmpty && int.tryParse(feeStudent) == null;
+          final nameMatches =
+              selectedName != null &&
+              selectedName.isNotEmpty &&
+              ((name.isNotEmpty && name == selectedName) ||
+                  (studentFieldIsName &&
+                      feeStudent.toLowerCase() == selectedName));
+          if (!idMatches && !nameMatches) continue;
+          classify(
+            monthValue: fee.month,
+            status: _statusOf(fee.raw, fee.status),
+            id: fee.id,
+            recordYear: fee.paymentYear ?? _yearIn(fee.month),
+          );
+        }
+        hasMore = result.hasMore && result.items.isNotEmpty;
+        page++;
+      }
     } catch (_) {
       // History is optional. Saving still relies on the server uniqueness check.
+    }
+
+    if (!loaded ||
+        !mounted ||
+        generation != _historyGeneration ||
+        studentId != _studentId ||
+        year != _year) {
+      return;
+    }
+
+    // Months up to the current month that have no payment are still due.
+    final now = DateTime.now();
+    final lastDueMonth = year < now.year
+        ? 12
+        : year == now.year
+        ? now.month
+        : 0;
+    for (var index = 0; index < lastDueMonth; index++) {
+      final month = kAdminFeeMonths[index];
+      if (!paid.contains(month) && !cancelled.contains(month)) {
+        due.add(month);
+      }
+    }
+
+    setState(() {
+      final dueFromRecords = widget.collectFromDues
+          ? Map<String, String>.from(_pendingIds)
+          : const <String, String>{};
+      _paidMonths
+        ..clear()
+        ..addAll(paid);
+      _cancelledMonths
+        ..clear()
+        ..addAll(cancelled)
+        ..removeAll(paid);
+      _dueMonths
+        ..clear()
+        ..addAll(due)
+        ..addAll(dueFromRecords.keys);
+      _pendingIds
+        ..clear()
+        ..addAll(dueFromRecords)
+        ..addAll(pending);
+      for (final month in paid) {
+        _pendingIds.remove(month);
+      }
+      _dueMonths.removeAll(_paidMonths);
+      _dueMonths.removeAll(_cancelledMonths);
+      _months.removeAll(_paidMonths);
+      _months.removeAll(_cancelledMonths);
+    });
+  }
+
+  void _classifyMonthMap(
+    Map<String, dynamic> raw,
+    void Function({
+      required String? monthValue,
+      required String status,
+      required String id,
+      int? recordYear,
+      bool hasRecord,
+    })
+    classify,
+  ) {
+    final sources = <Map<String, dynamic>>[raw];
+    for (final key in const ['data', 'report']) {
+      final value = raw[key];
+      if (value is Map) sources.add(Map<String, dynamic>.from(value));
+    }
+    for (final source in sources) {
+      for (final key in const ['months', 'monthly_fees', 'fees']) {
+        final value = source[key];
+        if (value is! Map) continue;
+        value.forEach((monthKey, entry) {
+          if (entry is Map) {
+            final map = Map<String, dynamic>.from(entry);
+            final id =
+                map['id']?.toString() ??
+                map['monthly_fee_id']?.toString() ??
+                '';
+            classify(
+              monthValue: map['month']?.toString() ?? monthKey.toString(),
+              status: _statusOf(
+                map,
+                map['status']?.toString() ?? map['payment_status']?.toString(),
+              ),
+              id: id,
+              recordYear:
+                  _intValue(map['payment_year']) ?? _intValue(map['year']),
+              hasRecord: id.isNotEmpty,
+            );
+          } else if (entry != null) {
+            classify(
+              monthValue: monthKey.toString(),
+              status: entry.toString(),
+              id: '',
+              hasRecord: false,
+            );
+          }
+        });
+      }
     }
   }
 
@@ -297,6 +545,9 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       _classId = classId;
       _studentId = null;
       _students = const [];
+      _clearHistory();
+      _partialMessage = null;
+      _monthSelectionError = null;
     });
     final amount = await _provider.lookupClassAmount(classId);
     if (!mounted) return;
@@ -340,9 +591,89 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     _notesController.text = next;
   }
 
+  void _toggleMonth(String month) {
+    final l10n = AppLocalizations.of(context)!;
+    if (_paidMonths.contains(month) && !_isEditing) {
+      showAdminSnack(context, l10n.translate('admin_month_already_paid'));
+      return;
+    }
+    if (_cancelledMonths.contains(month) && !_isEditing) {
+      showAdminSnack(context, l10n.translate('admin_month_already_recorded'));
+      return;
+    }
+    setState(() {
+      _monthSelectionError = null;
+      _partialMessage = null;
+      if (_fieldErrors.containsKey('month')) {
+        _fieldErrors = Map<String, List<String>>.from(_fieldErrors)
+          ..remove('month');
+      }
+      if (_isEditing) {
+        _months
+          ..clear()
+          ..add(month);
+      } else if (_months.contains(month)) {
+        _months.remove(month);
+      } else {
+        _months.add(month);
+      }
+    });
+  }
+
+  String _monthNames(AppLocalizations l10n, List<String> months) {
+    return months.map((month) => adminMonthLabel(l10n, month)).join(', ');
+  }
+
+  String _partialSaveMessage(
+    AppLocalizations l10n, {
+    required List<String> saved,
+    required String failedMonth,
+    required List<String> unsent,
+    String? reason,
+  }) {
+    final parts = <String>[
+      if (saved.length == 1)
+        l10n
+            .translate('admin_fee_month_was_saved')
+            .replaceAll('{months}', _monthNames(l10n, saved)),
+      if (saved.length > 1)
+        l10n
+            .translate('admin_fee_months_were_saved')
+            .replaceAll('{months}', _monthNames(l10n, saved)),
+      l10n
+          .translate('admin_fee_month_could_not_save')
+          .replaceAll('{month}', adminMonthLabel(l10n, failedMonth)),
+      if (unsent.length == 1)
+        l10n
+            .translate('admin_fee_month_still_selected')
+            .replaceAll('{months}', _monthNames(l10n, unsent)),
+      if (unsent.length > 1)
+        l10n
+            .translate('admin_fee_months_still_selected')
+            .replaceAll('{months}', _monthNames(l10n, unsent)),
+      if (reason != null && reason.trim().isNotEmpty) reason.trim(),
+    ];
+    return parts.join(' ');
+  }
+
+  void _scrollToMonths() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _monthSectionKey.currentContext;
+      if (target == null || !mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0.05,
+      );
+    });
+  }
+
   Future<void> _save() async {
     if (_savingBatch || _provider.isSaving) return;
-    setState(() => _fieldErrors = const {});
+    setState(() {
+      _fieldErrors = const {};
+      _monthSelectionError = null;
+    });
     final l10n = AppLocalizations.of(context)!;
     if (_classId == null || _classId!.isEmpty) {
       showAdminSnack(context, l10n.translate('admin_class_required'));
@@ -353,10 +684,12 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       return;
     }
     if (_months.isEmpty) {
-      showAdminSnack(
-        context,
-        l10n.translate('admin_select_at_least_one_month'),
-      );
+      setState(() {
+        _monthSelectionError = l10n.translate(
+          'admin_select_at_least_one_month',
+        );
+      });
+      _scrollToMonths();
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
@@ -374,16 +707,14 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       showAdminSnack(context, l10n.translate('admin_paid_date_required'));
       return;
     }
-    final selected = kAdminFeeMonths
-        .where(
-          (month) => _months.contains(month) && !_paidMonths.contains(month),
-        )
-        .toList();
+    final selected = _selectedMonths;
     if (selected.isEmpty) {
-      showAdminSnack(
-        context,
-        l10n.translate('admin_select_at_least_one_month'),
-      );
+      setState(() {
+        _monthSelectionError = l10n.translate(
+          'admin_select_at_least_one_month',
+        );
+      });
+      _scrollToMonths();
       return;
     }
     setState(() {
@@ -428,24 +759,64 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       final unsent = selected
           .where((month) => !saved.contains(month) && month != failedMonth)
           .toList();
-      final details = <String>[
-        if (saved.isNotEmpty)
-          '${l10n.translate('admin_saved_months')}: ${saved.map((month) => adminMonthLabel(l10n, month)).join(', ')}',
-        '${l10n.translate('admin_failed_month')}: ${adminMonthLabel(l10n, failedMonth)}',
-        if (unsent.isNotEmpty)
-          '${l10n.translate('admin_unsent_months')}: ${unsent.map((month) => adminMonthLabel(l10n, month)).join(', ')}',
-        if ((_provider.saveError ?? '').trim().isNotEmpty)
-          localizeAdminError(context, _provider.saveError),
-      ];
+      final monthError = _serverError('month');
+      final serverError = (_provider.saveError ?? '').trim();
+      final visibleFieldErrors = <String>{
+        for (final field in const [
+          'class_id',
+          'student_id',
+          'payment_year',
+          'year',
+          'amount',
+          'discount',
+          'notes',
+          'status',
+          'paid_date',
+        ])
+          if (_serverError(field) != null) _serverError(field)!.trim(),
+      };
+      String? reason;
+      final localizedServer = serverError.isEmpty
+          ? ''
+          : localizeAdminError(context, serverError);
+      if (monthError != null &&
+          monthError.trim().isNotEmpty &&
+          monthError.trim() != localizedServer) {
+        reason = monthError.trim();
+      } else if (localizedServer.isNotEmpty &&
+          !visibleFieldErrors.contains(localizedServer) &&
+          !visibleFieldErrors.contains(serverError)) {
+        reason = localizedServer;
+      }
       setState(() {
         _savingBatch = false;
         _months.removeAll(saved);
         for (final month in saved) {
           _pendingIds.remove(month);
+          _dueMonths.remove(month);
+          if (_status == 'paid' || widget.collectFromDues) {
+            _paidMonths.add(month);
+          } else if (_status == 'cancelled') {
+            _cancelledMonths.add(month);
+          } else {
+            _dueMonths.add(month);
+          }
         }
-        _partialMessage = details.join('\n');
+        _partialMessage = _partialSaveMessage(
+          l10n,
+          saved: saved,
+          failedMonth: failedMonth!,
+          unsent: unsent,
+          reason: reason,
+        );
+        // The month failure is described in the message under the month grid.
+        if (_fieldErrors.containsKey('month')) {
+          _fieldErrors = Map<String, List<String>>.from(_fieldErrors)
+            ..remove('month');
+        }
       });
       _formKey.currentState?.validate();
+      _scrollToMonths();
       return;
     }
     setState(() => _savingBatch = false);
@@ -583,6 +954,10 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       value: _provider,
       child: Consumer<AdminMonthlyFeeFormProvider>(
         builder: (context, provider, _) {
+          final showForm =
+              (provider.isInitialized || provider.hasError) &&
+              !(provider.hasError && provider.options == null) &&
+              canAdd;
           return Scaffold(
             backgroundColor: Theme.of(context).scaffoldBackgroundColor,
             body: Column(
@@ -617,9 +992,295 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
                 ),
               ],
             ),
+            bottomNavigationBar: showForm
+                ? _saveBar(context, provider, l10n)
+                : null,
           );
         },
       ),
+    );
+  }
+
+  Widget _saveBar(
+    BuildContext context,
+    AdminMonthlyFeeFormProvider provider,
+    AppLocalizations l10n,
+  ) {
+    final selected = _selectedMonths;
+    final amount = _numberValue(_amountController.text);
+    final discount = _numberValue(_discountController.text) ?? 0;
+    final perMonth = amount == null
+        ? null
+        : (amount - discount).clamp(0, amount < 0 ? 0 : amount);
+    final total = perMonth == null ? null : perMonth * selected.length;
+    final summary = <String>[
+      if (selected.isNotEmpty)
+        l10n
+            .translate(
+              selected.length == 1
+                  ? 'admin_fee_selected_month_count'
+                  : 'admin_fee_selected_months_count',
+            )
+            .replaceAll('{count}', '${selected.length}'),
+      if (selected.isNotEmpty && total != null && widget.session.canSeeFinance)
+        '${l10n.translate('admin_fee_payable_total')}: ${adminMoney(total)}',
+    ];
+    return Material(
+      color: AppColors.surfaceOf(context),
+      child: SafeArea(
+        top: false,
+        child: Container(
+          padding: EdgeInsets.fromLTRB(16.w, 10.h, 16.w, 12.h),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.borderOf(context))),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (summary.isNotEmpty) ...[
+                Text(
+                  summary.join(' · '),
+                  key: const Key('fee-selection-summary'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+                SizedBox(height: 8.h),
+              ],
+              CustomButton(
+                text: l10n.translate('save'),
+                icon: Icons.check_rounded,
+                isLoading: provider.isSaving || _savingBatch,
+                onPressed: _save,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(BuildContext context, String title) {
+    return Padding(
+      padding: EdgeInsets.only(left: 4.w, bottom: 8.h),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.2,
+          color: AppColors.mutedOf(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _inlineError(String message, {Key? key}) {
+    return Padding(
+      padding: EdgeInsets.only(top: 8.h),
+      child: Row(
+        key: key,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.error_outline_rounded,
+            size: 16.sp,
+            color: AppColors.error,
+          ),
+          SizedBox(width: 6.w),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(fontSize: 12.sp, color: AppColors.error),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<int> _yearChoices() {
+    final current = DateTime.now().year;
+    var first = current - 5;
+    var last = current + 1;
+    if (first < 2020) first = 2020;
+    if (last > 2099) last = 2099;
+    final years = [for (var year = first; year <= last; year++) year];
+    if (!years.contains(_year) && _year >= 2020 && _year <= 2099) {
+      years.add(_year);
+    } else if (!years.contains(_year)) {
+      years.add(_year);
+    }
+    years.sort();
+    return years;
+  }
+
+  Widget _monthGrid(BuildContext context, AppLocalizations l10n) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final spacing = 8.w;
+        final width = (constraints.maxWidth - spacing * 2) / 3;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: 8.h,
+          children: [
+            for (final month in kAdminFeeMonths)
+              SizedBox(width: width, child: _monthTile(context, l10n, month)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _monthTile(BuildContext context, AppLocalizations l10n, String month) {
+    final paid = !_isEditing && _paidMonths.contains(month);
+    final cancelled = !_isEditing && _cancelledMonths.contains(month);
+    final due =
+        !_isEditing && !paid && !cancelled && _dueMonths.contains(month);
+    final selected = _months.contains(month) && !paid && !cancelled;
+    final unavailable = paid || cancelled;
+
+    final Color background;
+    final Color border;
+    final Color foreground;
+    if (selected && due) {
+      background = AppColors.error;
+      border = AppColors.error;
+      foreground = AppColors.onPrimary;
+    } else if (selected) {
+      background = AppColors.primary;
+      border = AppColors.primary;
+      foreground = AppColors.onPrimary;
+    } else if (unavailable) {
+      background = AppColors.borderOf(context).withValues(alpha: 0.45);
+      border = AppColors.borderOf(context);
+      foreground = AppColors.mutedOf(context);
+    } else if (due) {
+      background = AppColors.error.withValues(alpha: 0.10);
+      border = AppColors.error.withValues(alpha: 0.55);
+      foreground = AppColors.error;
+    } else {
+      background = AppColors.surfaceOf(context);
+      border = AppColors.borderOf(context);
+      foreground = AppColors.inkOf(context);
+    }
+
+    String? statusLabel;
+    IconData? statusIcon;
+    if (paid) {
+      statusLabel = l10n.translate('admin_paid');
+      statusIcon = Icons.check_circle_rounded;
+    } else if (cancelled) {
+      statusLabel = l10n.translate('admin_fee_month_recorded');
+      statusIcon = Icons.block_rounded;
+    } else if (due) {
+      statusLabel = l10n.translate('admin_fee_month_due');
+    }
+
+    final monthLabel = adminMonthLabel(l10n, month);
+    return Semantics(
+      button: true,
+      enabled: !unavailable,
+      selected: selected,
+      label: statusLabel == null ? monthLabel : '$monthLabel, $statusLabel',
+      child: Material(
+        key: Key('fee-month-$month'),
+        color: background,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12.r),
+          side: BorderSide(color: border),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _toggleMonth(month),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 54.h),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    monthLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: selected || due
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: foreground,
+                      decoration: unavailable
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                      decorationColor: foreground,
+                    ),
+                  ),
+                  if (statusLabel != null) ...[
+                    SizedBox(height: 2.h),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (statusIcon != null) ...[
+                          Icon(statusIcon, size: 12.sp, color: foreground),
+                          SizedBox(width: 3.w),
+                        ],
+                        Flexible(
+                          child: Text(
+                            statusLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w600,
+                              color: foreground,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _legendItem(
+    BuildContext context, {
+    required Color color,
+    required String label,
+    IconData? icon,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null)
+          Icon(icon, size: 14.sp, color: color)
+        else
+          Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3.r),
+            ),
+          ),
+        SizedBox(width: 5.w),
+        Text(
+          label,
+          style: TextStyle(fontSize: 12.sp, color: AppColors.mutedOf(context)),
+        ),
+      ],
     );
   }
 
@@ -629,300 +1290,392 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     AppLocalizations l10n,
   ) {
     final classes = provider.options?.classes ?? const <AdminOption>[];
-    final years = [for (var year = 2020; year <= 2099; year++) year];
-    if (!years.contains(_year)) years.add(_year);
-    years.sort();
+    final years = _yearChoices();
+    final monthError = _monthSelectionError ?? _serverError('month');
+    final showPaidDate = widget.collectFromDues || _status == 'paid';
     return Form(
       key: _formKey,
-      child: ListView(
+      child: SingleChildScrollView(
+        controller: _scrollController,
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-        children: [
-          AdminFormCard(
-            children: [
-              AdminFormDropdown<String>(
-                label: l10n.translate('admin_class_batch'),
-                value: _classId,
-                hint: l10n.translate('admin_select_class'),
-                items: classes
-                    .map(
-                      (option) => DropdownMenuItem<String>(
-                        value: option.id,
-                        child: Text(
-                          option.label,
-                          overflow: TextOverflow.ellipsis,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _sectionTitle(context, l10n.translate('admin_fee_section_student')),
+            AdminFormCard(
+              children: [
+                AdminFormDropdown<String>(
+                  label: l10n.translate('admin_class_batch'),
+                  value: _classId,
+                  hint: l10n.translate('admin_select_class'),
+                  items: classes
+                      .map(
+                        (option) => DropdownMenuItem<String>(
+                          value: option.id,
+                          child: Text(
+                            option.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                    )
-                    .toList(growable: false),
-                onChanged: (value) => _onClassChanged(value),
-                validator: (value) =>
-                    _serverError('class_id') ??
-                    (value == null || value.isEmpty
-                        ? l10n.translate('admin_class_required')
-                        : null),
-              ),
-              SizedBox(height: 16.h),
-              AdminFormDropdown<String>(
-                label: l10n.translate('admin_student'),
-                value: _studentId,
-                hint: l10n.translate('admin_select_student'),
-                items: _students
-                    .map(
-                      (option) => DropdownMenuItem<String>(
-                        value: option.id,
-                        child: Text(
-                          option.subtitle == null
-                              ? option.label
-                              : '${option.label} · ${option.subtitle}',
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    )
-                    .toList(growable: false),
-                onChanged: (value) {
-                  setState(() {
-                    _studentId = value;
-                    _paidMonths.clear();
-                    _pendingIds.clear();
-                  });
-                  _loadStudentHistory();
-                },
-                validator: (value) =>
-                    _serverError('student_id') ??
-                    (value == null || value.isEmpty
-                        ? l10n.translate('admin_student_required')
-                        : null),
-              ),
-              if (_classId != null &&
-                  _classId!.isNotEmpty &&
-                  _students.isEmpty &&
-                  !provider.isLoadingForm)
-                Padding(
-                  padding: EdgeInsets.only(top: 8.h),
-                  child: Text(
-                    l10n.translate('admin_no_students_found'),
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      color: AppColors.mutedOf(context),
-                    ),
-                  ),
+                      )
+                      .toList(growable: false),
+                  onChanged: (value) => _onClassChanged(value),
+                  validator: (value) =>
+                      _serverError('class_id') ??
+                      (value == null || value.isEmpty
+                          ? l10n.translate('admin_class_required')
+                          : null),
                 ),
-              SizedBox(height: 16.h),
-              AdminFormDropdown<int>(
-                label: l10n.translate('admin_payment_year'),
-                value: _year,
-                items: years
-                    .map(
-                      (year) => DropdownMenuItem<int>(
-                        value: year,
-                        child: Text('$year'),
-                      ),
-                    )
-                    .toList(growable: false),
-                validator: (_) =>
-                    _serverError('payment_year') ?? _serverError('year'),
-                onChanged: (value) {
-                  if (value != null) {
-                    setState(() => _year = value);
-                    _pendingIds.clear();
-                    _loadStudentHistory();
-                  }
-                },
-              ),
-              SizedBox(height: 16.h),
-              AdminLabeledField(
-                label: l10n.translate('admin_select_months'),
-                child: Wrap(
-                  spacing: 8.w,
-                  runSpacing: 8.h,
-                  children: [
-                    for (final month in kAdminFeeMonths)
-                      AppFilterChip(
-                        label: adminMonthLabel(l10n, month),
-                        selected: _months.contains(month),
-                        onTap: () {
-                          if (_paidMonths.contains(month) && !_isEditing) {
-                            showAdminSnack(
-                              context,
-                              l10n.translate('admin_month_already_paid'),
-                            );
-                            return;
-                          }
-                          setState(() {
-                            if (_isEditing) {
-                              _months
-                                ..clear()
-                                ..add(month);
-                            } else if (_months.contains(month)) {
-                              _months.remove(month);
-                            } else {
-                              _months.add(month);
-                            }
-                          });
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 16.h),
-              CustomTextField(
-                label: l10n.translate('admin_amount'),
-                controller: _amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                validator: (value) {
-                  final amount = _numberValue(value);
-                  final server = _serverError('amount');
-                  if (server != null) return server;
-                  if (amount == null || amount < 0) {
-                    return l10n.translate('admin_amount_required');
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: 16.h),
-              AdminLabeledField(
-                label: l10n.translate('admin_monthly_fee_status'),
-                child: Wrap(
-                  spacing: 8.w,
-                  runSpacing: 8.h,
-                  children: [
-                    for (final status in const ['paid', 'pending', 'cancelled'])
-                      AppFilterChip(
-                        label: adminFeeStatusLabel(l10n, status),
-                        selected: _status == status,
-                        onTap: () {
-                          setState(() {
-                            _status = status;
-                            if (status == 'paid' && _paidDate == null) {
-                              _paidDate = adminIsoDate(DateTime.now());
-                            }
-                          });
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              if (_status == 'paid') ...[
                 SizedBox(height: 16.h),
-                AdminLabeledField(
-                  label: l10n.translate('admin_paid_date'),
-                  child: OutlinedButton.icon(
-                    onPressed: _pickPaidDate,
-                    icon: const Icon(Icons.calendar_today_outlined),
-                    label: Text(
-                      (_paidDate ?? '').isEmpty
-                          ? l10n.translate('admin_date')
-                          : adminDateDisplay(_paidDate),
+                AdminFormDropdown<String>(
+                  label: l10n.translate('admin_student'),
+                  value: _studentId,
+                  hint: l10n.translate('admin_select_student'),
+                  items: _students
+                      .map(
+                        (option) => DropdownMenuItem<String>(
+                          value: option.id,
+                          child: Text(
+                            option.subtitle == null
+                                ? option.label
+                                : '${option.label} · ${option.subtitle}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(growable: false),
+                  onChanged: (value) {
+                    setState(() {
+                      _studentId = value;
+                      _clearHistory();
+                      _partialMessage = null;
+                      _monthSelectionError = null;
+                    });
+                    _loadStudentHistory();
+                  },
+                  validator: (value) =>
+                      _serverError('student_id') ??
+                      (value == null || value.isEmpty
+                          ? l10n.translate('admin_student_required')
+                          : null),
+                ),
+                if (_classId != null &&
+                    _classId!.isNotEmpty &&
+                    _students.isEmpty &&
+                    !provider.isLoadingForm)
+                  Padding(
+                    padding: EdgeInsets.only(top: 8.h),
+                    child: Text(
+                      l10n.translate('admin_no_students_found'),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: AppColors.mutedOf(context),
+                      ),
                     ),
                   ),
+                SizedBox(height: 16.h),
+                AdminFormDropdown<int>(
+                  label: l10n.translate('admin_payment_year'),
+                  value: _year,
+                  items: years
+                      .map(
+                        (year) => DropdownMenuItem<int>(
+                          value: year,
+                          child: Text('$year'),
+                        ),
+                      )
+                      .toList(growable: false),
+                  validator: (_) =>
+                      _serverError('payment_year') ?? _serverError('year'),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        _year = value;
+                        _clearHistory();
+                        _partialMessage = null;
+                      });
+                      _loadStudentHistory();
+                    }
+                  },
                 ),
               ],
-              SizedBox(height: 16.h),
-              AdminLabeledField(
-                label: l10n.translate('admin_payment_method'),
-                child: Wrap(
-                  spacing: 8.w,
-                  runSpacing: 8.h,
-                  children: [
-                    for (final entry in const [
-                      ('admin_cash', 'Cash'),
-                      ('admin_bkash', 'bKash'),
-                      ('admin_nagad', 'Nagad'),
-                    ])
-                      AppFilterChip(
-                        label: l10n.translate(entry.$1),
-                        selected: _notesController.text.contains(entry.$2),
-                        onTap: () {
-                          setState(() => _appendPaymentMethod(entry.$2));
-                        },
-                      ),
-                  ],
-                ),
-              ),
-              SizedBox(height: 8.h),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () =>
-                      setState(() => _showMoreDetails = !_showMoreDetails),
-                  icon: Icon(
-                    _showMoreDetails
-                        ? Icons.expand_less_rounded
-                        : Icons.expand_more_rounded,
+            ),
+            SizedBox(height: 18.h),
+            KeyedSubtree(
+              key: _monthSectionKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sectionTitle(
+                    context,
+                    l10n.translate('admin_fee_section_months'),
                   ),
-                  label: Text(l10n.translate('admin_more_details')),
-                ),
+                  AdminFormCard(
+                    children: [
+                      AdminLabeledField(
+                        label: l10n.translate('admin_select_months'),
+                        child: _monthGrid(context, l10n),
+                      ),
+                      if (!_isEditing) ...[
+                        SizedBox(height: 12.h),
+                        Wrap(
+                          spacing: 14.w,
+                          runSpacing: 6.h,
+                          children: [
+                            _legendItem(
+                              context,
+                              color: AppColors.mutedOf(context),
+                              icon: Icons.check_circle_rounded,
+                              label: l10n.translate('admin_paid'),
+                            ),
+                            _legendItem(
+                              context,
+                              color: AppColors.error,
+                              label: l10n.translate('admin_fee_month_due'),
+                            ),
+                            if (_cancelledMonths.isNotEmpty)
+                              _legendItem(
+                                context,
+                                color: AppColors.mutedOf(context),
+                                icon: Icons.block_rounded,
+                                label: l10n.translate(
+                                  'admin_fee_month_recorded',
+                                ),
+                              ),
+                          ],
+                        ),
+                        SizedBox(height: 6.h),
+                        Text(
+                          l10n.translate('admin_fee_month_legend'),
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            color: AppColors.mutedOf(context),
+                          ),
+                        ),
+                      ],
+                      if (monthError != null)
+                        _inlineError(
+                          monthError,
+                          key: const Key('fee-month-error'),
+                        ),
+                      if (_partialMessage != null) ...[
+                        SizedBox(height: 12.h),
+                        Container(
+                          key: const Key('fee-partial-message'),
+                          padding: EdgeInsets.all(12.w),
+                          decoration: BoxDecoration(
+                            color: AppColors.warningContainerOf(context),
+                            borderRadius: BorderRadius.circular(12.r),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                size: 18.sp,
+                                color: AppColors.onWarningContainerOf(context),
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: Text(
+                                  _partialMessage!,
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    height: 1.4,
+                                    color: AppColors.onWarningContainerOf(
+                                      context,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
               ),
-              if (_showMoreDetails) ...[
+            ),
+            SizedBox(height: 18.h),
+            _sectionTitle(context, l10n.translate('admin_fee_section_payment')),
+            AdminFormCard(
+              children: [
                 CustomTextField(
-                  label: l10n.translate('admin_discount'),
-                  controller: _discountController,
+                  label: l10n.translate('admin_amount'),
+                  controller: _amountController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  hint: '0',
                   validator: (value) {
-                    final server = _serverError('discount');
+                    final amount = _numberValue(value);
+                    final server = _serverError('amount');
                     if (server != null) return server;
-                    if ((value ?? '').trim().isEmpty) return null;
-                    final discount = _numberValue(value);
-                    final amount = _numberValue(_amountController.text);
-                    if (discount == null ||
-                        discount < 0 ||
-                        (amount != null && discount > amount)) {
-                      return l10n.translate('admin_discount_invalid');
+                    if (amount == null || amount < 0) {
+                      return l10n.translate('admin_amount_required');
                     }
                     return null;
                   },
                 ),
                 SizedBox(height: 16.h),
-                CustomTextField(
-                  label: l10n.translate('admin_notes_optional'),
-                  hint: l10n.translate('admin_fee_notes_hint'),
-                  controller: _notesController,
-                  maxLines: 2,
-                  maxLength: 500,
-                  validator: (_) => _serverError('notes'),
-                ),
-              ],
-              for (final field in const ['month', 'status', 'paid_date'])
-                if (_serverError(field) != null)
-                  Padding(
-                    padding: EdgeInsets.only(top: 8.h),
-                    child: Text(
-                      _serverError(field)!,
-                      style: TextStyle(fontSize: 12.sp, color: AppColors.error),
+                if (widget.collectFromDues)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 12.w,
+                      vertical: 10.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.secondaryContainer.withValues(
+                        alpha: Theme.of(context).brightness == Brightness.dark
+                            ? 0.18
+                            : 0.7,
+                      ),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline_rounded,
+                          size: 18.sp,
+                          color: AppColors.primary,
+                        ),
+                        SizedBox(width: 8.w),
+                        Expanded(
+                          child: Text(
+                            l10n.translate('admin_dues_marked_paid'),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: AppColors.inkOf(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  AdminLabeledField(
+                    label: l10n.translate('admin_monthly_fee_status'),
+                    child: Wrap(
+                      spacing: 8.w,
+                      runSpacing: 8.h,
+                      children: [
+                        for (final status in const [
+                          'paid',
+                          'pending',
+                          'cancelled',
+                        ])
+                          AppFilterChip(
+                            label: adminFeeStatusLabel(l10n, status),
+                            selected: _status == status,
+                            onTap: () {
+                              setState(() {
+                                _status = status;
+                                if (status == 'paid' && _paidDate == null) {
+                                  _paidDate = adminIsoDate(DateTime.now());
+                                }
+                              });
+                            },
+                          ),
+                      ],
                     ),
                   ),
-            ],
-          ),
-          if (_partialMessage != null) ...[
-            SizedBox(height: 12.h),
-            Container(
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: AppColors.warningContainerOf(context),
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Text(
-                _partialMessage!,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.onWarningContainerOf(context),
+                if (!widget.collectFromDues && _serverError('status') != null)
+                  _inlineError(
+                    _serverError('status')!,
+                    key: const Key('fee-status-error'),
+                  ),
+                if (showPaidDate) ...[
+                  SizedBox(height: 16.h),
+                  AdminLabeledField(
+                    label: l10n.translate('admin_paid_date'),
+                    child: OutlinedButton.icon(
+                      onPressed: _pickPaidDate,
+                      icon: const Icon(Icons.calendar_today_outlined),
+                      label: Text(
+                        (_paidDate ?? '').isEmpty
+                            ? l10n.translate('admin_date')
+                            : adminDateDisplay(_paidDate),
+                      ),
+                    ),
+                  ),
+                  if (_serverError('paid_date') != null)
+                    _inlineError(
+                      _serverError('paid_date')!,
+                      key: const Key('fee-paid-date-error'),
+                    ),
+                ],
+                SizedBox(height: 16.h),
+                AdminLabeledField(
+                  label: l10n.translate('admin_payment_method'),
+                  child: Wrap(
+                    spacing: 8.w,
+                    runSpacing: 8.h,
+                    children: [
+                      for (final entry in const [
+                        ('admin_cash', 'Cash'),
+                        ('admin_bkash', 'bKash'),
+                        ('admin_nagad', 'Nagad'),
+                      ])
+                        AppFilterChip(
+                          label: l10n.translate(entry.$1),
+                          selected: _notesController.text.contains(entry.$2),
+                          onTap: () {
+                            setState(() => _appendPaymentMethod(entry.$2));
+                          },
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+                SizedBox(height: 8.h),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () =>
+                        setState(() => _showMoreDetails = !_showMoreDetails),
+                    icon: Icon(
+                      _showMoreDetails
+                          ? Icons.expand_less_rounded
+                          : Icons.expand_more_rounded,
+                    ),
+                    label: Text(l10n.translate('admin_more_details')),
+                  ),
+                ),
+                if (_showMoreDetails) ...[
+                  CustomTextField(
+                    label: l10n.translate('admin_discount'),
+                    controller: _discountController,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    hint: '0',
+                    validator: (value) {
+                      final server = _serverError('discount');
+                      if (server != null) return server;
+                      if ((value ?? '').trim().isEmpty) return null;
+                      final discount = _numberValue(value);
+                      final amount = _numberValue(_amountController.text);
+                      if (discount == null ||
+                          discount < 0 ||
+                          (amount != null && discount > amount)) {
+                        return l10n.translate('admin_discount_invalid');
+                      }
+                      return null;
+                    },
+                  ),
+                  SizedBox(height: 16.h),
+                  CustomTextField(
+                    label: l10n.translate('admin_notes_optional'),
+                    hint: l10n.translate('admin_fee_notes_hint'),
+                    controller: _notesController,
+                    maxLines: 2,
+                    maxLength: 500,
+                    validator: (_) => _serverError('notes'),
+                  ),
+                ],
+              ],
             ),
           ],
-          SizedBox(height: 20.h),
-          CustomButton(
-            text: l10n.translate('save'),
-            icon: Icons.check_rounded,
-            isLoading: provider.isSaving || _savingBatch,
-            onPressed: _save,
-          ),
-        ],
+        ),
       ),
     );
   }

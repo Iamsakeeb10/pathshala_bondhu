@@ -656,7 +656,10 @@ void main() {
     final amountField = find.widgetWithText(TextFormField, '1200');
     expect(amountField, findsOneWidget);
 
-    await tester.drag(find.byType(ListView).first, const Offset(0, -1200));
+    await tester.drag(
+      find.byType(SingleChildScrollView).first,
+      const Offset(0, -1200),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
