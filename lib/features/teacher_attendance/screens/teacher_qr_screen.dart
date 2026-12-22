@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/utils/scan_feedback_sound.dart';
+import '../../../shared/widgets/qr_camera_scanner_screen.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/app_list_row.dart';
 import '../../../shared/widgets/app_refreshable.dart';
@@ -18,8 +22,9 @@ import '../data/teacher_qr_service.dart';
 
 class TeacherQrScreen extends StatefulWidget {
   final TeacherQrService? service;
+  final ScanFeedbackSound? sound;
 
-  const TeacherQrScreen({super.key, this.service});
+  const TeacherQrScreen({super.key, this.service, this.sound});
 
   @override
   State<TeacherQrScreen> createState() => _TeacherQrScreenState();
@@ -38,6 +43,12 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
   AdminScanResult? _scanResult;
   TeacherQrToday? _today;
 
+  /// Increases for each load of today's scans so an older response cannot
+  /// replace the result of a newer load.
+  int _todayRequest = 0;
+
+  ScanFeedbackSound get _sound => widget.sound ?? ScanFeedbackSound.instance;
+
   @override
   void initState() {
     super.initState();
@@ -52,20 +63,21 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
   }
 
   Future<void> _loadToday() async {
+    final request = ++_todayRequest;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final today = await _service.getToday(mine: _mine);
-      if (!mounted) return;
+      if (!mounted || request != _todayRequest) return;
       setState(() {
         _today = today;
         _forbidden = false;
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _todayRequest) return;
       setState(() {
         _forbidden = isAdminApiForbidden(error);
         _error = adminErrorText(error);
@@ -79,6 +91,7 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
     final code = _qr.text.trim();
     if (code.isEmpty) {
       setState(() => _scanError = l10n.translate('qr_code_required'));
+      unawaited(_sound.playError());
       return;
     }
     setState(() {
@@ -86,27 +99,90 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
       _scanError = null;
       _scanResult = null;
     });
+    await _submitCode(code, clearInput: true);
+  }
+
+  /// Sends [code] to `POST /v1/teacher/smart-attendance/scan` and plays the
+  /// success sound only when the student was marked present now.
+  Future<AdminScanResult?> _submitCode(
+    String code, {
+    bool clearInput = false,
+  }) async {
     try {
       final result = await _service.scan(code);
-      if (!mounted) return;
+      unawaited(_sound.playForResult(result.result));
+      if (!mounted) return result;
       setState(() {
         _scanning = false;
         _scanResult = result;
-        _qr.clear();
+        _scanError = null;
+        if (clearInput) _qr.clear();
       });
-      await _loadToday();
+      // Refresh today's scans in the background so the camera can show
+      // this result as soon as the scan request returns.
+      unawaited(_loadToday());
+      return result;
     } catch (error) {
-      if (!mounted) return;
+      unawaited(_sound.playError());
+      if (!mounted) return null;
       final forbidden = isAdminApiForbidden(error);
       setState(() {
         _scanning = false;
+        _scanResult = null;
         if (forbidden) {
           _forbidden = true;
           _error = adminErrorText(error);
         }
         _scanError = localizeAdminError(context, adminErrorText(error));
       });
+      return null;
     }
+  }
+
+  Future<QrCameraScanOutcome> _scanFromCamera(String code) async {
+    final l10n = AppLocalizations.of(context)!;
+    final result = await _submitCode(code);
+    if (result == null) {
+      return QrCameraScanOutcome(
+        success: false,
+        title: l10n.translate('admin_scan_result'),
+        message: _scanError ?? '',
+      );
+    }
+    final name = (result.studentName ?? '').trim();
+    final status = _statusLabel(
+      l10n,
+      result.result == 'marked' || result.result == 'already'
+          ? 'present'
+          : result.result,
+    );
+    final details = [
+      if ((result.className ?? '').trim().isNotEmpty) result.className!.trim(),
+      if ((result.rollNo ?? '').trim().isNotEmpty)
+        '${l10n.translate('roll')} ${result.rollNo!.trim()}',
+    ].join(' · ');
+    final message = result.message.trim().isNotEmpty
+        ? result.message.trim()
+        : result.result == 'already'
+        ? l10n.translate('scan_already_marked')
+        : result.result == 'invalid'
+        ? l10n.translate('scan_invalid_card')
+        : status;
+    return QrCameraScanOutcome(
+      success: AudioScanFeedbackSound.isSuccess(result.result),
+      title: name.isEmpty ? l10n.translate('admin_scan_result') : name,
+      subtitle: details.isEmpty ? null : details,
+      message: message,
+    );
+  }
+
+  Future<void> _openCamera() async {
+    if (_scanning) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => QrCameraScannerScreen(onScan: _scanFromCamera),
+      ),
+    );
   }
 
   String _statusLabel(AppLocalizations l10n, String status) {
@@ -193,6 +269,13 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
                                   icon: Icons.qr_code_scanner,
                                   isLoading: _scanning,
                                   onPressed: _scanning ? () {} : _scan,
+                                ),
+                                SizedBox(height: 12.h),
+                                CustomButton(
+                                  text: l10n.translate('scan_with_camera'),
+                                  icon: Icons.photo_camera_outlined,
+                                  isOutlined: true,
+                                  onPressed: _scanning ? () {} : _openCamera,
                                 ),
                                 if (_scanError != null) ...[
                                   SizedBox(height: 10.h),

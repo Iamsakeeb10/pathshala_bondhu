@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -6,7 +8,9 @@ import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/utils/scan_feedback_sound.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/qr_camera_scanner_screen.dart';
 import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
@@ -20,8 +24,14 @@ import '../widgets/admin_form_widgets.dart';
 class AdminQrScreen extends StatefulWidget {
   final AdminSession session;
   final AdminV1Service? service;
+  final ScanFeedbackSound? sound;
 
-  const AdminQrScreen({super.key, required this.session, this.service});
+  const AdminQrScreen({
+    super.key,
+    required this.session,
+    this.service,
+    this.sound,
+  });
 
   @override
   State<AdminQrScreen> createState() => _AdminQrScreenState();
@@ -41,8 +51,13 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
   String? _classId;
   List<AdminQrCard> _cards = const [];
 
+  /// Increases for each load of the QR cards so an older response cannot
+  /// replace the result of a newer load.
+  int _cardsRequest = 0;
+
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
   bool _can(AdminAction action) => canViewAdminQr(_policy, action);
+  ScanFeedbackSound get _sound => widget.sound ?? ScanFeedbackSound.instance;
 
   @override
   void initState() {
@@ -58,6 +73,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
   }
 
   Future<void> _loadCards() async {
+    final request = ++_cardsRequest;
     if (!_can(AdminAction.view)) {
       setState(() {
         _cardsLoading = false;
@@ -87,7 +103,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
         options = const [];
       }
     }
-    if (!mounted) return;
+    if (!mounted || request != _cardsRequest) return;
     final selected = _classId ?? (options.isNotEmpty ? options.first.id : null);
     if (selected == null) {
       setState(() {
@@ -101,7 +117,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
     }
     try {
       final cards = await _service.getQrCards(classId: selected);
-      if (!mounted) return;
+      if (!mounted || request != _cardsRequest) return;
       setState(() {
         _classes = options;
         _classId = selected;
@@ -109,7 +125,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
         _cardsLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _cardsRequest) return;
       setState(() {
         _classes = options;
         _classId = selected;
@@ -122,6 +138,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
 
   Future<void> _selectClass(String? classId) async {
     if (classId == null || classId == _classId) return;
+    final request = ++_cardsRequest;
     setState(() {
       _classId = classId;
       _cardsLoading = true;
@@ -129,13 +146,13 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
     });
     try {
       final cards = await _service.getQrCards(classId: classId);
-      if (!mounted) return;
+      if (!mounted || request != _cardsRequest) return;
       setState(() {
         _cards = cards;
         _cardsLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _cardsRequest) return;
       setState(() {
         _cardsForbidden = isAdminApiForbidden(error);
         _cardsError = adminErrorText(error);
@@ -149,6 +166,7 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (code.isEmpty) {
       setState(() => _scanError = l10n.translate('admin_enter_qr_code'));
+      unawaited(_sound.playError());
       return;
     }
     setState(() {
@@ -156,22 +174,73 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
       _scanError = null;
       _scanResult = null;
     });
+    await _submitCode(code, clearInput: true);
+  }
+
+  /// Sends [code] to `POST /v1/admin/smart-attendance/scan` and plays the
+  /// success sound only when the student was marked present now.
+  Future<AdminScanResult?> _submitCode(
+    String code, {
+    bool clearInput = false,
+  }) async {
     try {
       final result = await _service.scan(code);
-      if (!mounted) return;
+      unawaited(_sound.playForResult(result.result));
+      if (!mounted) return result;
       setState(() {
         _scanning = false;
         _scanResult = result;
-        _qr.clear();
+        _scanError = null;
+        if (clearInput) _qr.clear();
       });
-      await _loadCards();
+      // Refresh the QR cards in the background so the camera can show
+      // this result as soon as the scan request returns.
+      unawaited(_loadCards());
+      return result;
     } catch (error) {
-      if (!mounted) return;
+      unawaited(_sound.playError());
+      if (!mounted) return null;
       setState(() {
         _scanning = false;
+        _scanResult = null;
         _scanError = adminErrorText(error);
       });
+      return null;
     }
+  }
+
+  Future<QrCameraScanOutcome> _scanFromCamera(String code) async {
+    final l10n = AppLocalizations.of(context)!;
+    final result = await _submitCode(code);
+    if (result == null) {
+      return QrCameraScanOutcome(
+        success: false,
+        title: l10n.translate('admin_scan_result'),
+        message: mounted
+            ? localizeAdminError(context, _scanError)
+            : (_scanError ?? ''),
+      );
+    }
+    final name = (result.studentName ?? '').trim();
+    final status = adminStatusLabel(l10n, result.result);
+    final message = result.message.trim();
+    return QrCameraScanOutcome(
+      success: AudioScanFeedbackSound.isSuccess(result.result),
+      title: name.isEmpty ? l10n.translate('admin_scan_result') : name,
+      subtitle: (result.className ?? '').trim().isEmpty
+          ? status
+          : '${result.className!.trim()} · $status',
+      message: message.isEmpty ? status : message,
+    );
+  }
+
+  Future<void> _openCamera() async {
+    if (_scanning) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => QrCameraScannerScreen(onScan: _scanFromCamera),
+      ),
+    );
   }
 
   Future<void> _openCard(AdminQrCard card) async {
@@ -385,6 +454,14 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                             ),
                           ),
                         ),
+                        SizedBox(height: 10.h),
+                        OutlinedButton.icon(
+                          onPressed: (!canScan || _scanning)
+                              ? null
+                              : _openCamera,
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(l10n.translate('scan_with_camera')),
+                        ),
                         if (_scanError != null) ...[
                           SizedBox(height: 10.h),
                           AdminInlineBanner(
@@ -409,7 +486,12 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                                       ),
                                     ),
                                   ),
-                                  AdminStatusLabel(status: _scanResult!.result),
+                                  SizedBox(width: 8.w),
+                                  Flexible(
+                                    child: AdminStatusLabel(
+                                      status: _scanResult!.result,
+                                    ),
+                                  ),
                                 ],
                               ),
                               if ((_scanResult!.className ?? '')

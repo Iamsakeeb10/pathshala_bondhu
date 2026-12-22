@@ -1206,6 +1206,15 @@ class AppLocalizations {
       'admin_qr_token': 'Token',
       'admin_qr_link': 'Link',
       'admin_qr_card_hint': 'Show this card at the scanner for attendance.',
+      'scan_with_camera': 'Scan with camera',
+      'qr_point_camera_at_card':
+          'Point the camera at the QR code on the student ID card.',
+      'qr_camera_permission_denied':
+          'Camera permission was denied. Allow camera access in settings, or enter the QR code manually.',
+      'qr_camera_unavailable':
+          'The camera is unavailable on this device. Enter the QR code manually.',
+      'qr_enter_code_manually': 'Enter QR code manually',
+      'qr_flashlight': 'Flashlight',
       'admin_exams_results': 'Exams & Results',
       'admin_new_exam': 'New exam',
       'admin_edit_exam': 'Edit exam',
@@ -2551,6 +2560,15 @@ class AppLocalizations {
       'admin_qr_token': 'টোকেন',
       'admin_qr_link': 'লিংক',
       'admin_qr_card_hint': 'উপস্থিতির জন্য স্ক্যানারে এই কার্ডটি দেখান।',
+      'scan_with_camera': 'ক্যামেরা দিয়ে স্ক্যান করুন',
+      'qr_point_camera_at_card':
+          'শিক্ষার্থীর আইডি কার্ডের কিউআর কোডের দিকে ক্যামেরা ধরুন।',
+      'qr_camera_permission_denied':
+          'ক্যামেরার অনুমতি দেওয়া হয়নি। সেটিংসে ক্যামেরার অনুমতি দিন, অথবা কিউআর কোড হাতে লিখুন।',
+      'qr_camera_unavailable':
+          'এই ডিভাইসে ক্যামেরা ব্যবহার করা যাচ্ছে না। কিউআর কোড হাতে লিখুন।',
+      'qr_enter_code_manually': 'কিউআর কোড হাতে লিখুন',
+      'qr_flashlight': 'ফ্ল্যাশলাইট',
       'admin_exams_results': 'পরীক্ষা ও ফলাফল',
       'admin_new_exam': 'নতুন পরীক্ষা',
       'admin_edit_exam': 'পরীক্ষা সম্পাদনা',

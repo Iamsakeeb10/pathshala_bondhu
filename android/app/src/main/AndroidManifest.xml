@@ -4,6 +4,9 @@
     <!-- For all Android versions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Camera is used to scan student ID-card QR codes for attendance. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- ✅ Package visibility queries (Android 11+) - CONSOLIDATED -->
     <queries>

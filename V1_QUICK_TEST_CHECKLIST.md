@@ -81,6 +81,8 @@ Scope: `ADMIN_APP_IMPLEMENTATION_PLAN.md` (v1 scope) and `API.md`
 - [ ] **Teacher record correction**: records list opens one record; edit status/check-in/check-out/remarks and save.
 - [ ] **Teacher monthly report**: select month and year; report loads.
 - [ ] **QR scan**: enter valid card code/token → marked; scan again → already marked; invalid code → invalid; refused case shows server message.
+- [ ] **QR camera scan**: **Scan with camera** opens the camera and asks for camera permission; scanning a student ID-card QR code marks the student and keeps the camera open for the next card; the result appears over the camera. Denying camera permission shows a message and allows returning to manual entry. The flashlight toggle works.
+- [ ] **QR scan sounds**: a newly marked scan plays the success sound. Already marked, invalid, refused, failed requests, and an empty manual submission play the error sound. Holding one card in the camera view does not submit it repeatedly.
 - [ ] **QR card view**: open a student card and view name, class, roll, token, and QR link.
 - [ ] **Reset QR**: confirm reset for a student; new token/card appears/refreshes.
 - [ ] **QR sheet hidden**: no printable QR card sheet sharing action is present.
@@ -151,6 +153,7 @@ Scope: `ADMIN_APP_IMPLEMENTATION_PLAN.md` (v1 scope) and `API.md`
 ## 10. Teacher app additions
 
 - [ ] **QR scan**: home shows QR attendance when Smart attendance plan is enabled; scan marks student; today's scans and My scans toggle work; 403 shows server message.
+- [ ] **QR camera scan and sounds**: **Scan with camera** scans a student ID-card QR code and shows the result over the camera. Manual entry still works. A newly marked scan plays the success sound; already marked, invalid, refused, and failed scans, including 403, play the error sound.
 - [ ] **My leave**: home shows My leave when Leave management plan is enabled; types with used/remaining days show; apply leave; pending status appears; cancel pending works.
 - [ ] **Question bank with teacher session**: open Question bank from teacher home; it loads using existing teacher login without asking for a second `/teacher/auth` sign-in or 30-minute session modal.
 - [ ] **Server sign out**: sign out calls teacher logout and clears local session.
