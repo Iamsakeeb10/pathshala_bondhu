@@ -344,38 +344,56 @@ class _AdminLeaveDetailScreenState extends State<AdminLeaveDetailScreen> {
                       'note',
                     ]),
                   ),
-                  if (widget.canDecide && leave.isPending) ...[
-                    SizedBox(height: 20.h),
-                    CustomButton(
-                      text: l10n.translate('admin_approve'),
-                      icon: Icons.check_rounded,
-                      isLoading: _busy,
-                      onPressed: () => _decide('approve'),
-                    ),
-                    SizedBox(height: 10.h),
-                    CustomButton(
-                      text: l10n.translate('admin_reject'),
-                      icon: Icons.close_rounded,
-                      isOutlined: true,
-                      backgroundColor: AppColors.error,
-                      textColor: AppColors.error,
-                      onPressed: _busy ? () {} : () => _decide('reject'),
-                    ),
-                  ],
-                  if (widget.canDecide && leave.isApproved) ...[
-                    SizedBox(height: 20.h),
-                    CustomButton(
-                      text: l10n.translate('admin_cancel_leave'),
-                      isOutlined: true,
-                      isLoading: _busy,
-                      backgroundColor: AppColors.error,
-                      textColor: AppColors.error,
-                      onPressed: () => _decide('cancel'),
-                    ),
-                  ],
                 ],
               ),
             ),
+            if (widget.canDecide && (leave.isPending || leave.isApproved))
+              Container(
+                padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceOf(context),
+                  border: Border(
+                    top: BorderSide(color: AppColors.borderOf(context)),
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: leave.isPending
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: CustomButton(
+                                text: l10n.translate('admin_approve'),
+                                icon: Icons.check_rounded,
+                                isLoading: _busy,
+                                onPressed: () => _decide('approve'),
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: CustomButton(
+                                text: l10n.translate('admin_reject'),
+                                icon: Icons.close_rounded,
+                                isOutlined: true,
+                                backgroundColor: AppColors.error,
+                                textColor: AppColors.error,
+                                onPressed: _busy
+                                    ? () {}
+                                    : () => _decide('reject'),
+                              ),
+                            ),
+                          ],
+                        )
+                      : CustomButton(
+                          text: l10n.translate('admin_cancel_leave'),
+                          isOutlined: true,
+                          isLoading: _busy,
+                          backgroundColor: AppColors.error,
+                          textColor: AppColors.error,
+                          onPressed: () => _decide('cancel'),
+                        ),
+                ),
+              ),
           ],
         ),
       ),

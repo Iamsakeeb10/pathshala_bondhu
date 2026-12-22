@@ -659,62 +659,91 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         filters,
         Expanded(child: content),
         if (sheet.entries.isNotEmpty && _canAdd(_teacher))
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (sheet.saveError != null) ...[
-                    AdminInlineBanner(
-                      message: sheet.saveUncertain
-                          ? l10n.translate('admin_attendance_unconfirmed')
-                          : localizeAdminError(context, sheet.saveError),
-                      icon: Icons.error_outline,
-                    ),
-                    SizedBox(height: 8.h),
-                  ],
-                  if (sheet.fieldErrors.isNotEmpty)
-                    AdminFieldError(
-                      sheet.fieldErrors.values
-                          .where((list) => list.isNotEmpty)
-                          .map((list) => list.first)
-                          .join('\n'),
-                    ),
-                  if (sheet.alreadyTaken) ...[
-                    Text(
-                      l10n.translate('admin_attendance_already_saved'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.sp,
-                        color: AppColors.mutedOf(context),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.surfaceOf(context),
+              border: Border(
+                top: BorderSide(
+                  color: AppColors.borderOf(context).withValues(alpha: 0.6),
+                ),
+              ),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (sheet.saveError != null) ...[
+                      AdminInlineBanner(
+                        message: sheet.saveUncertain
+                            ? l10n.translate('admin_attendance_unconfirmed')
+                            : localizeAdminError(context, sheet.saveError),
+                        icon: Icons.error_outline,
                       ),
-                    ),
-                    SizedBox(height: 8.h),
+                      SizedBox(height: 8.h),
+                    ],
+                    if (sheet.fieldErrors.isNotEmpty)
+                      AdminFieldError(
+                        sheet.fieldErrors.values
+                            .where((list) => list.isNotEmpty)
+                            .map((list) => list.first)
+                            .join('\n'),
+                      ),
+                    if (sheet.alreadyTaken) ...[
+                      Text(
+                        l10n.translate('admin_attendance_already_saved'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                    ],
+                    if (sheet.alreadyTaken && _canEdit(_teacher))
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CustomButton(
+                              key: const ValueKey(
+                                'admin_edit_attendance_button',
+                              ),
+                              text: l10n.translate('admin_edit_attendance'),
+                              icon: Icons.edit_outlined,
+                              isOutlined: true,
+                              height: 46.h,
+                              onPressed: sheet.isSaving
+                                  ? () {}
+                                  : _openSavedRecords,
+                            ),
+                          ),
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: CustomButton(
+                              text: l10n.translate('admin_update_attendance'),
+                              icon: Icons.save_outlined,
+                              height: 46.h,
+                              isLoading: sheet.isSaving,
+                              onPressed: _saveSheet,
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      CustomButton(
+                        text: l10n.translate(
+                          sheet.alreadyTaken
+                              ? 'admin_update_attendance'
+                              : 'admin_save_attendance',
+                        ),
+                        icon: Icons.save_outlined,
+                        isLoading: sheet.isSaving,
+                        onPressed: _saveSheet,
+                      ),
                   ],
-                  if (sheet.alreadyTaken && _canEdit(_teacher)) ...[
-                    CustomButton(
-                      key: const ValueKey('admin_edit_attendance_button'),
-                      text: l10n.translate('admin_edit_attendance'),
-                      icon: Icons.edit_outlined,
-                      isOutlined: true,
-                      height: 46.h,
-                      onPressed: sheet.isSaving ? () {} : _openSavedRecords,
-                    ),
-                    SizedBox(height: 8.h),
-                  ],
-                  CustomButton(
-                    text: l10n.translate(
-                      sheet.alreadyTaken
-                          ? 'admin_update_attendance'
-                          : 'admin_save_attendance',
-                    ),
-                    icon: Icons.save_outlined,
-                    isLoading: sheet.isSaving,
-                    onPressed: _saveSheet,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
