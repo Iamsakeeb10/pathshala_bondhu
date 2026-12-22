@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pathshala_bondhu/core/network/api_exception.dart';
 import 'package:pathshala_bondhu/features/admin/data/services/admin_students_service.dart';
+import 'package:pathshala_bondhu/features/admin/models/admin_admission.dart';
 import 'package:pathshala_bondhu/features/admin/models/admin_form_models.dart';
 import 'package:pathshala_bondhu/features/admin/models/admin_student.dart';
 
@@ -496,6 +497,69 @@ void main() {
     expect(admission.admissionDate, '2026-01-02');
     expect(admission.notes, 'Paid in cash');
     expect(admission.totalAmount, 1800);
+  });
+
+  test('admission totals use fee line amounts when reported total is zero', () {
+    final admission = AdminAdmission.fromJson({
+      'id': 3,
+      'student': {'id': 1, 'name': 'Rahim'},
+      'total_amount': 0,
+      'fee_items': [
+        {
+          'fee_type_id': 5,
+          'fee_type_name': 'Admission Fee',
+          'amount': '400.00',
+        },
+      ],
+    });
+
+    expect(admission.feeItems.single.amount, 400);
+    expect(admission.totalAmount, 400);
+  });
+
+  test('admission fees are read from relation and pivot shapes', () {
+    final relation = AdminAdmission.fromJson({
+      'id': 4,
+      'admission_fee_items': [
+        {'fee_type_id': 5, 'amount': 500},
+      ],
+    });
+    final pivot = AdminAdmission.fromJson({
+      'id': 5,
+      'fee_types': [
+        {
+          'id': 5,
+          'name': 'Admission Fee',
+          'pivot': {'fee_type_id': 5, 'amount': '400.00'},
+        },
+      ],
+    });
+    final aggregate = AdminAdmission.fromJson({
+      'id': 6,
+      'fee_items_sum_amount': '500.00',
+    });
+    final keyed = AdminAdmission.fromJson({
+      'id': 7,
+      'fee_items': {'5': '400'},
+    });
+
+    expect(relation.totalAmount, 500);
+    expect(pivot.totalAmount, 400);
+    expect(pivot.feeItems.single.feeTypeName, 'Admission Fee');
+    expect(aggregate.totalAmount, 500);
+    expect(keyed.totalAmount, 400);
+    expect(keyed.feeItems.single.feeTypeId, '5');
+  });
+
+  test('admission with no charged fees keeps a zero total', () {
+    final admission = AdminAdmission.fromJson({
+      'id': 8,
+      'total_amount': 0,
+      'fee_items': [],
+    });
+
+    expect(admission.totalAmount, 0);
+    expect(admission.feeItems, isEmpty);
   });
 
   test(

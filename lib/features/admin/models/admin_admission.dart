@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'admin_json.dart';
 
 class AdminAdmissionFeeLine {
@@ -11,11 +13,34 @@ class AdminAdmissionFeeLine {
     this.amount = 0,
   });
 
+  static const _amountKeys = [
+    'amount',
+    'fee_amount',
+    'paid_amount',
+    'price',
+    'cost',
+    'total_amount',
+    'total',
+  ];
+
   factory AdminAdmissionFeeLine.fromJson(dynamic value) {
     final root = AdminJson.map(value);
     final feeType = root['fee_type'] is Map
         ? AdminJson.map(root['fee_type'])
+        : root['feeType'] is Map
+        ? AdminJson.map(root['feeType'])
         : const <String, dynamic>{};
+    final pivot = root['pivot'] is Map
+        ? AdminJson.map(root['pivot'])
+        : const <String, dynamic>{};
+
+    // A many-to-many fee type stores the charged amount on its pivot row.
+    final amount =
+        _firstNonZeroNumber([root, pivot], _amountKeys) ??
+        AdminJson.number(AdminJson.firstValue(root, _amountKeys)) ??
+        AdminJson.number(AdminJson.firstValue(pivot, _amountKeys)) ??
+        0;
+
     return AdminAdmissionFeeLine(
       feeTypeId:
           AdminJson.firstString(root, const [
@@ -23,7 +48,11 @@ class AdminAdmissionFeeLine {
             'feeTypeId',
             'fee_type',
           ]) ??
-          AdminJson.firstString(feeType, const ['id']),
+          AdminJson.firstString(pivot, const ['fee_type_id']) ??
+          AdminJson.firstString(feeType, const ['id']) ??
+          (root.containsKey('pivot')
+              ? AdminJson.firstString(root, const ['id'])
+              : null),
       feeTypeName:
           AdminJson.firstString(root, const [
             'fee_type_name',
@@ -32,12 +61,21 @@ class AdminAdmissionFeeLine {
             'title',
           ]) ??
           AdminJson.firstString(feeType, const ['name', 'title']),
-      amount:
-          AdminJson.number(
-            AdminJson.firstValue(root, const ['amount', 'fee_amount', 'price']),
-          ) ??
-          0,
+      amount: amount,
     );
+  }
+
+  static num? _firstNonZeroNumber(
+    List<Map<String, dynamic>> sources,
+    List<String> keys,
+  ) {
+    for (final source in sources) {
+      for (final key in keys) {
+        final parsed = AdminJson.number(source[key]);
+        if (parsed != null && parsed != 0) return parsed;
+      }
+    }
+    return null;
   }
 }
 
@@ -82,22 +120,13 @@ class AdminAdmission {
       const ['class', 'school_class', 'batch'],
     );
 
-    final rawFeeItems =
-        rawAdmission['fee_items'] ??
-        rawAdmission['fees'] ??
-        root['fee_items'] ??
-        root['fees'];
-    final feeItems = <AdminAdmissionFeeLine>[];
-    if (rawFeeItems is List) {
-      for (final item in rawFeeItems) {
-        if (item is Map) feeItems.add(AdminAdmissionFeeLine.fromJson(item));
-      }
-    }
+    final feeItems = _readFeeItems([rawAdmission, root]);
 
     final computedTotal = feeItems.fold<num>(
       0,
       (total, item) => total + item.amount,
     );
+    final reportedTotal = _readReportedTotal([rawAdmission, root]);
 
     return AdminAdmission(
       id:
@@ -157,17 +186,136 @@ class AdminAdmission {
       ]),
       notes: AdminJson.firstString(rawAdmission, const ['notes', 'note']),
       feeItems: feeItems,
-      totalAmount:
-          AdminJson.number(
-            AdminJson.firstValue(rawAdmission, const [
-              'total_amount',
-              'total',
-              'amount',
-            ]),
-          ) ??
-          computedTotal,
+      // A reported total of 0 is ignored when the fee lines add up to more,
+      // so the list and receipt show the amount that was actually charged.
+      totalAmount: reportedTotal != null && reportedTotal != 0
+          ? reportedTotal
+          : computedTotal != 0
+          ? computedTotal
+          : reportedTotal ?? 0,
       raw: root.isEmpty ? rawAdmission : root,
     );
+  }
+
+  /// Keys that can hold the admission fee lines in list and detail responses.
+  static const _feeItemKeys = [
+    'fee_items',
+    'feeItems',
+    'fees',
+    'admission_fee_items',
+    'admissionFeeItems',
+    'admission_fees',
+    'admissionFees',
+    'admission_items',
+    'items',
+    'details',
+    'fee_types',
+    'feeTypes',
+    'finances',
+  ];
+
+  static const _totalKeys = [
+    'total_amount',
+    'totalAmount',
+    'total',
+    'total_fees',
+    'total_fee',
+    'fee_total',
+    'total_cost',
+    'cost',
+    'paid_amount',
+    'amount',
+    'fee_amount',
+    'fee_items_sum_amount',
+    'fees_sum_amount',
+    'items_sum_amount',
+    'admission_fee_items_sum_amount',
+    'admission_fees_sum_amount',
+    'fee_items_sum_fee_amount',
+  ];
+
+  /// Reads fee lines from the first source that contains a non-empty set.
+  static List<AdminAdmissionFeeLine> _readFeeItems(
+    List<Map<String, dynamic>> sources,
+  ) {
+    for (final source in sources) {
+      for (final key in _feeItemKeys) {
+        var lines = _feeLinesFrom(source[key]);
+        if (key == 'fee_types' || key == 'feeTypes') {
+          // Fee type options are only charged lines when they carry a pivot.
+          lines = _feeLinesFrom(
+            source[key] is List
+                ? [
+                    for (final item in source[key] as List)
+                      if (item is Map && item['pivot'] is Map) item,
+                  ]
+                : null,
+          );
+        }
+        if (lines.isNotEmpty) return lines;
+      }
+    }
+    return const [];
+  }
+
+  static List<AdminAdmissionFeeLine> _feeLinesFrom(dynamic raw) {
+    var value = raw;
+    if (value is String && value.trim().isNotEmpty) {
+      try {
+        value = jsonDecode(value);
+      } catch (_) {
+        return const [];
+      }
+    }
+    if (value is Map) {
+      final map = AdminJson.map(value);
+      // Paginated relation: {"data": [...]}.
+      if (map['data'] is List) {
+        return _feeLinesFrom(map['data']);
+      }
+      final lines = <AdminAdmissionFeeLine>[];
+      for (final entry in map.entries) {
+        final item = entry.value;
+        if (item is Map) {
+          final line = AdminJson.map(item);
+          lines.add(
+            AdminAdmissionFeeLine.fromJson({
+              if (!line.containsKey('fee_type_id')) 'fee_type_id': entry.key,
+              ...line,
+            }),
+          );
+        } else if (int.tryParse(entry.key) != null) {
+          final amount = AdminJson.number(item);
+          if (amount == null) continue;
+          lines.add(
+            AdminAdmissionFeeLine(feeTypeId: entry.key, amount: amount),
+          );
+        }
+      }
+      return lines;
+    }
+    if (value is List) {
+      return [
+        for (final item in value)
+          if (item is Map) AdminAdmissionFeeLine.fromJson(item),
+      ];
+    }
+    return const [];
+  }
+
+  /// Returns a non-zero reported total when one exists, otherwise the first
+  /// reported total, including zero.
+  static num? _readReportedTotal(List<Map<String, dynamic>> sources) {
+    num? zero;
+    for (final source in sources) {
+      for (final key in _totalKeys) {
+        final parsed = AdminJson.number(source[key]);
+        if (parsed == null) continue;
+        if (parsed != 0) return parsed;
+        zero ??= parsed;
+      }
+    }
+    return zero;
   }
 
   static Map<String, dynamic> _firstNonEmptyMap(
