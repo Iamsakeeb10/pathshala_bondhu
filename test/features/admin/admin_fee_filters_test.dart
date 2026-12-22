@@ -312,6 +312,10 @@ void main() {
         report.rows.firstWhere((row) => row.label == 'Rakib Hasan').paidAmount,
         500,
       );
+      expect(
+        report.rows.firstWhere((row) => row.label == 'Nayeem Ahmed').status,
+        'unpaid',
+      );
     },
   );
 

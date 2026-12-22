@@ -407,7 +407,11 @@ class AdminFeesService {
           amount: expected,
           paidAmount: paid,
           dueAmount: due,
-          status: dueCount == 0 && paidCount > 0 ? 'paid' : 'pending',
+          status: dueCount == 0 && paidCount > 0
+              ? 'paid'
+              : dueCount > 0
+              ? 'unpaid'
+              : 'pending',
           raw: {
             'paid_months': paidCount,
             'due_months': dueCount,
@@ -527,7 +531,7 @@ class AdminFeesService {
           amount: amount,
           paidAmount: 0,
           dueAmount: amount,
-          status: 'pending',
+          status: fee != null ? 'pending' : 'unpaid',
         ),
       );
     }

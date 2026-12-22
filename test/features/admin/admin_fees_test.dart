@@ -19,6 +19,7 @@ import 'package:pathshala_bondhu/app/theme/opaque_slide_page_transitions_builder
 import 'package:pathshala_bondhu/shared/widgets/loading_shimmer.dart';
 import 'dart:async';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_monthly_fee_receipt_screen.dart';
+import 'package:pathshala_bondhu/features/admin/presentation/widgets/admin_fee_widgets.dart';
 import 'package:pathshala_bondhu/features/admin/providers/admin_fees_providers.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 
@@ -731,5 +732,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.lastSavedMonth, 'December');
+  });
+
+  test('unbilled monthly fee is treated as pending', () {
+    const fee = AdminMonthlyFee(id: 'student-1', status: 'unbilled');
+
+    expect(fee.isPending, isTrue);
+  });
+
+  testWidgets('unbilled dues status shows as unpaid', (tester) async {
+    await tester.pumpWidget(
+      _app(const Scaffold(body: AdminFeeStatusBadge(status: 'unbilled'))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unpaid'), findsOneWidget);
+    expect(find.text('Pending'), findsNothing);
   });
 }

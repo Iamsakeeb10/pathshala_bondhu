@@ -37,6 +37,10 @@ String adminFeeStatusLabel(AppLocalizations l10n, String? status) {
       return l10n.translate('admin_paid');
     case 'cancelled':
       return l10n.translate('admin_cancelled');
+    case 'unpaid':
+    case 'unbilled':
+    case 'due':
+      return l10n.translate('unpaid');
     case 'active':
       return l10n.translate('admin_active');
     case 'inactive':
@@ -64,6 +68,9 @@ class AdminFeeStatusBadge extends StatelessWidget {
         break;
       case 'cancelled':
       case 'inactive':
+      case 'unpaid':
+      case 'unbilled':
+      case 'due':
         color = AppColors.error;
         break;
       default:

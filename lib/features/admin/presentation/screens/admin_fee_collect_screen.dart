@@ -175,9 +175,13 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
     final paidDate = existing?.paidDate ?? _stringValue(current['paid_date']);
     final notes = existing?.notes ?? _stringValue(current['notes']);
 
+    final normalizedStatus =
+        const ['unpaid', 'unbilled', 'due'].contains(status)
+        ? 'pending'
+        : status;
     final resolvedStatus =
-        const ['pending', 'paid', 'cancelled'].contains(status)
-        ? status
+        const ['pending', 'paid', 'cancelled'].contains(normalizedStatus)
+        ? normalizedStatus
         : 'paid';
     setState(() {
       _classId = classId;
@@ -324,6 +328,7 @@ class _AdminFeeCollectScreenState extends State<AdminFeeCollectScreen> {
       }
       if (normalized == 'pending' ||
           normalized == 'unpaid' ||
+          normalized == 'unbilled' ||
           normalized == 'due' ||
           normalized == 'partial' ||
           normalized == 'partially_paid') {

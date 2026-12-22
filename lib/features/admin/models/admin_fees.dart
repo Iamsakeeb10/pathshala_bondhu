@@ -81,7 +81,11 @@ class AdminMonthlyFee {
 
   num get payable => math.max(amount - discount, 0);
   bool get isPaid => status == 'paid';
-  bool get isPending => status == 'pending';
+  bool get isPending =>
+      status == 'pending' ||
+      status == 'unpaid' ||
+      status == 'unbilled' ||
+      status == 'due';
   bool get isCancelled => status == 'cancelled';
 
   factory AdminMonthlyFee.fromJson(dynamic value) {
