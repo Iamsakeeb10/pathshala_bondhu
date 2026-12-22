@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
@@ -314,7 +315,7 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${routine.startTime} – ${routine.endTime}',
+            '${_displayTime(routine.startTime)} – ${_displayTime(routine.endTime)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -357,5 +358,18 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
         ],
       ),
     );
+  }
+
+  /// Shows a routine time on the 12-hour clock, for example `5:58 PM`.
+  String _displayTime(String time) {
+    final value = time.trim();
+    if (value.isEmpty) return value;
+    for (final pattern in ['HH:mm:ss', 'HH:mm', 'h:mm a', 'hh:mm a']) {
+      try {
+        final parsed = DateFormat(pattern).parseStrict(value);
+        return DateFormat('h:mm a').format(parsed);
+      } catch (_) {}
+    }
+    return value;
   }
 }

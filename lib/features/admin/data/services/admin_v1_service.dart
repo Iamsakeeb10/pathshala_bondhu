@@ -1168,6 +1168,40 @@ class AdminV1Service {
       ApiEndpoints.adminExamRoutines,
       queryParameters: {if ((classId ?? '').isNotEmpty) 'class_id': classId},
     );
+    final groups = adminFindCollection(payload, const ['groups']);
+    if (groups.isNotEmpty) {
+      final periods = <AdminRoutinePeriod>[];
+      for (final group in groups) {
+        final groupClass = group['class'];
+        final groupClassId = AdminJson.firstString(group, const ['class_id']);
+        final groupClassName = groupClass is Map
+            ? AdminJson.firstString(AdminJson.map(groupClass), const [
+                'name',
+                'title',
+              ])
+            : AdminJson.firstString(group, const [
+                'class_name',
+                'class',
+                'class_title',
+              ]);
+        final entries = adminFindCollection(group, const [
+          'entries',
+          'routines',
+          'items',
+          'records',
+          'data',
+        ]);
+        for (final entry in entries) {
+          final period = AdminRoutinePeriod.fromJson({
+            ...entry,
+            if (groupClassId != null) 'class_id': groupClassId,
+            if (groupClassName != null) 'class_name': groupClassName,
+          });
+          if (period.id.isNotEmpty) periods.add(period);
+        }
+      }
+      return periods;
+    }
     return adminFindCollection(payload, const [
           'routines',
           'items',
@@ -1251,7 +1285,9 @@ class AdminV1Service {
 
   Future<AdminDiaryEntry> getDiary(String id) async {
     final payload = await _api.get(ApiEndpoints.adminDiary(id));
-    return AdminDiaryEntry.fromJson(adminPayloadMap(payload));
+    final data = adminPayloadMap(payload);
+    final diary = data['diary'];
+    return AdminDiaryEntry.fromJson(diary is Map ? AdminJson.map(diary) : data);
   }
 
   // -------------------------------------------------------------- Notifications

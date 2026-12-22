@@ -726,11 +726,13 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
   }
 
   String _formatTime(String time) {
-    try {
-      final parsed = DateFormat("HH:mm:ss").parse(time);
-      return DateFormat("hh:mm a").format(parsed);
-    } catch (e) {
-      return time;
+    final value = time.trim();
+    for (final pattern in ['HH:mm:ss', 'HH:mm', 'h:mm a', 'hh:mm a']) {
+      try {
+        final parsed = DateFormat(pattern).parseStrict(value);
+        return DateFormat('h:mm a').format(parsed);
+      } catch (_) {}
     }
+    return time;
   }
 }

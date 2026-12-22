@@ -306,7 +306,7 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
             ),
           ),
           Text(
-            '${exam.startTime} – ${exam.endTime}',
+            '${_displayTime(exam.startTime)} – ${_displayTime(exam.endTime)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -327,5 +327,18 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
         ],
       ),
     );
+  }
+
+  /// Shows an exam time on the 12-hour clock, for example `5:58 PM`.
+  String _displayTime(String time) {
+    final value = time.trim();
+    if (value.isEmpty) return value;
+    for (final pattern in ['HH:mm:ss', 'HH:mm', 'h:mm a', 'hh:mm a']) {
+      try {
+        final parsed = DateFormat(pattern).parseStrict(value);
+        return DateFormat('h:mm a').format(parsed);
+      } catch (_) {}
+    }
+    return value;
   }
 }

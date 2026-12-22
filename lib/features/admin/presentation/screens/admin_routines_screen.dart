@@ -8,6 +8,7 @@ import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../data/services/admin_v1_service.dart';
+import '../../models/admin_daily_work.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_v1_models.dart';
@@ -488,18 +489,33 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
             ],
           ),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
-              children: [
-                if (_tab == 'class' && showClass)
-                  _classRoutineSection(l10n, canEdit)
-                else if (_tab == 'exam' && showExam)
-                  _examRoutineSection(l10n)
-                else if (_tab == 'diary' && showDiary)
-                  _diarySection(l10n)
-                else
-                  const AdminForbiddenState(),
-              ],
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (_tab == 'diary' &&
+                    notification.metrics.extentAfter < 200 &&
+                    _diaryHasMore &&
+                    !_diaryMoreLoading) {
+                  _loadDiaries(more: true);
+                }
+                return false;
+              },
+              child: AppRefreshable(
+                onRefresh: _loadTab,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
+                  children: [
+                    if (_tab == 'class' && showClass)
+                      _classRoutineSection(l10n, canEdit)
+                    else if (_tab == 'exam' && showExam)
+                      _examRoutineSection(l10n)
+                    else if (_tab == 'diary' && showDiary)
+                      _diarySection(l10n)
+                    else
+                      const AdminForbiddenState(),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -549,24 +565,21 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
           emptyMessage: l10n.translate('admin_no_routines'),
           emptyIcon: Icons.calendar_view_week_outlined,
           onRetry: _loadClassRoutines,
-          child: AppRefreshable(
-            onRefresh: _loadClassRoutines,
-            child: Column(
-              children: [
-                if (_classError != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 8.h),
-                    child: AdminInlineBanner(
-                      message: localizeAdminError(context, _classError),
-                      onRetry: _loadClassRoutines,
-                    ),
+          child: Column(
+            children: [
+              if (_classError != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: AdminInlineBanner(
+                    message: localizeAdminError(context, _classError),
+                    onRetry: _loadClassRoutines,
                   ),
-                _routinesList(
-                  routines,
-                  onTap: canEdit ? (period) => _openRoutineForm(period) : null,
                 ),
-              ],
-            ),
+              _routinesList(
+                routines,
+                onTap: canEdit ? (period) => _openRoutineForm(period) : null,
+              ),
+            ],
           ),
         ),
       ],
@@ -588,21 +601,18 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
           emptyMessage: l10n.translate('admin_no_routines'),
           emptyIcon: Icons.event_note_outlined,
           onRetry: _loadExamRoutines,
-          child: AppRefreshable(
-            onRefresh: _loadExamRoutines,
-            child: Column(
-              children: [
-                if (_examError != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 8.h),
-                    child: AdminInlineBanner(
-                      message: localizeAdminError(context, _examError),
-                      onRetry: _loadExamRoutines,
-                    ),
+          child: Column(
+            children: [
+              if (_examError != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: AdminInlineBanner(
+                    message: localizeAdminError(context, _examError),
+                    onRetry: _loadExamRoutines,
                   ),
-                _routinesList(routines),
-              ],
-            ),
+                ),
+              _routinesList(routines),
+            ],
           ),
         ),
       ],
@@ -659,8 +669,8 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
               if ((period.day ?? '').trim().isNotEmpty)
                 _dayLabel(l10n, period.day),
               [
-                _shortTime(period.startTime),
-                _shortTime(period.endTime),
+                adminTimeDisplay(period.startTime),
+                adminTimeDisplay(period.endTime),
               ].where((time) => time.isNotEmpty).join(' – '),
               if ((period.teacherName ?? '').trim().isNotEmpty)
                 period.teacherName!.trim(),
@@ -668,15 +678,10 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                 '${l10n.translate('admin_room')} ${period.roomNumber!.trim()}',
             ].where((part) => part.isNotEmpty).join(' · '),
             onTap: onTap == null ? null : () => onTap(period),
+            trailing: onTap == null ? const SizedBox.shrink() : null,
           ),
       ],
     );
-  }
-
-  static String _shortTime(String? raw) {
-    final value = raw?.trim() ?? '';
-    if (value.length >= 5) return value.substring(0, 5);
-    return value;
   }
 
   Widget _diarySection(AppLocalizations l10n) {
@@ -694,56 +699,43 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
           emptyMessage: l10n.translate('admin_no_diary_entries'),
           emptyIcon: Icons.menu_book_outlined,
           onRetry: _loadDiaries,
-          child: NotificationListener<ScrollNotification>(
-            onNotification: (notification) {
-              if (notification.metrics.extentAfter < 200 &&
-                  _diaryHasMore &&
-                  !_diaryMoreLoading) {
-                _loadDiaries(more: true);
-              }
-              return false;
-            },
-            child: AppRefreshable(
-              onRefresh: _loadDiaries,
-              child: Column(
+          child: Column(
+            children: [
+              if (_diaryError != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: 8.h),
+                  child: AdminInlineBanner(
+                    message: localizeAdminError(context, _diaryError),
+                    onRetry: _loadDiaries,
+                  ),
+                ),
+              AppGroupedCard(
                 children: [
-                  if (_diaryError != null)
-                    Padding(
-                      padding: EdgeInsets.only(bottom: 8.h),
-                      child: AdminInlineBanner(
-                        message: localizeAdminError(context, _diaryError),
-                        onRetry: _loadDiaries,
-                      ),
+                  for (final entry in diaries)
+                    AppListRow(
+                      icon: Icons.menu_book_outlined,
+                      title: entry.title.isEmpty
+                          ? l10n.translate('admin_class_diary')
+                          : entry.title,
+                      subtitle: [
+                        if ((entry.className ?? '').trim().isNotEmpty)
+                          entry.className!.trim(),
+                        if ((entry.subjectName ?? '').trim().isNotEmpty)
+                          entry.subjectName!.trim(),
+                        if ((entry.diaryDate ?? '').trim().isNotEmpty)
+                          adminDateDisplay(entry.diaryDate),
+                      ].join(' · '),
+                      onTap: () => _openDiary(entry),
                     ),
-                  AppGroupedCard(
-                    children: [
-                      for (final entry in diaries)
-                        AppListRow(
-                          icon: Icons.menu_book_outlined,
-                          title: entry.title.isEmpty
-                              ? l10n.translate('admin_class_diary')
-                              : entry.title,
-                          subtitle: [
-                            if ((entry.className ?? '').trim().isNotEmpty)
-                              entry.className!.trim(),
-                            if ((entry.subjectName ?? '').trim().isNotEmpty)
-                              entry.subjectName!.trim(),
-                            if ((entry.diaryDate ?? '').trim().isNotEmpty)
-                              adminDateDisplay(entry.diaryDate),
-                          ].join(' · '),
-                          onTap: () => _openDiary(entry),
-                        ),
-                    ],
-                  ),
-                  AdminLoadMoreFooter(
-                    loading: _diaryMoreLoading,
-                    error: null,
-                    hasMore: _diaryHasMore,
-                    onLoadMore: () => _loadDiaries(more: true),
-                  ),
                 ],
               ),
-            ),
+              AdminLoadMoreFooter(
+                loading: _diaryMoreLoading,
+                error: null,
+                hasMore: _diaryHasMore,
+                onLoadMore: () => _loadDiaries(more: true),
+              ),
+            ],
           ),
         ),
       ],
@@ -800,10 +792,14 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
     final current = _current;
     final period = widget.period;
     _start = TextEditingController(
-      text: _str(current['start_time']) ?? _time(period?.startTime) ?? '',
+      text: adminTimeDisplay(
+        _str(current['start_time']) ?? period?.startTime ?? '',
+      ),
     );
     _end = TextEditingController(
-      text: _str(current['end_time']) ?? _time(period?.endTime) ?? '',
+      text: adminTimeDisplay(
+        _str(current['end_time']) ?? period?.endTime ?? '',
+      ),
     );
     _room = TextEditingController(
       text:
@@ -839,10 +835,26 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
     return text.isEmpty ? null : text;
   }
 
-  static String? _time(String? value) {
-    final raw = value?.trim() ?? '';
-    if (raw.isEmpty) return null;
-    return raw.length >= 5 ? raw.substring(0, 5) : raw;
+  Future<void> _pickTime(TextEditingController controller) async {
+    final current = adminTimeTo24Hour(controller.text);
+    final parts = (current ?? '').split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: parts.length == 2 ? int.tryParse(parts[0]) ?? 9 : 9,
+        minute: parts.length == 2 ? int.tryParse(parts[1]) ?? 0 : 0,
+      ),
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
+          child: child!,
+        );
+      },
+    );
+    if (picked == null || !mounted) return;
+    final value =
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    setState(() => controller.text = adminTimeDisplay(value));
   }
 
   static String? _match(List<AdminOption> options, String? value) {
@@ -894,8 +906,8 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
       'class_id': _idValue(_classId!),
       'subject_id': _idValue(_subjectId!),
       'teacher_id': _idValue(_teacherId!),
-      'start_time': start,
-      'end_time': end,
+      'start_time': adminTimeTo24Hour(start) ?? start,
+      'end_time': adminTimeTo24Hour(end) ?? end,
       if (_room.text.trim().isNotEmpty) 'room_number': _room.text.trim(),
       if (widget.isEdit)
         'day': _day ?? _daysSelected.first
@@ -1041,10 +1053,12 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _start,
-                    keyboardType: TextInputType.datetime,
+                    readOnly: true,
+                    onTap: () => _pickTime(_start),
                     decoration: InputDecoration(
                       labelText: l10n.translate('admin_start_time'),
-                      hintText: '09:00',
+                      hintText: '9:00 AM',
+                      suffixIcon: const Icon(Icons.access_time),
                     ),
                   ),
                 ),
@@ -1052,10 +1066,12 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
                 Expanded(
                   child: TextField(
                     controller: _end,
-                    keyboardType: TextInputType.datetime,
+                    readOnly: true,
+                    onTap: () => _pickTime(_end),
                     decoration: InputDecoration(
                       labelText: l10n.translate('admin_end_time'),
-                      hintText: '09:45',
+                      hintText: '9:45 AM',
+                      suffixIcon: const Icon(Icons.access_time),
                     ),
                   ),
                 ),
