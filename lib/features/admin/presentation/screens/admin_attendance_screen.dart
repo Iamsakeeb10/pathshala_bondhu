@@ -125,8 +125,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       if (!_teacher && _sheet!.classes.isEmpty) await _sheet!.loadClasses();
       await _sheet!.loadSheet();
     } else if (_section == 'records') {
-      if (!_teacher) await _records!.loadClasses();
-      await _records!.load();
+      await Future.wait([
+        if (!_teacher && _records!.classes.isEmpty) _records!.loadClasses(),
+        _records!.load(),
+      ]);
     } else {
       if (!_teacher && _report!.classes.isEmpty) await _report!.loadClasses();
       await _report!.load();
@@ -311,6 +313,18 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _openSavedRecords() async {
+    if (!await _confirmDiscard() || !mounted) return;
+    final sheet = _sheet!;
+    setState(() {
+      _section = 'records';
+      _records!.classId = _teacher ? null : sheet.classId;
+      _records!.dateFilter = sheet.isoDate;
+      _records!.items = const [];
+    });
+    await _loadSection();
   }
 
   Future<void> _openRecord(AdminAttendanceEntry record) async {
@@ -664,8 +678,34 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                           .map((list) => list.first)
                           .join('\n'),
                     ),
+                  if (sheet.alreadyTaken) ...[
+                    Text(
+                      l10n.translate('admin_attendance_already_saved'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                    SizedBox(height: 8.h),
+                  ],
+                  if (sheet.alreadyTaken && _canEdit(_teacher)) ...[
+                    CustomButton(
+                      key: const ValueKey('admin_edit_attendance_button'),
+                      text: l10n.translate('admin_edit_attendance'),
+                      icon: Icons.edit_outlined,
+                      isOutlined: true,
+                      height: 46.h,
+                      onPressed: sheet.isSaving ? () {} : _openSavedRecords,
+                    ),
+                    SizedBox(height: 8.h),
+                  ],
                   CustomButton(
-                    text: l10n.translate('admin_save_attendance'),
+                    text: l10n.translate(
+                      sheet.alreadyTaken
+                          ? 'admin_update_attendance'
+                          : 'admin_save_attendance',
+                    ),
                     icon: Icons.save_outlined,
                     isLoading: sheet.isSaving,
                     onPressed: _saveSheet,
@@ -794,28 +834,98 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickEntryTime(sheet, entry, true),
-                    icon: const Icon(Icons.login_rounded, size: 16),
-                    label: Text(
-                      '${l10n.translate('admin_check_in')}: ${entry.checkIn ?? '--:--'}',
-                    ),
+                  child: _timeButton(
+                    label: l10n.translate('admin_check_in'),
+                    time: entry.checkIn,
+                    icon: Icons.login_rounded,
+                    onTap: () => _pickEntryTime(sheet, entry, true),
                   ),
                 ),
                 SizedBox(width: 8.w),
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _pickEntryTime(sheet, entry, false),
-                    icon: const Icon(Icons.logout_rounded, size: 16),
-                    label: Text(
-                      '${l10n.translate('admin_check_out')}: ${entry.checkOut ?? '--:--'}',
-                    ),
+                  child: _timeButton(
+                    label: l10n.translate('admin_check_out'),
+                    time: entry.checkOut,
+                    icon: Icons.logout_rounded,
+                    onTap: () => _pickEntryTime(sheet, entry, false),
                   ),
                 ),
               ],
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _timeButton({
+    required String label,
+    required String? time,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    final value = (time ?? '').trim();
+    final hasTime = value.isNotEmpty;
+    return Material(
+      color: AppColors.pageOf(context),
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
+        child: Container(
+          constraints: BoxConstraints(minHeight: 52.h),
+          padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: hasTime
+                  ? AppColors.primary.withValues(alpha: 0.45)
+                  : AppColors.borderOf(context),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18.sp, color: AppColors.primary),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                    Text(
+                      hasTime ? value : '--:--',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: hasTime
+                            ? AppColors.inkOf(context)
+                            : AppColors.mutedOf(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.schedule_rounded,
+                size: 16.sp,
+                color: AppColors.mutedOf(context),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1011,8 +1121,30 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                                       if ((record.remarks ?? '').isNotEmpty)
                                         record.remarks!,
                                     ].join(' · '),
-                                    trailing: AdminStatusLabel(
-                                      status: record.status,
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AdminStatusLabel(status: record.status),
+                                        if (_canEdit(_teacher) &&
+                                            record.id.isNotEmpty) ...[
+                                          SizedBox(width: 4.w),
+                                          IconButton(
+                                            key: ValueKey(
+                                              'admin_attendance_record_edit_${record.id}',
+                                            ),
+                                            tooltip: l10n.translate('edit'),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            onPressed: () =>
+                                                _openRecord(record),
+                                            icon: Icon(
+                                              Icons.edit_outlined,
+                                              size: 20.sp,
+                                              color: AppColors.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                     onTap:
                                         _canEdit(_teacher) &&

@@ -1027,6 +1027,10 @@ class AppLocalizations {
       'admin_attendance_records_title': 'Attendance records',
       'admin_monthly_report': 'Monthly report',
       'admin_save_attendance': 'Save attendance',
+      'admin_update_attendance': 'Update attendance',
+      'admin_edit_attendance': 'Edit attendance',
+      'admin_attendance_already_saved':
+          'Attendance for this day has already been taken.',
       'admin_attendance_saved': 'Attendance saved.',
       'admin_attendance_updated': 'Attendance updated.',
       'admin_correct_attendance': 'Correct attendance',
@@ -2366,6 +2370,10 @@ class AppLocalizations {
       'admin_attendance_records_title': 'উপস্থিতির রেকর্ড',
       'admin_monthly_report': 'মাসিক রিপোর্ট',
       'admin_save_attendance': 'উপস্থিতি সংরক্ষণ করুন',
+      'admin_update_attendance': 'উপস্থিতি হালনাগাদ করুন',
+      'admin_edit_attendance': 'উপস্থিতি সম্পাদনা',
+      'admin_attendance_already_saved':
+          'এই দিনের উপস্থিতি ইতিমধ্যে নেওয়া হয়েছে।',
       'admin_attendance_saved': 'উপস্থিতি সংরক্ষণ হয়েছে।',
       'admin_attendance_updated': 'উপস্থিতি হালনাগাদ হয়েছে।',
       'admin_correct_attendance': 'উপস্থিতি সংশোধন',

@@ -303,6 +303,7 @@ class AdminAttendanceEntry {
           'student_name',
           'teacher_name',
         ]) ??
+        adminNestedName(root, [personKey, 'user']) ??
         '';
 
     final parent = AdminJson.firstMap(
@@ -334,9 +335,14 @@ class AdminAttendanceEntry {
           AdminJson.firstString(person, const ['class_id']) ??
           AdminJson.firstString(classMap, const ['id']),
       className:
-          AdminJson.firstString(root, const ['class_name', 'batch_name']) ??
-          AdminJson.firstString(person, const ['class_name']) ??
-          AdminJson.firstString(classMap, const ['name', 'title']),
+          AdminJson.firstString(root, const [
+            'class_name',
+            'batch_name',
+            'department',
+          ]) ??
+          AdminJson.firstString(person, const ['class_name', 'department']) ??
+          AdminJson.firstString(classMap, const ['name', 'title']) ??
+          adminNestedName(root, const ['class', 'school_class', 'batch']),
       date: pick(const ['date', 'attendance_date']),
       status: status == 'none' ? '' : status,
       remarks: pick(const ['remarks', 'remark', 'note']),

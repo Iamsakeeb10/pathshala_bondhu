@@ -27,6 +27,7 @@ import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_fee_c
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_profile_screen.dart';
 import 'package:pathshala_bondhu/features/admin/providers/admin_session_provider.dart';
 import 'package:pathshala_bondhu/features/admin/utils/admin_access_policy.dart';
+import 'package:pathshala_bondhu/features/admin/utils/admin_module_access.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -427,6 +428,21 @@ void main() {
       ).canViewParents,
       isTrue,
     );
+    // GET /v1/admin/me returns the plan feature as `parents`.
+    final liveFeatures = AdminAccessPolicy(
+      _session(
+        features: const {
+          'student_attendance',
+          'leave_management',
+          'parents',
+          'sms',
+          'fees',
+        },
+      ),
+    );
+    expect(liveFeatures.canViewParents, isTrue);
+    expect(liveFeatures.isMenuLinkAllowed('/api/v1/admin/parents'), isTrue);
+    expect(canManageParents(liveFeatures, AdminAction.create), isTrue);
   });
 
   test('other-fee records group by student and date', () {

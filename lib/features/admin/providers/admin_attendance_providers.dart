@@ -24,6 +24,9 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
 
   List<AdminAttendanceEntry> entries = const [];
   Map<String, String> _initial = const {};
+
+  /// True when the loaded sheet already has attendance saved for this day.
+  bool alreadyTaken = false;
   bool isLoading = false;
   bool isInitialized = false;
   bool isForbidden = false;
@@ -47,6 +50,24 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
 
   static String _snapshot(AdminAttendanceEntry entry) =>
       '${entry.status}|${entry.remarks ?? ''}|${entry.checkIn ?? ''}|${entry.checkOut ?? ''}';
+
+  static bool _wasSaved(AdminAttendanceEntry entry) {
+    final status = entry.status.trim().toLowerCase();
+    if (status.isNotEmpty && status != 'none') return true;
+    if ((entry.attendanceId ?? '').isNotEmpty) return true;
+    final markedAt = entry.raw['marked_at'];
+    if (markedAt != null && markedAt.toString().trim().isNotEmpty) return true;
+    final nested = entry.raw['attendance'];
+    if (nested is Map) {
+      final nestedStatus = (nested['status'] ?? '')
+          .toString()
+          .trim()
+          .toLowerCase();
+      if (nestedStatus.isNotEmpty && nestedStatus != 'none') return true;
+      if (nested['id'] != null) return true;
+    }
+    return false;
+  }
 
   String get isoDate {
     final month = date.month.toString().padLeft(2, '0');
@@ -106,6 +127,7 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
               sectionId: sectionId,
             );
       if (generation != _generation) return;
+      alreadyTaken = sheet.entries.any(_wasSaved);
       entries = [
         for (final entry in sheet.entries)
           entry.status.trim().isEmpty
@@ -200,6 +222,7 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
               entries: entries,
             );
       isSaving = false;
+      alreadyTaken = true;
       acceptSaved();
       return AdminWriteOutcome(success: true, message: result.message);
     } on ApiException catch (error) {
@@ -306,48 +329,14 @@ class AdminAttendanceRecordsProvider extends ChangeNotifier {
     }
     _notify();
     try {
-      AdminAttendanceRecordPage result;
-      if (!teacher &&
-          ((classId ?? '').isNotEmpty ||
-              (studentId ?? '').isNotEmpty ||
-              (dateFilter ?? '').isNotEmpty)) {
-        final loaded = <AdminAttendanceEntry>[];
-        final seen = <String>{};
-        var pageNumber = 1;
-        var hasMorePages = true;
-        while (hasMorePages && pageNumber <= 50) {
-          final current = await service.getStudentRecords(
-            classId: classId,
-            date: dateFilter,
-            studentId: studentId,
-            page: pageNumber,
-          );
-          for (final item in current.items) {
-            final key = item.id.isNotEmpty
-                ? item.id
-                : '${item.personId}|${item.date}';
-            if (seen.add(key)) loaded.add(item);
-          }
-          hasMorePages =
-              current.info.hasMore &&
-              current.items.isNotEmpty &&
-              current.info.page >= pageNumber;
-          pageNumber++;
-        }
-        result = AdminAttendanceRecordPage(
-          items: loaded,
-          info: AdminPageInfo(page: 1, total: loaded.length, hasMore: false),
-        );
-      } else {
-        result = teacher
-            ? await service.getTeacherRecords(date: dateFilter, page: target)
-            : await service.getStudentRecords(
-                classId: classId,
-                date: dateFilter,
-                studentId: studentId,
-                page: target,
-              );
-      }
+      final result = teacher
+          ? await service.getTeacherRecords(date: dateFilter, page: target)
+          : await service.getStudentRecords(
+              classId: classId,
+              date: dateFilter,
+              studentId: studentId,
+              page: target,
+            );
       if (generation != _generation) return;
       if (more) {
         final ids = items.map((item) => item.id).toSet();

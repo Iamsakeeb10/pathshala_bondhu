@@ -409,6 +409,45 @@ void main() {
       expect(page.info.hasMore, isTrue);
     });
 
+    test('attendance records read student and teacher names sent as text', () {
+      final students = AdminAttendanceRecordPage.fromPayload({
+        'attendances': {
+          'current_page': 1,
+          'data': [
+            {
+              'id': 66,
+              'date': '2026-12-22',
+              'student': 'Shakib Ahmed',
+              'class': 'Class Four',
+              'status': 'present',
+            },
+          ],
+        },
+      }, teacher: false);
+      expect(students.items.single.name, 'Shakib Ahmed');
+      expect(students.items.single.className, 'Class Four');
+
+      final teachers = AdminAttendanceRecordPage.fromPayload({
+        'attendances': {
+          'current_page': 1,
+          'data': [
+            {
+              'id': 7,
+              'date': '2026-12-16',
+              'teacher': 'Abdul Karim',
+              'department': 'Social Science Department',
+              'check_in_time': '00:13',
+              'check_out_time': '03:13',
+              'status': 'present',
+            },
+          ],
+        },
+      }, teacher: true);
+      expect(teachers.items.single.name, 'Abdul Karim');
+      expect(teachers.items.single.className, 'Social Science Department');
+      expect(teachers.items.single.checkIn, '00:13');
+    });
+
     test('leave list and balances parse nested people', () {
       final page = AdminLeavePage.fromPayload({
         'leaves': [
@@ -779,7 +818,7 @@ void main() {
       expect(find.text('Karim'), findsOneWidget);
       await tester.tap(find.text('Late').first);
       await tester.pump();
-      await tester.tap(find.text('Save attendance'));
+      await tester.tap(find.text('Update attendance'));
       await tester.pump();
       expect(service.saveCalls, 1);
       expect(service.saved.first.status, 'late');

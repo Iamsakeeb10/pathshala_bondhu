@@ -106,7 +106,12 @@ class AdminAccessPolicy {
   }
 
   bool get canViewParents {
-    if (!_hasFeature(const ['parent_management', 'Parent management'])) {
+    if (!_hasFeature(const [
+      'parents',
+      'parent',
+      'parent_management',
+      'Parent management',
+    ])) {
       return false;
     }
     return _canAccessArea(
@@ -530,7 +535,12 @@ class AdminAccessPolicy {
           'parentmanagement',
           'parent management',
         ],
-        features: ['parent_management', 'Parent management'],
+        features: [
+          'parents',
+          'parent',
+          'parent_management',
+          'Parent management',
+        ],
       );
     }
     if (_matchesAny(lowered, const ['/notifications', '/notice', '/sms'])) {

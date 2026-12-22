@@ -36,7 +36,12 @@ bool canManageStudents(AdminAccessPolicy policy, AdminAction action) =>
     canAdminAction(policy, adminStudentsModules, action);
 
 bool canManageParents(AdminAccessPolicy policy, AdminAction action) =>
-    _matchesFeature(policy, const ['parent_management', 'Parent management']) &&
+    _matchesFeature(policy, const [
+      'parents',
+      'parent',
+      'parent_management',
+      'Parent management',
+    ]) &&
     canAdminAction(policy, adminParentsModules, action);
 
 const List<String> adminFeesModules = [
