@@ -8,6 +8,7 @@ import '../../app/theme/app_radius.dart';
 import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 import 'dashboard_widgets.dart';
+import '../../features/admin/presentation/widgets/admin_list_ui.dart';
 
 /// Modal sheet for choosing which child a parent is viewing.
 class StudentSelectionBottomSheet extends StatelessWidget {
@@ -190,13 +191,15 @@ class StudentSelectionBottomSheet extends StatelessWidget {
     required List<StudentInfo> students,
     required Function(StudentInfo) onStudentSelected,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => StudentSelectionBottomSheet(
-        students: students,
-        onStudentSelected: onStudentSelected,
+    return guardAdminBottomSheet(
+      () => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (context) => StudentSelectionBottomSheet(
+          students: students,
+          onStudentSelected: onStudentSelected,
+        ),
       ),
     );
   }

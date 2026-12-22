@@ -166,107 +166,121 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
         .toList(growable: false);
   }
 
-  Future<void> _openDetail(AdminPerson person) async {
-    AdminPerson detail = person;
+  Future<AdminPerson> _loadPersonDetail(AdminPerson person) async {
     try {
-      detail = _isTeacher
+      return _isTeacher
           ? await _service.getTeacher(person.id)
           : await _service.getEmployee(person.id);
-    } catch (_) {}
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final l10n = AppLocalizations.of(sheetContext)!;
-        final rows = <(String, String)>[
-          (l10n.translate('admin_name'), detail.name),
-          if ((detail.designation ?? '').trim().isNotEmpty)
-            (l10n.translate('admin_designation'), detail.designation!.trim()),
-          if ((detail.department ?? '').trim().isNotEmpty)
-            (l10n.translate('admin_department'), detail.department!.trim()),
-          if ((detail.email ?? '').trim().isNotEmpty)
-            (l10n.translate('admin_email'), detail.email!.trim()),
-          if ((detail.phone ?? '').trim().isNotEmpty)
-            (l10n.translate('admin_phone'), detail.phone!.trim()),
-          if ((detail.joiningDate ?? '').trim().isNotEmpty)
-            (
-              l10n.translate('admin_joining_date'),
-              adminDateDisplay(detail.joiningDate),
-            ),
-          if (detail.salary != null && detail.salary! > 0)
-            (
-              l10n.translate('admin_salary'),
-              widget.session.canSeeFinance ? adminMoney(detail.salary!) : '—',
-            ),
-        ];
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            16.w,
-            16.h,
-            16.w,
-            MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                detail.name.isEmpty
-                    ? l10n.translate('not_available')
-                    : detail.name,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkOf(sheetContext),
+    } catch (_) {
+      return person;
+    }
+  }
+
+  Future<void> _openDetail(AdminPerson person) async {
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<AdminPerson>(
+          initialData: person,
+          load: () => _loadPersonDetail(person),
+          builder: (sheetContext, detail) {
+            final l10n = AppLocalizations.of(sheetContext)!;
+            final rows = <(String, String)>[
+              (l10n.translate('admin_name'), detail.name),
+              if ((detail.designation ?? '').trim().isNotEmpty)
+                (
+                  l10n.translate('admin_designation'),
+                  detail.designation!.trim(),
                 ),
+              if ((detail.department ?? '').trim().isNotEmpty)
+                (l10n.translate('admin_department'), detail.department!.trim()),
+              if ((detail.email ?? '').trim().isNotEmpty)
+                (l10n.translate('admin_email'), detail.email!.trim()),
+              if ((detail.phone ?? '').trim().isNotEmpty)
+                (l10n.translate('admin_phone'), detail.phone!.trim()),
+              if ((detail.joiningDate ?? '').trim().isNotEmpty)
+                (
+                  l10n.translate('admin_joining_date'),
+                  adminDateDisplay(detail.joiningDate),
+                ),
+              if (detail.salary != null && detail.salary! > 0)
+                (
+                  l10n.translate('admin_salary'),
+                  widget.session.canSeeFinance
+                      ? adminMoney(detail.salary!)
+                      : '—',
+                ),
+            ];
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                16.w,
+                16.h,
+                16.w,
+                MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
               ),
-              SizedBox(height: 12.h),
-              for (final row in rows)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6.h),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: 110.w,
-                        child: Text(
-                          row.$1,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.mutedOf(sheetContext),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          row.$2.isEmpty ? '—' : row.$2,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.inkOf(sheetContext),
-                          ),
-                        ),
-                      ),
-                    ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    detail.name.isEmpty
+                        ? l10n.translate('not_available')
+                        : detail.name,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(sheetContext),
+                    ),
                   ),
-                ),
-              if ((detail.phone ?? '').trim().isNotEmpty) ...[
-                SizedBox(height: 12.h),
-                FilledButton.icon(
-                  onPressed: () => openAdminPhone(
-                    sheetContext,
-                    detail.phone,
-                    l10n.translate('admin_phone_unavailable'),
-                    l10n.translate('admin_phone_failed'),
-                  ),
-                  icon: const Icon(Icons.call_outlined),
-                  label: Text(l10n.translate('admin_call')),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
+                  SizedBox(height: 12.h),
+                  for (final row in rows)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6.h),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 110.w,
+                            child: Text(
+                              row.$1,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                color: AppColors.mutedOf(sheetContext),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              row.$2.isEmpty ? '—' : row.$2,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                color: AppColors.inkOf(sheetContext),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if ((detail.phone ?? '').trim().isNotEmpty) ...[
+                    SizedBox(height: 12.h),
+                    FilledButton.icon(
+                      onPressed: () => openAdminPhone(
+                        sheetContext,
+                        detail.phone,
+                        l10n.translate('admin_phone_unavailable'),
+                        l10n.translate('admin_phone_failed'),
+                      ),
+                      icon: const Icon(Icons.call_outlined),
+                      label: Text(l10n.translate('admin_call')),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 

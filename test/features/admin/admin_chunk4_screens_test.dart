@@ -394,7 +394,12 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('admin_apply_filters_button')));
     await tester.pumpAndSettle();
 
-    expect(students.requests.last['status'], 'left');
+    // The Left filter also reads the Current list to include students who
+    // have a leaving date, so the last request can use status current.
+    expect(
+      students.requests.any((request) => request['status'] == 'left'),
+      isTrue,
+    );
   });
 
   testWidgets('admission create form loads options and adds fee lines', (

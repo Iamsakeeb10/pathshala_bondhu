@@ -3,7 +3,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
-import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/app_surface_dropdown.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -21,11 +20,120 @@ import '../widgets/admin_fee_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
 import '../widgets/admin_list_ui.dart';
 
+/// Filter and search state for income and expenses, shared with the fees
+/// screen app bar when this screen is embedded there.
+class AdminExpensesController extends ChangeNotifier {
+  String tab = 'expenses';
+  int? month;
+  int? year;
+  String? expenseType;
+  String search = '';
+  bool canViewIncome = true;
+  List<AdminOption> expenseTypes = const [];
+  List<AdminExpense> visibleExpenses = const [];
+  List<AdminOtherFeeReceipt> visibleIncome = const [];
+
+  static const List<String> monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  String? get monthName => month == null || month! < 1 || month! > 12
+      ? null
+      : monthNames[month! - 1];
+
+  bool get hasFilters =>
+      tab != 'expenses' ||
+      month != null ||
+      year != null ||
+      (expenseType ?? '').isNotEmpty;
+
+  bool get hasVisibleItems =>
+      tab == 'income' ? visibleIncome.isNotEmpty : visibleExpenses.isNotEmpty;
+
+  Future<void> Function({
+    required String tab,
+    String? month,
+    int? year,
+    String? expenseType,
+  })?
+  _apply;
+
+  Future<void> Function()? _loadTypes;
+
+  void setSearch(String value) {
+    final next = value.trim();
+    if (next == search) return;
+    search = next;
+    notifyListeners();
+  }
+
+  Future<void> applyFilters({
+    required String tab,
+    String? month,
+    int? year,
+    String? expenseType,
+  }) async {
+    final index = month == null ? -1 : monthNames.indexOf(month);
+    await _apply?.call(
+      tab: tab,
+      month: index < 0 ? null : '${index + 1}',
+      year: year,
+      expenseType: expenseType,
+    );
+  }
+
+  Future<void> loadExpenseTypes() async {
+    await _loadTypes?.call();
+  }
+
+  void refresh() => notifyListeners();
+
+  void share(BuildContext context, AppLocalizations l10n) {
+    final income = tab == 'income';
+    final lines = <String>[
+      l10n.translate(income ? 'admin_income' : 'admin_expenses'),
+      if (income)
+        for (final item in visibleIncome)
+          [
+            item.studentName ?? '',
+            item.className ?? '',
+            adminDateDisplay(item.date),
+            adminMoney(item.totalAmount),
+          ].where((part) => part.trim().isNotEmpty).join(' · ')
+      else
+        for (final item in visibleExpenses)
+          [
+            item.expenseType ?? '',
+            adminDateDisplay(item.date),
+            adminMoney(item.amount),
+          ].where((part) => part.trim().isNotEmpty).join(' · '),
+    ];
+    if (lines.length <= 1) return;
+    shareAdminText(
+      context,
+      lines.join('\n'),
+      copiedMessage: l10n.translate('admin_fee_list_copied'),
+    );
+  }
+}
+
 class AdminExpensesScreen extends StatefulWidget {
   final AdminSession session;
   final AdminV1Service? service;
   final AdminFeesService? feesService;
   final bool embedded;
+  final AdminExpensesController? controller;
 
   const AdminExpensesScreen({
     super.key,
@@ -33,6 +141,7 @@ class AdminExpensesScreen extends StatefulWidget {
     this.service,
     this.feesService,
     this.embedded = false,
+    this.controller,
   });
 
   @override
@@ -42,9 +151,15 @@ class AdminExpensesScreen extends StatefulWidget {
 class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   late final AdminV1Service _service;
   late final AdminFeesService _feesService;
+  late final AdminExpensesController _controller;
+  late final bool _ownsController;
+  final _searchController = TextEditingController();
+  final _searchFocus = FocusNode();
+  bool _showSearch = false;
   String _tab = 'expenses';
   int? _month;
   int? _year;
+  String? _expenseType;
 
   int _expensesRequest = 0;
   bool _expensesLoading = true;
@@ -67,17 +182,112 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   bool get _canViewIncome => _policy.canViewIncomeExpense;
 
   List<AdminExpense> get _visibleExpenses {
-    if (_month == null && _year == null) return _expenses;
+    final query = _controller.search.toLowerCase();
+    final type = (_expenseType ?? '').trim().toLowerCase();
     return _expenses
-        .where((expense) => _matchesPeriod(expense.date))
+        .where((expense) {
+          if (!_matchesPeriod(expense.date)) return false;
+          if (type.isNotEmpty &&
+              (expense.expenseType ?? '').trim().toLowerCase() != type) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return [
+            expense.expenseType ?? '',
+            expense.description ?? '',
+            expense.date ?? '',
+            expense.amount.toString(),
+            _expensePerson(expense),
+          ].join(' ').toLowerCase().contains(query);
+        })
         .toList(growable: false);
   }
 
   List<AdminOtherFeeReceipt> get _visibleIncome {
-    if (_month == null && _year == null) return _income;
+    final query = _controller.search.toLowerCase();
     return _income
-        .where((item) => _matchesPeriod(item.date))
+        .where((item) {
+          if (!_matchesPeriod(item.date)) return false;
+          if (query.isEmpty) return true;
+          return [
+            item.studentName ?? '',
+            item.className ?? '',
+            item.date ?? '',
+            item.totalAmount.toString(),
+            for (final line in item.feeLines) line.feeTypeName ?? '',
+          ].join(' ').toLowerCase().contains(query);
+        })
         .toList(growable: false);
+  }
+
+  String _expensePerson(AdminExpense expense) {
+    final teacher = expense.raw['teacher'];
+    if (teacher is String && teacher.trim().isNotEmpty) return teacher.trim();
+    if (teacher is Map) {
+      final name = teacher['name']?.toString().trim() ?? '';
+      if (name.isNotEmpty) return name;
+    }
+    final employee = expense.raw['employee'];
+    if (employee is String && employee.trim().isNotEmpty) {
+      return employee.trim();
+    }
+    if (employee is Map) {
+      return employee['name']?.toString().trim() ?? '';
+    }
+    return '';
+  }
+
+  void _syncController() {
+    _controller
+      ..tab = _tab
+      ..month = _month
+      ..year = _year
+      ..expenseType = _expenseType
+      ..canViewIncome = _canViewIncome
+      ..visibleExpenses = _visibleExpenses
+      ..visibleIncome = _visibleIncome;
+  }
+
+  Future<void> _applyControllerFilters({
+    required String tab,
+    String? month,
+    int? year,
+    String? expenseType,
+  }) async {
+    final nextMonth = int.tryParse(month ?? '');
+    final nextType = (expenseType ?? '').trim().isEmpty
+        ? null
+        : expenseType!.trim();
+    final tabChanged = tab != _tab;
+    final changed =
+        tabChanged ||
+        nextMonth != _month ||
+        year != _year ||
+        nextType != _expenseType;
+    setState(() {
+      _tab = tab;
+      _month = nextMonth;
+      _year = year;
+      _expenseType = nextType;
+      _syncController();
+    });
+    if (tab == 'income') {
+      if (!_incomeLoaded) await _loadIncome();
+    } else if (changed) {
+      await _loadExpenses();
+    }
+    if (mounted) {
+      _syncController();
+      _controller.refresh();
+    }
+  }
+
+  Future<void> _loadExpenseTypes() async {
+    if (_controller.expenseTypes.isNotEmpty) return;
+    try {
+      final options = await _service.getExpenseCreateOptions();
+      _controller.expenseTypes = options.types;
+    } catch (_) {}
   }
 
   bool _matchesPeriod(String? raw) {
@@ -94,7 +304,31 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
     super.initState();
     _service = widget.service ?? AdminV1Service();
     _feesService = widget.feesService ?? AdminFeesService();
+    _ownsController = widget.controller == null;
+    _controller = widget.controller ?? AdminExpensesController();
+    _controller
+      .._apply = _applyControllerFilters
+      .._loadTypes = _loadExpenseTypes;
+    _controller.addListener(_onControllerChanged);
+    _syncController();
     _loadExpenses();
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onControllerChanged);
+    if (identical(_controller._apply, _applyControllerFilters)) {
+      _controller._apply = null;
+    }
+    _controller._loadTypes = null;
+    if (_ownsController) _controller.dispose();
+    _searchController.dispose();
+    _searchFocus.dispose();
+    super.dispose();
   }
 
   Future<void> _loadExpenses() async {
@@ -120,6 +354,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
         final result = await _service.getExpenses(
           month: _month,
           year: _year,
+          type: _expenseType,
           page: page,
         );
         if (!mounted || request != _expensesRequest) return;
@@ -206,28 +441,29 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   }
 
   Future<void> _openForm({AdminExpense? expense}) async {
-    AdminExpenseOptions options;
-    try {
-      options = expense == null
-          ? await _service.getExpenseCreateOptions()
-          : await _service.getExpenseEditOptions(expense.id);
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _ExpenseFormSheet(
-        service: _service,
-        isEdit: expense != null,
-        options: options,
-        expense: expense,
+    final saved = await guardAdminBottomSheet(
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<AdminExpenseOptions>(
+          load: () => expense == null
+              ? _service.getExpenseCreateOptions()
+              : _service.getExpenseEditOptions(expense.id),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          builder: (_, options) => _ExpenseFormSheet(
+            service: _service,
+            isEdit: expense != null,
+            options: options,
+            expense: expense,
+          ),
+        ),
       ),
     );
     if (saved != true || !mounted) return;
@@ -244,22 +480,17 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final hasActiveFilters =
-        _tab != 'expenses' || _month != null || _year != null;
+    _syncController();
+    final hasActiveFilters = _controller.hasFilters;
     final content = Column(
       children: [
-        if (widget.embedded)
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 2.h),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                key: const ValueKey('admin_expenses_filter_button'),
-                onPressed: () => _openFilters(l10n),
-                icon: const Icon(Icons.tune_rounded, size: 18),
-                label: Text(l10n.translate('admin_filters')),
-              ),
-            ),
+        if (!widget.embedded)
+          AdminCollapsibleSearch(
+            visible: _showSearch,
+            controller: _searchController,
+            focusNode: _searchFocus,
+            hintText: l10n.translate('admin_search'),
+            onChanged: _controller.setSearch,
           ),
         _summary(l10n),
         Expanded(
@@ -282,17 +513,40 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
         children: [
           if (!widget.embedded)
             CustomAppBar(
-              title: l10n.translate('admin_income_expenses'),
+              title: l10n.translate(
+                _tab == 'income' ? 'admin_income' : 'admin_income_expenses',
+              ),
               actions: [
+                AppBarCircleButton(
+                  key: const ValueKey('admin_expenses_search_button'),
+                  icon: _showSearch
+                      ? Icons.close_rounded
+                      : Icons.search_rounded,
+                  tooltip: l10n.translate('admin_search'),
+                  onTap: () {
+                    setState(() => _showSearch = !_showSearch);
+                    if (!_showSearch) {
+                      _searchController.clear();
+                      _controller.setSearch('');
+                      FocusScope.of(context).unfocus();
+                    }
+                  },
+                ),
                 AdminFilterButton(
                   key: const ValueKey('admin_expenses_filter_button'),
                   tooltip: l10n.translate('admin_filters'),
                   active: hasActiveFilters,
                   onTap: () => _openFilters(l10n),
                 ),
+                AppBarCircleButton(
+                  key: const ValueKey('admin_expenses_share_button'),
+                  icon: Icons.share_outlined,
+                  tooltip: l10n.translate('admin_share_fee_list'),
+                  onTap: () => _controller.share(context, l10n),
+                ),
               ],
             ),
-          Expanded(child: widget.embedded ? content : content),
+          Expanded(child: content),
         ],
       ),
     );
@@ -305,23 +559,66 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
         ? (_incomeForbidden || _incomeError != null)
         : (_expensesForbidden || _expensesError != null);
     if (!loaded || blocked) return const SizedBox.shrink();
+    final count = income ? _visibleIncome.length : _visibleExpenses.length;
+    if (count == 0) return const SizedBox.shrink();
     final total = income
         ? _visibleIncome.fold<num>(0, (sum, item) => sum + item.totalAmount)
         : _visibleExpenses.fold<num>(0, (sum, item) => sum + item.amount);
     final label = l10n.translate(
       income ? 'admin_total_income' : 'admin_total_expenses',
     );
+    final color = income ? AppColors.success : AppColors.error;
     return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
-      child: Align(
-        alignment: Alignment.centerRight,
-        child: Text(
-          '$label: ${_money(total)}',
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w600,
-            color: AppColors.inkOf(context),
-          ),
+      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceOf(context),
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: AppColors.borderOf(context)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 38.w,
+              height: 38.w,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(
+                income ? Icons.savings_outlined : Icons.receipt_long_outlined,
+                size: 20.sp,
+                color: color,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$label: ${_money(total)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.mutedOf(context),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -346,7 +643,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
       child: AppRefreshable(
         onRefresh: _loadExpenses,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 96.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -358,32 +655,29 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
                     onRetry: _loadExpenses,
                   ),
                 ),
-              AppGroupedCard(
-                children: [
-                  for (final expense in items)
-                    AppListRow(
-                      icon: Icons.receipt_long_outlined,
-                      title: [
-                        if ((expense.expenseType ?? '').trim().isNotEmpty)
-                          expense.expenseType!.trim(),
-                        if ((expense.description ?? '').trim().isNotEmpty)
-                          expense.description!.trim(),
-                      ].join(' · ').ifEmpty(l10n.translate('admin_expense')),
-                      subtitle: adminDateDisplay(expense.date),
-                      trailing: Text(
-                        _money(expense.amount),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.inkOf(context),
-                        ),
-                      ),
-                      onTap: _canEdit
-                          ? () => _openForm(expense: expense)
-                          : null,
-                    ),
-                ],
-              ),
+              for (var index = 0; index < items.length; index++) ...[
+                if (index > 0) SizedBox(height: 10.h),
+                _FinanceTile(
+                  icon: Icons.receipt_long_outlined,
+                  iconColor: AppColors.error,
+                  title: [
+                    if ((items[index].expenseType ?? '').trim().isNotEmpty)
+                      items[index].expenseType!.trim(),
+                    if ((items[index].description ?? '').trim().isNotEmpty)
+                      items[index].description!.trim(),
+                  ].join(' · ').ifEmpty(l10n.translate('admin_expense')),
+                  subtitle: [
+                    if (_expensePerson(items[index]).isNotEmpty)
+                      _expensePerson(items[index]),
+                    if ((items[index].date ?? '').trim().isNotEmpty)
+                      adminDateDisplay(items[index].date),
+                  ].join(' · '),
+                  amount: _money(items[index].amount),
+                  onTap: _canEdit
+                      ? () => _openForm(expense: items[index])
+                      : null,
+                ),
+              ],
             ],
           ),
         ),
@@ -417,7 +711,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
       child: AppRefreshable(
         onRefresh: _loadIncome,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 96.h),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -429,31 +723,23 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
                     onRetry: _loadIncome,
                   ),
                 ),
-              AppGroupedCard(
-                children: [
-                  for (final item in items)
-                    AppListRow(
-                      icon: Icons.savings_outlined,
-                      title: (item.studentName ?? '').trim().isEmpty
-                          ? l10n.translate('admin_income')
-                          : item.studentName!.trim(),
-                      subtitle: [
-                        if ((item.className ?? '').trim().isNotEmpty)
-                          item.className!.trim(),
-                        if ((item.date ?? '').trim().isNotEmpty)
-                          adminDateDisplay(item.date),
-                      ].join(' · '),
-                      trailing: Text(
-                        _money(item.totalAmount),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.inkOf(context),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
+              for (var index = 0; index < items.length; index++) ...[
+                if (index > 0) SizedBox(height: 10.h),
+                _FinanceTile(
+                  icon: Icons.savings_outlined,
+                  iconColor: AppColors.success,
+                  title: (items[index].studentName ?? '').trim().isEmpty
+                      ? l10n.translate('admin_income')
+                      : items[index].studentName!.trim(),
+                  subtitle: [
+                    if ((items[index].className ?? '').trim().isNotEmpty)
+                      items[index].className!.trim(),
+                    if ((items[index].date ?? '').trim().isNotEmpty)
+                      adminDateDisplay(items[index].date),
+                  ].join(' · '),
+                  amount: _money(items[index].totalAmount),
+                ),
+              ],
             ],
           ),
         ),
@@ -464,6 +750,95 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
 
 extension on String {
   String ifEmpty(String fallback) => trim().isEmpty ? fallback : this;
+}
+
+class _FinanceTile extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final String amount;
+  final VoidCallback? onTap;
+
+  const _FinanceTile({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.surfaceOf(context),
+      borderRadius: BorderRadius.circular(16.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16.r),
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.all(14.w),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AppColors.borderOf(context)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: BoxDecoration(
+                  color: iconColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(icon, size: 20.sp, color: iconColor),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                    if (subtitle.trim().isNotEmpty) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Text(
+                amount,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.inkOf(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ExpenseFormSheet extends StatefulWidget {

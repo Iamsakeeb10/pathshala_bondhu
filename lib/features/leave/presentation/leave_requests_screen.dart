@@ -18,6 +18,7 @@ import '../../admin/utils/admin_error_utils.dart';
 import '../../students/provider/student_provider.dart';
 import '../data/leave_service.dart';
 import '../models/leave_models.dart';
+import '../../admin/presentation/widgets/admin_list_ui.dart';
 
 enum LeaveScope { teacher, child }
 
@@ -109,17 +110,19 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
   }
 
   Future<void> _openApplySheet() async {
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
-      ),
-      builder: (sheetContext) => _LeaveApplySheet(
-        scope: widget.scope,
-        service: _service,
-        types: _collection.types,
+    final saved = await guardAdminBottomSheet(
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+        ),
+        builder: (sheetContext) => _LeaveApplySheet(
+          scope: widget.scope,
+          service: _service,
+          types: _collection.types,
+        ),
       ),
     );
     if (saved == true && mounted) {

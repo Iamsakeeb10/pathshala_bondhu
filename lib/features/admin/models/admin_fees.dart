@@ -108,20 +108,37 @@ class AdminMonthlyFee {
       'payment_year',
       'year',
     ]);
+    // Unpaid rows list students. Their `id` is the student id, `student_id`
+    // is the public student code, and `monthly_fee_id` is null when unbilled.
+    final isUnpaidStudentRow =
+        rawFee.containsKey('monthly_fee_id') &&
+        rawFee.containsKey('student_id') &&
+        rawFee['student'] is! String &&
+        rawFee['student'] is! Map;
+    final unpaidFeeId = AdminJson.firstString(rawFee, const ['monthly_fee_id']);
+    final rowId =
+        AdminJson.firstString(rawFee, const ['id', 'monthlyFeeId']) ??
+        AdminJson.firstString(root, const ['id', 'monthly_fee_id']);
 
     return AdminMonthlyFee(
-      id:
-          AdminJson.firstString(rawFee, const [
-            'id',
-            'monthly_fee_id',
-            'monthlyFeeId',
-          ]) ??
-          AdminJson.firstString(root, const ['id', 'monthly_fee_id']) ??
-          '',
-      studentId:
-          AdminJson.firstString(rawFee, const ['student_id', 'studentId']) ??
-          AdminJson.firstString(studentRaw, const ['id']) ??
-          _nestedId(rawFee['student']),
+      id: isUnpaidStudentRow
+          ? (unpaidFeeId ?? (rowId == null ? '' : 'student-$rowId'))
+          : AdminJson.firstString(rawFee, const [
+                  'id',
+                  'monthly_fee_id',
+                  'monthlyFeeId',
+                ]) ??
+                AdminJson.firstString(root, const ['id', 'monthly_fee_id']) ??
+                '',
+      studentId: isUnpaidStudentRow
+          ? (rowId ??
+                AdminJson.firstString(rawFee, const [
+                  'student_id',
+                  'studentId',
+                ]))
+          : AdminJson.firstString(rawFee, const ['student_id', 'studentId']) ??
+                AdminJson.firstString(studentRaw, const ['id']) ??
+                _nestedId(rawFee['student']),
       studentName:
           AdminJson.firstString(rawFee, const [
             'student_name',
@@ -136,6 +153,9 @@ class AdminMonthlyFee {
           (rawFee['student'] is String &&
                   (rawFee['student'] as String).trim().isNotEmpty
               ? (rawFee['student'] as String).trim()
+              : null) ??
+          (isUnpaidStudentRow
+              ? AdminJson.firstString(rawFee, const ['name'])
               : null),
       classId:
           AdminJson.firstString(rawFee, const [
@@ -238,6 +258,7 @@ class AdminMonthlyFee {
       'unpaid_fees',
       'unpaid_monthly_fees',
       'dues',
+      'students',
       'fees',
       'items',
       'records',
@@ -260,6 +281,7 @@ class AdminMonthlyFee {
           'monthlyFees',
           'unpaid_fees',
           'dues',
+          'students',
           'records',
           'results',
         ]) {
@@ -386,11 +408,23 @@ class AdminMonthlyFeePage {
         final value = map[key];
         if (value is Map) return AdminJson.map(value);
       }
-      for (final key in const ['monthlyFees', 'monthly_fees']) {
+      for (final key in const ['monthlyFees', 'monthly_fees', 'students']) {
         final value = map[key];
         if (value is Map) return AdminJson.map(value);
       }
       return map;
+    }
+    // The API helper unwraps `data`, so the paginated list can sit directly
+    // under keys such as `students` on the unpaid dues response.
+    for (final key in const [
+      'monthlyFees',
+      'monthly_fees',
+      'students',
+      'unpaid_fees',
+      'dues',
+    ]) {
+      final value = root[key];
+      if (value is Map) return AdminJson.map(value);
     }
     return const {};
   }
@@ -876,9 +910,12 @@ class AdminFinancePage {
         final value = map[key];
         if (value is Map) return AdminJson.map(value);
       }
+      final nested = AdminJson.nestedPagination(map);
+      if (nested != null) return nested;
       return map;
     }
-    return const {};
+    // Income and other fees keep pagination inside `finances`.
+    return AdminJson.nestedPagination(root) ?? const {};
   }
 }
 
@@ -1031,7 +1068,10 @@ class AdminMonthlyFeeAmount {
             'className',
             'batch_name',
           ]) ??
-          AdminJson.firstString(classRaw, const ['name', 'title', 'label']),
+          AdminJson.firstString(classRaw, const ['name', 'title', 'label']) ??
+          (raw['class'] is String && (raw['class'] as String).trim().isNotEmpty
+              ? (raw['class'] as String).trim()
+              : null),
       amount:
           AdminJson.number(
             AdminJson.firstValue(raw, const [
@@ -1056,6 +1096,7 @@ class AdminMonthlyFeeAmount {
       for (final key in const [
         'monthly_fee_amounts',
         'fee_amounts',
+        'feeAmounts',
         'items',
         'data',
       ]) {
@@ -1070,6 +1111,8 @@ class AdminMonthlyFeeAmount {
             'data',
             'items',
             'monthly_fee_amounts',
+            'feeAmounts',
+            'fee_amounts',
           ]) {
             final list = nested[nestedKey];
             if (list is List) {

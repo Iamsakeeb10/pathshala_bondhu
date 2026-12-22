@@ -270,21 +270,65 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   String? _classId;
   String? _month;
   int? _year;
+  List<AdminOption> _classOptions = const [];
 
   AdminUnpaidFeesProvider({AdminFeesService? service})
     : _service = service ?? AdminFeesService();
+
+  static const List<String> _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  String _classNameFor(String? id) {
+    final value = (id ?? '').trim();
+    for (final option in _classOptions) {
+      if (option.id == value) return option.label.trim().toLowerCase();
+    }
+    return value.toLowerCase();
+  }
+
+  bool _matchesClass(AdminMonthlyFee fee) {
+    final selected = (_classId ?? '').trim();
+    if (selected.isEmpty) return true;
+    final selectedName = _classNameFor(selected);
+    final feeClassId = (fee.classId ?? '').trim().toLowerCase();
+    final feeClassName = (fee.className ?? '').trim().toLowerCase();
+    return feeClassId == selected.toLowerCase() ||
+        feeClassId == selectedName ||
+        feeClassName == selectedName ||
+        feeClassName == selected.toLowerCase();
+  }
+
+  /// Unbilled dues have no month or year. They belong to the current period.
+  String _feeMonth(AdminMonthlyFee fee) {
+    final month = (fee.month ?? '').trim();
+    if (month.isNotEmpty) return month.toLowerCase();
+    return _monthNames[DateTime.now().month - 1].toLowerCase();
+  }
+
+  int _feeYear(AdminMonthlyFee fee) => fee.paymentYear ?? DateTime.now().year;
 
   List<AdminMonthlyFee> get items {
     final query = _search.trim().toLowerCase();
     return _all
         .where((fee) {
-          if (_classId != null && fee.classId != _classId) return false;
+          if (!_matchesClass(fee)) return false;
           if (_month != null &&
-              (fee.month ?? '').trim().toLowerCase() !=
-                  _month!.trim().toLowerCase()) {
+              _feeMonth(fee) != _month!.trim().toLowerCase()) {
             return false;
           }
-          if (_year != null && fee.paymentYear != _year) return false;
+          if (_year != null && _feeYear(fee) != _year) return false;
           if (query.isEmpty) return true;
           return [
             fee.studentName ?? '',
@@ -298,14 +342,32 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   }
 
   List<AdminOption> get classes {
+    if (_classOptions.isNotEmpty) return _classOptions;
     final seen = <String>{};
     final result = <AdminOption>[];
     for (final fee in _all) {
-      final id = fee.classId;
-      if (id == null || id.isEmpty || !seen.add(id)) continue;
-      result.add(AdminOption(id: id, label: fee.className ?? id));
+      final id = (fee.classId ?? '').trim().isNotEmpty
+          ? fee.classId!.trim()
+          : (fee.className ?? '').trim();
+      if (id.isEmpty || !seen.add(id)) continue;
+      result.add(
+        AdminOption(
+          id: id,
+          label: (fee.className ?? '').trim().isEmpty ? id : fee.className!,
+        ),
+      );
     }
     return result;
+  }
+
+  Future<void> loadClasses() async {
+    try {
+      final options = await _service.getMonthlyFeeCreateOptions();
+      if (options.classes.isNotEmpty) {
+        _classOptions = options.classes;
+        notifyListeners();
+      }
+    } catch (_) {}
   }
 
   bool get isLoading => _isLoading;
@@ -652,6 +714,12 @@ class AdminOtherFeesProvider extends ChangeNotifier {
   bool _isForbidden = false;
   String? _errorMessage;
   String _search = '';
+  String? _classId;
+  String? _month;
+  int? _year;
+  String? _feeType;
+  List<AdminOption> _classOptions = const [];
+  List<AdminFeeType> _feeTypes = const [];
   int _page = 1;
   bool _hasMore = false;
   int _generation = 0;
@@ -659,22 +727,148 @@ class AdminOtherFeesProvider extends ChangeNotifier {
   AdminOtherFeesProvider({AdminFeesService? service})
     : _service = service ?? AdminFeesService();
 
+  static const List<String> _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  String? get classId => _classId;
+  String? get month => _month;
+  int? get year => _year;
+  String? get feeType => _feeType;
+  List<AdminFeeType> get feeTypes => _feeTypes;
+  bool get hasFilters =>
+      _classId != null || _month != null || _year != null || _feeType != null;
+
+  List<AdminOption> get classes {
+    if (_classOptions.isNotEmpty) return _classOptions;
+    final seen = <String>{};
+    return [
+      for (final item in _receipts)
+        if (((item.classId ?? '').trim().isNotEmpty ||
+                (item.className ?? '').trim().isNotEmpty) &&
+            seen.add(
+              (item.classId ?? '').trim().isNotEmpty
+                  ? item.classId!.trim()
+                  : item.className!.trim(),
+            ))
+          AdminOption(
+            id: (item.classId ?? '').trim().isNotEmpty
+                ? item.classId!.trim()
+                : item.className!.trim(),
+            label: (item.className ?? '').trim().isEmpty
+                ? (item.classId ?? '')
+                : item.className!.trim(),
+          ),
+    ];
+  }
+
+  String _classNameFor(String id) {
+    for (final option in classes) {
+      if (option.id == id) return option.label.trim().toLowerCase();
+    }
+    return id.trim().toLowerCase();
+  }
+
+  bool _matchesClass(AdminOtherFeeReceipt item) {
+    final selected = (_classId ?? '').trim();
+    if (selected.isEmpty) return true;
+    final selectedName = _classNameFor(selected);
+    final classId = (item.classId ?? '').trim().toLowerCase();
+    final className = (item.className ?? '').trim().toLowerCase();
+    return classId == selected.toLowerCase() ||
+        classId == selectedName ||
+        className == selectedName ||
+        className == selected.toLowerCase();
+  }
+
+  bool _matchesPeriod(AdminOtherFeeReceipt item) {
+    if (_month == null && _year == null) return true;
+    final parsed = DateTime.tryParse((item.date ?? '').trim());
+    if (parsed == null) return false;
+    if (_year != null && parsed.year != _year) return false;
+    if (_month != null &&
+        _monthNames[parsed.month - 1].toLowerCase() !=
+            _month!.trim().toLowerCase()) {
+      return false;
+    }
+    return true;
+  }
+
+  bool _matchesFeeType(AdminOtherFeeReceipt item) {
+    final selected = (_feeType ?? '').trim();
+    if (selected.isEmpty) return true;
+    String? selectedName;
+    for (final type in _feeTypes) {
+      if (type.id == selected) selectedName = type.name.trim().toLowerCase();
+    }
+    return item.feeLines.any((line) {
+      final id = (line.feeTypeId ?? '').trim();
+      final name = (line.feeTypeName ?? '').trim().toLowerCase();
+      return id == selected ||
+          name == selected.toLowerCase() ||
+          (selectedName != null && name == selectedName);
+    });
+  }
+
   List<AdminOtherFeeReceipt> get receipts =>
       AdminOtherFeeReceipt.groupByStudentAndDate(_receipts);
   List<AdminOtherFeeReceipt> get filteredReceipts {
     final query = _search.trim().toLowerCase();
-    if (query.isEmpty) return receipts;
     return receipts
-        .where(
-          (item) => [
+        .where((item) {
+          if (!_matchesClass(item) ||
+              !_matchesPeriod(item) ||
+              !_matchesFeeType(item)) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return [
             item.studentName ?? '',
             item.className ?? '',
             item.date ?? '',
             item.notes ?? '',
             item.totalAmount.toString(),
-          ].join(' ').toLowerCase().contains(query),
-        )
+            for (final line in item.feeLines) line.feeTypeName ?? '',
+          ].join(' ').toLowerCase().contains(query);
+        })
         .toList(growable: false);
+  }
+
+  void updateFilters({
+    String? classId,
+    String? month,
+    int? year,
+    String? feeType,
+  }) {
+    String? clean(String? value) =>
+        (value == null || value.trim().isEmpty) ? null : value.trim();
+    _classId = clean(classId);
+    _month = clean(month);
+    _year = year;
+    _feeType = clean(feeType);
+    notifyListeners();
+  }
+
+  Future<void> loadFilterOptions() async {
+    try {
+      final options = await _service.getMonthlyFeeCreateOptions();
+      if (options.classes.isNotEmpty) _classOptions = options.classes;
+    } catch (_) {}
+    try {
+      _feeTypes = await _service.getFeeTypes();
+    } catch (_) {}
+    notifyListeners();
   }
 
   bool get isLoading => _isLoading;
@@ -718,18 +912,36 @@ class AdminOtherFeesProvider extends ChangeNotifier {
     final generation = ++_generation;
     notifyListeners();
     try {
-      final page = await _service.getFinances(page: targetPage);
-      if (generation != _generation) return;
+      final items = <AdminOtherFeeReceipt>[];
+      final ids = <String>{};
+      var pageNumber = targetPage;
+      var hasMore = true;
+      AdminFinancePage? page;
+      while (hasMore && pageNumber <= 50) {
+        page = await _service.getFinances(page: pageNumber);
+        if (generation != _generation) return;
+        for (final item in page.items) {
+          if (ids.add(item.id)) items.add(item);
+        }
+        hasMore =
+            !loadMore &&
+            page.hasMore &&
+            page.items.isNotEmpty &&
+            page.page >= pageNumber;
+        pageNumber++;
+      }
+      if (page == null) return;
       if (loadMore) {
         final existing = _receipts.map((item) => item.id).toSet();
-        _receipts.addAll(page.items.where((item) => existing.add(item.id)));
+        _receipts.addAll(items.where((item) => existing.add(item.id)));
+        _hasMore = page.hasMore;
       } else {
         _receipts
           ..clear()
-          ..addAll(page.items);
+          ..addAll(items);
+        _hasMore = false;
       }
       _page = page.page;
-      _hasMore = page.hasMore;
       _isLoading = false;
       _isLoadingMore = false;
       _isInitialized = true;
@@ -906,12 +1118,43 @@ class AdminFeeTypesProvider extends ChangeNotifier {
   bool _isInitialized = false;
   bool _isForbidden = false;
   String? _errorMessage;
+  String? _status;
+  String _search = '';
   int _generation = 0;
 
   AdminFeeTypesProvider({AdminFeesService? service})
     : _service = service ?? AdminFeesService();
 
-  List<AdminFeeType> get feeTypes => List.unmodifiable(_feeTypes);
+  String? get status => _status;
+  String get search => _search;
+  bool get hasFilters => _status != null;
+
+  void updateFilters({String? status}) {
+    _status = (status == null || status.trim().isEmpty) ? null : status.trim();
+    notifyListeners();
+  }
+
+  void setSearch(String value) {
+    final next = value.trim();
+    if (next == _search) return;
+    _search = next;
+    notifyListeners();
+  }
+
+  List<AdminFeeType> get feeTypes {
+    final query = _search.toLowerCase();
+    return _feeTypes
+        .where((type) {
+          if (_status == 'active' && !type.isActive) return false;
+          if (_status == 'inactive' && type.isActive) return false;
+          if (query.isEmpty) return true;
+          return '${type.name} ${type.description ?? ''}'
+              .toLowerCase()
+              .contains(query);
+        })
+        .toList(growable: false);
+  }
+
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
   bool get isForbidden => _isForbidden;
@@ -1058,16 +1301,104 @@ class AdminClassFeesProvider extends ChangeNotifier {
   final AdminFeesService _service;
 
   final List<AdminMonthlyFeeAmount> _amounts = [];
+  List<AdminOption> _classes = const [];
   bool _isLoading = false;
   bool _isInitialized = false;
   bool _isForbidden = false;
   String? _errorMessage;
+  String? _classId;
+  String? _status;
+  String _search = '';
   int _generation = 0;
 
   AdminClassFeesProvider({AdminFeesService? service})
     : _service = service ?? AdminFeesService();
 
-  List<AdminMonthlyFeeAmount> get amounts => List.unmodifiable(_amounts);
+  String? get classId => _classId;
+  String? get status => _status;
+  String get search => _search;
+  bool get hasFilters => _classId != null || _status != null;
+
+  List<AdminOption> get classes {
+    if (_classes.isNotEmpty) return _classes;
+    final seen = <String>{};
+    return [
+      for (final item in _amounts)
+        if ((item.className ?? item.classId ?? '').trim().isNotEmpty &&
+            seen.add((item.className ?? item.classId)!.trim()))
+          AdminOption(
+            id: (item.className ?? item.classId)!.trim(),
+            label: (item.className ?? item.classId)!.trim(),
+          ),
+    ];
+  }
+
+  void updateFilters({String? classId, String? status}) {
+    String? clean(String? value) =>
+        (value == null || value.trim().isEmpty) ? null : value.trim();
+    _classId = clean(classId);
+    _status = clean(status);
+    notifyListeners();
+  }
+
+  void setSearch(String value) {
+    final next = value.trim();
+    if (next == _search) return;
+    _search = next;
+    notifyListeners();
+  }
+
+  String _classNameFor(String id) {
+    for (final option in classes) {
+      if (option.id == id) return option.label.trim().toLowerCase();
+    }
+    return id.trim().toLowerCase();
+  }
+
+  List<AdminMonthlyFeeAmount> get amounts {
+    final query = _search.toLowerCase();
+    return _amounts
+        .where((item) {
+          if (_status == 'active' && !item.isActive) return false;
+          if (_status == 'inactive' && item.isActive) return false;
+          final selected = (_classId ?? '').trim();
+          if (selected.isNotEmpty) {
+            final name = _classNameFor(selected);
+            final itemId = (item.classId ?? '').trim().toLowerCase();
+            final itemName = (item.className ?? '').trim().toLowerCase();
+            if (itemId != selected.toLowerCase() &&
+                itemId != name &&
+                itemName != name &&
+                itemName != selected.toLowerCase()) {
+              return false;
+            }
+          }
+          if (query.isEmpty) return true;
+          return '${item.className ?? ''} ${item.amount}'
+              .toLowerCase()
+              .contains(query);
+        })
+        .toList(growable: false);
+  }
+
+  Future<void> loadClasses() async {
+    try {
+      final classes = await _service.getMonthlyFeeAmountClasses();
+      if (classes.isNotEmpty) {
+        _classes = classes;
+        notifyListeners();
+        return;
+      }
+    } catch (_) {}
+    try {
+      final options = await _service.getMonthlyFeeCreateOptions();
+      if (options.classes.isNotEmpty) {
+        _classes = options.classes;
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
   bool get isLoading => _isLoading;
   bool get isInitialized => _isInitialized;
   bool get isForbidden => _isForbidden;

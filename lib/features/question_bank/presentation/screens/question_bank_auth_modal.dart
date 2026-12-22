@@ -10,6 +10,7 @@ import '../../../../shared/widgets/gradient_button.dart';
 import '../../presentation/providers/question_bank_auth_provider.dart';
 import '../../utils/question_bank_translations.dart';
 import '../../utils/validators.dart';
+import '../../../admin/presentation/widgets/admin_list_ui.dart';
 
 class QuestionBankAuthModal extends StatefulWidget {
   final VoidCallback onSuccess;
@@ -23,15 +24,17 @@ class QuestionBankAuthModal extends StatefulWidget {
 
   /// Show auth modal as bottom sheet
   static Future<bool> show(BuildContext context) async {
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: false,
-      enableDrag: false,
-      backgroundColor: Colors.transparent,
-      builder: (context) => QuestionBankAuthModal(
-        onSuccess: () => Navigator.of(context).pop(true),
-        onCancel: () => Navigator.of(context).pop(false),
+    final result = await guardAdminBottomSheet(
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        isDismissible: false,
+        enableDrag: false,
+        backgroundColor: Colors.transparent,
+        builder: (context) => QuestionBankAuthModal(
+          onSuccess: () => Navigator.of(context).pop(true),
+          onCancel: () => Navigator.of(context).pop(false),
+        ),
       ),
     );
     return result ?? false;

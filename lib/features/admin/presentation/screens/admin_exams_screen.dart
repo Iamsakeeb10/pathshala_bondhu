@@ -72,61 +72,64 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: exam?.name ?? '');
     var isActive = exam?.isActive ?? true;
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              16.w,
-              16.h,
-              16.w,
-              MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.translate(
-                    exam == null ? 'admin_new_exam' : 'admin_edit_exam',
+    final saved = await guardAdminBottomSheet(
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                16.w,
+                16.h,
+                16.w,
+                MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.translate(
+                      exam == null ? 'admin_new_exam' : 'admin_edit_exam',
+                    ),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(sheetContext),
+                    ),
                   ),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(sheetContext),
+                  SizedBox(height: 16.h),
+                  TextField(
+                    controller: controller,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.translate('admin_exam_name'),
+                    ),
                   ),
-                ),
-                SizedBox(height: 16.h),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: l10n.translate('admin_exam_name'),
-                  ),
-                ),
-                if (exam != null) ...[
-                  SizedBox(height: 8.h),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.translate('admin_active')),
-                    value: isActive,
-                    onChanged: (value) => setSheetState(() => isActive = value),
+                  if (exam != null) ...[
+                    SizedBox(height: 8.h),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l10n.translate('admin_active')),
+                      value: isActive,
+                      onChanged: (value) =>
+                          setSheetState(() => isActive = value),
+                    ),
+                  ],
+                  SizedBox(height: 16.h),
+                  FilledButton(
+                    onPressed: () {
+                      if (controller.text.trim().isEmpty) return;
+                      Navigator.of(sheetContext).pop(true);
+                    },
+                    child: Text(l10n.translate('save')),
                   ),
                 ],
-                SizedBox(height: 16.h),
-                FilledButton(
-                  onPressed: () {
-                    if (controller.text.trim().isEmpty) return;
-                    Navigator.of(sheetContext).pop(true);
-                  },
-                  child: Text(l10n.translate('save')),
-                ),
-              ],
-            ),
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
     final name = controller.text.trim();

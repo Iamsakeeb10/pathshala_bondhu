@@ -513,106 +513,108 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
 
   Future<void> _openStudentResult(AdminResultRow row) async {
     final l10n = AppLocalizations.of(context)!;
-    List<AdminSubjectMark> subjects;
-    try {
-      subjects = await _service.getStudentResult(
-        studentId: row.studentId,
-        examId: widget.exam.id,
-      );
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16.w,
-          16.h,
-          16.w,
-          MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              row.studentName.isEmpty
-                  ? l10n.translate('admin_student_result')
-                  : row.studentName,
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                color: AppColors.inkOf(sheetContext),
-              ),
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<List<AdminSubjectMark>>(
+          load: () => _service.getStudentResult(
+            studentId: row.studentId,
+            examId: widget.exam.id,
+          ),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          builder: (sheetContext, subjects) => Padding(
+            padding: EdgeInsets.fromLTRB(
+              16.w,
+              16.h,
+              16.w,
+              MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
             ),
-            SizedBox(height: 12.h),
-            if (subjects.isEmpty)
-              Text(
-                l10n.translate('admin_no_results'),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.mutedOf(sheetContext),
-                ),
-              )
-            else
-              for (final subject in subjects)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6.h),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          subject.subjectName.isEmpty
-                              ? l10n.translate('not_available')
-                              : subject.subjectName,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.inkOf(sheetContext),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        [
-                          subject.marks?.toString() ?? '—',
-                          if ((subject.grade ?? '').isNotEmpty) subject.grade!,
-                        ].join(' · '),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          color: AppColors.mutedOf(sheetContext),
-                        ),
-                      ),
-                      if (_can(AdminAction.edit) &&
-                          (subject.resultId ?? '').trim().isNotEmpty)
-                        IconButton(
-                          tooltip: l10n.translate('edit'),
-                          icon: const Icon(Icons.edit_outlined, size: 18),
-                          onPressed: () async {
-                            final resultId = subject.resultId!.trim();
-                            final changed = await _correctMark(
-                              resultId,
-                              subject.marks,
-                            );
-                            if (changed != true || !sheetContext.mounted) {
-                              return;
-                            }
-                            Navigator.of(sheetContext).pop();
-                            if (!mounted) return;
-                            await _loadResults();
-                            await _openStudentResult(row);
-                          },
-                        ),
-                    ],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  row.studentName.isEmpty
+                      ? l10n.translate('admin_student_result')
+                      : row.studentName,
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkOf(sheetContext),
                   ),
                 ),
-          ],
+                SizedBox(height: 12.h),
+                if (subjects.isEmpty)
+                  Text(
+                    l10n.translate('admin_no_results'),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      color: AppColors.mutedOf(sheetContext),
+                    ),
+                  )
+                else
+                  for (final subject in subjects)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6.h),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              subject.subjectName.isEmpty
+                                  ? l10n.translate('not_available')
+                                  : subject.subjectName,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                color: AppColors.inkOf(sheetContext),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            [
+                              subject.marks?.toString() ?? '—',
+                              if ((subject.grade ?? '').isNotEmpty)
+                                subject.grade!,
+                            ].join(' · '),
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: AppColors.mutedOf(sheetContext),
+                            ),
+                          ),
+                          if (_can(AdminAction.edit) &&
+                              (subject.resultId ?? '').trim().isNotEmpty)
+                            IconButton(
+                              tooltip: l10n.translate('edit'),
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              onPressed: () async {
+                                final resultId = subject.resultId!.trim();
+                                final changed = await _correctMark(
+                                  resultId,
+                                  subject.marks,
+                                );
+                                if (changed != true || !sheetContext.mounted) {
+                                  return;
+                                }
+                                Navigator.of(sheetContext).pop();
+                                if (!mounted) return;
+                                await _loadResults();
+                                await _openStudentResult(row);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+          ),
         ),
       ),
     );

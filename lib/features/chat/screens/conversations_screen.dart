@@ -11,6 +11,7 @@ import '../../../shared/widgets/custom_appbar.dart';
 import '../providers/conversations_provider.dart';
 import '../widgets/conversations_shimmer.dart';
 import 'chat_screen.dart';
+import '../../admin/presentation/widgets/admin_list_ui.dart';
 
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
@@ -734,31 +735,33 @@ class _ConversationsScreenState extends State<ConversationsScreen>
     ConversationsProvider conversationsProvider,
   ) {
     final t = AppLocalizations.of(context);
-    showModalBottomSheet(
-      context: context,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (context) => Container(
-        padding: EdgeInsets.symmetric(vertical: 20.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.refresh, color: AppColors.primary),
-              title: Text(t?.translate('refresh') ?? 'Refresh'),
-              onTap: () {
-                Navigator.pop(context);
-                final userIdStr = authProvider.currentUser?.id;
-                final userId = userIdStr != null
-                    ? int.tryParse(userIdStr)
-                    : null;
-                if (userId != null) {
-                  conversationsProvider.refresh(userId);
-                }
-              },
-            ),
-          ],
+    guardAdminBottomSheet(
+      () => showModalBottomSheet(
+        context: context,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        builder: (context) => Container(
+          padding: EdgeInsets.symmetric(vertical: 20.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.refresh, color: AppColors.primary),
+                title: Text(t?.translate('refresh') ?? 'Refresh'),
+                onTap: () {
+                  Navigator.pop(context);
+                  final userIdStr = authProvider.currentUser?.id;
+                  final userId = userIdStr != null
+                      ? int.tryParse(userIdStr)
+                      : null;
+                  if (userId != null) {
+                    conversationsProvider.refresh(userId);
+                  }
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

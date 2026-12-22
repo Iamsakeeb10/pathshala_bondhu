@@ -10,6 +10,7 @@ import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_attendance_models.dart';
 import '../../provider/teacher_attendance_provider.dart';
+import '../../../admin/presentation/widgets/admin_list_ui.dart';
 
 class ClassSelectionBottomSheet extends StatefulWidget {
   final Function(TeacherClass, TeacherAcademicSession) onConfirmed;
@@ -20,11 +21,14 @@ class ClassSelectionBottomSheet extends StatefulWidget {
     BuildContext context, {
     required Function(TeacherClass, TeacherAcademicSession) onConfirmed,
   }) {
-    return showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => ClassSelectionBottomSheet(onConfirmed: onConfirmed),
+    return guardAdminBottomSheet(
+      () => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        isScrollControlled: true,
+        builder: (context) =>
+            ClassSelectionBottomSheet(onConfirmed: onConfirmed),
+      ),
     );
   }
 

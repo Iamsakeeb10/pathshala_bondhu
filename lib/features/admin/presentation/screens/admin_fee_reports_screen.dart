@@ -25,6 +25,7 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_module_access.dart';
 import '../widgets/admin_fee_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class _FinanceVisibility extends InheritedWidget {
   const _FinanceVisibility({required this.visible, required super.child});
@@ -54,6 +55,8 @@ class AdminFeeReportsScreen extends StatefulWidget {
   final String? initialStudentId;
   final String? initialStudentName;
   final bool studentOnly;
+  final bool embedded;
+  final ValueChanged<bool>? onReportChanged;
 
   const AdminFeeReportsScreen({
     super.key,
@@ -62,13 +65,15 @@ class AdminFeeReportsScreen extends StatefulWidget {
     this.initialStudentId,
     this.initialStudentName,
     this.studentOnly = false,
+    this.embedded = false,
+    this.onReportChanged,
   });
 
   @override
-  State<AdminFeeReportsScreen> createState() => _AdminFeeReportsScreenState();
+  State<AdminFeeReportsScreen> createState() => AdminFeeReportsScreenState();
 }
 
-class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
+class AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
   late final AdminFeesService _service;
   late final AdminFeeReportsProvider _provider;
   String _mode = 'class';
@@ -136,6 +141,21 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
     }
   }
 
+  Future<void> shareReport() {
+    return _copyReport(AppLocalizations.of(context)!);
+  }
+
+  bool? _lastReady;
+
+  void _notifyReport(bool ready) {
+    final callback = widget.onReportChanged;
+    if (callback == null || _lastReady == ready) return;
+    _lastReady = ready;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) callback(ready);
+    });
+  }
+
   Future<void> _copyReport(AppLocalizations l10n) async {
     final report = _provider.report;
     if (report == null) return;
@@ -159,14 +179,16 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
   }
 
   Future<void> _pickStudent() async {
-    final selected = await showModalBottomSheet<AdminOption>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+    final selected = await guardAdminBottomSheet(
+      () => showModalBottomSheet<AdminOption>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        builder: (_) => _ReportStudentPicker(classes: _provider.classes),
       ),
-      builder: (_) => _ReportStudentPicker(classes: _provider.classes),
     );
     if (selected == null || !mounted) return;
     setState(() {
@@ -188,6 +210,15 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
             final studentName = ((_studentName ?? '').trim().isNotEmpty
                 ? _studentName!.trim()
                 : (provider.report?.studentName ?? '').trim());
+            _notifyReport(provider.report != null);
+            if (widget.embedded) {
+              return !_canView
+                  ? EmptyState(
+                      icon: Icons.lock_outline,
+                      message: l10n.translate('admin_permission_denied'),
+                    )
+                  : _content(context, provider, l10n);
+            }
             return Scaffold(
               backgroundColor: Theme.of(context).scaffoldBackgroundColor,
               body: Column(
@@ -228,10 +259,17 @@ class _AdminFeeReportsScreenState extends State<AdminFeeReportsScreen> {
   }
 
   String? _rowSubtitle(AdminFeeReportRow row) {
+    final l10n = AppLocalizations.of(context)!;
+    final paidMonths = row.raw['paid_months'];
+    final dueMonths = row.raw['due_months'];
     final parts = [
       if ((row.studentName ?? '').isNotEmpty && row.studentName != row.label)
         row.studentName!,
       if ((row.month ?? '').isNotEmpty && row.month != row.label) row.month!,
+      if (paidMonths != null)
+        '${l10n.translate('admin_report_paid')}: $paidMonths',
+      if (dueMonths != null)
+        '${l10n.translate('admin_report_due')}: $dueMonths',
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

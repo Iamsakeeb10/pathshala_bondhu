@@ -20,6 +20,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 
 class AdminQrScreen extends StatefulWidget {
   final AdminSession session;
@@ -245,129 +246,133 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
 
   Future<void> _openCard(AdminQrCard card) async {
     final l10n = AppLocalizations.of(context)!;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final token = (card.token ?? '').trim();
-        final link = (card.qrUrl ?? '').trim();
-        final rollNo = (card.rollNo ?? '').trim();
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.translate('admin_qr_card'),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(sheetContext),
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) {
+          final token = (card.token ?? '').trim();
+          final link = (card.qrUrl ?? '').trim();
+          final rollNo = (card.rollNo ?? '').trim();
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.translate('admin_qr_card'),
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(sheetContext),
+                    ),
                   ),
-                ),
-                SizedBox(height: 14.h),
-                Container(
-                  padding: EdgeInsets.fromLTRB(20.w, 22.h, 20.w, 22.h),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceOf(sheetContext),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: AppColors.borderOf(sheetContext)),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.qr_code_2_rounded,
-                        size: 96.sp,
-                        color: AppColors.inkOf(sheetContext),
+                  SizedBox(height: 14.h),
+                  Container(
+                    padding: EdgeInsets.fromLTRB(20.w, 22.h, 20.w, 22.h),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceOf(sheetContext),
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: AppColors.borderOf(sheetContext),
                       ),
-                      SizedBox(height: 12.h),
-                      Text(
-                        card.name.isEmpty
-                            ? l10n.translate('not_available')
-                            : card.name,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w700,
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 96.sp,
                           color: AppColors.inkOf(sheetContext),
                         ),
-                      ),
-                      if ((card.className ?? '').trim().isNotEmpty ||
-                          rollNo.isNotEmpty) ...[
-                        SizedBox(height: 4.h),
+                        SizedBox(height: 12.h),
                         Text(
-                          [
-                            if ((card.className ?? '').trim().isNotEmpty)
-                              card.className!.trim(),
-                            if (rollNo.isNotEmpty)
-                              '${l10n.translate('roll')}: $rollNo',
-                          ].join(' · '),
+                          card.name.isEmpty
+                              ? l10n.translate('not_available')
+                              : card.name,
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 13.sp,
-                            color: AppColors.mutedOf(sheetContext),
-                          ),
-                        ),
-                      ],
-                      if (token.isNotEmpty) ...[
-                        SizedBox(height: 16.h),
-                        Text(
-                          l10n.translate('admin_qr_token'),
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: AppColors.mutedOf(sheetContext),
-                          ),
-                        ),
-                        SizedBox(height: 4.h),
-                        SelectableText(
-                          token,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 1.2,
+                            fontSize: 16.sp,
+                            fontWeight: FontWeight.w700,
                             color: AppColors.inkOf(sheetContext),
                           ),
                         ),
-                      ],
-                      if (link.isNotEmpty) ...[
-                        SizedBox(height: 12.h),
-                        Text(
-                          l10n.translate('admin_qr_link'),
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: AppColors.mutedOf(sheetContext),
+                        if ((card.className ?? '').trim().isNotEmpty ||
+                            rollNo.isNotEmpty) ...[
+                          SizedBox(height: 4.h),
+                          Text(
+                            [
+                              if ((card.className ?? '').trim().isNotEmpty)
+                                card.className!.trim(),
+                              if (rollNo.isNotEmpty)
+                                '${l10n.translate('roll')}: $rollNo',
+                            ].join(' · '),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              color: AppColors.mutedOf(sheetContext),
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 4.h),
-                        SelectableText(
-                          link,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: AppColors.mutedOf(sheetContext),
+                        ],
+                        if (token.isNotEmpty) ...[
+                          SizedBox(height: 16.h),
+                          Text(
+                            l10n.translate('admin_qr_token'),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.mutedOf(sheetContext),
+                            ),
                           ),
-                        ),
+                          SizedBox(height: 4.h),
+                          SelectableText(
+                            token,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14.sp,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 1.2,
+                              color: AppColors.inkOf(sheetContext),
+                            ),
+                          ),
+                        ],
+                        if (link.isNotEmpty) ...[
+                          SizedBox(height: 12.h),
+                          Text(
+                            l10n.translate('admin_qr_link'),
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.mutedOf(sheetContext),
+                            ),
+                          ),
+                          SizedBox(height: 4.h),
+                          SelectableText(
+                            link,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              color: AppColors.mutedOf(sheetContext),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                SizedBox(height: 12.h),
-                Text(
-                  l10n.translate('admin_qr_card_hint'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    color: AppColors.mutedOf(sheetContext),
+                  SizedBox(height: 12.h),
+                  Text(
+                    l10n.translate('admin_qr_card_hint'),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: AppColors.mutedOf(sheetContext),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

@@ -334,29 +334,30 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   }
 
   Future<void> _openRoutineForm([AdminRoutinePeriod? period]) async {
-    AdminRoutineOptions options;
-    try {
-      options = period == null
-          ? await _service.getClassRoutineCreateOptions()
-          : await _service.getClassRoutineEditOptions(period.id);
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _RoutineFormSheet(
-        service: _service,
-        isEdit: period != null,
-        options: options,
-        period: period,
-        fallbackClasses: _classes,
+    final saved = await guardAdminBottomSheet(
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<AdminRoutineOptions>(
+          load: () => period == null
+              ? _service.getClassRoutineCreateOptions()
+              : _service.getClassRoutineEditOptions(period.id),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          builder: (_, options) => _RoutineFormSheet(
+            service: _service,
+            isEdit: period != null,
+            options: options,
+            period: period,
+            fallbackClasses: _classes,
+          ),
+        ),
       ),
     );
     if (saved != true || !mounted) return;
@@ -371,70 +372,80 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   }
 
   Future<void> _openDiary(AdminDiaryEntry entry) async {
-    AdminDiaryEntry detail = entry;
-    try {
-      detail = await _service.getDiary(entry.id);
-    } catch (_) {}
-    if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          16.w,
-          16.h,
-          16.w,
-          MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<AdminDiaryEntry>(
+          initialData: entry,
+          load: () => _service.getDiary(entry.id),
+          builder: (sheetContext, detail) =>
+              _diaryDetail(sheetContext, l10n, detail),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      ),
+    );
+  }
+
+  Widget _diaryDetail(
+    BuildContext sheetContext,
+    AppLocalizations l10n,
+    AdminDiaryEntry detail,
+  ) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        16.h,
+        16.w,
+        MediaQuery.of(sheetContext).viewInsets.bottom + 24.h,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            detail.title.isEmpty
+                ? l10n.translate('admin_class_diary')
+                : detail.title,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w700,
+              color: AppColors.inkOf(sheetContext),
+            ),
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            [
+              if ((detail.className ?? '').trim().isNotEmpty)
+                detail.className!.trim(),
+              if ((detail.subjectName ?? '').trim().isNotEmpty)
+                detail.subjectName!.trim(),
+              if ((detail.diaryDate ?? '').trim().isNotEmpty)
+                adminDateDisplay(detail.diaryDate),
+            ].join(' · '),
+            style: TextStyle(
+              fontSize: 12.sp,
+              color: AppColors.mutedOf(sheetContext),
+            ),
+          ),
+          if ((detail.description ?? '').trim().isNotEmpty) ...[
+            SizedBox(height: 12.h),
             Text(
-              detail.title.isEmpty
-                  ? l10n.translate('admin_class_diary')
-                  : detail.title,
+              detail.description!.trim(),
               style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w700,
+                fontSize: 13.sp,
                 color: AppColors.inkOf(sheetContext),
               ),
             ),
-            SizedBox(height: 8.h),
-            Text(
-              [
-                if ((detail.className ?? '').trim().isNotEmpty)
-                  detail.className!.trim(),
-                if ((detail.subjectName ?? '').trim().isNotEmpty)
-                  detail.subjectName!.trim(),
-                if ((detail.diaryDate ?? '').trim().isNotEmpty)
-                  adminDateDisplay(detail.diaryDate),
-              ].join(' · '),
-              style: TextStyle(
-                fontSize: 12.sp,
-                color: AppColors.mutedOf(sheetContext),
-              ),
-            ),
-            if ((detail.description ?? '').trim().isNotEmpty) ...[
-              SizedBox(height: 12.h),
-              Text(
-                detail.description!.trim(),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.inkOf(sheetContext),
-                ),
-              ),
-            ],
-            if ((detail.attachmentUrl ?? '').trim().isNotEmpty) ...[
-              SizedBox(height: 12.h),
-              SelectableText(
-                detail.attachmentUrl!,
-                style: TextStyle(fontSize: 12.sp, color: AppColors.primary),
-              ),
-            ],
           ],
-        ),
+          if ((detail.attachmentUrl ?? '').trim().isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            SelectableText(
+              detail.attachmentUrl!,
+              style: TextStyle(fontSize: 12.sp, color: AppColors.primary),
+            ),
+          ],
+        ],
       ),
     );
   }

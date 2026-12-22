@@ -1024,18 +1024,20 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     AdminAttendanceEntry entry,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final remarks = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (sheetContext) => _RemarksSheet(
-        initial: entry.remarks ?? '',
-        label: l10n.translate('admin_remarks'),
-        hint: entry.name,
-        doneLabel: l10n.translate('done'),
+    final remarks = await guardAdminBottomSheet(
+      () => showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        builder: (sheetContext) => _RemarksSheet(
+          initial: entry.remarks ?? '',
+          label: l10n.translate('admin_remarks'),
+          hint: entry.name,
+          doneLabel: l10n.translate('done'),
+        ),
       ),
     );
     if (remarks != null) {

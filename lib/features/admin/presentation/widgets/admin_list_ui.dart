@@ -8,19 +8,125 @@ import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 
+bool _adminBottomSheetOpen = false;
+
+/// Runs [open] unless an admin bottom sheet is already opening or open.
+///
+/// A repeated tap while the first sheet is still being prepared otherwise
+/// stacks a second sheet on top of it.
+Future<T?> guardAdminBottomSheet<T>(Future<T?> Function() open) async {
+  if (_adminBottomSheetOpen) return null;
+  _adminBottomSheetOpen = true;
+  try {
+    return await open();
+  } finally {
+    _adminBottomSheetOpen = false;
+  }
+}
+
 Future<T?> showAdminFilterSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surfaceOf(context),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+  return guardAdminBottomSheet(
+    () => showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: builder,
     ),
-    builder: builder,
   );
+}
+
+/// Shows a bottom sheet immediately and fills it once [load] completes.
+///
+/// [initialData] is shown while loading, which lets detail sheets display
+/// the item already visible in the list.
+class AdminAsyncSheet<T> extends StatefulWidget {
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, T data) builder;
+  final T? initialData;
+  final void Function(Object error)? onError;
+  final bool Function(T data)? closeWhen;
+  final VoidCallback? onCloseWhen;
+  final bool closeOnError;
+
+  const AdminAsyncSheet({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.initialData,
+    this.onError,
+    this.closeWhen,
+    this.onCloseWhen,
+    this.closeOnError = false,
+  });
+
+  @override
+  State<AdminAsyncSheet<T>> createState() => _AdminAsyncSheetState<T>();
+}
+
+class _AdminAsyncSheetState<T> extends State<AdminAsyncSheet<T>> {
+  T? _data;
+  bool _loaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _data = widget.initialData;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final data = await widget.load();
+      if (!mounted) return;
+      if (widget.closeWhen?.call(data) ?? false) {
+        _close();
+        widget.onCloseWhen?.call();
+        return;
+      }
+      setState(() {
+        _data = data;
+        _loaded = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      if (widget.closeOnError) {
+        _close();
+        widget.onError?.call(error);
+        return;
+      }
+      setState(() => _loaded = true);
+    }
+  }
+
+  void _close() {
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    if (route.isCurrent) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).removeRoute(route);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = _data;
+    if (data != null && (_loaded || widget.initialData != null)) {
+      return widget.builder(context, data);
+    }
+    return const SafeArea(
+      child: SizedBox(
+        height: 180,
+        child: Center(child: CircularProgressIndicator()),
+      ),
+    );
+  }
 }
 
 class AdminFilterButton extends StatelessWidget {

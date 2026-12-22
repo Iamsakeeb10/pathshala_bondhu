@@ -15,6 +15,7 @@ import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../models/admin_form_models.dart';
+import 'admin_list_ui.dart';
 
 /// Translates fallback messages that services produce without a BuildContext.
 String localizeAdminError(BuildContext context, String? message) {
@@ -375,134 +376,136 @@ Future<void> showAdminCredentialsSheet(
 ) async {
   if (!result.hasCredentials) return;
   final text = result.credentialsShareText();
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surfaceOf(context),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-    ),
-    builder: (sheetContext) {
-      final l10n = AppLocalizations.of(sheetContext)!;
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Center(
-                child: Container(
-                  width: 40.w,
-                  height: 4.h,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderOf(sheetContext),
-                    borderRadius: BorderRadius.circular(2.r),
+  await guardAdminBottomSheet(
+    () => showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext)!;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: AppColors.borderOf(sheetContext),
+                      borderRadius: BorderRadius.circular(2.r),
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(height: 16.h),
-              Text(
-                l10n.translate('admin_credentials_title'),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkOf(sheetContext),
+                SizedBox(height: 16.h),
+                Text(
+                  l10n.translate('admin_credentials_title'),
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkOf(sheetContext),
+                  ),
                 ),
-              ),
-              SizedBox(height: 6.h),
-              Text(
-                l10n.translate('admin_credentials_once'),
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  color: AppColors.mutedOf(sheetContext),
+                SizedBox(height: 6.h),
+                Text(
+                  l10n.translate('admin_credentials_once'),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    color: AppColors.mutedOf(sheetContext),
+                  ),
                 ),
-              ),
-              SizedBox(height: 14.h),
-              for (final credential in result.credentials)
-                if (!credential.isEmpty) ...[
-                  if (credential.title.trim().isNotEmpty) ...[
-                    Text(
-                      credential.title.trim(),
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.inkOf(sheetContext),
+                SizedBox(height: 14.h),
+                for (final credential in result.credentials)
+                  if (!credential.isEmpty) ...[
+                    if (credential.title.trim().isNotEmpty) ...[
+                      Text(
+                        credential.title.trim(),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.inkOf(sheetContext),
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 6.h),
-                  ],
-                  Container(
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: Theme.of(sheetContext).scaffoldBackgroundColor,
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(
-                        color: AppColors.borderOf(sheetContext),
+                      SizedBox(height: 6.h),
+                    ],
+                    Container(
+                      padding: EdgeInsets.all(12.w),
+                      decoration: BoxDecoration(
+                        color: Theme.of(sheetContext).scaffoldBackgroundColor,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(
+                          color: AppColors.borderOf(sheetContext),
+                        ),
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final entry in credential.fields.entries)
-                          Padding(
-                            padding: EdgeInsets.symmetric(vertical: 2.h),
-                            child: Text(
-                              '${_humanize(entry.key)}: ${entry.value}',
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                color: AppColors.inkOf(sheetContext),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final entry in credential.fields.entries)
+                            Padding(
+                              padding: EdgeInsets.symmetric(vertical: 2.h),
+                              child: Text(
+                                '${_humanize(entry.key)}: ${entry.value}',
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: AppColors.inkOf(sheetContext),
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 10.h),
-                ],
-              CustomButton(
-                text: l10n.translate('admin_copy_credentials'),
-                icon: Icons.copy_rounded,
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: text));
-                  if (sheetContext.mounted) {
-                    showAdminSnack(
-                      sheetContext,
-                      l10n.translate('copied_to_clipboard'),
-                    );
-                  }
-                },
-              ),
-              SizedBox(height: 8.h),
-              CustomButton(
-                text: l10n.translate('admin_share_credentials'),
-                icon: Icons.share_outlined,
-                isOutlined: true,
-                onPressed: () async {
-                  var shared = false;
-                  try {
-                    shared = await launchUrl(
-                      Uri(scheme: 'sms', queryParameters: {'body': text}),
-                    );
-                  } catch (_) {
-                    shared = false;
-                  }
-                  if (!shared) {
+                    SizedBox(height: 10.h),
+                  ],
+                CustomButton(
+                  text: l10n.translate('admin_copy_credentials'),
+                  icon: Icons.copy_rounded,
+                  onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: text));
                     if (sheetContext.mounted) {
                       showAdminSnack(
                         sheetContext,
-                        l10n.translate('admin_share_unavailable'),
+                        l10n.translate('copied_to_clipboard'),
                       );
                     }
-                  }
-                },
-              ),
-            ],
+                  },
+                ),
+                SizedBox(height: 8.h),
+                CustomButton(
+                  text: l10n.translate('admin_share_credentials'),
+                  icon: Icons.share_outlined,
+                  isOutlined: true,
+                  onPressed: () async {
+                    var shared = false;
+                    try {
+                      shared = await launchUrl(
+                        Uri(scheme: 'sms', queryParameters: {'body': text}),
+                      );
+                    } catch (_) {
+                      shared = false;
+                    }
+                    if (!shared) {
+                      await Clipboard.setData(ClipboardData(text: text));
+                      if (sheetContext.mounted) {
+                        showAdminSnack(
+                          sheetContext,
+                          l10n.translate('admin_share_unavailable'),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
 }
 

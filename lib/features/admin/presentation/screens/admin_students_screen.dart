@@ -274,19 +274,21 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
     List<String> sections,
   ) async {
     final provider = _studentsProvider;
-    final result = await showModalBottomSheet<_StudentsFilterResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (_) => _AdminStudentsFilterSheet(
-        sections: sections,
-        initialSection: activeSection,
-        initialStatus: provider.status,
-        initialClassId: provider.classId,
-        classOptions: provider.classOptions,
+    final result = await guardAdminBottomSheet(
+      () => showModalBottomSheet<_StudentsFilterResult>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        builder: (_) => _AdminStudentsFilterSheet(
+          sections: sections,
+          initialSection: activeSection,
+          initialStatus: provider.status,
+          initialClassId: provider.classId,
+          classOptions: provider.classOptions,
+        ),
       ),
     );
     if (result == null || !mounted) return;

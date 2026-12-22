@@ -324,7 +324,9 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     }
   }
 
-  Future<void> _openQuestion(AdminQuestionSummary item) async {
+  Future<AdminQuestionSummary> _loadQuestionDetail(
+    AdminQuestionSummary item,
+  ) async {
     var detail = item;
     final examId = item.examId;
     if (examId != null && examId.isNotEmpty) {
@@ -340,159 +342,168 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
         detail = item;
       }
     }
-    if (!mounted) return;
+    return detail;
+  }
+
+  Future<void> _openQuestion(AdminQuestionSummary item) async {
     final l10n = AppLocalizations.of(context)!;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final type = _questionTypeLabel(l10n, detail.type);
-        final difficulty = _difficultyLabel(l10n, detail.difficulty);
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.translate('admin_question_details'),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(sheetContext),
-                  ),
-                ),
-                SizedBox(height: 12.h),
-                SelectableText(
-                  detail.text.isEmpty
-                      ? l10n.translate('not_available')
-                      : detail.text,
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.inkOf(sheetContext),
-                  ),
-                ),
-                SizedBox(height: 16.h),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_class'),
-                  detail.className,
-                ),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_subject'),
-                  detail.subjectName,
-                ),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_filter_exam'),
-                  detail.examName,
-                ),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_question_type'),
-                  type,
-                ),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_marks'),
-                  detail.marks?.toString(),
-                ),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_difficulty'),
-                  difficulty,
-                ),
-                _detailRow(
-                  sheetContext,
-                  l10n.translate('admin_academic_year'),
-                  detail.academicYear,
-                ),
-                if (detail.options.isNotEmpty) ...[
-                  SizedBox(height: 12.h),
-                  Text(
-                    l10n.translate('admin_question_options'),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(sheetContext),
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
-                  for (final option in detail.options)
-                    Padding(
-                      padding: EdgeInsets.symmetric(vertical: 4.h),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            option.isCorrect
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            size: 18.sp,
-                            color: option.isCorrect
-                                ? AppColors.primary
-                                : AppColors.mutedOf(sheetContext),
-                          ),
-                          SizedBox(width: 8.w),
-                          Expanded(
-                            child: SelectableText(
-                              option.text,
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                color: AppColors.inkOf(sheetContext),
-                              ),
-                            ),
-                          ),
-                        ],
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<AdminQuestionSummary>(
+          initialData: item,
+          load: () => _loadQuestionDetail(item),
+          builder: (sheetContext, detail) {
+            final type = _questionTypeLabel(l10n, detail.type);
+            final difficulty = _difficultyLabel(l10n, detail.difficulty);
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.translate('admin_question_details'),
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkOf(sheetContext),
                       ),
                     ),
-                ],
-                if ((detail.correctAnswer ?? '').trim().isNotEmpty) ...[
-                  SizedBox(height: 12.h),
-                  Text(
-                    l10n.translate('admin_correct_answer'),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(sheetContext),
+                    SizedBox(height: 12.h),
+                    SelectableText(
+                      detail.text.isEmpty
+                          ? l10n.translate('not_available')
+                          : detail.text,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkOf(sheetContext),
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4.h),
-                  SelectableText(
-                    detail.correctAnswer!.trim(),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: AppColors.inkOf(sheetContext),
+                    SizedBox(height: 16.h),
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_class'),
+                      detail.className,
                     ),
-                  ),
-                ],
-                if ((detail.explanation ?? '').trim().isNotEmpty) ...[
-                  SizedBox(height: 12.h),
-                  Text(
-                    l10n.translate('admin_explanation'),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(sheetContext),
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_subject'),
+                      detail.subjectName,
                     ),
-                  ),
-                  SizedBox(height: 4.h),
-                  SelectableText(
-                    detail.explanation!.trim(),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: AppColors.mutedOf(sheetContext),
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_filter_exam'),
+                      detail.examName,
                     ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        );
-      },
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_question_type'),
+                      type,
+                    ),
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_marks'),
+                      detail.marks?.toString(),
+                    ),
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_difficulty'),
+                      difficulty,
+                    ),
+                    _detailRow(
+                      sheetContext,
+                      l10n.translate('admin_academic_year'),
+                      detail.academicYear,
+                    ),
+                    if (detail.options.isNotEmpty) ...[
+                      SizedBox(height: 12.h),
+                      Text(
+                        l10n.translate('admin_question_options'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.inkOf(sheetContext),
+                        ),
+                      ),
+                      SizedBox(height: 6.h),
+                      for (final option in detail.options)
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 4.h),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                option.isCorrect
+                                    ? Icons.check_circle_rounded
+                                    : Icons.circle_outlined,
+                                size: 18.sp,
+                                color: option.isCorrect
+                                    ? AppColors.primary
+                                    : AppColors.mutedOf(sheetContext),
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: SelectableText(
+                                  option.text,
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    color: AppColors.inkOf(sheetContext),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                    if ((detail.correctAnswer ?? '').trim().isNotEmpty) ...[
+                      SizedBox(height: 12.h),
+                      Text(
+                        l10n.translate('admin_correct_answer'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.inkOf(sheetContext),
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      SelectableText(
+                        detail.correctAnswer!.trim(),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.inkOf(sheetContext),
+                        ),
+                      ),
+                    ],
+                    if ((detail.explanation ?? '').trim().isNotEmpty) ...[
+                      SizedBox(height: 12.h),
+                      Text(
+                        l10n.translate('admin_explanation'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.inkOf(sheetContext),
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      SelectableText(
+                        detail.explanation!.trim(),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.mutedOf(sheetContext),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 

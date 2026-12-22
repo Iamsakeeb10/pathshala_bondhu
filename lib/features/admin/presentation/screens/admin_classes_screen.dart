@@ -82,17 +82,19 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
 
   Future<void> _createClass() async {
     final l10n = AppLocalizations.of(context)!;
-    final result = await showModalBottomSheet<_ClassDraft>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => _ClassFormSheet(
-        title: l10n.translate('admin_new_class'),
-        subjects: _subjects,
-        nameLabel: l10n.translate('admin_class_name'),
-        numericLabel: l10n.translate('admin_class_numeric_value'),
-        subjectsLabel: l10n.translate('admin_subjects'),
-        saveLabel: l10n.translate('save'),
-        showSubjects: false,
+    final result = await guardAdminBottomSheet(
+      () => showModalBottomSheet<_ClassDraft>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => _ClassFormSheet(
+          title: l10n.translate('admin_new_class'),
+          subjects: _subjects,
+          nameLabel: l10n.translate('admin_class_name'),
+          numericLabel: l10n.translate('admin_class_numeric_value'),
+          subjectsLabel: l10n.translate('admin_subjects'),
+          saveLabel: l10n.translate('save'),
+          showSubjects: false,
+        ),
       ),
     );
     if (result == null || !mounted) return;
@@ -140,21 +142,23 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
   Future<void> _assignSubjects(AdminClassBatch item) async {
     final l10n = AppLocalizations.of(context)!;
     final currentSubjectIds = item.subjects.map((item) => item.id).toSet();
-    final result = await showModalBottomSheet<_ClassDraft>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => _ClassFormSheet(
-        title: l10n.translate('admin_assign_subjects'),
-        subjects: _subjects,
-        nameLabel: l10n.translate('admin_class_name'),
-        numericLabel: l10n.translate('admin_class_numeric_value'),
-        subjectsLabel: l10n.translate('admin_subjects'),
-        saveLabel: l10n.translate('save'),
-        initialName: item.name,
-        initialNumeric: item.numericValue,
-        initialSubjectIds: currentSubjectIds,
-        showIdentityFields: false,
-        subtitle: item.name,
+    final result = await guardAdminBottomSheet(
+      () => showModalBottomSheet<_ClassDraft>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => _ClassFormSheet(
+          title: l10n.translate('admin_assign_subjects'),
+          subjects: _subjects,
+          nameLabel: l10n.translate('admin_class_name'),
+          numericLabel: l10n.translate('admin_class_numeric_value'),
+          subjectsLabel: l10n.translate('admin_subjects'),
+          saveLabel: l10n.translate('save'),
+          initialName: item.name,
+          initialNumeric: item.numericValue,
+          initialSubjectIds: currentSubjectIds,
+          showIdentityFields: false,
+          subtitle: item.name,
+        ),
       ),
     );
     if (result == null || !mounted) return;
@@ -180,49 +184,51 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
   Future<void> _setMonthlyFee(AdminClassBatch item) async {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController();
-    final amount = await showModalBottomSheet<num>(
-      context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final viewInsets = MediaQuery.of(sheetContext).viewInsets.bottom;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '${l10n.translate('admin_set_monthly_fee')} · ${item.name}',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkOf(context),
+    final amount = await guardAdminBottomSheet(
+      () => showModalBottomSheet<num>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) {
+          final viewInsets = MediaQuery.of(sheetContext).viewInsets.bottom;
+          return Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, viewInsets + 24.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${l10n.translate('admin_set_monthly_fee')} · ${item.name}',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkOf(context),
+                  ),
                 ),
-              ),
-              SizedBox(height: 16.h),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                SizedBox(height: 16.h),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: l10n.translate('admin_monthly_fee_amount'),
+                  ),
                 ),
-                decoration: InputDecoration(
-                  labelText: l10n.translate('admin_monthly_fee_amount'),
+                SizedBox(height: 16.h),
+                FilledButton(
+                  onPressed: () {
+                    final value = num.tryParse(controller.text.trim());
+                    if (value == null || value < 0) return;
+                    Navigator.of(sheetContext).pop(value);
+                  },
+                  child: Text(l10n.translate('save')),
                 ),
-              ),
-              SizedBox(height: 16.h),
-              FilledButton(
-                onPressed: () {
-                  final value = num.tryParse(controller.text.trim());
-                  if (value == null || value < 0) return;
-                  Navigator.of(sheetContext).pop(value);
-                },
-                child: Text(l10n.translate('save')),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     );
     controller.dispose();
     if (amount == null || !mounted) return;

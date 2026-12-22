@@ -13,6 +13,7 @@ import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_routine_model.dart';
 import '../../provider/teacher_routine_provider.dart';
+import '../../../admin/presentation/widgets/admin_list_ui.dart';
 
 class TeacherRoutineScreen extends StatefulWidget {
   const TeacherRoutineScreen({super.key});
@@ -601,65 +602,68 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     BuildContext context,
     AppLocalizations localizations,
   ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24.r),
-            topRight: Radius.circular(24.r),
+    guardAdminBottomSheet(
+      () => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24.r),
+              topRight: Radius.circular(24.r),
+            ),
           ),
-        ),
-        padding: EdgeInsets.all(24.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: AppColors.borderOf(context),
-                borderRadius: BorderRadius.circular(2.r),
+          padding: EdgeInsets.all(24.w),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: AppColors.borderOf(context),
+                  borderRadius: BorderRadius.circular(2.r),
+                ),
               ),
-            ),
-            SizedBox(height: 24.h),
+              SizedBox(height: 24.h),
 
-            Text(
-              routine.subject?.name ?? localizations.translate('unknown'),
-              style: TextStyle(
-                fontSize: 20.sp,
-                fontWeight: FontWeight.bold,
-                color:
-                    Theme.of(context).textTheme.titleLarge?.color ??
-                    AppColors.textPrimary,
+              Text(
+                routine.subject?.name ?? localizations.translate('unknown'),
+                style: TextStyle(
+                  fontSize: 20.sp,
+                  fontWeight: FontWeight.bold,
+                  color:
+                      Theme.of(context).textTheme.titleLarge?.color ??
+                      AppColors.textPrimary,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            SizedBox(height: 24.h),
+              SizedBox(height: 24.h),
 
-            _buildDetailRow(
-              Icons.schedule_rounded,
-              localizations.translate('time'),
-              '${_formatTime(routine.startTime)} - ${_formatTime(routine.endTime)}',
-            ),
-            SizedBox(height: 16.h),
-            _buildDetailRow(
-              Icons.class_outlined,
-              localizations.translate('class_label'),
-              routine.routineClass?.name ?? localizations.translate('unknown'),
-            ),
-            SizedBox(height: 16.h),
-            _buildDetailRow(
-              Icons.meeting_room_outlined,
-              localizations.translate('room'),
-              routine.roomNumber ?? localizations.translate('not_available'),
-            ),
+              _buildDetailRow(
+                Icons.schedule_rounded,
+                localizations.translate('time'),
+                '${_formatTime(routine.startTime)} - ${_formatTime(routine.endTime)}',
+              ),
+              SizedBox(height: 16.h),
+              _buildDetailRow(
+                Icons.class_outlined,
+                localizations.translate('class_label'),
+                routine.routineClass?.name ??
+                    localizations.translate('unknown'),
+              ),
+              SizedBox(height: 16.h),
+              _buildDetailRow(
+                Icons.meeting_room_outlined,
+                localizations.translate('room'),
+                routine.roomNumber ?? localizations.translate('not_available'),
+              ),
 
-            SizedBox(height: 24.h),
-          ],
+              SizedBox(height: 24.h),
+            ],
+          ),
         ),
       ),
     );

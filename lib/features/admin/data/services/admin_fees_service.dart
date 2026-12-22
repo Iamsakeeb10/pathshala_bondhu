@@ -140,13 +140,22 @@ class AdminFeesService {
       );
       final result = AdminMonthlyFeePage.fromPayload(payload, page: page);
       first ??= result;
+      var added = false;
       for (final item in result.items) {
         final key = item.id.isNotEmpty
             ? item.id
             : '${item.studentId}|${item.month}|${item.paymentYear}';
-        if (ids.add(key)) items.add(item);
+        if (ids.add(key)) {
+          items.add(item);
+          added = true;
+        }
       }
-      hasMore = result.hasMore && result.items.isNotEmpty;
+      // Stop when the server ignores the page and repeats the same rows.
+      hasMore =
+          result.hasMore &&
+          result.items.isNotEmpty &&
+          added &&
+          result.page >= page;
       page++;
     }
     return AdminMonthlyFeePage(
@@ -168,7 +177,12 @@ class AdminFeesService {
       ApiEndpoints.adminMonthlyFeesClassReport,
       queryParameters: query,
     );
-    return AdminFeeReport.fromJson(payload);
+    final report = AdminFeeReport.fromJson(payload);
+    if (!_isRedirectReport(payload, report)) return report;
+    return _buildClassReport(
+      classId: classId,
+      year: year ?? DateTime.now().year,
+    );
   }
 
   Future<AdminFeeReport> getStudentFeeReport({
@@ -181,7 +195,352 @@ class AdminFeesService {
       ApiEndpoints.adminMonthlyFeesStudentReport,
       queryParameters: query,
     );
-    return AdminFeeReport.fromJson(payload);
+    final report = AdminFeeReport.fromJson(payload);
+    if (!_isRedirectReport(payload, report)) return report;
+    return _buildStudentReport(
+      studentId: studentId,
+      year: year ?? DateTime.now().year,
+    );
+  }
+
+  /// The live report endpoints can answer with a redirect to the monthly fee
+  /// list instead of report data. Those reports are rebuilt from the list.
+  bool _isRedirectReport(dynamic payload, AdminFeeReport report) {
+    if (report.rows.isNotEmpty) return false;
+    if (payload is! Map) return false;
+    final root = AdminJson.map(payload);
+    final redirect = AdminJson.firstString(root, const ['redirect_to']);
+    return redirect != null;
+  }
+
+  Future<List<AdminMonthlyFee>> _allMonthlyFees({
+    String? classId,
+    int? year,
+  }) async {
+    final items = <AdminMonthlyFee>[];
+    final ids = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final result = await getMonthlyFees(
+        classId: classId,
+        year: year,
+        page: page,
+      );
+      for (final item in result.items) {
+        final key = item.id.isNotEmpty
+            ? item.id
+            : '${item.studentName}|${item.month}|${item.paymentYear}';
+        if (ids.add(key)) items.add(item);
+      }
+      hasMore = result.hasMore && result.items.isNotEmpty;
+      page++;
+    }
+    return items;
+  }
+
+  Future<Map<String, num>> _classFeeAmounts() async {
+    try {
+      final amounts = await getMonthlyFeeAmounts();
+      return {
+        for (final item in amounts)
+          if ((item.className ?? '').trim().isNotEmpty)
+            item.className!.trim().toLowerCase(): item.amount,
+        for (final item in amounts)
+          if ((item.classId ?? '').trim().isNotEmpty)
+            'id:${item.classId!.trim()}': item.amount,
+      };
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  int _dueMonthCount(int year) {
+    final now = DateTime.now();
+    if (year < now.year) return 12;
+    if (year == now.year) return now.month;
+    return 0;
+  }
+
+  static const List<String> _months = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  String? _monthName(String? value) {
+    final text = (value ?? '').trim().toLowerCase();
+    if (text.isEmpty) return null;
+    for (final month in _months) {
+      if (month.toLowerCase() == text) return month;
+    }
+    final number = int.tryParse(text);
+    if (number != null && number >= 1 && number <= 12) {
+      return _months[number - 1];
+    }
+    return null;
+  }
+
+  String _studentKey(String? name) => (name ?? '').trim().toLowerCase();
+
+  num _amountForClass(
+    Map<String, num> amounts,
+    String? classId,
+    String? className,
+  ) {
+    final byName = amounts[(className ?? '').trim().toLowerCase()];
+    if (byName != null) return byName;
+    final byId = amounts['id:${(classId ?? '').trim()}'];
+    return byId ?? 0;
+  }
+
+  Future<AdminFeeReport> _buildClassReport({
+    required String classId,
+    required int year,
+  }) async {
+    final fees = await _allMonthlyFees(classId: classId, year: year);
+    var students = const <AdminOption>[];
+    try {
+      students = await getStudentsByClass(classId);
+    } catch (_) {}
+    final amounts = await _classFeeAmounts();
+    String? className;
+    for (final fee in fees) {
+      if ((fee.className ?? '').trim().isNotEmpty) {
+        className = fee.className!.trim();
+        break;
+      }
+    }
+    if (className == null) {
+      try {
+        final options = await getMonthlyFeeCreateOptions();
+        for (final option in options.classes) {
+          if (option.id == classId) {
+            className = option.label;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    final names = <String, String>{};
+    final classByStudent = <String, String>{};
+    for (final student in students) {
+      final key = _studentKey(student.label);
+      if (key.isEmpty) continue;
+      names.putIfAbsent(key, () => student.label.trim());
+      final studentClass = AdminJson.firstString(student.raw, const [
+        'class_name',
+        'class',
+      ]);
+      if ((studentClass ?? '').trim().isNotEmpty) {
+        classByStudent[key] = studentClass!.trim();
+      }
+    }
+    for (final fee in fees) {
+      final key = _studentKey(fee.studentName);
+      if (key.isEmpty) continue;
+      names.putIfAbsent(key, () => fee.studentName!.trim());
+      if ((fee.className ?? '').trim().isNotEmpty) {
+        classByStudent.putIfAbsent(key, () => fee.className!.trim());
+      }
+    }
+
+    final dueMonths = _dueMonthCount(year);
+    final monthlyAmount = _amountForClass(amounts, classId, className);
+    final rows = <AdminFeeReportRow>[];
+    num totalPaid = 0;
+    num totalDue = 0;
+    num totalAmount = 0;
+
+    for (final entry in names.entries) {
+      final studentFees = fees
+          .where((fee) => _studentKey(fee.studentName) == entry.key)
+          .toList(growable: false);
+      final byMonth = <String, AdminMonthlyFee>{};
+      for (final fee in studentFees) {
+        final month = _monthName(fee.month);
+        if (month != null) byMonth[month] = fee;
+      }
+      num paid = 0;
+      num due = 0;
+      num expected = 0;
+      var paidCount = 0;
+      var dueCount = 0;
+      for (var index = 0; index < 12; index++) {
+        final month = _months[index];
+        final fee = byMonth[month];
+        final beforeAdmission = fee?.raw['before_admission'] == true;
+        if (fee != null && fee.isPaid) {
+          paid += fee.payable;
+          expected += fee.payable;
+          paidCount++;
+          continue;
+        }
+        if (fee != null && fee.isCancelled) continue;
+        if (beforeAdmission) continue;
+        if (index < dueMonths || (fee != null && fee.isPending)) {
+          final amount = fee != null && fee.amount > 0
+              ? fee.payable
+              : monthlyAmount;
+          due += amount;
+          expected += amount;
+          dueCount++;
+        }
+      }
+      totalPaid += paid;
+      totalDue += due;
+      totalAmount += expected;
+      rows.add(
+        AdminFeeReportRow(
+          label: entry.value,
+          studentName: entry.value,
+          amount: expected,
+          paidAmount: paid,
+          dueAmount: due,
+          status: dueCount == 0 && paidCount > 0 ? 'paid' : 'pending',
+          raw: {
+            'paid_months': paidCount,
+            'due_months': dueCount,
+            'class': classByStudent[entry.key] ?? className,
+          },
+        ),
+      );
+    }
+
+    return AdminFeeReport(
+      className: className,
+      year: year,
+      totalAmount: totalAmount,
+      paidAmount: totalPaid,
+      dueAmount: totalDue,
+      rows: rows,
+    );
+  }
+
+  Future<AdminFeeReport> _buildStudentReport({
+    required String studentId,
+    required int year,
+  }) async {
+    String? studentName;
+    String? classId;
+    String? className;
+    try {
+      final options = await getMonthlyFeeCreateOptions();
+      for (final option in options.classes) {
+        List<AdminOption> students;
+        try {
+          students = await getStudentsByClass(option.id);
+        } catch (_) {
+          continue;
+        }
+        for (final student in students) {
+          if (student.id != studentId) continue;
+          studentName = student.label.trim();
+          classId = option.id;
+          className = option.label.trim();
+          break;
+        }
+        if (studentName != null) break;
+      }
+    } catch (_) {}
+
+    final fees = await _allMonthlyFees(classId: classId, year: year);
+    final matched = fees
+        .where((fee) {
+          final id = (fee.studentId ?? '').trim();
+          if (id.isNotEmpty && id == studentId) return true;
+          final name = _studentKey(studentName);
+          return name.isNotEmpty && _studentKey(fee.studentName) == name;
+        })
+        .toList(growable: false);
+    studentName ??= matched.isEmpty ? null : matched.first.studentName;
+    className ??= matched.isEmpty ? null : matched.first.className;
+
+    final amounts = await _classFeeAmounts();
+    final monthlyAmount = _amountForClass(amounts, classId, className);
+    final byMonth = <String, AdminMonthlyFee>{};
+    for (final fee in matched) {
+      final month = _monthName(fee.month);
+      if (month != null) byMonth[month] = fee;
+    }
+
+    final dueMonths = _dueMonthCount(year);
+    final rows = <AdminFeeReportRow>[];
+    num totalPaid = 0;
+    num totalDue = 0;
+    num totalAmount = 0;
+    for (var index = 0; index < 12; index++) {
+      final month = _months[index];
+      final fee = byMonth[month];
+      if (fee?.raw['before_admission'] == true && fee?.isPaid != true) {
+        continue;
+      }
+      if (fee != null && fee.isCancelled) {
+        rows.add(
+          AdminFeeReportRow(
+            label: month,
+            studentName: studentName,
+            month: month,
+            amount: fee.payable,
+            status: 'cancelled',
+          ),
+        );
+        continue;
+      }
+      if (fee != null && fee.isPaid) {
+        totalPaid += fee.payable;
+        totalAmount += fee.payable;
+        rows.add(
+          AdminFeeReportRow(
+            label: month,
+            studentName: studentName,
+            month: month,
+            amount: fee.payable,
+            paidAmount: fee.payable,
+            dueAmount: 0,
+            status: 'paid',
+          ),
+        );
+        continue;
+      }
+      if (index >= dueMonths && fee == null) continue;
+      final amount = fee != null && fee.amount > 0
+          ? fee.payable
+          : monthlyAmount;
+      totalDue += amount;
+      totalAmount += amount;
+      rows.add(
+        AdminFeeReportRow(
+          label: month,
+          studentName: studentName,
+          month: month,
+          amount: amount,
+          paidAmount: 0,
+          dueAmount: amount,
+          status: 'pending',
+        ),
+      );
+    }
+
+    return AdminFeeReport(
+      className: className,
+      studentName: studentName,
+      year: year,
+      totalAmount: totalAmount,
+      paidAmount: totalPaid,
+      dueAmount: totalDue,
+      rows: rows,
+    );
   }
 
   Future<AdminFeeCollectionOptions> getFeeCollectionCreateOptions() async {
@@ -274,8 +633,32 @@ class AdminFeesService {
   }
 
   Future<List<AdminFeeType>> getFeeTypes() async {
-    final payload = await _api.get(ApiEndpoints.adminFeeTypes);
-    return AdminFeeType.listFromPayload(payload);
+    final items = <AdminFeeType>[];
+    final ids = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminFeeTypes,
+        queryParameters: {'page': page},
+      );
+      final current = AdminFeeType.listFromPayload(payload);
+      var added = false;
+      for (final item in current) {
+        final key = item.id.isNotEmpty ? item.id : item.name;
+        if (ids.add(key)) {
+          items.add(item);
+          added = true;
+        }
+      }
+      // Stop when the server ignores the page and repeats the same rows.
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
   }
 
   Future<AdminFeeTypeFormOptions> getFeeTypeCreateOptions() async {
@@ -323,8 +706,43 @@ class AdminFeesService {
   }
 
   Future<List<AdminMonthlyFeeAmount>> getMonthlyFeeAmounts() async {
+    final items = <AdminMonthlyFeeAmount>[];
+    final ids = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminMonthlyFeeAmounts,
+        queryParameters: {'page': page},
+      );
+      final current = AdminMonthlyFeeAmount.listFromPayload(payload);
+      var added = false;
+      for (final item in current) {
+        final key = item.id.isNotEmpty
+            ? item.id
+            : '${item.classId}|${item.className}';
+        if (ids.add(key)) {
+          items.add(item);
+          added = true;
+        }
+      }
+      // Stop when the server ignores the page and repeats the same rows.
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
+  }
+
+  /// Class options returned beside the class monthly fee list.
+  Future<List<AdminOption>> getMonthlyFeeAmountClasses() async {
     final payload = await _api.get(ApiEndpoints.adminMonthlyFeeAmounts);
-    return AdminMonthlyFeeAmount.listFromPayload(payload);
+    if (payload is! Map) return const [];
+    final root = AdminJson.map(payload);
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    return AdminOption.listFrom(data['classes'] ?? root['classes']);
   }
 
   Future<AdminMonthlyFeeAmountOptions>

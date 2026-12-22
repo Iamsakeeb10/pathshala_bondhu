@@ -23,6 +23,7 @@ import '../../presentation/providers/question_bank_list_provider.dart';
 import '../../utils/question_bank_translations.dart';
 import '../widgets/filter_bottom_sheet.dart';
 import '../widgets/question_card.dart';
+import '../../../admin/presentation/widgets/admin_list_ui.dart';
 
 class QuestionBankListScreen extends StatefulWidget {
   const QuestionBankListScreen({super.key});
@@ -141,11 +142,13 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   }
 
   void _showFilters() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => const FilterBottomSheet(),
+    guardAdminBottomSheet(
+      () => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => const FilterBottomSheet(),
+      ),
     );
   }
 

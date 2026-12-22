@@ -10,6 +10,7 @@ import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../data/models/question_model.dart';
 import '../../utils/question_bank_translations.dart';
 import '../../utils/question_type_icons.dart';
+import '../../../admin/presentation/widgets/admin_list_ui.dart';
 
 class QuestionCard extends StatelessWidget {
   final Question question;
@@ -346,58 +347,60 @@ class QuestionCard extends StatelessWidget {
   }
 
   void _showContextMenu(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceOf(context),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
-        ),
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.visibility_outlined),
-                title: Text(_t(context, 'qb_view')),
-                onTap: () {
-                  Navigator.pop(context);
-                  onTap();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(_t(context, 'qb_edit')),
-                onTap: () {
-                  Navigator.pop(context);
-                  onEdit();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.copy_outlined),
-                title: Text(_t(context, 'qb_duplicate')),
-                onTap: () {
-                  Navigator.pop(context);
-                  // TODO: Implement duplicate
-                },
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.delete_outline,
-                  color: AppColors.error,
+    guardAdminBottomSheet(
+      () => showModalBottomSheet(
+        context: context,
+        backgroundColor: Colors.transparent,
+        builder: (context) => Container(
+          padding: EdgeInsets.all(16.w),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(16.r)),
+          ),
+          child: SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.visibility_outlined),
+                  title: Text(_t(context, 'qb_view')),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onTap();
+                  },
                 ),
-                title: Text(
-                  _t(context, 'qb_delete'),
-                  style: const TextStyle(color: AppColors.error),
+                ListTile(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: Text(_t(context, 'qb_edit')),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onEdit();
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(context);
-                  onDelete();
-                },
-              ),
-            ],
+                ListTile(
+                  leading: const Icon(Icons.copy_outlined),
+                  title: Text(_t(context, 'qb_duplicate')),
+                  onTap: () {
+                    Navigator.pop(context);
+                    // TODO: Implement duplicate
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline,
+                    color: AppColors.error,
+                  ),
+                  title: Text(
+                    _t(context, 'qb_delete'),
+                    style: const TextStyle(color: AppColors.error),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onDelete();
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

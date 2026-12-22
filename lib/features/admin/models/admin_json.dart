@@ -83,6 +83,56 @@ class AdminJson {
     return const {};
   }
 
+  /// Finds Laravel pagination fields stored under a named list, such as
+  /// `{students: {current_page: 1, data: [...], last_page: 2}}`.
+  ///
+  /// The API helper unwraps the outer `data`, so that named object can sit
+  /// directly on the payload returned to a parser.
+  static Map<String, dynamic>? nestedPagination(Map<String, dynamic> root) {
+    bool isPaginator(Map<String, dynamic> value) {
+      return value.containsKey('current_page') ||
+          value.containsKey('last_page') ||
+          value.containsKey('next_page_url');
+    }
+
+    Map<String, dynamic>? search(Map<String, dynamic> source, int depth) {
+      for (final key in const ['meta', 'pagination', 'page_info']) {
+        final value = source[key];
+        if (value is Map) return map(value);
+      }
+      if (isPaginator(source)) return source;
+      if (depth >= 2) return null;
+      for (final entry in source.entries) {
+        if (entry.value is! Map) continue;
+        final nested = map(entry.value);
+        if (entry.key == 'links') continue;
+        final found = search(nested, depth + 1);
+        if (found != null) return found;
+      }
+      return null;
+    }
+
+    return search(root, 0);
+  }
+
+  /// Whether a paginated payload says another page follows [requestedPage].
+  static bool hasNextPage(dynamic payload, {required int requestedPage}) {
+    if (payload is! Map) return false;
+    final meta = nestedPagination(map(payload));
+    if (meta == null) return false;
+    final explicit = firstValue(meta, const ['has_more', 'hasMore']);
+    if (explicit != null) return boolean(explicit);
+    final current =
+        integer(firstValue(meta, const ['current_page', 'page'])) ??
+        requestedPage;
+    final last = integer(
+      firstValue(meta, const ['last_page', 'lastPage', 'total_pages']),
+    );
+    if (last != null) return current < last;
+    final next = firstString(meta, const ['next_page_url', 'nextPageUrl']);
+    return next != null;
+  }
+
   static String idOf(dynamic value) {
     if (value is Map) {
       final parsed = map(value);

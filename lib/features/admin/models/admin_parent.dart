@@ -289,8 +289,10 @@ class AdminParentPage {
         final value = map[key];
         if (value is Map) return AdminJson.map(value);
       }
+      final nested = AdminJson.nestedPagination(map);
+      if (nested != null) return nested;
       return map;
     }
-    return const {};
+    return AdminJson.nestedPagination(root) ?? const {};
   }
 }

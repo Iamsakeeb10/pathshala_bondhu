@@ -4,6 +4,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
 import '../../models/admin_dashboard.dart';
+import '../../models/admin_json.dart';
 
 typedef AdminDashboardSleep = Future<void> Function(Duration duration);
 
@@ -112,7 +113,7 @@ class AdminDashboardService {
           ? _mapValue(map['meta'])
           : map['pagination'] is Map
           ? _mapValue(map['pagination'])
-          : const <String, dynamic>{};
+          : AdminJson.nestedPagination(map) ?? const <String, dynamic>{};
       final current =
           _asInt(meta['current_page'] ?? map['current_page']) ?? page - 1;
       final last = _asInt(meta['last_page'] ?? map['last_page']);

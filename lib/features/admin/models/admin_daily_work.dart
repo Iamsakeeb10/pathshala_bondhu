@@ -102,7 +102,12 @@ class AdminPageInfo {
       final nested = AdminJson.map(root['data']);
       metaSources.add(nested);
       if (nested['meta'] is Map) metaSources.add(AdminJson.map(nested['meta']));
+      final nestedPage = AdminJson.nestedPagination(nested);
+      if (nestedPage != null) metaSources.add(nestedPage);
     }
+    // Attendance, leave, and notice lists keep pagination under a named key.
+    final namedPage = AdminJson.nestedPagination(root);
+    if (namedPage != null) metaSources.add(namedPage);
 
     int? readInt(List<String> keys) {
       for (final source in metaSources) {

@@ -472,16 +472,40 @@ class AdminV1Service {
   // --------------------------------------------------------------- Classes/batches
 
   Future<List<AdminClassBatch>> getClassBatches() async {
-    final payload = await _api.get(ApiEndpoints.adminClasses);
-    return adminFindCollection(payload, const [
-          'classes',
-          'items',
-          'records',
-          'data',
-        ])
-        .map(AdminClassBatch.fromJson)
-        .where((item) => item.id.isNotEmpty)
-        .toList(growable: false);
+    final items = <AdminClassBatch>[];
+    final ids = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminClasses,
+        queryParameters: {'page': page},
+      );
+      final current =
+          adminFindCollection(payload, const [
+                'classes',
+                'items',
+                'records',
+                'data',
+              ])
+              .map(AdminClassBatch.fromJson)
+              .where((item) => item.id.isNotEmpty)
+              .toList(growable: false);
+      var added = false;
+      for (final item in current) {
+        if (ids.add(item.id)) {
+          items.add(item);
+          added = true;
+        }
+      }
+      // Stop when the server ignores the page and repeats the same rows.
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
   }
 
   Future<AdminFormOptions> getClassCreateOptions() async {

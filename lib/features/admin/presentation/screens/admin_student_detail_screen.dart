@@ -27,6 +27,7 @@ import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_form_widgets.dart';
+import '../widgets/admin_list_ui.dart';
 import 'admin_fee_reports_screen.dart';
 import 'admin_parent_detail_screen.dart';
 import 'admin_student_edit_screen.dart';
@@ -154,128 +155,131 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
   Future<void> _openResults(AdminStudent student) async {
     final l10n = AppLocalizations.of(context)!;
     final service = AdminV1Service();
-    List<AdminExam> exams;
-    try {
-      exams = await service.getExams();
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    if (exams.isEmpty) {
-      showAdminSnack(context, l10n.translate('admin_no_exams'));
-      return;
-    }
-    final exam = await showModalBottomSheet<AdminExam>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (sheetContext) => _ProfileBottomSheetFrame(
-        title: l10n.translate('admin_select_exam'),
-        subtitle: student.name.trim().isEmpty ? null : student.name.trim(),
-        icon: Icons.fact_check_outlined,
-        children: [
-          AppGroupedCard(
+    final exam = await guardAdminBottomSheet(
+      () => showModalBottomSheet<AdminExam>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        builder: (_) => AdminAsyncSheet<List<AdminExam>>(
+          load: service.getExams,
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          closeWhen: (exams) => exams.isEmpty,
+          onCloseWhen: () {
+            if (!mounted) return;
+            showAdminSnack(context, l10n.translate('admin_no_exams'));
+          },
+          builder: (sheetContext, exams) => _ProfileBottomSheetFrame(
+            title: l10n.translate('admin_select_exam'),
+            subtitle: student.name.trim().isEmpty ? null : student.name.trim(),
+            icon: Icons.fact_check_outlined,
             children: [
-              for (final item in exams)
-                AppListRow(
-                  icon: Icons.fact_check_outlined,
-                  title: item.name.isEmpty
-                      ? l10n.translate('not_available')
-                      : item.name,
-                  onTap: () => Navigator.of(sheetContext).pop(item),
-                  trailing: const SizedBox.shrink(),
-                ),
+              AppGroupedCard(
+                children: [
+                  for (final item in exams)
+                    AppListRow(
+                      icon: Icons.fact_check_outlined,
+                      title: item.name.isEmpty
+                          ? l10n.translate('not_available')
+                          : item.name,
+                      onTap: () => Navigator.of(sheetContext).pop(item),
+                      trailing: const SizedBox.shrink(),
+                    ),
+                ],
+              ),
             ],
           ),
-        ],
+        ),
       ),
     );
     if (exam == null || !mounted) return;
-    List<AdminSubjectMark> marks;
-    try {
-      marks = await service.getStudentResult(
-        studentId: student.id,
-        examId: exam.id,
-      );
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (sheetContext) => _ProfileBottomSheetFrame(
-        title: l10n.translate('admin_student_result'),
-        subtitle: exam.name.trim().isEmpty ? null : exam.name.trim(),
-        icon: Icons.leaderboard_outlined,
-        children: [
-          if (marks.isEmpty)
-            AdminFormCard(
-              children: [
-                Text(
-                  l10n.translate('admin_no_results'),
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    color: AppColors.mutedOf(sheetContext),
-                  ),
-                ),
-              ],
-            )
-          else
-            AppGroupedCard(
-              children: [
-                for (final mark in marks)
-                  AppListRow(
-                    icon: Icons.menu_book_outlined,
-                    title: mark.subjectName.isEmpty
-                        ? l10n.translate('not_available')
-                        : mark.subjectName,
-                    trailing: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          mark.marks?.toString() ?? '—',
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.inkOf(sheetContext),
-                          ),
-                        ),
-                        if ((mark.grade ?? '').isNotEmpty || mark.gpa != null)
-                          Text(
-                            [
-                              if ((mark.grade ?? '').isNotEmpty) mark.grade!,
-                              if (mark.gpa != null) 'GPA ${mark.gpa}',
-                            ].join(' · '),
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: AppColors.mutedOf(sheetContext),
-                            ),
-                          ),
-                      ],
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        ),
+        builder: (_) => AdminAsyncSheet<List<AdminSubjectMark>>(
+          load: () =>
+              service.getStudentResult(studentId: student.id, examId: exam.id),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          builder: (sheetContext, marks) => _ProfileBottomSheetFrame(
+            title: l10n.translate('admin_student_result'),
+            subtitle: exam.name.trim().isEmpty ? null : exam.name.trim(),
+            icon: Icons.leaderboard_outlined,
+            children: [
+              if (marks.isEmpty)
+                AdminFormCard(
+                  children: [
+                    Text(
+                      l10n.translate('admin_no_results'),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: AppColors.mutedOf(sheetContext),
+                      ),
                     ),
-                  ),
-              ],
-            ),
-        ],
+                  ],
+                )
+              else
+                AppGroupedCard(
+                  children: [
+                    for (final mark in marks)
+                      AppListRow(
+                        icon: Icons.menu_book_outlined,
+                        title: mark.subjectName.isEmpty
+                            ? l10n.translate('not_available')
+                            : mark.subjectName,
+                        trailing: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              mark.marks?.toString() ?? '—',
+                              style: TextStyle(
+                                fontSize: 14.sp,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.inkOf(sheetContext),
+                              ),
+                            ),
+                            if ((mark.grade ?? '').isNotEmpty ||
+                                mark.gpa != null)
+                              Text(
+                                [
+                                  if ((mark.grade ?? '').isNotEmpty)
+                                    mark.grade!,
+                                  if (mark.gpa != null) 'GPA ${mark.gpa}',
+                                ].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  color: AppColors.mutedOf(sheetContext),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -312,34 +316,37 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
   Future<void> _markLeft(AdminStudent student) async {
     final l10n = AppLocalizations.of(context)!;
     final service = AdminV1Service();
-    Map<String, dynamic> prefilled;
-    try {
-      prefilled = await service.getTransferCertificateOptions(student.id);
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-      return;
-    }
-    if (!mounted) return;
-    final hasDues = _hasDues(prefilled);
-    final duesAmount = _duesAmount(prefilled);
-    final result = await showModalBottomSheet<_StudentLeftResult>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-      ),
-      builder: (_) => _StudentLeftSheet(
-        studentName: student.name,
-        initialDate: DateTime.tryParse(
-          prefilled['leaving_date']?.toString() ?? '',
+    Map<String, dynamic> prefilled = const {};
+    final result = await guardAdminBottomSheet(
+      () => showModalBottomSheet<_StudentLeftResult>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
         ),
-        hasDues: hasDues,
-        duesAmount: duesAmount,
+        builder: (_) => AdminAsyncSheet<Map<String, dynamic>>(
+          load: () => service.getTransferCertificateOptions(student.id),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          builder: (_, options) {
+            prefilled = options;
+            return _StudentLeftSheet(
+              studentName: student.name,
+              initialDate: DateTime.tryParse(
+                options['leaving_date']?.toString() ?? '',
+              ),
+              hasDues: _hasDues(options),
+              duesAmount: _duesAmount(options),
+            );
+          },
+        ),
       ),
     );
     if (result == null || !mounted) return;

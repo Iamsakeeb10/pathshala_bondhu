@@ -20,6 +20,7 @@ import '../widgets/admin_form_widgets.dart';
 import '../widgets/admin_fee_widgets.dart';
 import 'admin_other_fee_receipt_screen.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
+import '../widgets/admin_list_ui.dart';
 
 class _FeeLineDraft {
   String? feeTypeId;
@@ -365,84 +366,86 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
     AdminMutationResult result,
     String? receiptId,
   ) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppColors.surfaceOf(context),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 24.h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                result.message?.trim().isNotEmpty == true
-                    ? result.message!.trim()
-                    : l10n.translate('admin_other_fee_saved'),
-                style: TextStyle(
-                  fontSize: 17.sp,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkOf(sheetContext),
+    await guardAdminBottomSheet(
+      () => showModalBottomSheet<void>(
+        context: context,
+        backgroundColor: AppColors.surfaceOf(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        ),
+        builder: (sheetContext) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 24.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  result.message?.trim().isNotEmpty == true
+                      ? result.message!.trim()
+                      : l10n.translate('admin_other_fee_saved'),
+                  style: TextStyle(
+                    fontSize: 17.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkOf(sheetContext),
+                  ),
                 ),
-              ),
-              if (receiptId != null) ...[
-                SizedBox(height: 16.h),
-                CustomButton(
-                  text: l10n.translate('admin_view_receipt'),
-                  icon: Icons.receipt_long_outlined,
-                  onPressed: () {
-                    Navigator.of(sheetContext).push<void>(
-                      MaterialPageRoute(
-                        builder: (_) => AdminOtherFeeReceiptScreen(
-                          session: widget.session,
-                          financeId: receiptId,
-                          service: _service,
+                if (receiptId != null) ...[
+                  SizedBox(height: 16.h),
+                  CustomButton(
+                    text: l10n.translate('admin_view_receipt'),
+                    icon: Icons.receipt_long_outlined,
+                    onPressed: () {
+                      Navigator.of(sheetContext).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => AdminOtherFeeReceiptScreen(
+                            session: widget.session,
+                            financeId: receiptId,
+                            service: _service,
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                ),
+                      );
+                    },
+                  ),
+                  SizedBox(height: 8.h),
+                  CustomButton(
+                    text: l10n.translate('admin_share_receipt'),
+                    icon: Icons.share_outlined,
+                    isOutlined: true,
+                    onPressed: () async {
+                      try {
+                        final receipt = await _service.getFinance(receiptId);
+                        final grouped = await _loadReceiptGroup(receipt);
+                        if (!sheetContext.mounted) return;
+                        await shareAdminText(
+                          sheetContext,
+                          otherFeeShareText(
+                            l10n,
+                            grouped ?? receipt,
+                            widget.session.school.name,
+                            showAmounts: widget.session.canSeeFinance,
+                          ),
+                          copiedMessage: l10n.translate(
+                            'admin_fee_receipt_copied',
+                          ),
+                        );
+                      } catch (error) {
+                        if (!sheetContext.mounted) return;
+                        showAdminSnack(
+                          sheetContext,
+                          localizeAdminError(sheetContext, error.toString()),
+                        );
+                      }
+                    },
+                  ),
+                ],
                 SizedBox(height: 8.h),
-                CustomButton(
-                  text: l10n.translate('admin_share_receipt'),
-                  icon: Icons.share_outlined,
-                  isOutlined: true,
-                  onPressed: () async {
-                    try {
-                      final receipt = await _service.getFinance(receiptId);
-                      final grouped = await _loadReceiptGroup(receipt);
-                      if (!sheetContext.mounted) return;
-                      await shareAdminText(
-                        sheetContext,
-                        otherFeeShareText(
-                          l10n,
-                          grouped ?? receipt,
-                          widget.session.school.name,
-                          showAmounts: widget.session.canSeeFinance,
-                        ),
-                        copiedMessage: l10n.translate(
-                          'admin_fee_receipt_copied',
-                        ),
-                      );
-                    } catch (error) {
-                      if (!sheetContext.mounted) return;
-                      showAdminSnack(
-                        sheetContext,
-                        localizeAdminError(sheetContext, error.toString()),
-                      );
-                    }
-                  },
+                TextButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: Text(l10n.translate('done')),
                 ),
               ],
-              SizedBox(height: 8.h),
-              TextButton(
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: Text(l10n.translate('done')),
-              ),
-            ],
+            ),
           ),
         ),
       ),
