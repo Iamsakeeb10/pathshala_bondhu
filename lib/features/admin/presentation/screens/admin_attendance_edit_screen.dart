@@ -110,7 +110,7 @@ class _AdminAttendanceEditScreenState extends State<AdminAttendanceEditScreen> {
   }
 
   Future<void> _pickTime({required bool checkIn}) async {
-    final current = checkIn ? _checkIn : _checkOut;
+    final current = adminTimeTo24Hour(checkIn ? _checkIn : _checkOut);
     final parts = (current ?? '').split(':');
     final initial = TimeOfDay(
       hour: parts.length == 2 ? int.tryParse(parts[0]) ?? 8 : 8,
@@ -380,7 +380,9 @@ class _AdminAttendanceEditScreenState extends State<AdminAttendanceEditScreen> {
           filled: true,
           suffixIcon: const Icon(Icons.schedule_outlined),
         ),
-        child: Text(value == null || value.isEmpty ? '--:--' : value),
+        child: Text(
+          value == null || value.isEmpty ? '--:--' : adminTimeDisplay(value),
+        ),
       ),
     );
   }

@@ -356,11 +356,46 @@ class AdminAttendanceEntry {
 
   static String? _time(String? value) {
     if (value == null) return null;
-    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(value);
-    if (match == null) return value;
-    final hour = match.group(1)!.padLeft(2, '0');
-    return '$hour:${match.group(2)}';
+    return adminTimeTo24Hour(value) ?? value;
   }
+}
+
+/// Normalizes a clock time to `HH:mm` in 24-hour form.
+///
+/// Accepts `HH:mm`, `HH:mm:ss`, dotted separators, and a trailing AM/PM.
+/// A 12-hour value such as `08:00 PM` becomes `20:00`.
+String? adminTimeTo24Hour(String? value) {
+  if (value == null) return null;
+  final text = value.trim();
+  if (text.isEmpty) return text;
+  final match = RegExp(
+    r'(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?(?:\s*([ap])\.?\s*m\.?)?',
+    caseSensitive: false,
+  ).firstMatch(text);
+  if (match == null) return null;
+  var hour = int.parse(match.group(1)!);
+  final minute = int.parse(match.group(2)!);
+  final period = match.group(3)?.toLowerCase();
+  if (minute > 59) return null;
+  if (period == 'p' && hour < 12) hour += 12;
+  if (period == 'a' && hour == 12) hour = 0;
+  if (hour > 23) return null;
+  return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+}
+
+/// Formats a stored attendance time as a 12-hour clock time with one AM/PM.
+///
+/// `20:00` and `08:00 PM` both display as `8:00 PM`.
+String adminTimeDisplay(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return '';
+  final normalized = adminTimeTo24Hour(text);
+  if (normalized == null) return text;
+  final parts = normalized.split(':');
+  final hour = int.parse(parts[0]);
+  final displayHour = hour % 12 == 0 ? 12 : hour % 12;
+  final period = hour >= 12 ? 'PM' : 'AM';
+  return '$displayHour:${parts[1]} $period';
 }
 
 class AdminAttendanceSheet {

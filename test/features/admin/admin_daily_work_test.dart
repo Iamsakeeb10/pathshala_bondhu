@@ -726,6 +726,65 @@ void main() {
       },
     );
 
+    test(
+      'unmarked teachers stay unmarked and only marked teachers save',
+      () async {
+        final service = _FakeAttendanceService()
+          ..sheet = const [
+            AdminAttendanceEntry(id: '12', personId: '12', name: 'Abdul Karim'),
+            AdminAttendanceEntry(id: '10', personId: '10', name: 'Abdullah'),
+            AdminAttendanceEntry(id: '13', personId: '13', name: 'Jasim Uddin'),
+            AdminAttendanceEntry(
+              id: '11',
+              personId: '11',
+              name: 'Kamal Hossain',
+            ),
+            AdminAttendanceEntry(id: '14', personId: '14', name: 'Mir Ali'),
+          ];
+        final provider = AdminAttendanceSheetProvider(
+          service: service,
+          teacher: true,
+        );
+        await provider.loadSheet();
+        expect(provider.entries.every((entry) => entry.status.isEmpty), isTrue);
+        expect(provider.teacherEntriesToSave, isEmpty);
+
+        provider.updateEntry(
+          '12',
+          (entry) => entry.copyWith(
+            status: 'present',
+            checkIn: '08:00',
+            checkOut: '20:00',
+          ),
+        );
+        expect(provider.teacherEntriesToSave, hasLength(1));
+        expect(provider.teacherEntriesToSave.single.personId, '12');
+        expect((await provider.save()).success, isTrue);
+        expect(service.saveCalls, 1);
+        provider.dispose();
+      },
+    );
+
+    test('attendance times keep PM and display one period', () {
+      expect(adminTimeTo24Hour('08:00 PM'), '20:00');
+      expect(adminTimeTo24Hour('20:00 PM'), '20:00');
+      expect(adminTimeTo24Hour('08:00 AM'), '08:00');
+      expect(adminTimeTo24Hour('12:00 AM'), '00:00');
+      expect(adminTimeDisplay('20:00'), '8:00 PM');
+      expect(adminTimeDisplay('08:00'), '8:00 AM');
+      expect(adminTimeDisplay('20:00 PM'), '8:00 PM');
+      expect(adminTimeDisplay('08:00 PM PM'), '8:00 PM');
+
+      final entry = AdminAttendanceEntry.fromJson({
+        'id': 12,
+        'name': 'Abdul Karim',
+        'check_in_time': '08:00 AM',
+        'check_out_time': '08:00 PM',
+      }, teacher: true);
+      expect(entry.checkIn, '08:00');
+      expect(entry.checkOut, '20:00');
+    });
+
     test('duplicate attendance saves are ignored while saving', () async {
       final service = _FakeAttendanceService()..saveGate = Completer<void>();
       final provider = AdminAttendanceSheetProvider(

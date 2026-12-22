@@ -230,9 +230,11 @@ class AdminAttendanceService {
               'teacher_id': _idValue(entry.personId),
               if (entry.status.trim().isNotEmpty) 'status': entry.status,
               if ((entry.checkIn ?? '').isNotEmpty)
-                'check_in_time': entry.checkIn,
+                'check_in_time':
+                    adminTimeTo24Hour(entry.checkIn) ?? entry.checkIn,
               if ((entry.checkOut ?? '').isNotEmpty)
-                'check_out_time': entry.checkOut,
+                'check_out_time':
+                    adminTimeTo24Hour(entry.checkOut) ?? entry.checkOut,
               if ((entry.remarks ?? '').trim().isNotEmpty)
                 'remarks': entry.remarks!.trim(),
             },
@@ -279,8 +281,10 @@ class AdminAttendanceService {
       ApiEndpoints.adminTeacherAttendanceRecord(id),
       data: {
         'status': status,
-        if ((checkIn ?? '').isNotEmpty) 'check_in_time': checkIn,
-        if ((checkOut ?? '').isNotEmpty) 'check_out_time': checkOut,
+        if ((checkIn ?? '').isNotEmpty)
+          'check_in_time': adminTimeTo24Hour(checkIn) ?? checkIn,
+        if ((checkOut ?? '').isNotEmpty)
+          'check_out_time': adminTimeTo24Hour(checkOut) ?? checkOut,
         if (remarks != null) 'remarks': remarks.trim(),
       },
     );

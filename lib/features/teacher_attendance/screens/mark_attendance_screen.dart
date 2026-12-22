@@ -999,12 +999,17 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
   // Convert 24-hour format (e.g., "09:30" or "09:30:00") to 12-hour format (e.g., "9:30 AM")
   String _convert24To12Hour(String time24) {
     try {
-      // Remove seconds if present
-      final timeParts = time24.split(':');
-      if (timeParts.isEmpty) return time24;
+      final match = RegExp(
+        r'(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?(?:\s*([ap])\.?\s*m\.?)?',
+        caseSensitive: false,
+      ).firstMatch(time24.trim());
+      if (match == null) return time24;
 
-      var hour = int.parse(timeParts[0]);
-      final minute = timeParts.length > 1 ? int.parse(timeParts[1]) : 0;
+      var hour = int.parse(match.group(1)!);
+      final minute = int.parse(match.group(2)!);
+      final givenPeriod = match.group(3)?.toLowerCase();
+      if (givenPeriod == 'p' && hour < 12) hour += 12;
+      if (givenPeriod == 'a' && hour == 12) hour = 0;
 
       final period = hour >= 12 ? 'PM' : 'AM';
 

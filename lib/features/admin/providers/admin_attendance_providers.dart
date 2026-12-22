@@ -130,7 +130,9 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
       alreadyTaken = sheet.entries.any(_wasSaved);
       entries = [
         for (final entry in sheet.entries)
-          entry.status.trim().isEmpty
+          // Student sheets start as Present. Teacher sheets keep unmarked
+          // teachers blank so saving one teacher does not save the others.
+          !teacher && entry.status.trim().isEmpty
               ? entry.copyWith(status: 'present')
               : entry,
       ];
@@ -196,6 +198,23 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
     _notify();
   }
 
+  /// Teacher rows that have a status, a time, or a remark.
+  ///
+  /// Unmarked teachers are left out so they are not stored as present.
+  List<AdminAttendanceEntry> get teacherEntriesToSave => [
+    for (final entry in entries)
+      if (_teacherEntryMarked(entry))
+        entry.status.trim().isEmpty ? entry.copyWith(status: 'present') : entry,
+  ];
+
+  static bool _teacherEntryMarked(AdminAttendanceEntry entry) {
+    if (entry.status.trim().isNotEmpty) return true;
+    if ((entry.checkIn ?? '').trim().isNotEmpty) return true;
+    if ((entry.checkOut ?? '').trim().isNotEmpty) return true;
+    if ((entry.remarks ?? '').trim().isNotEmpty) return true;
+    return false;
+  }
+
   List<AdminAttendanceEntry> get absentEntries => entries
       .where((entry) => entry.status == 'absent')
       .toList(growable: false);
@@ -207,6 +226,10 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
     if (entries.isEmpty) {
       return const AdminWriteOutcome(success: false);
     }
+    final toSave = teacher ? teacherEntriesToSave : entries;
+    if (toSave.isEmpty) {
+      return const AdminWriteOutcome(success: false);
+    }
     isSaving = true;
     saveError = null;
     saveUncertain = false;
@@ -214,7 +237,7 @@ class AdminAttendanceSheetProvider extends ChangeNotifier {
     _notify();
     try {
       final result = teacher
-          ? await service.saveTeacherSheet(date: isoDate, entries: entries)
+          ? await service.saveTeacherSheet(date: isoDate, entries: toSave)
           : await service.saveStudentSheet(
               classId: classId!,
               date: isoDate,

@@ -63,11 +63,17 @@ class _TeacherAttendanceListScreenState
   String _formatTime(String? time24) {
     if (time24 == null || time24.isEmpty) return '';
     try {
-      final parts = time24.split(':');
-      if (parts.length < 2) return time24;
+      final match = RegExp(
+        r'(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?(?:\s*([ap])\.?\s*m\.?)?',
+        caseSensitive: false,
+      ).firstMatch(time24.trim());
+      if (match == null) return time24;
 
-      var hour = int.parse(parts[0]);
-      final minute = parts[1];
+      var hour = int.parse(match.group(1)!);
+      final minute = match.group(2)!;
+      final givenPeriod = match.group(3)?.toLowerCase();
+      if (givenPeriod == 'p' && hour < 12) hour += 12;
+      if (givenPeriod == 'a' && hour == 12) hour = 0;
       final period = hour >= 12 ? 'PM' : 'AM';
 
       if (hour > 12) {

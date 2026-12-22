@@ -248,6 +248,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
       showAdminSnack(context, l10n.translate('admin_remarks_too_long'));
       return;
     }
+    if (_teacher && sheet.teacherEntriesToSave.isEmpty) {
+      showAdminSnack(context, l10n.translate('admin_select_status'));
+      return;
+    }
     if (_teacher) {
       final invalid = sheet.entries.any(
         (entry) =>
@@ -904,7 +908,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      hasTime ? value : '--:--',
+                      hasTime ? adminTimeDisplay(value) : '--:--',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -966,7 +970,7 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     AdminAttendanceEntry entry,
     bool checkIn,
   ) async {
-    final current = checkIn ? entry.checkIn : entry.checkOut;
+    final current = adminTimeTo24Hour(checkIn ? entry.checkIn : entry.checkOut);
     final parts = (current ?? '').split(':');
     final picked = await showTimePicker(
       context: context,
@@ -978,12 +982,12 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
     if (picked == null) return;
     final value =
         '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
-    sheet.updateEntry(
-      entry.personId,
-      (item) => checkIn
-          ? item.copyWith(checkIn: value)
-          : item.copyWith(checkOut: value),
-    );
+    sheet.updateEntry(entry.personId, (item) {
+      final status = item.status.trim().isEmpty ? 'present' : item.status;
+      return checkIn
+          ? item.copyWith(checkIn: value, status: status)
+          : item.copyWith(checkOut: value, status: status);
+    });
   }
 
   Future<void> _editRemarks(
@@ -1117,7 +1121,10 @@ class _AdminAttendanceScreenState extends State<AdminAttendanceScreen> {
                                         '${l10n.translate('roll')} ${record.rollNo}',
                                       if (_teacher &&
                                           (record.checkIn ?? '').isNotEmpty)
-                                        '${l10n.translate('admin_check_in')} ${record.checkIn}',
+                                        '${l10n.translate('admin_check_in')} ${adminTimeDisplay(record.checkIn)}',
+                                      if (_teacher &&
+                                          (record.checkOut ?? '').isNotEmpty)
+                                        '${l10n.translate('admin_check_out')} ${adminTimeDisplay(record.checkOut)}',
                                       if ((record.remarks ?? '').isNotEmpty)
                                         record.remarks!,
                                     ].join(' · '),
