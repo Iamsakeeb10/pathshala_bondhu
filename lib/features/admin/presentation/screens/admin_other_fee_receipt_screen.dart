@@ -85,6 +85,7 @@ class _AdminOtherFeeReceiptScreenState
       _errorMessage = null;
     });
     try {
+      final fallback = widget.initialReceipt ?? _receipt;
       AdminOtherFeeReceipt receipt;
       try {
         receipt = await _service.getFinance(_financeId);
@@ -93,7 +94,9 @@ class _AdminOtherFeeReceiptScreenState
         if (replacement == null) rethrow;
         receipt = replacement;
       }
-      final grouped = await _groupReceipt(receipt);
+      final grouped = (await _groupReceipt(
+        receipt.mergeFallback(fallback),
+      )).mergeFallback(fallback);
       if (!mounted) return;
       setState(() {
         _receipt = grouped;

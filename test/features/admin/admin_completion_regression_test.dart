@@ -486,6 +486,101 @@ void main() {
     expect(records.first.feeLines.single.feeTypeId, '2');
   });
 
+  test('other-fee detail reads camelCase fee items and string class', () {
+    final receipt = AdminOtherFeeReceipt.fromJson({
+      'data': {
+        'finance': {
+          'id': 15,
+          'student_id': 39,
+          'student': 'Mobile student 2',
+          'class': 'Class Five',
+          'date': '2026-12-22',
+          'itemCount': 1,
+          'totalAmount': 400,
+          'feeItems': [
+            {'fee_type': 'Session Fee', 'amount': 400},
+          ],
+        },
+      },
+    });
+
+    expect(receipt.id, '15');
+    expect(receipt.studentId, '39');
+    expect(receipt.studentName, 'Mobile student 2');
+    expect(receipt.className, 'Class Five');
+    expect(receipt.itemCount, 1);
+    expect(receipt.totalAmount, 400);
+    expect(receipt.feeLines.single.feeTypeName, 'Session Fee');
+    expect(receipt.feeLines.single.amount, 400);
+  });
+
+  test('other-fee detail reads a single string fee line', () {
+    final receipt = AdminOtherFeeReceipt.fromJson({
+      'id': 15,
+      'student_id': 39,
+      'student': 'Mobile student 2',
+      'class_name': 'Class Five',
+      'date': '2026-12-22',
+      'fee_type': 'Session Fee',
+      'amount': 400,
+      'item_count': 1,
+    });
+
+    expect(receipt.feeLines.single.feeTypeName, 'Session Fee');
+    expect(receipt.feeLines.single.amount, 400);
+    expect(receipt.totalAmount, 400);
+    expect(receipt.className, 'Class Five');
+  });
+
+  test('other-fee detail merge keeps list summary fields', () {
+    final fallback = AdminOtherFeeReceipt.fromJson({
+      'id': 15,
+      'student_id': 39,
+      'student': 'Mobile student 2',
+      'date': '2026-12-22',
+      'item_count': 1,
+      'total_amount': 400,
+    });
+    final detail = AdminOtherFeeReceipt.fromJson({
+      'finance': {
+        'id': 15,
+        'feeItems': [
+          {'fee_type': 'Session Fee', 'amount': 400},
+        ],
+      },
+    });
+
+    final merged = detail.mergeFallback(fallback);
+    expect(merged.studentName, 'Mobile student 2');
+    expect(merged.date, '2026-12-22');
+    expect(merged.totalAmount, 400);
+    expect(merged.feeItemCount, 1);
+    expect(merged.feeLines.single.feeTypeName, 'Session Fee');
+  });
+
+  test('fee collection options read camelCase fee items', () {
+    final options = AdminFeeCollectionOptions.fromJson({
+      'classes': [
+        {'id': 5, 'name': 'Class Five'},
+      ],
+      'feeTypes': [
+        {'id': 2, 'name': 'Session Fee'},
+      ],
+      'current': {
+        'student_id': 39,
+        'class_id': 5,
+        'date': '2026-12-22',
+        'feeItems': [
+          {'fee_type': 'Session Fee', 'amount': 400},
+        ],
+      },
+    });
+
+    expect(options.currentValues['student_id'], 39);
+    expect(options.currentFees.single.feeTypeName, 'Session Fee');
+    expect(options.currentFees.single.amount, 400);
+  });
+
   test('fee line names are not treated as fee type IDs', () {
     final line = AdminFeeLine.fromJson({
       'id': 99,

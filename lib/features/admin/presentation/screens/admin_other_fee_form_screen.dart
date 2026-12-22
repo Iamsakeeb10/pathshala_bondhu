@@ -206,10 +206,9 @@ class _AdminOtherFeeFormScreenState extends State<AdminOtherFeeFormScreen> {
     if (detail != null) {
       final index = records.indexWhere((record) => record.id == detail.id);
       if (index == -1) {
-        records.add(detail);
-      } else if (records[index].feeLines.isEmpty &&
-          detail.feeLines.isNotEmpty) {
-        records[index] = detail;
+        records.add(detail.mergeFallback(existing));
+      } else {
+        records[index] = detail.mergeFallback(records[index]);
       }
     }
     final target = existing ?? detail;
