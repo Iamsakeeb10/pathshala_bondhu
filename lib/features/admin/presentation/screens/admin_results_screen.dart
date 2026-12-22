@@ -489,12 +489,20 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
         examId: widget.exam.id,
       );
       if (!mounted || request != _publishRequest) return;
-      final availableIds = rows
+      final uniqueRows = <AdminResultRow>[];
+      final seen = <String>{};
+      for (final row in rows) {
+        final key = row.studentId.isNotEmpty
+            ? row.studentId
+            : '${row.studentName}|${row.rollNo ?? ''}';
+        if (seen.add(key)) uniqueRows.add(row);
+      }
+      final availableIds = uniqueRows
           .map((row) => row.studentId)
           .where((id) => id.isNotEmpty)
           .toSet();
       setState(() {
-        _publishRows = rows;
+        _publishRows = uniqueRows;
         _selectedStudentIds.removeWhere((id) => !availableIds.contains(id));
         _publishLoaded = true;
         _publishLoading = false;
@@ -512,35 +520,29 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
 
   Future<void> _publishResults(
     bool publish, {
-    bool selectedStudents = false,
+    required List<String> studentIds,
   }) async {
     final classId = _classId;
     final l10n = AppLocalizations.of(context)!;
-    if (classId == null) return;
-    final studentIds = _selectedStudentIds.toList(growable: false);
-    if (selectedStudents && studentIds.isEmpty) {
+    if (classId == null || _publishing) return;
+    if (studentIds.isEmpty) {
       showAdminSnack(context, l10n.translate('admin_no_students_selected'));
       return;
     }
-    final titleKey = selectedStudents
-        ? (publish ? 'admin_publish_selected' : 'admin_unpublish_selected')
-        : (publish ? 'admin_publish_results' : 'admin_unpublish_results');
-    final confirmKey = selectedStudents
-        ? (publish
-              ? 'admin_publish_selected_confirm'
-              : 'admin_unpublish_selected_confirm')
-        : (publish
-              ? 'admin_publish_results_confirm'
-              : 'admin_unpublish_results_confirm');
+    final titleKey = publish
+        ? 'admin_publish_selected'
+        : 'admin_unpublish_selected';
+    final confirmKey = publish
+        ? 'admin_publish_selected_confirm'
+        : 'admin_unpublish_selected_confirm';
     final confirmed = await AnimatedDialog.show<bool>(
       context: context,
       title: l10n.translate(titleKey),
       message: [
         l10n.translate(confirmKey),
-        if (selectedStudents)
-          l10n
-              .translate('admin_selected_count')
-              .replaceAll('{count}', '${studentIds.length}'),
+        l10n
+            .translate('admin_selected_count')
+            .replaceAll('{count}', '${studentIds.length}'),
       ].join('\n\n'),
       icon: Icons.fact_check_outlined,
       confirmText: l10n.translate('confirm'),
@@ -553,7 +555,7 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
         classId: classId,
         examId: widget.exam.id,
         action: publish ? 'publish' : 'unpublish',
-        scope: selectedStudents ? 'student' : 'class',
+        scope: 'student',
         studentIds: studentIds,
       );
       if (!mounted) return;
@@ -1427,6 +1429,23 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
   }
 
   Widget _publishActions(AppLocalizations l10n) {
+    final selectedRows = _publishRows
+        .where(
+          (row) =>
+              row.studentId.isNotEmpty &&
+              _selectedStudentIds.contains(row.studentId),
+        )
+        .toList(growable: false);
+    final publishIds = selectedRows
+        .where((row) => row.isPublic != true)
+        .map((row) => row.studentId)
+        .toList(growable: false);
+    final unpublishIds = selectedRows
+        .where((row) => row.isPublic == true)
+        .map((row) => row.studentId)
+        .toList(growable: false);
+    final publishLabel = l10n.translate('admin_publish_selected');
+    final unpublishLabel = l10n.translate('admin_unpublish_selected');
     return AdminFormCard(
       children: [
         Text(
@@ -1443,33 +1462,25 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
         ),
         SizedBox(height: 8.h),
         FilledButton(
-          onPressed: (_publishing || _selectedStudentIds.isEmpty)
+          onPressed: (_publishing || publishIds.isEmpty)
               ? null
-              : () => _publishResults(true, selectedStudents: true),
+              : () => _publishResults(true, studentIds: publishIds),
           child: Text(
-            _selectedStudentIds.isEmpty
-                ? l10n.translate('admin_publish_selected')
-                : '${l10n.translate('admin_publish_selected')} ($_selectedStudentIds.length)',
+            publishIds.isEmpty
+                ? publishLabel
+                : '$publishLabel (${publishIds.length})',
           ),
         ),
         SizedBox(height: 8.h),
         OutlinedButton(
-          onPressed: (_publishing || _selectedStudentIds.isEmpty)
+          onPressed: (_publishing || unpublishIds.isEmpty)
               ? null
-              : () => _publishResults(false, selectedStudents: true),
-          child: Text(l10n.translate('admin_unpublish_selected')),
-        ),
-        SizedBox(height: 16.h),
-        AdminFilterSectionLabel(l10n.translate('admin_publish_class_actions')),
-        SizedBox(height: 8.h),
-        OutlinedButton(
-          onPressed: _publishing ? null : () => _publishResults(true),
-          child: Text(l10n.translate('admin_publish_results')),
-        ),
-        SizedBox(height: 8.h),
-        OutlinedButton(
-          onPressed: _publishing ? null : () => _publishResults(false),
-          child: Text(l10n.translate('admin_unpublish_results')),
+              : () => _publishResults(false, studentIds: unpublishIds),
+          child: Text(
+            unpublishIds.isEmpty
+                ? unpublishLabel
+                : '$unpublishLabel (${unpublishIds.length})',
+          ),
         ),
       ],
     );
