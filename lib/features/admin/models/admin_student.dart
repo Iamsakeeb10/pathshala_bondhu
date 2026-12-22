@@ -13,6 +13,7 @@ class AdminStudent {
   final String? gender;
   final String? dateOfBirth;
   final String? status;
+  final String? leftOn;
   final String? admissionDate;
   final String? parentId;
   final String? parentName;
@@ -35,6 +36,7 @@ class AdminStudent {
     this.gender,
     this.dateOfBirth,
     this.status,
+    this.leftOn,
     this.admissionDate,
     this.parentId,
     this.parentName,
@@ -52,9 +54,13 @@ class AdminStudent {
 
   bool get isLeft {
     final normalized = (status ?? '').trim().toLowerCase();
-    return normalized == 'left' ||
+    if (normalized == 'left' ||
         normalized == 'inactive' ||
-        normalized == 'transferred';
+        normalized == 'transferred') {
+      return true;
+    }
+    final leavingDate = leftOn?.trim() ?? '';
+    return leavingDate.isNotEmpty && leavingDate.toLowerCase() != 'null';
   }
 
   String? get contactPhone => parentPhone;
@@ -178,6 +184,17 @@ class AdminStudent {
         'status',
         'student_status',
       ]),
+      leftOn:
+          AdminJson.firstString(rawStudent, const [
+            'left_on',
+            'leftOn',
+            'leaving_date',
+          ]) ??
+          AdminJson.firstString(root, const [
+            'left_on',
+            'leftOn',
+            'leaving_date',
+          ]),
       admissionDate: AdminJson.firstString(rawStudent, const [
         'admission_date',
         'admitted_at',

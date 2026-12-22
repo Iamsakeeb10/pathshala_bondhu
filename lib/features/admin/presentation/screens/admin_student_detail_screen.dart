@@ -345,29 +345,30 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     if (result == null || !mounted) return;
     final leavingDate = adminIsoDate(result.date);
     var acceptDues = result.acceptDues;
+    final studentDetails = _certificateStudentDetails(student);
     try {
       await service.issueTransferCertificate(
         studentId: student.id,
         leavingDate: leavingDate,
         acceptDues: acceptDues,
         prefilled: prefilled,
+        studentDetails: studentDetails,
       );
     } catch (error) {
       final message = adminErrorText(error);
-      final isValidation =
-          error is ApiException &&
-          (error.statusCode == 422 || error.isValidation);
+      final fieldErrorText = error is ApiException
+          ? error.fieldErrors.entries
+                .map((entry) => '${entry.key} ${entry.value.join(' ')}')
+                .join(' ')
+          : '';
+      final duesText = '$message $fieldErrorText'.toLowerCase();
       final mentionsDues =
-          message.toLowerCase().contains('due') ||
-          message.toLowerCase().contains('owe') ||
-          message.toLowerCase().contains('fee') ||
-          message.toLowerCase().contains('dues') ||
-          (error is ApiException &&
-              error.fieldErrors.keys.any(
-                (key) => key.toLowerCase().contains('dues'),
-              ));
+          duesText.contains('due') ||
+          duesText.contains('owe') ||
+          duesText.contains('fee') ||
+          duesText.contains('বকেয়া');
       if (!mounted) return;
-      if (!acceptDues && (mentionsDues || isValidation)) {
+      if (!acceptDues && mentionsDues) {
         final proceed = await AnimatedDialog.show<bool>(
           context: context,
           title: l10n.translate('admin_student_left'),
@@ -384,6 +385,7 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
             leavingDate: leavingDate,
             acceptDues: true,
             prefilled: prefilled,
+            studentDetails: studentDetails,
           );
         } catch (retryError) {
           if (!mounted) return;
@@ -402,6 +404,39 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
     showAdminSnack(context, l10n.translate('admin_student_marked_left'));
     await _provider.refresh();
     await _refreshDashboard();
+  }
+
+  /// Student and guardian values used to fill the transfer certificate when
+  /// the create-options response does not include them.
+  Map<String, dynamic> _certificateStudentDetails(AdminStudent student) {
+    final parent = _linkedParent;
+    return {
+      ...student.raw,
+      if (student.name.trim().isNotEmpty) 'student_name': student.name.trim(),
+      if (student.className?.trim().isNotEmpty ?? false)
+        'class_name': student.className!.trim(),
+      if (student.rollNo?.trim().isNotEmpty ?? false)
+        'roll_no': student.rollNo!.trim(),
+      if (student.sessionName?.trim().isNotEmpty ?? false)
+        'session_title': student.sessionName!.trim(),
+      if (student.dateOfBirth?.trim().isNotEmpty ?? false)
+        'date_of_birth': student.dateOfBirth!.trim(),
+      if (student.admissionDate?.trim().isNotEmpty ?? false)
+        'admission_date': student.admissionDate!.trim(),
+      if (student.parentName?.trim().isNotEmpty ?? false)
+        'father_name': student.parentName!.trim(),
+      if (student.address?.trim().isNotEmpty ?? false)
+        'address': student.address!.trim(),
+      if (parent != null)
+        'parent': {
+          if (parent.fatherName?.trim().isNotEmpty ?? false)
+            'father_name': parent.fatherName!.trim(),
+          if (parent.motherName?.trim().isNotEmpty ?? false)
+            'mother_name': parent.motherName!.trim(),
+          if (parent.address?.trim().isNotEmpty ?? false)
+            'address': parent.address!.trim(),
+        },
+    };
   }
 
   static bool _hasDues(Map<String, dynamic> data) {

@@ -323,10 +323,20 @@ void main() {
 
         await provider.updateClassFilter('3');
         await provider.updateStatus('left');
+        expect(
+          service.studentRequests.any(
+            (request) =>
+                request['search'] == 'Rahim' &&
+                request['classId'] == '3' &&
+                request['status'] == 'left' &&
+                request['page'] == 1,
+          ),
+          isTrue,
+        );
         expect(service.studentRequests.last, {
           'search': 'Rahim',
           'classId': '3',
-          'status': 'left',
+          'status': 'current',
           'page': 1,
         });
 
@@ -340,6 +350,68 @@ void main() {
           'status': 'current',
           'page': 1,
         });
+      },
+    );
+
+    test(
+      'separates students with a leaving date into the Left filter',
+      () async {
+        final service = _FakeStudentsService();
+        final dummy = AdminStudent.fromJson({
+          'id': 41,
+          'name': 'Dummy',
+          'roll_no': 44,
+          'class': 'Class Four',
+          'left_on': '2026-12-22',
+        });
+        final current = AdminStudent.fromJson({
+          'id': 40,
+          'name': 'Mobi student with fee',
+          'left_on': null,
+        });
+        final rakib = AdminStudent.fromJson({
+          'id': 13,
+          'name': 'Rakib Hasan',
+          'left_on': '2026-12-17',
+        });
+        service.onGetStudents = (search, classId, status, page) async {
+          if (status == 'left') {
+            return AdminStudentPage(page: 1, total: 1, items: [rakib]);
+          }
+          if (page == 2) {
+            return AdminStudentPage(
+              page: 2,
+              items: [
+                AdminStudent.fromJson({
+                  'id': 42,
+                  'name': 'Later left student',
+                  'left_on': '2026-12-20',
+                }),
+              ],
+            );
+          }
+          return AdminStudentPage(
+            page: 1,
+            hasMore: true,
+            items: [dummy, current],
+          );
+        };
+        final provider = AdminStudentsProvider(service: service);
+
+        expect(dummy.isLeft, isTrue);
+        expect(current.isLeft, isFalse);
+
+        await provider.initialize();
+        expect(provider.students.map((student) => student.id), ['40']);
+
+        await provider.updateStatus('left');
+        expect(provider.students.map((student) => student.name), [
+          'Rakib Hasan',
+          'Dummy',
+          'Later left student',
+        ]);
+        expect(provider.hasMore, isFalse);
+        expect(provider.students.every((student) => student.isLeft), isTrue);
       },
     );
 

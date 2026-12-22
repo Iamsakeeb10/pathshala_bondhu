@@ -160,31 +160,28 @@ class AdminStudentsProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final page = await _service.getStudents(
-        search: _query,
-        classId: _classId,
-        status: _status,
-        page: targetPage,
-      );
-      if (generation != _generation) {
+      final loaded = _status == 'left'
+          ? await _loadLeftStudents(generation)
+          : await _loadCurrentStudents(targetPage, generation);
+      if (generation != _generation || loaded == null) {
         await _reloadIfPending();
         return;
       }
 
-      if (loadMore) {
+      if (loadMore && _status != 'left') {
         final existingIds = _students.map((student) => student.id).toSet();
         _students.addAll(
-          page.items.where((student) => existingIds.add(student.id)),
+          loaded.items.where((student) => existingIds.add(student.id)),
         );
       } else {
         _students
           ..clear()
-          ..addAll(page.items);
+          ..addAll(loaded.items);
       }
-      _rememberClasses(page.items);
-      _page = page.page;
-      _total = page.total ?? _students.length;
-      _hasMore = page.hasMore;
+      _rememberClasses(loaded.seen);
+      _page = loaded.page;
+      _total = loaded.allPagesLoaded ? _students.length : loaded.total;
+      _hasMore = loaded.hasMore;
       _isLoading = false;
       _isLoadingMore = false;
       _isInitialized = true;
@@ -213,6 +210,107 @@ class AdminStudentsProvider extends ChangeNotifier {
       );
       await _reloadIfPending();
     }
+  }
+
+  /// Loads Current pages and leaves out students whose record has a leaving date.
+  ///
+  /// Pages that contain only students who have left are skipped so the list
+  /// continues to the next page that has current students.
+  Future<_LoadedStudents?> _loadCurrentStudents(
+    int startPage,
+    int generation,
+  ) async {
+    final visible = <AdminStudent>[];
+    final seen = <AdminStudent>[];
+    var pageNumber = startPage;
+    AdminStudentPage? page;
+    final visited = <int>{};
+
+    while (visited.add(pageNumber)) {
+      page = await _service.getStudents(
+        search: _query,
+        classId: _classId,
+        status: 'current',
+        page: pageNumber,
+      );
+      if (generation != _generation) return null;
+      seen.addAll(page.items);
+      visible.addAll(page.items.where((student) => !student.isLeft));
+      if (visible.isNotEmpty || !page.hasMore) break;
+      pageNumber = page.page + 1;
+    }
+
+    final result = page;
+    return _LoadedStudents(
+      items: visible,
+      seen: seen,
+      page: result?.page ?? startPage,
+      total: result?.total,
+      hasMore: result?.hasMore ?? false,
+      allPagesLoaded: !(result?.hasMore ?? false) && startPage == 1,
+    );
+  }
+
+  /// Loads students returned by the Left filter and students with a leaving
+  /// date that the Current response still includes.
+  Future<_LoadedStudents?> _loadLeftStudents(int generation) async {
+    final left = await _loadAllPages('left', generation);
+    if (left == null) return null;
+    final current = await _loadAllPages('current', generation);
+    if (current == null) return null;
+
+    final items = <AdminStudent>[];
+    final ids = <String>{};
+    for (final student in left.items) {
+      if (ids.add(_studentKey(student))) items.add(student);
+    }
+    for (final student in current.items) {
+      if (!student.isLeft) continue;
+      if (ids.add(_studentKey(student))) items.add(student);
+    }
+
+    return _LoadedStudents(
+      items: items,
+      seen: [...left.items, ...current.items],
+      page: 1,
+      total: items.length,
+      hasMore: false,
+      allPagesLoaded: true,
+    );
+  }
+
+  Future<_LoadedStudents?> _loadAllPages(String status, int generation) async {
+    final items = <AdminStudent>[];
+    final visited = <int>{};
+    var pageNumber = 1;
+    while (visited.add(pageNumber) && pageNumber <= 100) {
+      final page = await _service.getStudents(
+        search: _query,
+        classId: _classId,
+        status: status,
+        page: pageNumber,
+      );
+      if (generation != _generation) return null;
+      items.addAll(page.items);
+      if (!page.hasMore || page.items.isEmpty) break;
+      final next = page.page + 1;
+      if (next <= pageNumber) break;
+      pageNumber = next;
+    }
+    return _LoadedStudents(
+      items: items,
+      seen: items,
+      page: pageNumber,
+      total: items.length,
+      hasMore: false,
+      allPagesLoaded: true,
+    );
+  }
+
+  static String _studentKey(AdminStudent student) {
+    final id = student.id.trim();
+    if (id.isNotEmpty) return id;
+    return '${student.name}|${student.rollNo ?? ''}|${student.publicId ?? ''}';
   }
 
   Future<void> _reloadIfPending() async {
@@ -247,4 +345,22 @@ class AdminStudentsProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+}
+
+class _LoadedStudents {
+  final List<AdminStudent> items;
+  final List<AdminStudent> seen;
+  final int page;
+  final int? total;
+  final bool hasMore;
+  final bool allPagesLoaded;
+
+  const _LoadedStudents({
+    required this.items,
+    required this.seen,
+    required this.page,
+    required this.total,
+    required this.hasMore,
+    required this.allPagesLoaded,
+  });
 }

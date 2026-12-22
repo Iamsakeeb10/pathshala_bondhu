@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-
 import '../../../../core/network/api_exception.dart';
 
 import '../../../../core/network/api_endpoints.dart';
@@ -33,48 +32,272 @@ class AdminV1Service {
       queryParameters: {'student_id': studentId},
     );
     final root = adminPayloadMap(payload);
-    final nested = root['certificate'] is Map
-        ? AdminJson.map(root['certificate'])
-        : root['current'] is Map
-        ? AdminJson.map(root['current'])
-        : const <String, dynamic>{};
-    return {...root, ...nested};
+    final merged = <String, dynamic>{...root};
+    for (final key in const [
+      'draft',
+      'defaults',
+      'prefill',
+      'prefilled',
+      'form',
+      'current',
+      'certificate',
+    ]) {
+      final nested = root[key];
+      if (nested is! Map) continue;
+      AdminJson.map(nested).forEach((field, value) {
+        if (value == null) return;
+        if (value is String && value.trim().isEmpty) return;
+        merged[field] = value;
+      });
+    }
+    return merged;
   }
 
+  /// Issues the transfer certificate that marks a student as left.
+  ///
+  /// The server requires `student_name`, `class_name`, `conduct`, `reason`,
+  /// and `issue_date` in addition to `student_id` and `leaving_date`.
+  /// Certificate fields are taken from the create-options response and the
+  /// student record. Conduct, reason, and issue date use the values from that
+  /// response when present, and otherwise use the defaults for this action.
   Future<AdminMutationResult> issueTransferCertificate({
     required String studentId,
     required String leavingDate,
     bool acceptDues = false,
     Map<String, dynamic> prefilled = const {},
+    Map<String, dynamic> studentDetails = const {},
   }) async {
-    const allowed = {
-      'student_name',
-      'father_name',
-      'mother_name',
-      'address',
-      'date_of_birth',
-      'admission_date',
-      'class_name',
-      'roll_no',
-      'session_title',
-      'last_exam',
-      'conduct',
-      'reason',
-      'remarks',
-      'issue_date',
-    };
+    final fields = transferCertificateFields(
+      studentId: studentId,
+      leavingDate: leavingDate,
+      prefilled: prefilled,
+      studentDetails: studentDetails,
+    );
     final payload = await _api.postJson(
       ApiEndpoints.adminTransferCertificates,
       data: {
-        for (final entry in prefilled.entries)
-          if (allowed.contains(entry.key) && entry.value != null)
-            entry.key: entry.value,
+        ...fields,
         'student_id': _idValue(studentId),
         'leaving_date': leavingDate,
         'accept_dues': acceptDues,
       },
     );
     return AdminMutationResult.fromJson(payload);
+  }
+
+  /// Builds the certificate fields accepted by `POST /transfer-certificates`.
+  static Map<String, dynamic> transferCertificateFields({
+    required String studentId,
+    required String leavingDate,
+    Map<String, dynamic> prefilled = const {},
+    Map<String, dynamic> studentDetails = const {},
+  }) {
+    final sources = <Map<String, dynamic>>[];
+
+    void addSource(dynamic value) {
+      if (value is! Map) return;
+      final map = AdminJson.map(value);
+      if (map.isEmpty) return;
+      sources.add(map);
+    }
+
+    void addNested(Map<String, dynamic> source) {
+      for (final key in const [
+        'certificate',
+        'draft',
+        'defaults',
+        'prefill',
+        'prefilled',
+        'form',
+        'current',
+        'values',
+      ]) {
+        addSource(source[key]);
+      }
+    }
+
+    // Certificate values prepared by the server take precedence.
+    addNested(prefilled);
+    addSource(prefilled);
+    addNested(studentDetails);
+    addSource(studentDetails);
+
+    for (final source in [prefilled, studentDetails]) {
+      addSource(source['student']);
+      for (final key in const ['parent', 'guardian']) {
+        final parent = source[key];
+        if (parent is! Map) continue;
+        final parentMap = AdminJson.map(parent);
+        addSource({
+          for (final field in const [
+            'father_name',
+            'fatherName',
+            'mother_name',
+            'motherName',
+            'address',
+          ])
+            if (parentMap[field] != null) field: parentMap[field],
+        });
+      }
+      final idCard = source['idCard'] ?? source['id_card'];
+      if (idCard is Map) {
+        final card = AdminJson.map(idCard);
+        addSource(card['student']);
+      }
+    }
+
+    for (final source in [prefilled, studentDetails]) {
+      final students = source['students'];
+      if (students is List) {
+        for (final item in students.whereType<Map>()) {
+          final student = AdminJson.map(item);
+          if (AdminJson.string(student['id']) == studentId.trim()) {
+            addSource(student);
+            break;
+          }
+        }
+      }
+      final classId = AdminJson.string(source['classId'] ?? source['class_id']);
+      final classes = source['classes'];
+      if (classId != null && classes is List) {
+        for (final item in classes.whereType<Map>()) {
+          final schoolClass = AdminJson.map(item);
+          if (AdminJson.string(schoolClass['id']) == classId) {
+            final name = AdminJson.string(schoolClass['name']);
+            if (name != null) addSource({'class_name': name});
+            break;
+          }
+        }
+      }
+    }
+
+    String? pick(List<String> keys) {
+      for (final source in sources) {
+        final value = AdminJson.firstString(source, keys);
+        if (value != null) return value;
+      }
+      return null;
+    }
+
+    String? limited(String? value, int max) {
+      if (value == null) return null;
+      final text = value.trim();
+      if (text.isEmpty) return null;
+      return text.length <= max ? text : text.substring(0, max);
+    }
+
+    final fields = <String, dynamic>{};
+
+    void put(String key, String? value, int max) {
+      final text = limited(value, max);
+      if (text != null) fields[key] = text;
+    }
+
+    put(
+      'student_name',
+      pick(const ['student_name', 'studentName', 'name']),
+      255,
+    );
+    put(
+      'father_name',
+      pick(const ['father_name', 'fatherName', 'parent_name']),
+      255,
+    );
+    put('mother_name', pick(const ['mother_name', 'motherName']), 255);
+    put('address', pick(const ['address']), 500);
+    put(
+      'class_name',
+      pick(const ['class_name', 'className', 'class', 'batch_name']),
+      255,
+    );
+    put('roll_no', pick(const ['roll_no', 'rollNo', 'roll']), 255);
+    put(
+      'session_title',
+      pick(const [
+        'session_title',
+        'session_name',
+        'academic_session_name',
+        'session',
+      ]),
+      255,
+    );
+    put('last_exam', pick(const ['last_exam', 'lastExam']), 255);
+    put('remarks', pick(const ['remarks']), 500);
+
+    for (final key in const ['date_of_birth', 'admission_date']) {
+      final date = _certificateDate(pick([key]));
+      if (date != null) fields[key] = date;
+    }
+
+    fields['conduct'] = limited(pick(const ['conduct']), 100) ?? 'Good';
+    fields['reason'] =
+        limited(pick(const ['reason', 'leaving_reason']), 500) ??
+        'Student left';
+    fields['issue_date'] =
+        _certificateDate(pick(const ['issue_date', 'issueDate'])) ??
+        _certificateDate(leavingDate) ??
+        leavingDate;
+
+    return fields;
+  }
+
+  static String? _certificateDate(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return null;
+    final iso = RegExp(r'^(\d{4}-\d{2}-\d{2})').firstMatch(text);
+    if (iso != null && DateTime.tryParse(iso.group(1)!) != null) {
+      return iso.group(1);
+    }
+    final named = RegExp(
+      r'^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$',
+    ).firstMatch(text);
+    if (named != null) {
+      const months = {
+        'jan': 1,
+        'feb': 2,
+        'mar': 3,
+        'apr': 4,
+        'may': 5,
+        'jun': 6,
+        'jul': 7,
+        'aug': 8,
+        'sep': 9,
+        'oct': 10,
+        'nov': 11,
+        'dec': 12,
+      };
+      final monthName = named.group(2)!.toLowerCase();
+      final month = monthName.length >= 3
+          ? months[monthName.substring(0, 3)]
+          : null;
+      final day = int.tryParse(named.group(1)!);
+      final year = int.tryParse(named.group(3)!);
+      if (month != null && day != null && year != null) {
+        return _validDate(year, month, day);
+      }
+    }
+
+    final numeric = RegExp(r'^(\d{1,2})/(\d{1,2})/(\d{4})$').firstMatch(text);
+    if (numeric != null) {
+      final day = int.tryParse(numeric.group(1)!);
+      final month = int.tryParse(numeric.group(2)!);
+      final year = int.tryParse(numeric.group(3)!);
+      if (day != null && month != null && year != null) {
+        return _validDate(year, month, day);
+      }
+    }
+    return null;
+  }
+
+  static String? _validDate(int year, int month, int day) {
+    if (month < 1 || month > 12 || day < 1) return null;
+    final date = DateTime(year, month, day);
+    if (date.year != year || date.month != month || date.day != day) {
+      return null;
+    }
+    final monthText = month.toString().padLeft(2, '0');
+    final dayText = day.toString().padLeft(2, '0');
+    return '$year-$monthText-$dayText';
   }
 
   // --------------------------------------------------------------------- QR cards
