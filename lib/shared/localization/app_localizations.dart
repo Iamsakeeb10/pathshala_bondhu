@@ -1400,6 +1400,26 @@ class AppLocalizations {
       'admin_select_exam': 'Select exam',
       'admin_salary': 'Salary',
       'admin_select_employee': 'Select employee',
+      'admin_filter_results': 'Filter',
+      'admin_all_results': 'All Results',
+      'admin_publish_result': 'Publish Result',
+      'admin_result_management': 'Result Management',
+      'admin_manage_student_exam_results': 'Manage student exam results.',
+      'admin_result_publication': 'Result Publication',
+      'admin_result_publication_subtitle':
+          'Manage public visibility of exam results.',
+      'admin_search_student_name_roll': 'Search Student Name/Roll',
+      'admin_no_results_selected': 'Select at least one result.',
+      'admin_partially_published': 'Partially published',
+      'admin_publish_whole_class': 'Publish whole class',
+      'admin_unpublish_whole_class': 'Unpublish whole class',
+      'admin_semester_results_subtitle':
+          'Each semester combines its exams; the annual result weights the semesters.',
+      'admin_annual_weights': 'Annual weights',
+      'admin_semester': 'Semester',
+      'admin_provisional': 'Provisional',
+      'admin_semester_results_link_subtitle':
+          'Semester and annual results of a class.',
     },
     'bn': {
       'account_actions': 'অ্যাকাউন্ট সম্পর্কিত কার্যক্রম',
@@ -2791,6 +2811,27 @@ class AppLocalizations {
       'admin_select_exam': 'পরীক্ষা নির্বাচন করুন',
       'admin_salary': 'বেতন',
       'admin_select_employee': 'কর্মচারী নির্বাচন করুন',
+      'admin_filter_results': 'ফিল্টার',
+      'admin_all_results': 'সব ফলাফল',
+      'admin_publish_result': 'ফলাফল প্রকাশ',
+      'admin_result_management': 'ফলাফল ব্যবস্থাপনা',
+      'admin_manage_student_exam_results':
+          'শিক্ষার্থীদের পরীক্ষার ফলাফল পরিচালনা করুন।',
+      'admin_result_publication': 'ফলাফল প্রকাশ',
+      'admin_result_publication_subtitle':
+          'পরীক্ষার ফলাফলের প্রকাশ্য দৃশ্যমানতা পরিচালনা করুন।',
+      'admin_search_student_name_roll': 'শিক্ষার্থীর নাম/রোল খুঁজুন',
+      'admin_no_results_selected': 'অন্তত একটি ফলাফল নির্বাচন করুন।',
+      'admin_partially_published': 'আংশিক প্রকাশিত',
+      'admin_publish_whole_class': 'পুরো ক্লাস প্রকাশ করুন',
+      'admin_unpublish_whole_class': 'পুরো ক্লাস অপ্রকাশ করুন',
+      'admin_semester_results_subtitle':
+          'প্রতিটি সেমিস্টার তার পরীক্ষাগুলো একত্র করে; বার্ষিক ফলাফল সেমিস্টারগুলোর ওজন অনুযায়ী হিসাব হয়।',
+      'admin_annual_weights': 'বার্ষিক ওজন',
+      'admin_semester': 'সেমিস্টার',
+      'admin_provisional': 'অস্থায়ী',
+      'admin_semester_results_link_subtitle':
+          'একটি ক্লাসের সেমিস্টার ও বার্ষিক ফলাফল।',
     },
   };
 

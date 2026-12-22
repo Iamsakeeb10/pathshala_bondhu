@@ -602,7 +602,7 @@ class _AdminResultsScreenState extends State<AdminResultsScreen> {
               localizeAdminError(context, adminErrorText(error)),
             );
           },
-          builder: (sheetContext, result) => _StudentResultSheet(
+          builder: (sheetContext, result) => AdminStudentResultSheet(
             result: result,
             fallbackName: row.studentName,
             onEdit: _can(AdminAction.edit)
@@ -1619,12 +1619,14 @@ class _SummaryStat extends StatelessWidget {
   }
 }
 
-class _StudentResultSheet extends StatelessWidget {
+/// Subject-wise result of one student in one exam.
+class AdminStudentResultSheet extends StatelessWidget {
   final AdminStudentResult result;
   final String fallbackName;
   final Future<void> Function(AdminSubjectMark subject)? onEdit;
 
-  const _StudentResultSheet({
+  const AdminStudentResultSheet({
+    super.key,
     required this.result,
     required this.fallbackName,
     this.onEdit,

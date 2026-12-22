@@ -5,6 +5,7 @@ import '../../../../core/network/api_endpoints.dart';
 import '../../models/admin_daily_work.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_json.dart';
+import '../../models/admin_result_overview_models.dart';
 import '../../models/admin_v1_models.dart';
 import 'admin_api_helper.dart';
 
@@ -894,9 +895,7 @@ class AdminV1Service {
       var added = false;
       for (var i = 0; i < current.length; i++) {
         final row = current[i];
-        final key = row.studentId.isNotEmpty
-            ? row.studentId
-            : '${row.studentName}|${row.rollNo ?? ''}|${row.total ?? ''}|$i';
+        final key = _resultRowKey(row, i);
         if (seen.add(key)) {
           items.add(row);
           added = true;
@@ -909,6 +908,70 @@ class AdminV1Service {
       page++;
     }
     return items;
+  }
+
+  /// Identifies a result row by student and exam, so one student can appear
+  /// once for each exam when every class and exam is listed together.
+  static String _resultRowKey(AdminResultRow row, int index) {
+    final responseKey = AdminJson.string(row.raw['key']);
+    if (responseKey != null) return responseKey;
+    final examId =
+        row.examId ?? AdminJson.firstString(row.raw, const ['exam_id']) ?? '';
+    if (row.studentId.isNotEmpty) return '${row.studentId}|$examId';
+    return '${row.studentName}|${row.rollNo ?? ''}|${row.total ?? ''}|$examId|$index';
+  }
+
+  /// Loads ranked results for every class and exam unless filters narrow them.
+  Future<AdminResultList> getResultList({
+    String? classId,
+    String? examId,
+    int? year,
+    String? search,
+  }) async {
+    final items = <AdminResultRow>[];
+    final seen = <String>{};
+    AdminResultFilters filters = const AdminResultFilters();
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminResults,
+        queryParameters: {
+          'page': page,
+          if ((classId ?? '').isNotEmpty) 'class_id': classId,
+          if ((examId ?? '').isNotEmpty) 'exam_id': examId,
+          if (year != null) 'year': year,
+          if ((search ?? '').trim().isNotEmpty) 'search': search!.trim(),
+        },
+      );
+      if (page == 1) filters = AdminResultFilters.fromPayload(payload);
+      final current =
+          adminFindCollection(payload, const [
+                'results',
+                'students',
+                'items',
+                'records',
+                'data',
+              ])
+              .map(AdminResultRow.fromJson)
+              .where(
+                (row) => row.studentName.isNotEmpty || row.studentId.isNotEmpty,
+              )
+              .toList(growable: false);
+      var added = false;
+      for (var i = 0; i < current.length; i++) {
+        if (seen.add(_resultRowKey(current[i], i))) {
+          items.add(current[i]);
+          added = true;
+        }
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return AdminResultList(rows: items, filters: filters);
   }
 
   Future<AdminStudentResult> getStudentResult({
@@ -971,11 +1034,131 @@ class AdminV1Service {
     final items = scope == 'student'
         ? studentIds.map((id) => '$id|$examId').toList(growable: false)
         : <String>['$classId|$examId'];
+    return publishItems(items: items, action: action, scope: scope);
+  }
+
+  /// Publishes or unpublishes the given class or student items.
+  ///
+  /// Class items use `"<class_id>|<exam_id>"`; student items use
+  /// `"<student_id>|<exam_id>"`.
+  Future<AdminMutationResult> publishItems({
+    required List<String> items,
+    required String action,
+    required String scope,
+  }) async {
     final payload = await _api.postJson(
       ApiEndpoints.adminResultsPublish,
       data: {'items': items, 'action': action, 'scope': scope},
     );
     return AdminMutationResult.fromJson(payload);
+  }
+
+  /// Loads the classes and exams that have results, with publication status.
+  Future<AdminPublishList> getPublishList({
+    String? classId,
+    String? examId,
+    int? year,
+    String? status,
+  }) async {
+    final groups = <AdminPublishGroup>[];
+    final seen = <String>{};
+    AdminResultFilters filters = const AdminResultFilters();
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminResultsPublishList,
+        queryParameters: {
+          'page': page,
+          if ((classId ?? '').isNotEmpty) 'class_id': classId,
+          if ((examId ?? '').isNotEmpty) 'exam_id': examId,
+          if (year != null) 'year': year,
+          if ((status ?? '').isNotEmpty) 'status': status,
+        },
+      );
+      if (page == 1) filters = AdminResultFilters.fromPayload(payload);
+      final current = AdminPublishGroup.listFromPayload(payload);
+      var added = false;
+      for (final group in current) {
+        if (seen.add(group.selectionKey)) {
+          groups.add(group);
+          added = true;
+        }
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return AdminPublishList(groups: groups, filters: filters);
+  }
+
+  /// Loads semester and annual results of one class.
+  Future<AdminSemesterResults> getSemesterResults({
+    required String classId,
+    int? year,
+  }) async {
+    final payload = await _api.get(
+      ApiEndpoints.adminResultsSemesters,
+      queryParameters: {'class_id': classId, if (year != null) 'year': year},
+    );
+    final results = AdminSemesterResults.fromPayload(payload);
+    if (results.semesters.any((semester) => semester.weight != null) ||
+        results.semesters.isEmpty) {
+      return results;
+    }
+    final weights = await getSemesterWeights();
+    if (weights.isEmpty) return results;
+    return AdminSemesterResults(
+      semesters: [
+        for (final semester in results.semesters)
+          AdminSemesterWeight(
+            id: semester.id,
+            name: semester.name.isNotEmpty
+                ? semester.name
+                : _semesterName(weights, semester.id),
+            weight:
+                semester.weight ??
+                weights
+                    .where(
+                      (item) =>
+                          item.id == semester.id ||
+                          item.name.toLowerCase() ==
+                              semester.name.toLowerCase(),
+                    )
+                    .map((item) => item.weight)
+                    .firstOrNull,
+          ),
+      ],
+      students: results.students,
+      filters: results.filters,
+    );
+  }
+
+  static String _semesterName(List<AdminSemesterWeight> weights, String id) {
+    for (final item in weights) {
+      if (item.id == id) return item.name;
+    }
+    return '';
+  }
+
+  /// Lists semesters with the weights used by the annual result.
+  Future<List<AdminSemesterWeight>> getSemesterWeights() async {
+    try {
+      final payload = await _api.get(ApiEndpoints.adminAcademicSemesters);
+      return adminFindCollection(payload, const [
+            'semesters',
+            'items',
+            'records',
+            'data',
+          ])
+          .map(AdminSemesterWeight.fromJson)
+          .where((item) => item.id.isNotEmpty || item.name.isNotEmpty)
+          .toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
   }
 
   // --------------------------------------------------------------- Routines

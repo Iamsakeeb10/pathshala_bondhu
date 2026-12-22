@@ -17,6 +17,7 @@ import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
 import '../widgets/admin_form_widgets.dart';
 import '../widgets/admin_list_ui.dart';
+import 'admin_result_overview_screen.dart';
 import 'admin_results_screen.dart';
 
 class AdminExamsScreen extends StatefulWidget {
@@ -164,6 +165,11 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
             title: l10n.translate('admin_exams_results'),
             subtitle: l10n.translate('admin_exams_subtitle'),
           ),
+          if (canViewAdminResults(_policy, AdminAction.view))
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
+              child: _resultLinks(l10n),
+            ),
           Expanded(
             child: AdminAsyncBody(
               loading: _loading,
@@ -238,6 +244,52 @@ class _AdminExamsScreenState extends State<AdminExamsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _openOverview(Widget screen) async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  Widget _resultLinks(AppLocalizations l10n) {
+    return AppGroupedCard(
+      children: [
+        AppListRow(
+          key: const ValueKey('admin_all_results_link'),
+          icon: Icons.leaderboard_outlined,
+          title: l10n.translate('admin_all_results'),
+          subtitle: l10n.translate('admin_manage_student_exam_results'),
+          onTap: () => _openOverview(
+            AdminAllResultsScreen(session: widget.session, service: _service),
+          ),
+        ),
+        AppListRow(
+          key: const ValueKey('admin_semester_results_link'),
+          icon: Icons.calendar_view_month_outlined,
+          title: l10n.translate('semester_results'),
+          subtitle: l10n.translate('admin_semester_results_link_subtitle'),
+          onTap: () => _openOverview(
+            AdminSemesterResultsScreen(
+              session: widget.session,
+              service: _service,
+            ),
+          ),
+        ),
+        AppListRow(
+          key: const ValueKey('admin_publish_result_link'),
+          icon: Icons.campaign_outlined,
+          title: l10n.translate('admin_publish_result'),
+          subtitle: l10n.translate('admin_result_publication_subtitle'),
+          onTap: () => _openOverview(
+            AdminResultPublicationScreen(
+              session: widget.session,
+              service: _service,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

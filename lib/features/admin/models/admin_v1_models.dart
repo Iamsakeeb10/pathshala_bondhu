@@ -292,6 +292,10 @@ class AdminResultRow {
   final int? position;
   final String? status;
   final bool? isPublic;
+  final String? examId;
+  final String? classId;
+  final String? className;
+  final String? examName;
   final Map<String, dynamic> raw;
 
   const AdminResultRow({
@@ -306,6 +310,10 @@ class AdminResultRow {
     this.position,
     this.status,
     this.isPublic,
+    this.examId,
+    this.classId,
+    this.className,
+    this.examName,
     this.raw = const {},
   });
 
@@ -318,8 +326,34 @@ class AdminResultRow {
     final keyStudentId = key.contains('|')
         ? key.split('|').first.trim()
         : (key.contains('-') ? key.split('-').first.trim() : '');
+    final keyExamId = key.contains('|')
+        ? key.split('|').last.trim()
+        : (key.contains('-') ? key.split('-').last.trim() : '');
     final rawPublic = merged['is_public'] ?? merged['published'];
+    final exam = json['exam'] is Map
+        ? AdminJson.map(json['exam'])
+        : const <String, dynamic>{};
+    final schoolClass = json['class'] is Map
+        ? AdminJson.map(json['class'])
+        : (json['school_class'] is Map
+              ? AdminJson.map(json['school_class'])
+              : const <String, dynamic>{});
     return AdminResultRow(
+      examId:
+          AdminJson.firstString(json, const ['exam_id']) ??
+          AdminJson.firstString(exam, const ['id']) ??
+          (keyExamId.isNotEmpty ? keyExamId : null),
+      classId:
+          AdminJson.firstString(json, const ['class_id']) ??
+          AdminJson.firstString(schoolClass, const ['id']),
+      className:
+          AdminJson.firstString(merged, const ['class_name']) ??
+          AdminJson.firstString(schoolClass, const ['name']) ??
+          (json['class'] is String ? AdminJson.string(json['class']) : null),
+      examName:
+          AdminJson.firstString(merged, const ['exam_name']) ??
+          AdminJson.firstString(exam, const ['name']) ??
+          (json['exam'] is String ? AdminJson.string(json['exam']) : null),
       id: AdminJson.idOf(json),
       studentId:
           AdminJson.firstString(json, const ['student_id']) ??

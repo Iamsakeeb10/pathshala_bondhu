@@ -311,6 +311,7 @@ class ApiEndpoints {
   static String adminResultsPublishDetails(String classId, String examId) =>
       '/admin/results/publish-details/$classId/$examId';
   static const String adminResultsPublish = '/admin/results/publish';
+  static const String adminResultsSemesters = '/admin/results/semesters';
 
   /// Admin routines (class and exam)
   static const String adminExamRoutines = '/admin/routines/exam';
