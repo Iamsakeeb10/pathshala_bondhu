@@ -27,6 +27,7 @@ import '../widgets/admin_menu_button.dart';
 import '../../models/admin_dashboard.dart';
 import '../../models/admin_session.dart';
 import '../../providers/admin_dashboard_provider.dart';
+import '../../providers/admin_session_provider.dart';
 import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_drawer_menu.dart';
 import '../../utils/admin_module_access.dart';
@@ -120,6 +121,23 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
   }
 
+  /// Reloads the current plan features, then reloads the dashboard.
+  Future<void> _refreshHome() async {
+    AdminSession? session = widget.session;
+    try {
+      final admin = context.read<AdminSessionProvider>();
+      await admin.refreshSession();
+      session = admin.session ?? session;
+    } on ProviderNotFoundException {
+      // The dashboard can still refresh when the session provider is absent.
+    }
+    if (!mounted || session == null) return;
+    await context.read<AdminDashboardProvider>().load(
+      session: session,
+      force: true,
+    );
+  }
+
   Future<void> _load({bool force = false}) async {
     if (!mounted) return;
     await context.read<AdminDashboardProvider>().load(
@@ -156,7 +174,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           _header(context, l10n, admin),
           Expanded(
             child: AppRefreshable(
-              onRefresh: () => _load(force: true),
+              onRefresh: _refreshHome,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
                 child: Column(

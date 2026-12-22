@@ -9,6 +9,7 @@ import '../../app/theme/providers/auth_provider.dart';
 import '../../features/admin/data/admin_session_store.dart';
 import '../../features/admin/providers/admin_dashboard_provider.dart';
 import '../../features/admin/providers/admin_session_provider.dart';
+import 'api_endpoints.dart';
 import 'log_redactor.dart';
 import 'token_storage.dart';
 
@@ -70,9 +71,44 @@ class ApiInterceptor extends Interceptor {
     if (err.response?.statusCode == 401) {
       debugPrint('🔒 Unauthorized! Force logout initiated.');
       await _handleForceLogout();
+    } else if (_isPlanRestriction(err)) {
+      _refreshAdminAccess();
     }
 
     super.onError(err, handler);
+  }
+
+  /// True when the server rejected an admin request because the school's plan
+  /// no longer includes that feature.
+  bool _isPlanRestriction(DioException err) {
+    if (err.response?.statusCode != 403) return false;
+    final path = err.requestOptions.uri.path;
+    if (!path.contains('/admin/')) return false;
+    if (path.endsWith(ApiEndpoints.adminMe)) return false;
+
+    final data = err.response?.data;
+    if (data is! Map) return false;
+    final feature = data['feature']?.toString().trim() ?? '';
+    if (feature.isNotEmpty) return true;
+    final message = data['message']?.toString().toLowerCase() ?? '';
+    return message.contains('plan does not include');
+  }
+
+  /// Reloads the admin session so navigation follows the current plan.
+  /// This does not sign the user out.
+  void _refreshAdminAccess() {
+    final context = rootNavigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+
+    AdminSessionProvider provider;
+    try {
+      provider = context.read<AdminSessionProvider>();
+    } catch (_) {
+      return;
+    }
+    if (provider.session == null) return;
+
+    provider.refreshSession();
   }
 
   Future<void> _handleForceLogout() async {

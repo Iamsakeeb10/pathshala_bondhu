@@ -164,17 +164,23 @@ class AdminDashboardProvider extends ChangeNotifier {
               policy.canViewFees
           ? _service.getUnpaidFeesSummary()
           : null;
+      // Attach handlers immediately so a plan 403 is not reported as an
+      // unhandled exception while the other dashboard requests are pending.
+      final studentRequest = _safeAttendance(studentFuture);
+      final teacherRequest = _safeAttendance(teacherFuture);
+      final leavesRequest = _safeInt(leavesFuture);
+      final duesLookup = _safeDues(duesFuture);
       final classesFuture =
           _classLoader != null && canViewAdminClasses(policy, AdminAction.view)
           ? _safeClasses(_classLoader())
           : null;
 
-      final studentLookup = await _safeAttendance(studentFuture);
-      final teacherLookup = await _safeAttendance(teacherFuture);
+      final studentLookup = await studentRequest;
+      final teacherLookup = await teacherRequest;
       final studentCount = studentLookup?.count;
       final teacherCount = teacherLookup?.count;
-      final pendingLeaves = await _safeInt(leavesFuture);
-      final dues = await _safeDues(duesFuture);
+      final pendingLeaves = await leavesRequest;
+      final dues = await duesLookup;
       final classes = await classesFuture;
       if (generation != _generation) return;
 

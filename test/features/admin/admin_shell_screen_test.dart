@@ -271,6 +271,64 @@ void main() {
     expect(find.text('Monthly fees'), findsWidgets);
   });
 
+  testWidgets(
+    'fees tab hides when refreshed session no longer includes fee collection',
+    (tester) async {
+      const allowed = AdminSession(
+        user: AdminUser(
+          id: '1',
+          name: 'School Manager',
+          email: 'manager@example.com',
+          roles: ['school-admin'],
+        ),
+        school: AdminSchool(id: '1', name: 'Demo School', isActive: true),
+        features: {'fee_collection'},
+      );
+      const restricted = AdminSession(
+        user: AdminUser(
+          id: '1',
+          name: 'School Manager',
+          email: 'manager@example.com',
+          roles: ['school-admin'],
+        ),
+        school: AdminSchool(id: '1', name: 'Demo School', isActive: true),
+        features: {'student_attendance'},
+      );
+      final fake = _FakeAdminAuthService()..session = allowed;
+      final auth = await _authProvider(fake);
+      final admin = AdminSessionProvider(authService: fake);
+      await admin.applySession(allowed);
+
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          auth: auth,
+          admin: admin,
+          home: AdminShellScreen(feesService: _FakeFeesService()),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.text('Fees'), findsOneWidget);
+
+      await tester.tap(find.text('Fees'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      fake.session = restricted;
+      await admin.refreshSession();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(admin.hasSession, isTrue);
+      expect(find.text('Fees'), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Monthly fees'), findsNothing);
+    },
+  );
+
   testWidgets('cached admin session remains visible when refresh is offline', (
     tester,
   ) async {

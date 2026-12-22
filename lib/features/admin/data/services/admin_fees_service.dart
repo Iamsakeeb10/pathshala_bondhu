@@ -1,10 +1,111 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_endpoints.dart';
+import '../../models/admin_admission.dart';
 import '../../models/admin_fees.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_json.dart';
+import '../../models/admin_student.dart';
 import 'admin_api_helper.dart';
+
+/// Admission and leaving dates used to decide which months a student owes.
+class AdminFeeEnrollmentDates {
+  final Map<String, DateTime> admissionByKey;
+  final Map<String, DateTime> leftByKey;
+
+  const AdminFeeEnrollmentDates({
+    this.admissionByKey = const {},
+    this.leftByKey = const {},
+  });
+
+  DateTime? admissionFor({String? id, String? code, String? name}) =>
+      _lookup(admissionByKey, id: id, code: code, name: name);
+
+  DateTime? leftFor({String? id, String? code, String? name}) =>
+      _lookup(leftByKey, id: id, code: code, name: name);
+
+  static DateTime? _lookup(
+    Map<String, DateTime> source, {
+    String? id,
+    String? code,
+    String? name,
+  }) {
+    final idKey = (id ?? '').trim();
+    if (idKey.isNotEmpty && source.containsKey('id:$idKey')) {
+      return source['id:$idKey'];
+    }
+    final codeKey = (code ?? '').trim();
+    if (codeKey.isNotEmpty && source.containsKey('code:$codeKey')) {
+      return source['code:$codeKey'];
+    }
+    final nameKey = adminFeeStudentKey(name);
+    if (nameKey.isNotEmpty) return source['name:$nameKey'];
+    return null;
+  }
+}
+
+/// Normalizes a student name and drops the "(Left)" suffix used by fee options.
+String adminFeeStudentKey(String? name) => (name ?? '')
+    .trim()
+    .toLowerCase()
+    .replaceAll(RegExp(r'\s*\(left\)\s*$'), '')
+    .replaceAll(RegExp(r'\s+'), ' ');
+
+/// Parses API dates such as `2026-12-21` and `21 Dec 2026`.
+DateTime? parseAdminFeeDate(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty || text.toLowerCase() == 'null') return null;
+  final iso = DateTime.tryParse(text);
+  if (iso != null) return DateTime(iso.year, iso.month, iso.day);
+
+  const months = {
+    'jan': 1,
+    'january': 1,
+    'feb': 2,
+    'february': 2,
+    'mar': 3,
+    'march': 3,
+    'apr': 4,
+    'april': 4,
+    'may': 5,
+    'jun': 6,
+    'june': 6,
+    'jul': 7,
+    'july': 7,
+    'aug': 8,
+    'august': 8,
+    'sep': 9,
+    'sept': 9,
+    'september': 9,
+    'oct': 10,
+    'october': 10,
+    'nov': 11,
+    'november': 11,
+    'dec': 12,
+    'december': 12,
+  };
+  final named = RegExp(
+    r'^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})',
+  ).firstMatch(text);
+  if (named != null) {
+    final month = months[named.group(2)!.toLowerCase()];
+    final day = int.tryParse(named.group(1)!);
+    final year = int.tryParse(named.group(3)!);
+    if (month != null && day != null && year != null) {
+      return DateTime(year, month, day);
+    }
+  }
+  final slash = RegExp(r'^(\d{1,2})[/-](\d{1,2})[/-](\d{4})').firstMatch(text);
+  if (slash != null) {
+    final day = int.tryParse(slash.group(1)!);
+    final month = int.tryParse(slash.group(2)!);
+    final year = int.tryParse(slash.group(3)!);
+    if (day != null && month != null && year != null && month <= 12) {
+      return DateTime(year, month, day);
+    }
+  }
+  return null;
+}
 
 class AdminFeesService {
   final AdminApiHelper _api;
@@ -127,6 +228,175 @@ class AdminFeesService {
     ]);
   }
 
+  /// Loads admission dates and leaving dates for dues filtered by month.
+  ///
+  /// A request that the signed-in user cannot access is skipped, so dues can
+  /// still be built from the fee records and the students in the class.
+  Future<AdminFeeEnrollmentDates> getFeeEnrollmentDates() async {
+    final admissions = <String, DateTime>{};
+    final left = <String, DateTime>{};
+    final nameCounts = <String, int>{};
+    final nameDates = <String, DateTime>{};
+    final studentIds = <String>{};
+
+    try {
+      var page = 1;
+      var hasMore = true;
+      final seen = <String>{};
+      while (hasMore && page <= 50) {
+        final payload = await _api.get(
+          ApiEndpoints.adminAdmissions,
+          queryParameters: {'page': page},
+        );
+        final result = AdminAdmissionPage.fromPayload(payload, page: page);
+        var added = false;
+        for (final admission in result.items) {
+          final key = admission.id.isNotEmpty
+              ? admission.id
+              : '${admission.studentName}|${admission.admissionDate}';
+          if (!seen.add(key)) continue;
+          added = true;
+          final date = parseAdminFeeDate(admission.admissionDate);
+          if (date == null) continue;
+          final raw = admission.raw;
+          final code = AdminJson.firstString(raw, const [
+            'student_code',
+            'studentCode',
+          ]);
+          final internalId = AdminJson.firstString(raw, const [
+            'student_id',
+            'studentId',
+          ]);
+          void keepEarliest(String mapKey) {
+            final current = admissions[mapKey];
+            if (current == null || date.isBefore(current)) {
+              admissions[mapKey] = date;
+            }
+          }
+
+          if ((code ?? '').trim().isNotEmpty) {
+            keepEarliest('code:${code!.trim()}');
+          }
+          if ((internalId ?? '').trim().isNotEmpty &&
+              internalId!.trim() != (code ?? '').trim()) {
+            keepEarliest('id:${internalId.trim()}');
+          }
+          final name = adminFeeStudentKey(admission.studentName);
+          if (name.isNotEmpty) {
+            final current = nameDates[name];
+            if (current == null || date.isBefore(current)) {
+              nameDates[name] = date;
+            }
+          }
+        }
+        hasMore = result.hasMore && result.items.isNotEmpty && added;
+        page++;
+      }
+    } catch (_) {}
+
+    for (final status in const ['current', 'left']) {
+      try {
+        var page = 1;
+        var hasMore = true;
+        final seen = <String>{};
+        while (hasMore && page <= 50) {
+          final payload = await _api.get(
+            ApiEndpoints.adminStudents,
+            queryParameters: {'page': page, 'status': status},
+          );
+          final result = AdminStudentPage.fromPayload(payload, page: page);
+          var added = false;
+          for (final student in result.items) {
+            final key = '$status:${student.id}';
+            if (!seen.add(key)) continue;
+            added = true;
+            if (student.id.trim().isNotEmpty) studentIds.add(student.id.trim());
+            final name = adminFeeStudentKey(student.name);
+            if (status == 'current' && name.isNotEmpty) {
+              nameCounts[name] = (nameCounts[name] ?? 0) + 1;
+            }
+            final admission = parseAdminFeeDate(student.admissionDate);
+            if (admission != null) {
+              void keepEarliest(String mapKey) {
+                final current = admissions[mapKey];
+                if (current == null || admission.isBefore(current)) {
+                  admissions[mapKey] = admission;
+                }
+              }
+
+              if (student.id.trim().isNotEmpty) {
+                keepEarliest('id:${student.id.trim()}');
+              }
+              final code = (student.publicId ?? '').trim();
+              if (code.isNotEmpty) keepEarliest('code:$code');
+            }
+            final leftOn = parseAdminFeeDate(student.leftOn);
+            if (leftOn != null) {
+              if (student.id.trim().isNotEmpty) {
+                left['id:${student.id.trim()}'] = leftOn;
+              }
+              final code = (student.publicId ?? '').trim();
+              if (code.isNotEmpty) left['code:$code'] = leftOn;
+              if (name.isNotEmpty) left['name:$name'] = leftOn;
+            }
+          }
+          hasMore = result.hasMore && result.items.isNotEmpty && added;
+          page++;
+        }
+      } catch (_) {}
+    }
+
+    for (final entry in nameDates.entries) {
+      if ((nameCounts[entry.key] ?? 1) > 1) continue;
+      admissions.putIfAbsent('name:${entry.key}', () => entry.value);
+    }
+
+    // The student profile carries the admission date shown for that student.
+    // Admission records can repeat for one student with different dates, so
+    // the profile date replaces the date taken from those records.
+    final ids = studentIds.toList(growable: false);
+    const batchSize = 6;
+    for (var start = 0; start < ids.length; start += batchSize) {
+      final end = start + batchSize < ids.length
+          ? start + batchSize
+          : ids.length;
+      final details = await Future.wait(
+        ids.sublist(start, end).map((id) async {
+          try {
+            final payload = await _api.get(ApiEndpoints.adminStudent(id));
+            if (payload is! Map) return null;
+            return MapEntry(id, AdminStudent.fromJson(payload));
+          } catch (_) {
+            return null;
+          }
+        }),
+      );
+      for (final detail in details) {
+        if (detail == null) continue;
+        final student = detail.value;
+        final id = detail.key;
+        final code = (student.publicId ?? '').trim();
+        final name = adminFeeStudentKey(student.name);
+        final admission = parseAdminFeeDate(student.admissionDate);
+        if (admission != null) {
+          admissions['id:$id'] = admission;
+          if (code.isNotEmpty) admissions['code:$code'] = admission;
+          if (name.isNotEmpty && (nameCounts[name] ?? 1) <= 1) {
+            admissions['name:$name'] = admission;
+          }
+        }
+        final leftOn = parseAdminFeeDate(student.leftOn);
+        if (leftOn != null) {
+          left['id:$id'] = leftOn;
+          if (code.isNotEmpty) left['code:$code'] = leftOn;
+          if (name.isNotEmpty) left['name:$name'] = leftOn;
+        }
+      }
+    }
+
+    return AdminFeeEnrollmentDates(admissionByKey: admissions, leftByKey: left);
+  }
+
   Future<AdminMonthlyFeePage> getUnpaidFees() async {
     final items = <AdminMonthlyFee>[];
     final ids = <String>{};
@@ -213,8 +483,9 @@ class AdminFeesService {
     return redirect != null;
   }
 
-  Future<List<AdminMonthlyFee>> _allMonthlyFees({
+  Future<List<AdminMonthlyFee>> getAllMonthlyFees({
     String? classId,
+    String? month,
     int? year,
   }) async {
     final items = <AdminMonthlyFee>[];
@@ -224,6 +495,7 @@ class AdminFeesService {
     while (hasMore && page <= 50) {
       final result = await getMonthlyFees(
         classId: classId,
+        month: month,
         year: year,
         page: page,
       );
@@ -237,6 +509,10 @@ class AdminFeesService {
       page++;
     }
     return items;
+  }
+
+  Future<List<AdminMonthlyFee>> _allMonthlyFees({String? classId, int? year}) {
+    return getAllMonthlyFees(classId: classId, year: year);
   }
 
   Future<Map<String, num>> _classFeeAmounts() async {

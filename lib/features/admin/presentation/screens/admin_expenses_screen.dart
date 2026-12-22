@@ -292,7 +292,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
 
   bool _matchesPeriod(String? raw) {
     if (_month == null && _year == null) return true;
-    final parsed = DateTime.tryParse(raw?.trim() ?? '');
+    final parsed = parseAdminFeeDate(raw);
     if (parsed == null) return false;
     if (_year != null && parsed.year != _year) return false;
     if (_month != null && parsed.month != _month) return false;

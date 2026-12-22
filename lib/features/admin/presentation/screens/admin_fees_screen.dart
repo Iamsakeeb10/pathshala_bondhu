@@ -801,7 +801,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         year: result.year,
       );
     } else if (result.section == 'dues') {
-      _unpaidProvider.updateFilters(
+      await _unpaidProvider.updateFilters(
         classId: result.classId,
         month: result.month,
         year: result.year,

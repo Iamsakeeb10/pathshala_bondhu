@@ -53,8 +53,10 @@ class AdminShellScreen extends StatefulWidget {
   State<AdminShellScreen> createState() => _AdminShellScreenState();
 }
 
-class _AdminShellScreenState extends State<AdminShellScreen> {
+class _AdminShellScreenState extends State<AdminShellScreen>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
+  String _currentTabKey = 'home';
   bool _handlingExpiry = false;
   AdminNavigationRequest? _navigationRequest;
   int _navigationSequence = 0;
@@ -69,7 +71,16 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    final provider = _sessionProvider;
+    if (provider == null || provider.session == null) return;
+    provider.refreshSession();
   }
 
   @override
@@ -85,6 +96,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sessionProvider?.removeListener(_onSessionChanged);
     super.dispose();
   }
@@ -415,6 +427,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
 
     setState(() {
       _currentIndex = index;
+      _currentTabKey = tab;
       _navigationSequence++;
       _navigationRequest = AdminNavigationRequest(
         tab: tab,
@@ -577,11 +590,16 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
     }
 
     final tabs = _tabs(session, l10n);
-    final clampedIndex = _currentIndex.clamp(0, tabs.length - 1);
-    if (clampedIndex != _currentIndex) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _currentIndex = clampedIndex);
-      });
+    var clampedIndex = tabs.indexWhere((tab) => tab.key == _currentTabKey);
+    if (clampedIndex < 0) {
+      // The selected tab is no longer available, for example after the plan
+      // stopped including Fees. Return to Home.
+      clampedIndex = 0;
+      _currentIndex = 0;
+      _currentTabKey = 'home';
+      _currentDestination = null;
+    } else if (clampedIndex != _currentIndex) {
+      _currentIndex = clampedIndex;
     }
 
     final accountKey = '${session.user.id}|${session.school.id}';
@@ -618,6 +636,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
           onOpenHome: () {
             setState(() {
               _currentIndex = 0;
+              _currentTabKey = 'home';
               _currentDestination = null;
             });
           },
@@ -636,7 +655,10 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
             Expanded(
               child: IndexedStack(
                 index: clampedIndex,
-                children: [for (final tab in tabs) tab.page],
+                children: [
+                  for (final tab in tabs)
+                    KeyedSubtree(key: ValueKey(tab.key), child: tab.page),
+                ],
               ),
             ),
           ],
@@ -645,6 +667,9 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
           selectedIndex: clampedIndex,
           onSelected: (index) => setState(() {
             _currentIndex = index;
+            if (index >= 0 && index < tabs.length) {
+              _currentTabKey = tabs[index].key;
+            }
             _currentDestination = null;
           }),
           items: [

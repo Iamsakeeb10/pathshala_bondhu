@@ -127,7 +127,8 @@ void main() {
 
   test('dues filter by class name, month, and year', () async {
     final adapter = _Adapter((options) {
-      if (options.path.contains('unpaid')) {
+      final path = options.path;
+      if (path.contains('unpaid')) {
         return {
           'success': true,
           'data': {
@@ -150,8 +151,172 @@ void main() {
                 'status': 'unbilled',
                 'monthly_fee_id': null,
               },
+              {
+                'id': 41,
+                'student_id': 12345678,
+                'name': 'Billed due',
+                'class': 'Class Five',
+                'fee_amount': 500,
+                'month': 'May',
+                'payment_year': 2026,
+                'status': 'pending',
+                'monthly_fee_id': 41,
+              },
             ]),
           },
+        };
+      }
+      if (path.contains('students-by-class')) {
+        final classId = '${options.queryParameters['class_id'] ?? ''}';
+        final rows = classId == '10'
+            ? [
+                {
+                  'id': 40,
+                  'student_id': 94695506,
+                  'name': 'Mobi student with fee',
+                  'roll_number': 1,
+                  'class_name': 'Class Four',
+                },
+              ]
+            : [
+                {
+                  'id': 39,
+                  'student_id': 47442007,
+                  'name': 'Mobile student 2',
+                  'roll_number': 22,
+                  'class_name': 'Class Five',
+                },
+                {
+                  'id': 41,
+                  'student_id': 12345678,
+                  'name': 'Billed due',
+                  'roll_number': 23,
+                  'class_name': 'Class Five',
+                },
+                {
+                  'id': 42,
+                  'student_id': 87654321,
+                  'name': 'Paid student',
+                  'roll_number': 24,
+                  'class_name': 'Class Five',
+                },
+                {
+                  'id': 43,
+                  'student_id': 11223344,
+                  'name': 'No fee student',
+                  'roll_number': 25,
+                  'class_name': 'Class Five',
+                },
+              ];
+        return {'success': true, 'students': rows};
+      }
+      if (path.endsWith('/monthly-fee-amounts')) {
+        return {
+          'success': true,
+          'data': {
+            'feeAmounts': _page([
+              {
+                'id': 1,
+                'class': 'Class Five',
+                'amount': 500,
+                'status': 'active',
+              },
+              {
+                'id': 2,
+                'class': 'Class Four',
+                'amount': 400,
+                'status': 'active',
+              },
+            ]),
+          },
+        };
+      }
+      if (path.endsWith('/monthly-fees/create')) {
+        return {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 9, 'name': 'Class Five'},
+              {'id': 10, 'name': 'Class Four'},
+            ],
+          },
+        };
+      }
+      if (path.endsWith('/monthly-fees')) {
+        final month = '${options.queryParameters['month'] ?? ''}';
+        final year = '${options.queryParameters['year'] ?? ''}';
+        final classId = '${options.queryParameters['class_id'] ?? ''}';
+        final rows = <Map<String, dynamic>>[];
+        if (classId == '9' && month == 'May' && year == '2026') {
+          rows.addAll([
+            {
+              'id': 41,
+              'student': 'Billed due',
+              'class': 'Class Five',
+              'month': 'May',
+              'payment_year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'pending',
+            },
+            {
+              'id': 42,
+              'student': 'Mobile student 2',
+              'class': 'Class Five',
+              'month': 'May',
+              'payment_year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'paid',
+            },
+            {
+              'id': 45,
+              'student': 'Paid student',
+              'class': 'Class Five',
+              'month': 'May',
+              'payment_year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'paid',
+            },
+          ]);
+        } else if (classId == '9' && month == 'June' && year == '2026') {
+          rows.addAll([
+            {
+              'id': 43,
+              'student': 'Mobile student 2',
+              'class': 'Class Five',
+              'month': 'June',
+              'payment_year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'pending',
+            },
+            {
+              'id': 44,
+              'student': 'Billed due',
+              'class': 'Class Five',
+              'month': 'June',
+              'payment_year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'paid',
+            },
+            {
+              'id': 46,
+              'student': 'Paid student',
+              'class': 'Class Five',
+              'month': 'June',
+              'payment_year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'paid',
+            },
+          ]);
+        }
+        return {
+          'success': true,
+          'data': {'monthlyFees': _page(rows)},
         };
       }
       return {
@@ -168,34 +333,343 @@ void main() {
     await provider.initialize();
     await provider.loadClasses();
 
-    expect(provider.items, hasLength(2));
-    provider.updateFilters(classId: '9');
-    expect(provider.items.single.studentName, 'Mobile student 2');
+    expect(provider.items, hasLength(3));
+    await provider.updateFilters(classId: '9');
+    expect(provider.items.map((fee) => fee.studentName), [
+      'Mobile student 2',
+      'Billed due',
+    ]);
 
-    final now = DateTime.now();
-    provider.updateFilters(
-      month: 'January',
-      year: now.year == 2000 ? 2001 : 2000,
+    await provider.updateFilters(classId: '9', month: 'May', year: 2026);
+    expect(provider.items.map((fee) => fee.studentName), [
+      'Billed due',
+      'No fee student',
+    ]);
+    expect(provider.items.every((fee) => fee.month == 'May'), isTrue);
+    expect(provider.items.every((fee) => fee.paymentYear == 2026), isTrue);
+    expect(
+      provider.items
+          .firstWhere((fee) => fee.studentName == 'Billed due')
+          .status,
+      'unpaid',
     );
-    expect(provider.items, isEmpty);
+    expect(
+      provider.items
+          .firstWhere((fee) => fee.studentName == 'No fee student')
+          .status,
+      'unbilled',
+    );
+    expect(
+      adapter.requests.any(
+        (request) =>
+            request.path.endsWith('/monthly-fees') &&
+            request.queryParameters['class_id'] == '9' &&
+            request.queryParameters['month'] == 'May' &&
+            '${request.queryParameters['year']}' == '2026',
+      ),
+      isTrue,
+    );
 
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    provider.updateFilters(month: months[now.month - 1], year: now.year);
-    expect(provider.items, hasLength(2));
+    await provider.updateFilters(classId: '9', month: 'June', year: 2026);
+    expect(provider.items.map((fee) => fee.studentName), [
+      'Mobile student 2',
+      'No fee student',
+    ]);
+
+    await provider.updateFilters(classId: '9', month: 'May', year: 2025);
+    expect(provider.items, hasLength(4));
+    expect(provider.items.every((fee) => fee.month == 'May'), isTrue);
+    expect(provider.items.every((fee) => fee.paymentYear == 2025), isTrue);
+    expect(provider.items.every((fee) => fee.isPending), isTrue);
+
+    await provider.updateFilters(classId: '10', month: null, year: null);
+    expect(provider.items.single.studentName, 'Mobi student with fee');
   });
+
+  test('dues for a month exclude students admitted later', () async {
+    Map<String, dynamic> student(int id, String code, String name) => {
+      'id': id,
+      'student_id': code,
+      'name': name,
+      'roll_number': id,
+      'class_name': 'Class Five',
+    };
+    final classStudents = [
+      student(39, '47442007', 'Mobile student 2'),
+      student(13, '63832375', 'Rakib Hasan'),
+      student(14, '32060523', 'Nayeem Ahmed'),
+      student(15, '79109995', 'Fahim Rahman'),
+      student(21, '61020264', 'Dummy Student'),
+      student(22, '93353443', 'Rahat Sarkar'),
+      student(23, '94530200', 'Ekramul Hasan'),
+      student(19, '14096214', 'Roki Hasan'),
+      student(20, '14881827', 'Rumon Hasan'),
+      student(37, '20611437', 'Chat User'),
+    ];
+    final adapter = _Adapter((options) {
+      final path = options.path;
+      if (path.contains('unpaid')) {
+        return {
+          'success': true,
+          'data': {'students': _page(const [])},
+        };
+      }
+      if (path.contains('students-by-class')) {
+        return {'success': true, 'students': classStudents};
+      }
+      if (path.contains('/admissions')) {
+        return {
+          'success': true,
+          'data': {
+            'admissions': _page([
+              for (final item in classStudents)
+                {
+                  'id': item['id'],
+                  'student_name': item['name'],
+                  'student_code': item['student_id'],
+                  'admission_date':
+                      const {
+                        'Mobile student 2',
+                        'Chat User',
+                        'Dummy Student',
+                        'Rahat Sarkar',
+                      }.contains(item['name'])
+                      ? '21 Dec 2026'
+                      : '01 Jan 2026',
+                },
+            ]),
+          },
+        };
+      }
+      if (path.endsWith('/students')) {
+        final status = '${options.queryParameters['status'] ?? ''}';
+        return {
+          'success': true,
+          'data': {
+            'students': _page([
+              for (final item in classStudents)
+                {
+                  ...item,
+                  'class': 'Class Five',
+                  'left_on': status == 'left' && item['name'] == 'Rakib Hasan'
+                      ? '2026-04-10'
+                      : null,
+                },
+            ]),
+          },
+        };
+      }
+      if (path.endsWith('/monthly-fee-amounts')) {
+        return {
+          'success': true,
+          'data': {
+            'feeAmounts': _page([
+              {
+                'id': 2,
+                'class': 'Class Five',
+                'amount': 500,
+                'status': 'active',
+              },
+            ]),
+          },
+        };
+      }
+      if (path.endsWith('/monthly-fees/create')) {
+        return {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 9, 'name': 'Class Five'},
+            ],
+          },
+        };
+      }
+      if (path.endsWith('/monthly-fees')) {
+        return {
+          'success': true,
+          'data': {'monthlyFees': _page(const [])},
+        };
+      }
+      return {
+        'success': true,
+        'data': {
+          'classes': [
+            {'id': 9, 'name': 'Class Five'},
+          ],
+        },
+      };
+    });
+
+    final provider = AdminUnpaidFeesProvider(service: _service(adapter));
+    await provider.initialize();
+    await provider.loadClasses();
+    await provider.updateFilters(classId: '9', month: 'May', year: 2026);
+
+    expect(provider.items.map((fee) => fee.studentName), [
+      'Nayeem Ahmed',
+      'Fahim Rahman',
+      'Ekramul Hasan',
+      'Roki Hasan',
+      'Rumon Hasan',
+    ]);
+    expect(provider.totalDue, 2500);
+
+    await provider.updateFilters(classId: '9', month: 'December', year: 2026);
+    expect(
+      provider.items.any((fee) => fee.studentName == 'Rakib Hasan'),
+      isFalse,
+    );
+    expect(provider.items, hasLength(9));
+    expect(provider.totalDue, 4500);
+  });
+
+  test(
+    'dues use the student profile admission date when admission records differ',
+    () async {
+      Map<String, dynamic> student(int id, String code, String name) => {
+        'id': id,
+        'student_id': code,
+        'name': name,
+        'class_name': 'Class Five',
+      };
+      final classStudents = [
+        student(39, '47442007', 'Mobile student 2'),
+        student(37, '20611437', 'Chat User'),
+        student(21, '61020264', 'Dummy Student'),
+        student(14, '32060523', 'Nayeem Ahmed'),
+        student(15, '79109995', 'Fahim Rahman'),
+        student(23, '94530200', 'Ekramul Hasan'),
+        student(19, '14096214', 'Roki Hasan'),
+        student(20, '14881827', 'Rumon Hasan'),
+      ];
+      const december = {'Mobile student 2', 'Chat User', 'Dummy Student'};
+      final adapter = _Adapter((options) {
+        final path = options.path;
+        if (path.contains('unpaid')) {
+          return {
+            'success': true,
+            'data': {'students': _page(const [])},
+          };
+        }
+        if (path.contains('students-by-class')) {
+          return {'success': true, 'students': classStudents};
+        }
+        if (path.contains('/admissions')) {
+          return {
+            'success': true,
+            'data': {
+              'admissions': _page([
+                for (final item in classStudents) ...[
+                  {
+                    'id': item['id'],
+                    'student_name': item['name'],
+                    'student_code': item['student_id'],
+                    'admission_date': december.contains(item['name'])
+                        ? '21 Dec 2026'
+                        : '01 Jan 2026',
+                  },
+                  if (december.contains(item['name']))
+                    {
+                      'id': 100 + (item['id'] as int),
+                      'student_name': item['name'],
+                      'student_code': item['student_id'],
+                      'admission_date': '01 Jan 2026',
+                    },
+                ],
+              ]),
+            },
+          };
+        }
+        final detail = RegExp(r'/students/(\d+)$').firstMatch(path);
+        if (detail != null) {
+          final item = classStudents.firstWhere(
+            (student) => '${student['id']}' == detail.group(1),
+          );
+          return {
+            'success': true,
+            'data': {
+              'student': {
+                ...item,
+                'admission_date': december.contains(item['name'])
+                    ? '21 Dec 2026'
+                    : '01 Jan 2026',
+              },
+            },
+          };
+        }
+        if (path.endsWith('/students')) {
+          return {
+            'success': true,
+            'data': {
+              'students': _page([
+                for (final item in classStudents)
+                  {...item, 'class': 'Class Five', 'left_on': null},
+              ]),
+            },
+          };
+        }
+        if (path.endsWith('/monthly-fee-amounts')) {
+          return {
+            'success': true,
+            'data': {
+              'feeAmounts': _page([
+                {
+                  'id': 2,
+                  'class': 'Class Five',
+                  'amount': 500,
+                  'status': 'active',
+                },
+              ]),
+            },
+          };
+        }
+        if (path.endsWith('/monthly-fees/create')) {
+          return {
+            'success': true,
+            'data': {
+              'classes': [
+                {'id': 9, 'name': 'Class Five'},
+              ],
+            },
+          };
+        }
+        if (path.endsWith('/monthly-fees')) {
+          return {
+            'success': true,
+            'data': {'monthlyFees': _page(const [])},
+          };
+        }
+        return {
+          'success': true,
+          'data': {
+            'classes': [
+              {'id': 9, 'name': 'Class Five'},
+            ],
+          },
+        };
+      });
+
+      final provider = AdminUnpaidFeesProvider(service: _service(adapter));
+      await provider.initialize();
+      await provider.loadClasses();
+      await provider.updateFilters(classId: '9', month: 'May', year: 2026);
+
+      expect(provider.items.map((fee) => fee.studentName), [
+        'Nayeem Ahmed',
+        'Fahim Rahman',
+        'Ekramul Hasan',
+        'Roki Hasan',
+        'Rumon Hasan',
+      ]);
+      expect(provider.totalDue, 2500);
+      expect(
+        adapter.requests.any(
+          (request) => request.path.endsWith('/admin/students/39'),
+        ),
+        isTrue,
+      );
+    },
+  );
 
   test('class fees parse feeAmounts and filter by class and status', () async {
     final adapter = _Adapter(
@@ -330,14 +804,14 @@ void main() {
                 'id': 1,
                 'student_name': 'Rahim',
                 'class_name': 'Class Five',
-                'date': '2026-12-05',
+                'date': '05 Dec 2026',
                 'amount': 150,
               },
               {
                 'id': 2,
                 'student_name': 'Karim',
                 'class_name': 'Class Four',
-                'date': '2026-11-05',
+                'date': '05 Nov 2026',
                 'amount': 250,
               },
             ]),

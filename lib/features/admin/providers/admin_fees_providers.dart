@@ -262,6 +262,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   final AdminFeesService _service;
 
   List<AdminMonthlyFee> _all = const [];
+  List<AdminMonthlyFee> _periodItems = const [];
   bool _isLoading = false;
   bool _isInitialized = false;
   bool _isForbidden = false;
@@ -270,6 +271,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   String? _classId;
   String? _month;
   int? _year;
+  int _periodGeneration = 0;
   List<AdminOption> _classOptions = const [];
 
   AdminUnpaidFeesProvider({AdminFeesService? service})
@@ -289,6 +291,63 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     'November',
     'December',
   ];
+
+  bool get _hasPeriodFilter => _month != null || _year != null;
+  List<AdminMonthlyFee> get _source => _hasPeriodFilter ? _periodItems : _all;
+
+  String _studentKey(String? name) => adminFeeStudentKey(name);
+
+  static bool _isBeforeAdmission(AdminMonthlyFee fee) {
+    final value = fee.raw['before_admission'];
+    if (value == true || value == 1) return true;
+    final text = value?.toString().trim().toLowerCase() ?? '';
+    return text == 'true' || text == '1';
+  }
+
+  bool _outsideEnrollment(
+    AdminFeeEnrollmentDates enrollment, {
+    required AdminOption student,
+    required String month,
+    required int year,
+  }) {
+    final monthIndex = _monthNames.indexWhere(
+      (name) => name.toLowerCase() == month.trim().toLowerCase(),
+    );
+    if (monthIndex < 0) return false;
+    final periodStart = DateTime(year, monthIndex + 1, 1);
+    final periodEnd = DateTime(year, monthIndex + 2, 0);
+    final code = student.raw['student_id']?.toString();
+    final admission = enrollment.admissionFor(
+      id: student.id,
+      code: code,
+      name: student.label,
+    );
+    if (admission != null && admission.isAfter(periodEnd)) return true;
+    final leftOn = enrollment.leftFor(
+      id: student.id,
+      code: code,
+      name: student.label,
+    );
+    if (leftOn != null && leftOn.isBefore(periodStart)) return true;
+    final rawLeft = parseAdminFeeDate(
+      (student.raw['left_on'] ?? student.raw['leftOn'])?.toString(),
+    );
+    if (rawLeft != null && rawLeft.isBefore(periodStart)) return true;
+    final rawAdmission = parseAdminFeeDate(
+      (student.raw['admission_date'] ?? student.raw['admitted_at'])?.toString(),
+    );
+    if (rawAdmission != null && rawAdmission.isAfter(periodEnd)) return true;
+    return false;
+  }
+
+  String? _studentRoll(AdminOption student) {
+    final raw = student.raw;
+    for (final key in const ['roll_number', 'roll_no', 'roll', 'rollNumber']) {
+      final value = raw[key]?.toString().trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return null;
+  }
 
   String _classNameFor(String? id) {
     final value = (id ?? '').trim();
@@ -310,25 +369,26 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
         feeClassName == selected.toLowerCase();
   }
 
-  /// Unbilled dues have no month or year. They belong to the current period.
-  String _feeMonth(AdminMonthlyFee fee) {
-    final month = (fee.month ?? '').trim();
-    if (month.isNotEmpty) return month.toLowerCase();
-    return _monthNames[DateTime.now().month - 1].toLowerCase();
+  /// Unbilled dues have no month or year, so a period filter only excludes
+  /// rows that carry an explicit month or year from a different period.
+  bool _matchesPeriod(AdminMonthlyFee fee) {
+    final month = (fee.month ?? '').trim().toLowerCase();
+    if (_month != null &&
+        month.isNotEmpty &&
+        month != _month!.trim().toLowerCase()) {
+      return false;
+    }
+    final year = fee.paymentYear;
+    if (_year != null && year != null && year != _year) return false;
+    return true;
   }
-
-  int _feeYear(AdminMonthlyFee fee) => fee.paymentYear ?? DateTime.now().year;
 
   List<AdminMonthlyFee> get items {
     final query = _search.trim().toLowerCase();
-    return _all
+    return _source
         .where((fee) {
           if (!_matchesClass(fee)) return false;
-          if (_month != null &&
-              _feeMonth(fee) != _month!.trim().toLowerCase()) {
-            return false;
-          }
-          if (_year != null && _feeYear(fee) != _year) return false;
+          if (!_matchesPeriod(fee)) return false;
           if (query.isEmpty) return true;
           return [
             fee.studentName ?? '',
@@ -379,8 +439,8 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   String? get classId => _classId;
   String? get month => _month;
   int? get year => _year;
-  List<AdminMonthlyFee> get allItems => List.unmodifiable(_all);
-  bool get isEmpty => _all.isEmpty;
+  List<AdminMonthlyFee> get allItems => List.unmodifiable(_source);
+  bool get isEmpty => _source.isEmpty;
   num get totalDue => items.fold<num>(0, (sum, fee) => sum + fee.payable);
 
   Future<void> initialize() {
@@ -390,6 +450,10 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (_isLoading) return;
+    if (_hasPeriodFilter) {
+      await _reloadPeriod();
+      return;
+    }
     _isLoading = true;
     _errorMessage = null;
     _isForbidden = false;
@@ -422,25 +486,32 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   }
 
   void setClassFilter(String? value) {
-    if (value == _classId) return;
-    _classId = (value == null || value.isEmpty) ? null : value;
+    final next = (value == null || value.isEmpty) ? null : value;
+    if (next == _classId) return;
+    if (_hasPeriodFilter) {
+      updateFilters(classId: next, month: _month, year: _year);
+      return;
+    }
+    _classId = next;
     notifyListeners();
   }
 
   void setMonthFilter(String? value) {
     final next = (value == null || value.isEmpty) ? null : value;
     if (next == _month) return;
-    _month = next;
-    notifyListeners();
+    updateFilters(classId: _classId, month: next, year: _year);
   }
 
   void setYearFilter(int? value) {
     if (value == _year) return;
-    _year = value;
-    notifyListeners();
+    updateFilters(classId: _classId, month: _month, year: value);
   }
 
-  void updateFilters({String? classId, String? month, int? year}) {
+  Future<void> updateFilters({
+    String? classId,
+    String? month,
+    int? year,
+  }) async {
     final nextClass = (classId == null || classId.trim().isEmpty)
         ? null
         : classId.trim();
@@ -451,7 +522,213 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     _classId = nextClass;
     _month = nextMonth;
     _year = year;
+    if (!_hasPeriodFilter) {
+      _periodGeneration++;
+      _periodItems = const [];
+      notifyListeners();
+      return;
+    }
     notifyListeners();
+    await _reloadPeriod();
+  }
+
+  Future<List<AdminOption>> _periodClasses() async {
+    if (_classOptions.isNotEmpty) return _classOptions;
+    try {
+      final options = await _service.getMonthlyFeeCreateOptions();
+      if (options.classes.isNotEmpty) {
+        _classOptions = options.classes;
+        return _classOptions;
+      }
+    } catch (_) {}
+    return classes;
+  }
+
+  bool _optionMatches(AdminOption option, String selected) {
+    final selectedLower = selected.trim().toLowerCase();
+    if (selectedLower.isEmpty) return true;
+    final selectedName = _classNameFor(selected);
+    final id = option.id.trim().toLowerCase();
+    final name = option.label.trim().toLowerCase();
+    return id == selectedLower ||
+        id == selectedName ||
+        name == selectedName ||
+        name == selectedLower;
+  }
+
+  num _periodAmountFor(
+    List<AdminMonthlyFeeAmount> amounts,
+    String classId,
+    String? className,
+  ) {
+    final normalizedName = (className ?? '').trim().toLowerCase();
+    for (final item in amounts) {
+      if (!item.isActive) continue;
+      if ((item.classId ?? '').trim() == classId) return item.amount;
+      if (normalizedName.isNotEmpty &&
+          (item.className ?? '').trim().toLowerCase() == normalizedName) {
+        return item.amount;
+      }
+    }
+    return 0;
+  }
+
+  Future<void> _reloadPeriod() async {
+    final generation = ++_periodGeneration;
+    final now = DateTime.now();
+    final month = _month ?? _monthNames[now.month - 1];
+    final year = _year ?? now.year;
+    _isLoading = true;
+    _errorMessage = null;
+    _isForbidden = false;
+    notifyListeners();
+    try {
+      final options = await _periodClasses();
+      final selected = (_classId ?? '').trim();
+      var targets = options
+          .where((option) => _optionMatches(option, selected))
+          .toList(growable: false);
+      if (targets.isEmpty && selected.isNotEmpty) {
+        final name = _classNameFor(selected);
+        targets = [
+          AdminOption(id: selected, label: name.isEmpty ? selected : name),
+        ];
+      }
+      List<AdminMonthlyFeeAmount> amounts = const [];
+      try {
+        amounts = await _service.getMonthlyFeeAmounts();
+      } catch (_) {}
+      var enrollment = const AdminFeeEnrollmentDates();
+      try {
+        enrollment = await _service.getFeeEnrollmentDates();
+      } catch (_) {}
+      final items = <AdminMonthlyFee>[];
+      for (final option in targets) {
+        final className = option.label.trim().isEmpty
+            ? _classNameFor(option.id)
+            : option.label.trim();
+        final fees = await _service.getAllMonthlyFees(
+          classId: option.id,
+          month: month,
+          year: year,
+        );
+        final students = await _service.getStudentsByClass(option.id);
+        final classAmount = _periodAmountFor(amounts, option.id, className);
+        final byStudent = <String, AdminMonthlyFee>{};
+        for (final fee in fees) {
+          final key = _studentKey(fee.studentName);
+          if (key.isNotEmpty) byStudent[key] = fee;
+        }
+        final seen = <String>{};
+        for (final student in students) {
+          final key = _studentKey(student.label);
+          if (key.isNotEmpty) seen.add(key);
+          final fee = key.isEmpty ? null : byStudent[key];
+          if (fee != null && _isBeforeAdmission(fee)) continue;
+          if (_outsideEnrollment(
+            enrollment,
+            student: student,
+            month: month,
+            year: year,
+          )) {
+            continue;
+          }
+          if (fee != null) {
+            if (fee.isPaid || fee.isCancelled) continue;
+            items.add(
+              AdminMonthlyFee(
+                id: fee.id,
+                studentId: student.id,
+                studentName: student.label,
+                classId: option.id,
+                className: className.isEmpty ? fee.className : className,
+                rollNo: _studentRoll(student) ?? fee.rollNo,
+                parentPhone: student.subtitle ?? fee.parentPhone,
+                month: fee.month ?? month,
+                paymentYear: fee.paymentYear ?? year,
+                amount: fee.amount > 0 ? fee.amount : classAmount,
+                discount: fee.discount,
+                status: 'unpaid',
+                paidDate: fee.paidDate,
+                notes: fee.notes,
+                raw: fee.raw,
+              ),
+            );
+            continue;
+          }
+          items.add(
+            AdminMonthlyFee(
+              id: 'student-${student.id}',
+              studentId: student.id,
+              studentName: student.label,
+              classId: option.id,
+              className: className.isEmpty ? null : className,
+              rollNo: _studentRoll(student),
+              parentPhone: student.subtitle,
+              month: month,
+              paymentYear: year,
+              amount: classAmount,
+              status: 'unbilled',
+              raw: student.raw,
+            ),
+          );
+        }
+        for (final fee in fees) {
+          final key = _studentKey(fee.studentName);
+          if (key.isEmpty || seen.contains(key)) continue;
+          if (fee.isPaid || fee.isCancelled) continue;
+          if (_isBeforeAdmission(fee)) continue;
+          if (_outsideEnrollment(
+            enrollment,
+            student: AdminOption(
+              id: fee.studentId ?? '',
+              label: fee.studentName ?? '',
+            ),
+            month: month,
+            year: year,
+          )) {
+            continue;
+          }
+          items.add(
+            AdminMonthlyFee(
+              id: fee.id,
+              studentId: fee.studentId,
+              studentName: fee.studentName,
+              classId: option.id,
+              className: className.isEmpty ? fee.className : className,
+              rollNo: fee.rollNo,
+              parentPhone: fee.parentPhone,
+              month: fee.month ?? month,
+              paymentYear: fee.paymentYear ?? year,
+              amount: fee.amount > 0 ? fee.amount : classAmount,
+              discount: fee.discount,
+              status: 'unpaid',
+              paidDate: fee.paidDate,
+              notes: fee.notes,
+              raw: fee.raw,
+            ),
+          );
+        }
+      }
+      if (generation != _periodGeneration) return;
+      _periodItems = items;
+      _isLoading = false;
+      _isInitialized = true;
+      notifyListeners();
+    } on ApiException catch (error) {
+      if (generation != _periodGeneration) return;
+      _isLoading = false;
+      _isInitialized = true;
+      _errorMessage = error.message;
+      _isForbidden = error.isForbidden;
+      notifyListeners();
+    } catch (_) {
+      if (generation != _periodGeneration) return;
+      _isLoading = false;
+      _isInitialized = true;
+      _errorMessage = _unexpectedError().message;
+      notifyListeners();
+    }
   }
 }
 
@@ -794,7 +1071,7 @@ class AdminOtherFeesProvider extends ChangeNotifier {
 
   bool _matchesPeriod(AdminOtherFeeReceipt item) {
     if (_month == null && _year == null) return true;
-    final parsed = DateTime.tryParse((item.date ?? '').trim());
+    final parsed = parseAdminFeeDate(item.date);
     if (parsed == null) return false;
     if (_year != null && parsed.year != _year) return false;
     if (_month != null &&

@@ -29,6 +29,8 @@ class AdminSessionProvider extends ChangeNotifier {
   AdminDeviceTokenResult? _deviceTokenResult;
   int _generation = 0;
   bool _deviceTokenWarningShown = false;
+  bool _refreshAfterCurrent = false;
+  Future<bool>? _activeRefresh;
   StreamSubscription<String>? _tokenRefreshSubscription;
   final Stream<String>? _tokenRefreshStream;
   final bool _listenForTokenRefresh;
@@ -117,9 +119,36 @@ class AdminSessionProvider extends ChangeNotifier {
     return refreshSession();
   }
 
-  Future<bool> refreshSession() async {
-    if (_isLoading) return false;
+  /// Reloads `/admin/me` so plan features and permissions match the server.
+  ///
+  /// A request made while another refresh is running waits for that refresh
+  /// and then loads the session again, so a feature change reported during
+  /// the earlier request is still applied. The user stays signed in.
+  Future<bool> refreshSession() {
+    final active = _activeRefresh;
+    if (active != null) {
+      _refreshAfterCurrent = true;
+      return active;
+    }
 
+    final refresh = _refreshUntilCurrent();
+    _activeRefresh = refresh;
+    return refresh.whenComplete(() {
+      if (identical(_activeRefresh, refresh)) _activeRefresh = null;
+    });
+  }
+
+  Future<bool> _refreshUntilCurrent() async {
+    var result = await _refreshSession();
+    while (_refreshAfterCurrent) {
+      _refreshAfterCurrent = false;
+      if (_session == null) break;
+      result = await _refreshSession();
+    }
+    return result;
+  }
+
+  Future<bool> _refreshSession() async {
     _isLoading = true;
     _errorMessage = null;
     final generation = ++_generation;
