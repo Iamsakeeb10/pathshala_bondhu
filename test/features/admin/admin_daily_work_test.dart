@@ -511,6 +511,64 @@ void main() {
       expect(page.info.hasMore, isFalse);
     });
 
+    test('sent history collapses recipient rows into one sent record', () {
+      final page = AdminSentNoticePage.fromPayload({
+        'notifications': {
+          'data': [
+            for (var i = 1; i <= 3; i++)
+              {
+                'id': i,
+                'title': 'hhg',
+                'message': 'fffg',
+                'type': 'announcement',
+                'date': '23 Dec 2026',
+                'time': '00:29',
+                'user': {'name': 'Parent $i'},
+              },
+            {
+              'id': 4,
+              'title': 'Sent: hhg',
+              'message':
+                  'You sent a notification to 3 users.\n\nType: students\nChannel: push',
+              'type': 'notification_sent',
+              'user': {'name': 'Admin'},
+              'date': '23 Dec 2026',
+              'time': '00:29',
+            },
+          ],
+          'current_page': 1,
+          'last_page': 1,
+        },
+      });
+      expect(page.items, hasLength(1));
+      expect(page.items.single.title, 'hhg');
+      expect(page.items.single.audience, 'students');
+      expect(page.items.single.channel, 'push');
+    });
+
+    test('sent history groups recipient copies when no sent record exists', () {
+      final page = AdminSentNoticePage.fromPayload({
+        'notifications': {
+          'data': [
+            for (var i = 1; i <= 4; i++)
+              {
+                'id': i,
+                'title': 'Holiday',
+                'message': 'Closed tomorrow',
+                'type': 'announcement',
+                'date': '23 Dec 2026',
+                'time': '00:29',
+                'user': {'name': 'Parent $i'},
+              },
+          ],
+          'current_page': 1,
+          'last_page': 1,
+        },
+      });
+      expect(page.items, hasLength(1));
+      expect(page.items.single.title, 'Holiday');
+    });
+
     test(
       'absence notice falls back to the class when a user id is missing',
       () {

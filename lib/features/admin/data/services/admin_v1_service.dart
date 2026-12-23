@@ -566,6 +566,11 @@ class AdminV1Service {
         id: id,
         name: AdminJson.firstString(raw, const ['name', 'title']) ?? '',
         numericValue: AdminJson.integer(raw['numeric_value']),
+        studentsCount: AdminJson.integer(
+          raw['students_count'] ??
+              raw['studentsCount'] ??
+              raw['total_students'],
+        ),
         subjects: subjects,
         raw: raw,
       );

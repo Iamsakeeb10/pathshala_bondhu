@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/custom_button.dart';
 import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
@@ -246,11 +247,25 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
       _newClassIds.contains(item.id) ||
       (item.subjects.isEmpty && item.raw['is_new'] == true);
 
+  Future<void> _openClassDetails(AdminClassBatch item) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _ClassDetailScreen(
+          item: item,
+          service: _service,
+          subjects: _subjects,
+          canAssignSubjects: _canAssignSubjects,
+          canSetFee: _canSetFee && _isNewClass(item),
+          onChanged: _load,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final canCreate = _canEdit(AdminAction.create);
-    final canEdit = _canEdit(AdminAction.edit);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: canCreate
@@ -305,40 +320,7 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
                               if (item.studentsCount != null)
                                 '${l10n.translate('students')}: ${item.studentsCount}',
                             ].join(' · '),
-                            trailing:
-                                _isNewClass(item) &&
-                                    ((canEdit && _canAssignSubjects) ||
-                                        _canSetFee)
-                                ? PopupMenuButton<String>(
-                                    onSelected: (value) {
-                                      if (value == 'subjects') {
-                                        _assignSubjects(item);
-                                      } else if (value == 'fee') {
-                                        _setMonthlyFee(item);
-                                      }
-                                    },
-                                    itemBuilder: (menuContext) => [
-                                      if (canEdit && _canAssignSubjects)
-                                        PopupMenuItem(
-                                          value: 'subjects',
-                                          child: Text(
-                                            l10n.translate(
-                                              'admin_assign_subjects',
-                                            ),
-                                          ),
-                                        ),
-                                      if (_canSetFee)
-                                        PopupMenuItem(
-                                          value: 'fee',
-                                          child: Text(
-                                            l10n.translate(
-                                              'admin_set_monthly_fee',
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  )
-                                : null,
+                            onTap: () => _openClassDetails(item),
                           ),
                       ],
                     ),
@@ -349,6 +331,302 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _ClassDetailScreen extends StatefulWidget {
+  final AdminClassBatch item;
+  final AdminV1Service service;
+  final List<AdminOption> subjects;
+  final bool canAssignSubjects;
+  final bool canSetFee;
+  final VoidCallback onChanged;
+
+  const _ClassDetailScreen({
+    required this.item,
+    required this.service,
+    required this.subjects,
+    required this.canAssignSubjects,
+    required this.canSetFee,
+    required this.onChanged,
+  });
+
+  @override
+  State<_ClassDetailScreen> createState() => _ClassDetailScreenState();
+}
+
+class _ClassDetailScreenState extends State<_ClassDetailScreen> {
+  late AdminClassBatch _item;
+
+  Map<String, AdminOption> get _subjectsById => {
+    for (final subject in widget.subjects) subject.id: subject,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _item = _withResolvedSubjects(widget.item, widget.item.subjects);
+  }
+
+  AdminClassBatch _withResolvedSubjects(
+    AdminClassBatch item,
+    List<AdminOption> subjects,
+  ) {
+    final byId = _subjectsById;
+    return AdminClassBatch(
+      id: item.id,
+      name: item.name,
+      numericValue: item.numericValue,
+      studentsCount: item.studentsCount,
+      subjects: subjects
+          .map(
+            (subject) => subject.label == subject.id && byId[subject.id] != null
+                ? byId[subject.id]!
+                : subject,
+          )
+          .toList(growable: false),
+      raw: item.raw,
+    );
+  }
+
+  Future<void> _assignSubjects() async {
+    final l10n = AppLocalizations.of(context)!;
+    final currentSubjectIds = _item.subjects.map((item) => item.id).toSet();
+    final result = await guardAdminBottomSheet(
+      () => showModalBottomSheet<_ClassDraft>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => _ClassFormSheet(
+          title: l10n.translate('admin_assign_subjects'),
+          subjects: widget.subjects,
+          nameLabel: l10n.translate('admin_class_name'),
+          numericLabel: l10n.translate('admin_class_numeric_value'),
+          subjectsLabel: l10n.translate('admin_subjects'),
+          saveLabel: l10n.translate('save'),
+          initialName: _item.name,
+          initialNumeric: _item.numericValue,
+          initialSubjectIds: currentSubjectIds,
+          showIdentityFields: false,
+          subtitle: _item.name,
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+    try {
+      await widget.service.assignClassSubjects(
+        _item.id,
+        name: _item.name,
+        numericValue: _item.numericValue,
+        subjectIds: result.subjectIds,
+      );
+      if (!mounted) return;
+      final refreshed = await widget.service.getClassDetails(_item.id);
+      if (!mounted) return;
+      final byId = _subjectsById;
+      final nextSubjects = refreshed != null
+          ? refreshed.subjects
+          : [
+              for (final id in result.subjectIds)
+                byId[id] ?? AdminOption(id: id, label: id),
+            ];
+      setState(() {
+        _item = _withResolvedSubjects(_item, nextSubjects);
+      });
+      widget.onChanged();
+      if (!mounted) return;
+      showAdminSnack(context, l10n.translate('admin_subjects_updated'));
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+    }
+  }
+
+  Future<void> _setMonthlyFee() async {
+    final l10n = AppLocalizations.of(context)!;
+    final amount = await guardAdminBottomSheet(
+      () => showModalBottomSheet<num>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) => _MonthlyFeeSheet(
+          title: '${l10n.translate('admin_set_monthly_fee')} · ${_item.name}',
+          amountLabel: l10n.translate('admin_monthly_fee_amount'),
+          saveLabel: l10n.translate('save'),
+        ),
+      ),
+    );
+    if (amount == null || !mounted) return;
+    try {
+      await widget.service.setClassMonthlyFee(
+        classId: _item.id,
+        amount: amount,
+      );
+      if (!mounted) return;
+      showAdminSnack(context, l10n.translate('admin_monthly_fee_updated'));
+      widget.onChanged();
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final name = _item.name.trim().isEmpty
+        ? l10n.translate('not_available')
+        : _item.name.trim();
+    final subjects = _item.subjects
+        .map((subject) => subject.label.trim())
+        .where((label) => label.isNotEmpty)
+        .toList(growable: false);
+    final canAct = widget.canAssignSubjects || widget.canSetFee;
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Column(
+        children: [
+          CustomAppBar(
+            title: l10n.translate('admin_class_details'),
+            subtitle: name,
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
+              children: [
+                Container(
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceOf(context),
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: AppColors.borderOf(context)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 56.w,
+                        height: 56.w,
+                        decoration: BoxDecoration(
+                          color: AppColors.lightSage,
+                          borderRadius: BorderRadius.circular(14.r),
+                        ),
+                        child: Icon(
+                          Icons.class_outlined,
+                          size: 28.sp,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 19.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.inkOf(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (canAct) ...[
+                  SizedBox(height: 14.h),
+                  if (widget.canAssignSubjects)
+                    CustomButton(
+                      text: l10n.translate('admin_assign_subjects'),
+                      icon: Icons.menu_book_outlined,
+                      isOutlined: true,
+                      onPressed: _assignSubjects,
+                    ),
+                  if (widget.canAssignSubjects && widget.canSetFee)
+                    SizedBox(height: 10.h),
+                  if (widget.canSetFee)
+                    CustomButton(
+                      text: l10n.translate('admin_set_monthly_fee'),
+                      icon: Icons.payments_outlined,
+                      onPressed: _setMonthlyFee,
+                    ),
+                ],
+                SizedBox(height: 18.h),
+                AppSectionHeader(title: l10n.translate('admin_class_batch')),
+                AppGroupedCard(
+                  children: [
+                    _row(
+                      icon: Icons.badge_outlined,
+                      label: l10n.translate('admin_class_name'),
+                      value: name,
+                    ),
+                    _row(
+                      icon: Icons.tag_rounded,
+                      label: l10n.translate('admin_class_numeric_value'),
+                      value:
+                          _item.numericValue?.toString() ??
+                          l10n.translate('not_available'),
+                    ),
+                    _row(
+                      icon: Icons.people_outline_rounded,
+                      label: l10n.translate('students'),
+                      value:
+                          _item.studentsCount?.toString() ??
+                          l10n.translate('not_available'),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 18.h),
+                AppSectionHeader(title: l10n.translate('admin_subjects')),
+                if (subjects.isEmpty)
+                  Container(
+                    padding: EdgeInsets.all(16.w),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceOf(context),
+                      borderRadius: BorderRadius.circular(16.r),
+                      border: Border.all(color: AppColors.borderOf(context)),
+                    ),
+                    child: Text(
+                      l10n.translate('admin_no_subjects_assigned'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                  )
+                else
+                  AppGroupedCard(
+                    children: [
+                      for (final subject in subjects)
+                        AppListRow(
+                          icon: Icons.menu_book_outlined,
+                          title: subject,
+                          trailing: const SizedBox.shrink(),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row({
+    required IconData icon,
+    required String label,
+    required String value,
+  }) {
+    return AppListRow(
+      icon: icon,
+      title: label,
+      subtitle: value,
+      trailing: const SizedBox.shrink(),
     );
   }
 }

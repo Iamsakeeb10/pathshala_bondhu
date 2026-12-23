@@ -221,13 +221,16 @@ class _AdminNoticesScreenState extends State<AdminNoticesScreen> {
       if (!mounted || generation != _historyGeneration) return;
       setState(() {
         if (more) {
-          final ids = _history
-              .map((item) => item.id)
-              .where((id) => id.isNotEmpty)
-              .toSet();
+          final incomingHasSent = page.items.any((item) => item.isSentRecord);
+          final existing = incomingHasSent
+              ? _history
+                    .where((item) => item.isSentRecord)
+                    .toList(growable: false)
+              : _history;
+          final seen = <String>{};
           _history = [
-            ..._history,
-            ...page.items.where((item) => item.id.isEmpty || ids.add(item.id)),
+            for (final item in [...existing, ...page.items])
+              if (seen.add(item.historyKey)) item,
           ];
         } else {
           _history = page.items;

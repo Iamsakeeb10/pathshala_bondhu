@@ -1053,32 +1053,77 @@ class AdminSentNotice {
     this.raw = const {},
   });
 
+  bool get isSentRecord {
+    final type = (raw['type'] ?? '').toString().toLowerCase();
+    final label = (raw['type_label'] ?? '').toString().toLowerCase();
+    return type.contains('notification_sent') ||
+        label.contains('notification_sent') ||
+        title.trim().toLowerCase().startsWith('sent: ');
+  }
+
+  String get historyKey {
+    if (isSentRecord && id.trim().isNotEmpty) return 'sent:${id.trim()}';
+    final date = (raw['date'] ?? '').toString().trim();
+    final time = (raw['time'] ?? '').toString().trim();
+    return [
+      isSentRecord ? 'sent' : 'group',
+      title.trim(),
+      message.trim(),
+      audience?.trim() ?? '',
+      date,
+      time,
+    ].join('|');
+  }
+
   factory AdminSentNotice.fromJson(dynamic value) {
     final json = AdminJson.map(value);
     final data = json['data'] is Map ? AdminJson.map(json['data']) : json;
     final source = {...json, ...data};
-    final type = AdminJson.firstString(source, const [
+    final rawType = AdminJson.firstString(source, const [
       'type',
       'audience',
       'recipient_type',
       'target',
     ]);
+    final message =
+        AdminJson.firstString(source, const [
+          'message',
+          'body',
+          'description',
+          'content',
+        ]) ??
+        '';
+    final typeLabel = AdminJson.firstString(source, const ['type_label']) ?? '';
+    final rawTitle =
+        AdminJson.firstString(source, const ['title', 'subject']) ?? '';
+    final isSentRecord =
+        (rawType ?? '').toLowerCase().contains('notification_sent') ||
+        typeLabel.toLowerCase().contains('notification_sent') ||
+        rawTitle.trim().toLowerCase().startsWith('sent: ');
+    final title = isSentRecord
+        ? rawTitle.replaceFirst(RegExp(r'^sent:\s*', caseSensitive: false), '')
+        : rawTitle;
+    final parsedType = RegExp(
+      r'Type:\s*([^\r\n]+)',
+    ).firstMatch(message)?.group(1)?.trim();
+    final parsedChannel = RegExp(
+      r'Channel:\s*([^\r\n]+)',
+    ).firstMatch(message)?.group(1)?.trim();
+    final type = isSentRecord && (parsedType ?? '').isNotEmpty
+        ? parsedType
+        : rawType;
+    final rawChannel = AdminJson.firstString(source, const [
+      'delivery_channel',
+      'channel',
+    ]);
+    final channel =
+        rawChannel ?? ((parsedChannel ?? '').isEmpty ? null : parsedChannel);
     return AdminSentNotice(
       id: AdminJson.firstString(source, const ['id', 'notification_id']) ?? '',
-      title: AdminJson.firstString(source, const ['title', 'subject']) ?? '',
-      message:
-          AdminJson.firstString(source, const [
-            'message',
-            'body',
-            'description',
-            'content',
-          ]) ??
-          '',
+      title: title,
+      message: message,
       audience: type,
-      channel: AdminJson.firstString(source, const [
-        'delivery_channel',
-        'channel',
-      ]),
+      channel: channel,
       sentAt: AdminJson.firstString(source, const [
         'sent_at',
         'created_at',
@@ -1111,8 +1156,20 @@ class AdminSentNoticePage {
       'items',
       'data',
     ]);
+    final parsed = collection
+        .map(AdminSentNotice.fromJson)
+        .toList(growable: false);
+    final sentRecords = parsed
+        .where((item) => item.isSentRecord)
+        .toList(growable: false);
+    final source = sentRecords.isNotEmpty ? sentRecords : parsed;
+    final seen = <String>{};
+    final items = <AdminSentNotice>[];
+    for (final item in source) {
+      if (seen.add(item.historyKey)) items.add(item);
+    }
     return AdminSentNoticePage(
-      items: collection.map(AdminSentNotice.fromJson).toList(growable: false),
+      items: items,
       info: AdminPageInfo.fromPayload(payload, requestedPage: page),
     );
   }
