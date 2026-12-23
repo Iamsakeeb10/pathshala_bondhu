@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/providers/language_provider.dart';
+import '../../../../app/theme/providers/header_theme_provider.dart';
 import '../../../../app/theme/providers/theme_provider.dart';
 import '../../../../core/constants/app_links.dart';
 import '../../../../shared/localization/app_localizations.dart';
@@ -19,6 +20,7 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final headerTheme = context.watch<HeaderThemeProvider?>();
     final langProvider = context.watch<LanguageProvider>();
     final localizations = AppLocalizations.of(context)!;
 
@@ -50,6 +52,31 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       onTap: themeProvider.toggleTheme,
                     ),
+                  ],
+                ),
+                SizedBox(height: 16.h),
+                AppSectionHeader(
+                  title: localizations.translate('header_appearance'),
+                ),
+                SizedBox(height: 8.h),
+                AppGroupedCard(
+                  children: [
+                    for (final preference in DashboardHeaderPreference.values)
+                      AppListRow(
+                        icon: _headerPreferenceIcon(preference),
+                        title: _headerPreferenceLabel(
+                          localizations,
+                          preference,
+                        ),
+                        trailing: headerTheme?.preference == preference
+                            ? Icon(
+                                Icons.check_circle,
+                                color: AppColors.primary,
+                                size: 22.sp,
+                              )
+                            : const SizedBox.shrink(),
+                        onTap: () => headerTheme?.setPreference(preference),
+                      ),
                   ],
                 ),
                 SizedBox(height: 16.h),
@@ -143,6 +170,35 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _headerPreferenceLabel(
+    AppLocalizations localizations,
+    DashboardHeaderPreference preference,
+  ) {
+    switch (preference) {
+      case DashboardHeaderPreference.auto:
+        return localizations.translate('header_mode_auto');
+      case DashboardHeaderPreference.morning:
+        return localizations.translate('header_mode_morning');
+      case DashboardHeaderPreference.afternoon:
+        return localizations.translate('header_mode_afternoon');
+      case DashboardHeaderPreference.evening:
+        return localizations.translate('header_mode_evening');
+    }
+  }
+
+  IconData _headerPreferenceIcon(DashboardHeaderPreference preference) {
+    switch (preference) {
+      case DashboardHeaderPreference.auto:
+        return Icons.brightness_auto_rounded;
+      case DashboardHeaderPreference.morning:
+        return Icons.wb_twilight_rounded;
+      case DashboardHeaderPreference.afternoon:
+        return Icons.wb_sunny_outlined;
+      case DashboardHeaderPreference.evening:
+        return Icons.nights_stay_outlined;
+    }
   }
 
   Future<void> _confirmDeleteAccount(

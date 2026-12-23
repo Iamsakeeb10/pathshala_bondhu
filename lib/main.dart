@@ -15,6 +15,7 @@ import 'app/router/app_router.dart';
 import 'app/router/root_navigator_key.dart';
 import 'app/theme/app_theme.dart';
 import 'app/theme/providers/auth_provider.dart';
+import 'app/theme/providers/header_theme_provider.dart';
 import 'app/theme/providers/theme_provider.dart';
 // 🔹 Network connectivity imports
 import 'core/network/token_storage.dart';
@@ -134,11 +135,13 @@ Future<void> _appMain() async {
 
   // Initialize theme and language providers with saved preferences
   final themeProvider = ThemeProvider();
+  final headerThemeProvider = HeaderThemeProvider();
   final languageProvider = LanguageProvider();
   final notificationPermissionProvider = NotificationPermissionProvider();
 
   // Load saved preferences
   await themeProvider.initialize();
+  await headerThemeProvider.initialize();
   await languageProvider.initialize();
   await notificationPermissionProvider.initialize(prefs);
 
@@ -160,6 +163,7 @@ Future<void> _appMain() async {
           },
         ),
         ChangeNotifierProvider.value(value: themeProvider),
+        ChangeNotifierProvider.value(value: headerThemeProvider),
         ChangeNotifierProvider.value(value: languageProvider),
         ChangeNotifierProvider.value(value: notificationPermissionProvider),
         ChangeNotifierProvider(create: (_) => StudentProvider()),

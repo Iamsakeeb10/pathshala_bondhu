@@ -657,12 +657,6 @@ class _AdminShellScreenState extends State<AdminShellScreen>
         ),
         body: Column(
           children: [
-            if (admin.isLoading)
-              LinearProgressIndicator(
-                minHeight: 2.h,
-                color: AppColors.primary,
-                backgroundColor: AppColors.borderOf(context),
-              ),
             if (admin.errorMessage != null) _syncBanner(context, admin, l10n),
             Expanded(
               child: IndexedStack(

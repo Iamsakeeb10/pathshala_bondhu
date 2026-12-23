@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../app/theme/providers/header_theme_provider.dart';
 import '../utils/app_colors.dart';
 import 'loading_shimmer.dart';
 
@@ -21,6 +23,9 @@ class DashboardHeader extends StatelessWidget {
   final double leadingSpacer;
   final List<Widget> actions;
 
+  /// Time-of-day look; falls back to the clock when omitted.
+  final DashboardHeaderPeriod? period;
+
   const DashboardHeader({
     super.key,
     required this.greeting,
@@ -30,14 +35,18 @@ class DashboardHeader extends StatelessWidget {
     this.leading,
     this.leadingSpacer = 0,
     this.actions = const [],
+    this.period,
   });
 
   @override
   Widget build(BuildContext context) {
-    final muted = AppColors.mutedOf(context);
-    final ink = AppColors.inkOf(context);
+    final resolvedPeriod = period ?? dashboardHeaderPeriodFor(DateTime.now());
+    final palette = _DashboardHeaderPalette.of(context, resolvedPeriod);
+    final muted = palette.muted;
+    final ink = palette.ink;
 
     return _DashboardHeaderFrame(
+      period: resolvedPeriod,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -117,6 +126,7 @@ class DashboardHeaderSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _DashboardHeaderFrame(
+      period: dashboardHeaderPeriodFor(DateTime.now()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -144,66 +154,157 @@ class DashboardHeaderSkeleton extends StatelessWidget {
   }
 }
 
-/// Shared sage backdrop, mosque drawing, and curved bottom clip.
+/// Colors for one time-of-day header look.
+class _DashboardHeaderPalette {
+  final Color backdrop;
+  final Color silhouette;
+  final Color wave;
+  final Color hill;
+  final Color bird;
+  final Color ink;
+  final Color muted;
+
+  const _DashboardHeaderPalette({
+    required this.backdrop,
+    required this.silhouette,
+    required this.wave,
+    required this.hill,
+    required this.bird,
+    required this.ink,
+    required this.muted,
+  });
+
+  static _DashboardHeaderPalette of(
+    BuildContext context,
+    DashboardHeaderPeriod period,
+  ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    switch (period) {
+      case DashboardHeaderPeriod.morning:
+        return isDark
+            ? const _DashboardHeaderPalette(
+                backdrop: Color(0xFF2E3324),
+                silhouette: Color(0x24FFB74D),
+                wave: Color(0x1AFFB74D),
+                hill: Color(0x26FFB74D),
+                bird: Color(0x52FFE0B2),
+                ink: Color(0xFFFFF9EE),
+                muted: Color(0xFFDDD3B8),
+              )
+            : const _DashboardHeaderPalette(
+                backdrop: Color(0xFFFBF2E2),
+                silhouette: Color(0x29D97706),
+                wave: Color(0x2EF59E0B),
+                hill: Color(0x3DFB923C),
+                bird: Color(0x66B45309),
+                ink: Color(0xFF2F2A1F),
+                muted: Color(0xFF786B57),
+              );
+      case DashboardHeaderPeriod.afternoon:
+        return _DashboardHeaderPalette(
+          backdrop: isDark ? const Color(0xFF243A2B) : const Color(0xFFE6F1E3),
+          silhouette: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : AppColors.primary.withValues(alpha: 0.11),
+          wave: isDark
+              ? Colors.white.withValues(alpha: 0.06)
+              : AppColors.primary.withValues(alpha: 0.14),
+          hill: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : AppColors.primary.withValues(alpha: 0.26),
+          bird: isDark
+              ? Colors.white.withValues(alpha: 0.16)
+              : AppColors.primary.withValues(alpha: 0.28),
+          ink: AppColors.inkOf(context),
+          muted: AppColors.mutedOf(context),
+        );
+      case DashboardHeaderPeriod.evening:
+        return isDark
+            ? const _DashboardHeaderPalette(
+                backdrop: Color(0xFF111D16),
+                silhouette: Color(0x1FFFFFFF),
+                wave: Color(0x14FFFFFF),
+                hill: Color(0x24FFFFFF),
+                bird: Color(0x4DFFFFFF),
+                ink: Color(0xFFF5F8F2),
+                muted: Color(0xFFB2C2B3),
+              )
+            : const _DashboardHeaderPalette(
+                backdrop: Color(0xFF1B2B21),
+                silhouette: Color(0x1AFFFFFF),
+                wave: Color(0x12FFFFFF),
+                hill: Color(0x1FFFFFFF),
+                bird: Color(0x47FFFFFF),
+                ink: Color(0xFFF7FAF4),
+                muted: Color(0xFFBFCEBF),
+              );
+    }
+  }
+}
+
+/// Shared backdrop, mosque drawing, and curved bottom clip.
 class _DashboardHeaderFrame extends StatelessWidget {
   final Widget child;
+  final DashboardHeaderPeriod period;
 
-  const _DashboardHeaderFrame({required this.child});
+  const _DashboardHeaderFrame({required this.child, required this.period});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final statusBarHeight = MediaQuery.of(context).padding.top;
-    final backdrop = isDark ? const Color(0xFF243A2B) : const Color(0xFFE6F1E3);
+    final palette = _DashboardHeaderPalette.of(context, period);
+    final statusBarStyle =
+        ThemeData.estimateBrightnessForColor(palette.backdrop) ==
+            Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth.isFinite
-            ? constraints.maxWidth
-            : MediaQuery.sizeOf(context).width;
-        final curveBand = _headerCurveBand(width);
-        return SizedBox(
-          height: dashboardHeaderHeight(context, width),
-          child: ClipPath(
-            clipper: const _DashboardHeaderClipper(),
-            child: Stack(
-              children: [
-                Positioned.fill(child: ColoredBox(color: backdrop)),
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _DashboardBackdropPainter(
-                      silhouette: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : AppColors.primary.withValues(alpha: 0.11),
-                      wave: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : AppColors.primary.withValues(alpha: 0.14),
-                      hill: isDark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : AppColors.primary.withValues(alpha: 0.26),
-                      bird: isDark
-                          ? Colors.white.withValues(alpha: 0.16)
-                          : AppColors.primary.withValues(alpha: 0.28),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: statusBarStyle,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : MediaQuery.sizeOf(context).width;
+          final curveBand = _headerCurveBand(width);
+          return SizedBox(
+            height: dashboardHeaderHeight(context, width),
+            child: ClipPath(
+              clipper: const _DashboardHeaderClipper(),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: ColoredBox(color: palette.backdrop)),
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _DashboardBackdropPainter(
+                        silhouette: palette.silhouette,
+                        wave: palette.wave,
+                        hill: palette.hill,
+                        bird: palette.bird,
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    16.w,
-                    statusBarHeight + _headerTopPadding,
-                    16.w,
-                    curveBand + _headerBottomPadding,
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      16.w,
+                      statusBarHeight + _headerTopPadding,
+                      16.w,
+                      curveBand + _headerBottomPadding,
+                    ),
+                    child: SizedBox(
+                      height: _headerContentHeight,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: child,
+                      ),
+                    ),
                   ),
-                  child: SizedBox(
-                    height: _headerContentHeight,
-                    child: Align(alignment: Alignment.centerLeft, child: child),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

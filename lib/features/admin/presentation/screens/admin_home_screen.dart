@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/theme/app_radius.dart';
+import '../../../../app/theme/providers/header_theme_provider.dart';
 import '../../../notifications/providers/notification_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
@@ -404,6 +405,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     required bool showMenu,
   }) {
     final name = widget.session.user.name.trim();
+    final headerTheme = context.watch<HeaderThemeProvider?>();
+    final period =
+        headerTheme?.resolve() ?? dashboardHeaderPeriodFor(DateTime.now());
     final greeting = _greeting(l10n);
     final schoolName = widget.session.school.name.trim();
     final today = admin.dashboard?.todayLabel?.trim();
@@ -427,7 +431,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       dateLabel: dateLabel,
       name: name.isEmpty ? greeting : name,
       subtitle: subtitle,
-      leadingSpacer: showMenu ? 48.w : 0,
+      period: period,
+      leadingSpacer: showMenu ? 52.w : 0,
       actions: [
         if (canOpenAdminInbox(AdminAccessPolicy(widget.session)))
           BadgeAction(

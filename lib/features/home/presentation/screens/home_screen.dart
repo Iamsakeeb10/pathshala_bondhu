@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
+import '../../../../app/theme/providers/header_theme_provider.dart';
 import '../../../../core/constants/app_features.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/localization/ui_message_localizer.dart';
@@ -303,6 +304,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _header(AppLocalizations l10n, AuthProvider auth, bool isParent) {
     final name = auth.currentUser?.name.trim() ?? '';
+    final headerTheme = context.watch<HeaderThemeProvider?>();
+    final period =
+        headerTheme?.resolve() ?? dashboardHeaderPeriodFor(DateTime.now());
     final greeting = _greeting(l10n);
     final profile = context.watch<ProfileProvider>();
     final schoolName = localizeFallbackName(
@@ -320,6 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
       dateLabel: _shortDate(context),
       name: name.isEmpty ? greeting : name,
       subtitle: subtitle,
+      period: period,
       actions: [
         if (AppFeatures.chatEnabled)
           IconAction(
