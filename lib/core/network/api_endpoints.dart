@@ -401,6 +401,9 @@ class ApiEndpoints {
   /// GET/POST
   static const String teacherDiaries = '/teacher/diaries';
 
+  /// Classes and subjects for the diary form
+  static const String teacherDiaryOptions = '/teacher/diary-options';
+
   /// Get student diaries with date filter
   /// GET (with body): { "date": "YYYY-MM-DD" }
   static const String studentDiaries = '/student/diaries';

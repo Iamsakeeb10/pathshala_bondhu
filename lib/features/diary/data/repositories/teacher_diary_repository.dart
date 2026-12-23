@@ -39,7 +39,7 @@ class TeacherDiaryRepository {
       }
       throw Exception('Failed to load diaries');
     } on DioException catch (e) {
-      throw Exception(e.response?.data['message'] ?? 'Failed to fetch diaries');
+      throw Exception(_extractError(e, 'Failed to fetch diaries'));
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }
@@ -65,7 +65,7 @@ class TeacherDiaryRepository {
       }
       throw Exception('Failed to fetch diary details');
     } on DioException catch (e) {
-      throw Exception(e.response?.data['message'] ?? 'Failed to fetch diary');
+      throw Exception(_extractError(e, 'Failed to fetch diary'));
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }
@@ -82,7 +82,7 @@ class TeacherDiaryRepository {
         throw Exception(response.data['message'] ?? 'Failed to create diary');
       }
     } on DioException catch (e) {
-      throw Exception(e.response?.data['message'] ?? 'Failed to create diary');
+      throw Exception(_extractError(e, 'Failed to create diary'));
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }
@@ -99,7 +99,7 @@ class TeacherDiaryRepository {
         throw Exception(response.data['message'] ?? 'Failed to update diary');
       }
     } on DioException catch (e) {
-      throw Exception(e.response?.data['message'] ?? 'Failed to update diary');
+      throw Exception(_extractError(e, 'Failed to update diary'));
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }
@@ -115,9 +115,23 @@ class TeacherDiaryRepository {
         throw Exception(response.data['message'] ?? 'Failed to delete diary');
       }
     } on DioException catch (e) {
-      throw Exception(e.response?.data['message'] ?? 'Failed to delete diary');
+      throw Exception(_extractError(e, 'Failed to delete diary'));
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
+    }
+  }
+
+  Future<DiaryOptions> fetchDiaryOptions() async {
+    try {
+      final response = await _dioClient.get(ApiEndpoints.teacherDiaryOptions);
+      if (response.statusCode == 200 && response.data is Map) {
+        return DiaryOptions.fromJson(
+          Map<String, dynamic>.from(response.data as Map),
+        );
+      }
+      throw Exception('Failed to load diary options');
+    } on DioException catch (e) {
+      throw Exception(_extractError(e, 'Failed to load diary options'));
     }
   }
 
@@ -215,5 +229,25 @@ class TeacherDiaryRepository {
     } catch (_) {
       return [];
     }
+  }
+
+  String _extractError(DioException e, String fallback) {
+    final data = e.response?.data;
+    if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map) {
+        for (final value in errors.values) {
+          if (value is List && value.isNotEmpty && value.first != null) {
+            return value.first.toString();
+          }
+          if (value is String && value.isNotEmpty) return value;
+        }
+      }
+      final message = data['message'];
+      if (message != null && message.toString().trim().isNotEmpty) {
+        return message.toString();
+      }
+    }
+    return fallback;
   }
 }

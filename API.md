@@ -305,6 +305,21 @@ Query: `academic_session_id`, `day` (`Sunday` … `Saturday`), both optional.
 
 ### Diary (homework)
 
+A teacher can write a diary for any class of their own school, the same as attendance; no class-routine entry is needed. A class, subject or session from another school is refused with `422` and `errors.<field>`.
+
+#### `GET /v1/teacher/diary-options` — Classes and subjects for the diary form
+Use this to fill the class and subject pickers. Classes and subjects in the teacher's own routine come first with `in_my_routine: true`. A class with no subjects linked lists every subject of the school.
+
+```json
+{
+  "current_session": { "id": 4, "title": "2026", "is_current": true },
+  "classes": [
+    { "id": 10, "name": "Four", "in_my_routine": true,
+      "subjects": [ { "id": 6, "name": "English", "code": null, "in_my_routine": true } ] }
+  ]
+}
+```
+
 #### `GET /v1/teacher/diaries` — My diaries
 Filters: `class_id`, `academic_session_id`, `from_date`, `to_date`, `status`.
 

@@ -68,9 +68,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final provider = context.read<TeacherDiaryProvider>();
-      if (provider.classes.isEmpty ||
-          provider.sessions.isEmpty ||
-          provider.subjects.isEmpty) {
+      if (provider.classes.isEmpty || provider.sessions.isEmpty) {
         await provider.fetchMetadata();
       }
       if (!_isEditing) {
@@ -134,18 +132,31 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         } catch (_) {}
       }
 
-      if (widget.diary!.subjectId != null && provider.subjects.isNotEmpty) {
+      if (widget.diary!.subjectId != null) {
+        final subjects = provider.subjectsForClass(
+          widget.diary!.classId ?? _selectedClass?.id,
+        );
         try {
-          _selectedSubject = provider.subjects.firstWhere(
+          _selectedSubject = subjects.firstWhere(
             (s) => s.id == widget.diary!.subjectId,
           );
-        } catch (_) {}
+        } catch (_) {
+          try {
+            _selectedSubject = provider.subjects.firstWhere(
+              (s) => s.id == widget.diary!.subjectId,
+            );
+          } catch (_) {}
+        }
       }
     });
   }
 
   void _autoSelectSession() {
     final provider = context.read<TeacherDiaryProvider>();
+    if (provider.currentSession != null) {
+      setState(() => _selectedSession = provider.currentSession);
+      return;
+    }
     if (provider.sessions.isNotEmpty) {
       try {
         setState(() {
@@ -314,6 +325,10 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                   );
                 }
 
+                final availableSubjects = provider.subjectsForClass(
+                  _selectedClass?.id,
+                );
+
                 return SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     16.w,
@@ -342,26 +357,46 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
                               items: provider.classes,
                               hint: l10n.translate('choose_class'),
                               icon: Icons.class_outlined,
-                              onChanged: (val) =>
-                                  setState(() => _selectedClass = val),
+                              onChanged: (val) {
+                                final subjects = provider.subjectsForClass(
+                                  val?.id,
+                                );
+                                setState(() {
+                                  _selectedClass = val;
+                                  if (_selectedSubject != null &&
+                                      !subjects.any(
+                                        (s) => s.id == _selectedSubject!.id,
+                                      )) {
+                                    _selectedSubject = null;
+                                  }
+                                });
+                              },
                               itemLabel: (item) => item.name,
                             ),
                             SizedBox(height: 16.h),
                             _buildDropdown<DiarySubject>(
                               label: l10n.translate('subject'),
-                              value: _selectedSubject,
-                              items: provider.subjects,
-                              hint: provider.subjects.isEmpty
+                              value:
+                                  availableSubjects.any(
+                                    (s) => s.id == _selectedSubject?.id,
+                                  )
+                                  ? _selectedSubject
+                                  : null,
+                              items: availableSubjects,
+                              hint: availableSubjects.isEmpty
                                   ? l10n.translate('no_subjects_available')
                                   : l10n.translate('choose_subject'),
                               icon: Icons.book_outlined,
-                              onChanged: provider.subjects.isEmpty
+                              onChanged:
+                                  _selectedClass == null ||
+                                      availableSubjects.isEmpty
                                   ? null
                                   : (val) =>
                                         setState(() => _selectedSubject = val),
                               itemLabel: (item) => item.name,
                             ),
-                            if (provider.subjects.isEmpty &&
+                            if (availableSubjects.isEmpty &&
+                                _selectedClass != null &&
                                 !provider.isLoading) ...[
                               SizedBox(height: 8.h),
                               Text(

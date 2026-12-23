@@ -410,6 +410,21 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
                     _buildOptionsMenu(diary),
                   ],
                 ),
+                if ((diary.description ?? '').trim().isNotEmpty) ...[
+                  SizedBox(height: 8.h),
+                  Text(
+                    diary.description!.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      height: 1.4,
+                      color:
+                          Theme.of(context).textTheme.bodySmall?.color ??
+                          AppColors.textSecondary,
+                    ),
+                  ),
+                ],
 
                 SizedBox(height: 14.h),
 

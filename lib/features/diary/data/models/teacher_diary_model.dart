@@ -130,8 +130,14 @@ class DiarySubject {
   final int id;
   final String name;
   final String? code;
+  final bool inMyRoutine;
 
-  DiarySubject({required this.id, required this.name, this.code});
+  DiarySubject({
+    required this.id,
+    required this.name,
+    this.code,
+    this.inMyRoutine = false,
+  });
 
   factory DiarySubject.fromJson(Map<String, dynamic> json) {
     return DiarySubject(
@@ -140,6 +146,92 @@ class DiarySubject {
           : int.tryParse(json['id'].toString()) ?? 0,
       name: json['name'] ?? '',
       code: json['code'],
+      inMyRoutine: _parseBool(json['in_my_routine']),
+    );
+  }
+}
+
+bool _parseBool(dynamic value) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  final text = value?.toString().toLowerCase();
+  return text == 'true' || text == '1';
+}
+
+class DiaryClassOption {
+  final int id;
+  final String name;
+  final bool inMyRoutine;
+  final List<DiarySubject> subjects;
+
+  DiaryClassOption({
+    required this.id,
+    required this.name,
+    this.inMyRoutine = false,
+    this.subjects = const [],
+  });
+
+  factory DiaryClassOption.fromJson(Map<String, dynamic> json) {
+    final rawSubjects = json['subjects'];
+    final subjects = <DiarySubject>[];
+    if (rawSubjects is List) {
+      for (final item in rawSubjects) {
+        if (item is! Map) continue;
+        try {
+          final subject = DiarySubject.fromJson(
+            Map<String, dynamic>.from(item),
+          );
+          if (subject.id > 0) subjects.add(subject);
+        } catch (_) {
+          continue;
+        }
+      }
+    }
+    return DiaryClassOption(
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id'].toString()) ?? 0,
+      name: json['name'] ?? '',
+      inMyRoutine: _parseBool(json['in_my_routine']),
+      subjects: subjects,
+    );
+  }
+
+  TeacherClass toTeacherClass() {
+    return TeacherClass(id: id, name: name, numericValue: id.toString());
+  }
+}
+
+class DiaryOptions {
+  final TeacherAcademicSession? currentSession;
+  final List<DiaryClassOption> classes;
+
+  DiaryOptions({this.currentSession, this.classes = const []});
+
+  factory DiaryOptions.fromJson(Map<String, dynamic> json) {
+    final rawCurrent = json['current_session'];
+    final rawClasses = json['classes'];
+    final classes = <DiaryClassOption>[];
+    if (rawClasses is List) {
+      for (final item in rawClasses) {
+        if (item is! Map) continue;
+        try {
+          final option = DiaryClassOption.fromJson(
+            Map<String, dynamic>.from(item),
+          );
+          if (option.id > 0) classes.add(option);
+        } catch (_) {
+          continue;
+        }
+      }
+    }
+    return DiaryOptions(
+      currentSession: rawCurrent is Map
+          ? TeacherAcademicSession.fromJson(
+              Map<String, dynamic>.from(rawCurrent),
+            )
+          : null,
+      classes: classes,
     );
   }
 }

@@ -35,8 +35,10 @@ class TeacherDiaryProvider extends ChangeNotifier {
 
   List<TeacherDiary> _diaries = [];
   List<TeacherClass> _classes = [];
+  List<DiaryClassOption> _classOptions = [];
   List<TeacherAcademicSession> _sessions = [];
   List<DiarySubject> _subjects = [];
+  TeacherAcademicSession? _currentSession;
   TeacherDiaryFilter _filter = const TeacherDiaryFilter();
 
   bool _isLoading = false;
@@ -50,9 +52,19 @@ class TeacherDiaryProvider extends ChangeNotifier {
 
   List<TeacherDiary> get diaries => _diaries;
   List<TeacherClass> get classes => _classes;
+  List<DiaryClassOption> get classOptions => _classOptions;
   List<TeacherAcademicSession> get sessions => _sessions;
   List<DiarySubject> get subjects => _subjects;
+  TeacherAcademicSession? get currentSession => _currentSession;
   TeacherDiaryFilter get filter => _filter;
+
+  List<DiarySubject> subjectsForClass(int? classId) {
+    if (classId == null) return _subjects;
+    for (final option in _classOptions) {
+      if (option.id == classId) return option.subjects;
+    }
+    return _subjects;
+  }
 
   bool get isLoading => _isLoading;
   bool get isMoreLoading => _isMoreLoading;
@@ -181,23 +193,40 @@ class TeacherDiaryProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Fetch classes and sessions together
       final results = await Future.wait([
-        _repository.fetchClasses(),
-        _repository.fetchAcademicSessions(),
+        _tryFetchDiaryOptions(),
+        _tryFetchSessions(),
       ]);
+      final options = results[0] as DiaryOptions?;
+      final sessions = results[1] as List<TeacherAcademicSession>?;
 
-      _classes = results[0] as List<TeacherClass>;
-      _sessions = results[1] as List<TeacherAcademicSession>;
-
-      // Fetch subjects separately - if it fails, we still have classes and sessions
-      try {
+      if (options != null && options.classes.isNotEmpty) {
+        _classOptions = options.classes;
+        _classes = options.classes.map((c) => c.toTeacherClass()).toList();
+        final uniqueSubjects = <int, DiarySubject>{};
+        for (final option in options.classes) {
+          for (final subject in option.subjects) {
+            uniqueSubjects.putIfAbsent(subject.id, () => subject);
+          }
+        }
+        _subjects = uniqueSubjects.values.toList();
+        _currentSession = options.currentSession;
+      } else {
+        _classOptions = [];
+        _classes = await _repository.fetchClasses();
         _subjects = await _repository.fetchSubjects();
-      } catch (e) {
-        // Log error but don't block the form - subjects will just be empty
-        _errorMessage =
-            'Warning: ${e.toString().replaceAll('Exception: ', '')}';
-        _subjects = [];
+        _currentSession = null;
+      }
+
+      if (sessions != null && sessions.isNotEmpty) {
+        _sessions = sessions;
+      } else if (_currentSession != null) {
+        _sessions = [_currentSession!];
+      } else {
+        _sessions = [];
+        try {
+          _sessions = await _repository.fetchAcademicSessions();
+        } catch (_) {}
       }
 
       _isLoading = false;
@@ -206,6 +235,22 @@ class TeacherDiaryProvider extends ChangeNotifier {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  Future<DiaryOptions?> _tryFetchDiaryOptions() async {
+    try {
+      return await _repository.fetchDiaryOptions();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<TeacherAcademicSession>?> _tryFetchSessions() async {
+    try {
+      return await _repository.fetchAcademicSessions();
+    } catch (_) {
+      return null;
     }
   }
 
@@ -220,8 +265,10 @@ class TeacherDiaryProvider extends ChangeNotifier {
   void reset() {
     _diaries = [];
     _classes = [];
+    _classOptions = [];
     _sessions = [];
     _subjects = [];
+    _currentSession = null;
     _filter = const TeacherDiaryFilter();
     _isLoading = false;
     _isMoreLoading = false;
