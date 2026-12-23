@@ -20,6 +20,7 @@ import '../../features/chat/providers/conversations_provider.dart';
 import '../../features/notifications/providers/notification_provider.dart';
 import '../../firebase_options.dart';
 import '../../shared/localization/app_localizations.dart';
+import '../../shared/utils/app_colors.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -205,7 +206,7 @@ class NotificationService {
 
     // Initialize local notifications
     const AndroidInitializationSettings androidSettings =
-        AndroidInitializationSettings('@drawable/ic_stat_notification');
+        AndroidInitializationSettings('ic_stat_notification');
 
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
@@ -459,6 +460,8 @@ class NotificationService {
       channel.id,
       channel.name,
       channelDescription: channel.description,
+      icon: 'ic_stat_notification',
+      color: AppColors.primaryGreen,
       importance: channel.importance,
       priority: channel.priority,
       playSound: channel.playSound,
@@ -527,6 +530,8 @@ class NotificationService {
       config.id,
       config.name,
       channelDescription: config.description,
+      icon: 'ic_stat_notification',
+      color: AppColors.primaryGreen,
       importance: config.importance,
       priority: config.priority,
       playSound: config.playSound,
