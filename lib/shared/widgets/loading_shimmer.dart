@@ -59,4 +59,21 @@ class LoadingShimmer extends StatelessWidget {
       ),
     );
   }
+
+  /// Top-aligned list shimmer with a single 16.w inset from the screen edge.
+  static Widget alignedList({
+    int itemCount = 5,
+    double itemHeight = 80,
+    double spacing = 12,
+  }) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+      child: list(
+        itemCount: itemCount,
+        itemHeight: itemHeight,
+        spacing: spacing,
+        padding: EdgeInsets.zero,
+      ),
+    );
+  }
 }

@@ -5,15 +5,16 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
+import '../../../shared/widgets/app_refreshable.dart';
 import '../../../shared/widgets/custom_appbar.dart';
+import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/dashboard_widgets.dart';
+import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
-import '../../../shared/widgets/gradient_button.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../models/teacher_attendance_model.dart';
 import '../providers/teacher_attendance_list_provider.dart';
 import '../widgets/date_selector_widget.dart';
-import '../widgets/empty_attendance_widget.dart';
 
 /// Teacher Attendance List Screen
 /// Shows teacher's own attendance record for selected dates
@@ -100,27 +101,21 @@ class _TeacherAttendanceListScreenState
           children: [
             CustomAppBar(
               title: localizations.translate('my_attendance'),
+              subtitle: localizations.translate('view_records'),
               actions: [
-                IconAction(
+                AppBarCircleButton(
                   icon: Icons.calendar_month,
                   onTap: () => _selectDate(context),
                   tooltip: localizations.translate('select_date'),
                 ),
-                SizedBox(width: 8.w),
-                IconAction(
-                  icon: Icons.refresh,
-                  onTap: () => _provider.refresh(),
-                  tooltip: localizations.translate('refresh'),
-                ),
               ],
             ),
             Expanded(
-              child: RefreshIndicator(
+              child: AppRefreshable(
                 onRefresh: () => _provider.refresh(),
-                color: AppColors.primary,
                 child: SingleChildScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.all(16.w),
+                  padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
                   child: Consumer<TeacherAttendanceListProvider>(
                     builder: (context, provider, _) {
                       return Column(
@@ -192,42 +187,41 @@ class _TeacherAttendanceListScreenState
     TeacherAttendanceListProvider provider,
     AppLocalizations localizations,
   ) {
-    if (_waitingForInitialLoad || provider.isLoadingList) {
-      return Padding(
-        padding: EdgeInsets.only(top: 8.h),
-        child: LoadingShimmer.list(itemCount: 2, itemHeight: 140),
-      );
+    if ((_waitingForInitialLoad || provider.isLoadingList) &&
+        provider.filteredAttendances.isEmpty) {
+      return LoadingShimmer.alignedList(itemCount: 2, itemHeight: 140);
     }
 
-    if (provider.errorMessage != null) {
+    if (provider.errorMessage != null && provider.filteredAttendances.isEmpty) {
       return ErrorState(
         message: provider.errorMessage!,
         onRetry: () => provider.refresh(),
+        icon: Icons.wifi_off_rounded,
       );
     }
 
     if (provider.filteredAttendances.isEmpty) {
       return Column(
         children: [
-          SizedBox(height: 40.h),
-          EmptyAttendanceWidget(
+          if (provider.isLoadingList)
+            LinearProgressIndicator(
+              minHeight: 2.h,
+              color: AppColors.primary,
+              backgroundColor: AppColors.borderOf(context),
+            ),
+          EmptyState(
             icon: Icons.assignment_outlined,
-            title: localizations.translate('attendance_not_marked'),
-            subtitle: provider.isPastDate
+            message: localizations.translate('attendance_not_marked'),
+            subMessage: provider.isPastDate
                 ? localizations.translate('no_attendance_for_date')
                 : localizations.translate('mark_attendance_today'),
+            actionLabel: provider.canMarkAttendance
+                ? localizations.translate('mark_attendance')
+                : null,
+            onAction: provider.canMarkAttendance
+                ? () => _navigateToMarkAttendance()
+                : null,
           ),
-          if (provider.canMarkAttendance) ...[
-            SizedBox(height: 24.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 32.w),
-              child: GradientButton(
-                text: localizations.translate('mark_attendance'),
-                icon: Icons.add_circle_outline,
-                onPressed: () => _navigateToMarkAttendance(),
-              ),
-            ),
-          ],
         ],
       );
     }
@@ -236,65 +230,31 @@ class _TeacherAttendanceListScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (provider.isLoadingList)
+          Padding(
+            padding: EdgeInsets.only(bottom: 8.h),
+            child: LinearProgressIndicator(
+              minHeight: 2.h,
+              color: AppColors.primary,
+              backgroundColor: AppColors.borderOf(context),
+            ),
+          ),
         _buildAttendanceCard(attendance, localizations),
         SizedBox(height: 20.h),
         if (provider.isToday)
-          GradientButton(
+          CustomButton(
             text: localizations.translate('update_attendance'),
             icon: Icons.update_rounded,
             onPressed: () => _handleAttendanceTap(attendance),
           )
         else
-          _buildOutlinedButton(
+          CustomButton(
             text: localizations.translate('view_details'),
             icon: Icons.visibility,
+            isOutlined: true,
             onPressed: () => _handleAttendanceTap(attendance),
           ),
       ],
-    );
-  }
-
-  Widget _buildOutlinedButton({
-    required String text,
-    required IconData icon,
-    required VoidCallback onPressed,
-  }) {
-    return Container(
-      width: double.infinity,
-      height: 54.h,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.primary, width: 2),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(16.r),
-          child: Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, color: AppColors.primary, size: 24.sp),
-                SizedBox(width: 10.w),
-                Flexible(
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 17.sp,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 

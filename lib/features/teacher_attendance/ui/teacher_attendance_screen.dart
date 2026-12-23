@@ -31,7 +31,6 @@ class TeacherAttendanceScreen extends StatefulWidget {
 class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  bool _waitingForInitialLoad = true;
 
   @override
   void initState() {
@@ -39,13 +38,13 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
     _tabController = TabController(length: 2, vsync: this);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await context
-            .read<TeacherAttendanceProvider>()
-            .initializeAttendanceScreen(widget.classId, widget.sessionId);
-      } finally {
-        if (mounted) setState(() => _waitingForInitialLoad = false);
-      }
+      final provider = context.read<TeacherAttendanceProvider>();
+      await provider.initializeAttendanceScreen(
+        widget.classId,
+        widget.sessionId,
+      );
+      if (!mounted) return;
+      await provider.fetchHistory(DateTime.now());
     });
   }
 
@@ -60,7 +59,6 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
     final localizations = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-
       body: Column(
         children: [
           CustomAppBarWithTabs(
@@ -108,36 +106,14 @@ class _TeacherAttendanceScreenState extends State<TeacherAttendanceScreen>
             child: TabBarView(
               controller: _tabController,
               children: [
-                RefreshIndicator(
-                  onRefresh: () async {
-                    await context
-                        .read<TeacherAttendanceProvider>()
-                        .initializeAttendanceScreen(
-                          widget.classId,
-                          widget.sessionId,
-                        );
+                MarkAttendanceTab(
+                  classId: widget.classId,
+                  sessionId: widget.sessionId,
+                  onSubmitted: () {
+                    _tabController.animateTo(1);
                   },
-                  color: AppColors.primary,
-                  child: MarkAttendanceTab(
-                    waitingForInitialLoad: _waitingForInitialLoad,
-                    onSubmitted: () {
-                      // Switch to history tab after successful submission
-                      _tabController.animateTo(1);
-                    },
-                  ),
                 ),
-                RefreshIndicator(
-                  onRefresh: () async {
-                    final provider = context.read<TeacherAttendanceProvider>();
-                    await provider.initializeAttendanceScreen(
-                      widget.classId,
-                      widget.sessionId,
-                    );
-                    await provider.fetchHistory(provider.selectedHistoryDate);
-                  },
-                  color: AppColors.primary,
-                  child: const AttendanceHistoryTab(),
-                ),
+                const AttendanceHistoryTab(),
               ],
             ),
           ),
@@ -158,7 +134,6 @@ class CustomAppBarWithTabs extends StatelessWidget {
   final List<Color>? gradientColors;
   final double? height;
 
-  /// TabBar configuration
   final TabController tabController;
   final List<Tab> tabs;
   final Color? tabBackgroundColor;
@@ -167,7 +142,7 @@ class CustomAppBarWithTabs extends StatelessWidget {
   final Color? unselectedTabColor;
 
   const CustomAppBarWithTabs({
-    Key? key,
+    super.key,
     required this.title,
     this.subtitle,
     this.showBackButton = true,
@@ -182,7 +157,7 @@ class CustomAppBarWithTabs extends StatelessWidget {
     this.tabIndicatorColor,
     this.selectedTabColor,
     this.unselectedTabColor,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

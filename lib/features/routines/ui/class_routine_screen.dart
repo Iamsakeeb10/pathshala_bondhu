@@ -100,11 +100,10 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
   }
 
   Widget _body(RoutineProvider provider, AppLocalizations l10n) {
-    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
-      return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 5),
-      );
+    if (!provider.hasData &&
+        (_waitingForInitialLoad || provider.isLoading) &&
+        provider.errorMessage == null) {
+      return LoadingShimmer.alignedList(itemCount: 5);
     }
 
     if (provider.errorMessage != null && !provider.hasData) {
@@ -129,7 +128,17 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
     }
 
     if (provider.hasData) {
-      return _buildRoutineList(provider.data!, l10n);
+      return Column(
+        children: [
+          if (provider.isLoading)
+            LinearProgressIndicator(
+              minHeight: 2.h,
+              color: AppColors.primary,
+              backgroundColor: AppColors.borderOf(context),
+            ),
+          Expanded(child: _buildRoutineList(provider.data!, l10n)),
+        ],
+      );
     }
 
     return AppRefreshable(
@@ -162,9 +171,8 @@ class _ClassRoutineScreenState extends State<ClassRoutineScreen> {
       );
     }
 
-    return RefreshIndicator(
+    return AppRefreshable(
       onRefresh: _refresh,
-      color: AppColors.primary,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),

@@ -62,6 +62,8 @@ void main() {
       find.text('Your plan does not include Leave management.'),
       findsOneWidget,
     );
+    expect(find.text('My Leave'), findsOneWidget);
+    expect(find.text('Apply or cancel leave'), findsOneWidget);
   });
 
   testWidgets('pending teacher leave cancel shows server message on 403', (

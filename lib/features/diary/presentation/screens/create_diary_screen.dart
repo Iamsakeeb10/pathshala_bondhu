@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/gradient_button.dart';
@@ -307,29 +308,9 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
             child: Consumer<TeacherDiaryProvider>(
               builder: (context, provider, child) {
                 if (provider.isLoading && provider.classes.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.primary,
-                          ),
-                          strokeWidth: 3,
-                        ),
-                        SizedBox(height: 16.h),
-                        Text(
-                          l10n.translate('loading_form_data'),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color:
-                                Theme.of(context).textTheme.bodySmall?.color ??
-                                AppColors.textSecondary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
+                  return LoadingShimmer.alignedList(
+                    itemCount: 6,
+                    itemHeight: 56,
                   );
                 }
 

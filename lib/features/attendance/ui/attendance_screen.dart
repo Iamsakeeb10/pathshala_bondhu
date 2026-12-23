@@ -176,12 +176,13 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Widget _content(AttendanceProvider provider, AppLocalizations l10n) {
     Future<void> refresh() => provider.fetchAttendance();
+    final firstLoad =
+        !provider.hasData &&
+        (_waitingForInitialLoad || provider.isLoading) &&
+        provider.errorMessage == null;
 
-    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
-      return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 4),
-      );
+    if (firstLoad) {
+      return LoadingShimmer.alignedList(itemCount: 4);
     }
     if (provider.errorMessage != null && !provider.hasData) {
       return AppRefreshable(
@@ -192,16 +193,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
         ),
       );
     }
-    if (provider.isEmpty) {
-      return AppRefreshable(
-        onRefresh: refresh,
-        child: EmptyState(
-          icon: Icons.event_available_outlined,
-          message: l10n.translate('no_classes_scheduled'),
-        ),
-      );
-    }
-    if (!provider.hasData) {
+    if (provider.isEmpty || !provider.hasData) {
       return AppRefreshable(
         onRefresh: refresh,
         child: EmptyState(
@@ -229,14 +221,27 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.primary,
-      onRefresh: refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-        children: children.map((child) => _childBlock(child, l10n)).toList(),
-      ),
+    return Column(
+      children: [
+        if (provider.isLoading)
+          LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        Expanded(
+          child: AppRefreshable(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+              children: children
+                  .map((child) => _childBlock(child, l10n))
+                  .toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

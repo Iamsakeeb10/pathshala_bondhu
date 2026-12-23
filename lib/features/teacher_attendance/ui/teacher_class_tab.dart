@@ -101,17 +101,20 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
         children: [
           CustomAppBar(
             title: l10n.translate('class_tab'),
+            subtitle: l10n.translate('class_tab_subtitle'),
             showBackButton: false,
           ),
           Expanded(
             child: Consumer<TeacherAttendanceProvider>(
               builder: (context, provider, _) {
-                Future<void> refresh() => provider.fetchInitialData();
-                if (_waitingForInitialLoad ||
-                    (provider.isLoading && provider.classes.isEmpty)) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 3, itemHeight: 96),
+                Future<void> refresh() =>
+                    provider.fetchInitialData(force: true);
+                if (provider.classes.isEmpty &&
+                    (_waitingForInitialLoad || provider.isLoadingClasses) &&
+                    provider.errorMessage == null) {
+                  return LoadingShimmer.alignedList(
+                    itemCount: 3,
+                    itemHeight: 96,
                   );
                 }
                 if (provider.errorMessage != null && provider.classes.isEmpty) {
@@ -120,6 +123,7 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
                     child: ErrorState(
                       message: provider.errorMessage!,
                       onRetry: refresh,
+                      icon: Icons.wifi_off_rounded,
                     ),
                   );
                 }
@@ -132,13 +136,21 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
                     ),
                   );
                 }
-                return RefreshIndicator(
-                  color: AppColors.primary,
+                return AppRefreshable(
                   onRefresh: refresh,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 32.h),
                     children: [
+                      if (provider.isLoadingClasses)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: 8.h),
+                          child: LinearProgressIndicator(
+                            minHeight: 2.h,
+                            color: AppColors.primary,
+                            backgroundColor: AppColors.borderOf(context),
+                          ),
+                        ),
                       AppPrimaryActionCard(
                         icon: Icons.fact_check_outlined,
                         title: l10n.translate('class_attendance'),

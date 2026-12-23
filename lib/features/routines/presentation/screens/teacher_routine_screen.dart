@@ -158,6 +158,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
         children: [
           CustomAppBar(
             title: localizations.translate('my_routine'),
+            subtitle: localizations.translate('routine_week_hint'),
             showBackButton: true,
           ),
           _buildHeader(context, localizations),
@@ -217,7 +218,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
       child: TabBar(
         controller: _tabController,
         isScrollable: true,
-        labelColor: AppColors.white,
+        labelColor: AppColors.onPrimary,
         unselectedLabelColor:
             Theme.of(context).textTheme.bodySmall?.color ??
             AppColors.textSecondary,
@@ -262,7 +263,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                     width: 6.w,
                     height: 6.w,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -279,12 +280,10 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
     final localizations = AppLocalizations.of(context)!;
     return Consumer<TeacherRoutineProvider>(
       builder: (context, provider, child) {
-        if (_waitingForInitialLoad ||
-            (provider.isLoading && provider.routines.isEmpty)) {
-          return Padding(
-            padding: EdgeInsets.all(16.w),
-            child: LoadingShimmer.list(itemCount: 5, itemHeight: 112),
-          );
+        if (provider.routines.isEmpty &&
+            (_waitingForInitialLoad || provider.isLoading) &&
+            provider.errorMessage == null) {
+          return LoadingShimmer.alignedList(itemCount: 5, itemHeight: 112);
         }
 
         if (provider.errorMessage != null && provider.routines.isEmpty) {
@@ -297,37 +296,53 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
           );
         }
 
-        return TabBarView(
-          controller: _tabController,
-          children: days.map((day) {
-            final dayMap = {
-              localizations.translate('sunday'): 'Sunday',
-              localizations.translate('monday'): 'Monday',
-              localizations.translate('tuesday'): 'Tuesday',
-              localizations.translate('wednesday'): 'Wednesday',
-              localizations.translate('thursday'): 'Thursday',
-              localizations.translate('saturday'): 'Saturday',
-            };
-            final englishDay = dayMap[day] ?? day;
-            final routines = provider.getRoutinesForDay(englishDay);
-            if (routines.isEmpty) {
-              return AppRefreshable(
-                onRefresh: () => provider.fetchRoutines(),
-                child: _buildEmptyState(day, context),
-              );
-            }
-            return RefreshIndicator(
-              onRefresh: () => provider.fetchRoutines(),
-              color: AppColors.primary,
-              child: ListView.builder(
-                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-                itemCount: routines.length,
-                itemBuilder: (context, index) {
-                  return _buildRoutineCard(routines[index], index, context);
-                },
+        return Column(
+          children: [
+            if (provider.isLoading)
+              LinearProgressIndicator(
+                minHeight: 2.h,
+                color: AppColors.primary,
+                backgroundColor: AppColors.borderOf(context),
               ),
-            );
-          }).toList(),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: days.map((day) {
+                  final dayMap = {
+                    localizations.translate('sunday'): 'Sunday',
+                    localizations.translate('monday'): 'Monday',
+                    localizations.translate('tuesday'): 'Tuesday',
+                    localizations.translate('wednesday'): 'Wednesday',
+                    localizations.translate('thursday'): 'Thursday',
+                    localizations.translate('saturday'): 'Saturday',
+                  };
+                  final englishDay = dayMap[day] ?? day;
+                  final routines = provider.getRoutinesForDay(englishDay);
+                  if (routines.isEmpty) {
+                    return AppRefreshable(
+                      onRefresh: () => provider.fetchRoutines(),
+                      child: _buildEmptyState(day, context),
+                    );
+                  }
+                  return AppRefreshable(
+                    onRefresh: () => provider.fetchRoutines(),
+                    child: ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+                      itemCount: routines.length,
+                      itemBuilder: (context, index) {
+                        return _buildRoutineCard(
+                          routines[index],
+                          index,
+                          context,
+                        );
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
         );
       },
     );
@@ -452,7 +467,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                               width: 6.w,
                               height: 6.w,
                               decoration: const BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -462,7 +477,7 @@ class _TeacherRoutineScreenState extends State<TeacherRoutineScreen>
                               style: TextStyle(
                                 fontSize: 11.sp,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: AppColors.onPrimary,
                                 letterSpacing: 0.3,
                               ),
                             ),

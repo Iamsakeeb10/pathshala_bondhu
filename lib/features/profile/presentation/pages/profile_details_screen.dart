@@ -8,6 +8,7 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -61,8 +62,8 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                 title: localizations.translate('personal_information'),
                 showBackButton: true, // show back button
                 actions: [
-                  IconAction(
-                    icon: Icons.edit_rounded,
+                  AppBarCircleButton(
+                    icon: Icons.edit_outlined,
                     onTap: () => context.push('/profile/details/edit'),
                     tooltip: localizations.translate('edit'),
                   ),
@@ -73,24 +74,31 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
           Expanded(
             child: Consumer<ProfileProvider>(
               builder: (context, provider, child) {
-                if (_waitingForInitialLoad || provider.isLoading) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),
+                if (provider.teacherProfile == null &&
+                    provider.parentProfile == null &&
+                    (_waitingForInitialLoad || provider.isLoading)) {
+                  return LoadingShimmer.alignedList(
+                    itemCount: 5,
+                    itemHeight: 72,
                   );
                 }
 
                 if (provider.errorMessage != null) {
-                  return ErrorState(
-                    message: provider.errorMessage!,
-                    onRetry: () {
-                      final auth = context.read<AuthProvider>();
-                      if (auth.isParent) {
-                        provider.fetchProfile(ProfileType.parent);
-                      } else if (auth.isTeacher) {
-                        provider.fetchProfile(ProfileType.teacher);
-                      }
-                    },
+                  Future<void> retry() async {
+                    final auth = context.read<AuthProvider>();
+                    if (auth.isParent) {
+                      await provider.fetchProfile(ProfileType.parent);
+                    } else if (auth.isTeacher) {
+                      await provider.fetchProfile(ProfileType.teacher);
+                    }
+                  }
+
+                  return AppRefreshable(
+                    onRefresh: retry,
+                    child: ErrorState(
+                      message: provider.errorMessage!,
+                      onRetry: retry,
+                    ),
                   );
                 }
 
@@ -102,11 +110,21 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   return _buildTeacherProfile(provider.teacherProfile!);
                 }
 
-                return EmptyState(
-                  icon: Icons.person_off_outlined,
-                  message: AppLocalizations.of(
-                    context,
-                  )!.translate('no_profile_data_found'),
+                return AppRefreshable(
+                  onRefresh: () async {
+                    final auth = context.read<AuthProvider>();
+                    if (auth.isParent) {
+                      await provider.fetchProfile(ProfileType.parent);
+                    } else if (auth.isTeacher) {
+                      await provider.fetchProfile(ProfileType.teacher);
+                    }
+                  },
+                  child: EmptyState(
+                    icon: Icons.person_off_outlined,
+                    message: AppLocalizations.of(
+                      context,
+                    )!.translate('no_profile_data_found'),
+                  ),
                 );
               },
             ),
@@ -318,7 +336,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                   ),
                   child: Icon(
                     Icons.badge_outlined,
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                     size: 18.sp,
                   ),
                 ),

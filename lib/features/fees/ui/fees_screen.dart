@@ -110,11 +110,10 @@ class _FeesScreenState extends State<FeesScreen> {
   Widget _content(FeesProvider provider, AppLocalizations l10n) {
     Future<void> refresh() => provider.fetchFees();
 
-    if (_waitingForInitialLoad || (provider.isLoading && !provider.hasData)) {
-      return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 4),
-      );
+    if (!provider.hasData &&
+        (_waitingForInitialLoad || provider.isLoading) &&
+        provider.errorMessage == null) {
+      return LoadingShimmer.alignedList(itemCount: 4);
     }
     if (provider.errorMessage != null && !provider.hasData) {
       return AppRefreshable(
@@ -167,22 +166,33 @@ class _FeesScreenState extends State<FeesScreen> {
     final currentYear = DateTime.now().year;
     final currentMonth = DateTime.now().month;
 
-    return RefreshIndicator(
-      color: AppColors.primary,
-      onRefresh: refresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-        children: children.map((child) {
-          var months = child.monthlyBreakdown;
-          if (provider.data!.academicYear == currentYear) {
-            months = months.take(currentMonth).toList();
-          } else if (provider.data!.academicYear > currentYear) {
-            months = [];
-          }
-          return _childFees(child, months, l10n);
-        }).toList(),
-      ),
+    return Column(
+      children: [
+        if (provider.isLoading)
+          LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        Expanded(
+          child: AppRefreshable(
+            onRefresh: refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+              children: children.map((child) {
+                var months = child.monthlyBreakdown;
+                if (provider.data!.academicYear == currentYear) {
+                  months = months.take(currentMonth).toList();
+                } else if (provider.data!.academicYear > currentYear) {
+                  months = [];
+                }
+                return _childFees(child, months, l10n);
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

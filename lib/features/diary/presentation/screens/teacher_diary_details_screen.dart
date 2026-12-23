@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -40,7 +41,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
   Future<void> _fetchDetails() async {
     setState(() {
       _isLoading = true;
-      _error = null;
+      if (_diary == null) _error = null;
     });
 
     final diary = await context.read<TeacherDiaryProvider>().getDiary(
@@ -96,6 +97,7 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
         children: [
           CustomAppBar(
             title: l10n.translate('diary_details'),
+            subtitle: _diary?.title,
             actions: [
               if (_diary != null)
                 PopupMenuButton<String>(
@@ -148,41 +150,60 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
 
   Widget _buildBody() {
     final l10n = AppLocalizations.of(context)!;
-    if (_isLoading) {
-      return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
-      );
+    if (_isLoading && _diary == null) {
+      return LoadingShimmer.alignedList(itemCount: 4, itemHeight: 96);
     }
 
-    if (_error != null) {
-      return ErrorState(message: _error!, onRetry: _fetchDetails);
+    if (_error != null && _diary == null) {
+      return AppRefreshable(
+        onRefresh: _fetchDetails,
+        child: ErrorState(message: _error!, onRetry: _fetchDetails),
+      );
     }
 
     if (_diary == null) {
-      return EmptyState(
-        icon: Icons.search_off_rounded,
-        message: l10n.translate('diary_not_found'),
-        subMessage: l10n.translate('diary_not_found_message'),
+      return AppRefreshable(
+        onRefresh: _fetchDetails,
+        child: EmptyState(
+          icon: Icons.search_off_rounded,
+          message: l10n.translate('diary_not_found'),
+          subMessage: l10n.translate('diary_not_found_message'),
+        ),
       );
     }
 
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeaderCard(),
-          SizedBox(height: 16.h),
-          _buildDescriptionCard(),
-          if ((_diary!.attachment ?? '').trim().isNotEmpty) ...[
-            SizedBox(height: 16.h),
-            _buildAttachmentCard(),
-          ],
-          SizedBox(height: 16.h),
-          _buildInfoCard(),
-        ],
-      ),
+    return Column(
+      children: [
+        if (_isLoading)
+          LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        Expanded(
+          child: AppRefreshable(
+            onRefresh: _fetchDetails,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.all(16.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildHeaderCard(),
+                  SizedBox(height: 16.h),
+                  _buildDescriptionCard(),
+                  if ((_diary!.attachment ?? '').trim().isNotEmpty) ...[
+                    SizedBox(height: 16.h),
+                    _buildAttachmentCard(),
+                  ],
+                  SizedBox(height: 16.h),
+                  _buildInfoCard(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 

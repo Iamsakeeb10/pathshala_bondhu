@@ -13,6 +13,7 @@ class ProfileProvider extends ChangeNotifier {
   TeacherUserWithDetails? _teacherProfile;
 
   bool _isLoading = false;
+  bool _isSaving = false;
   String? _errorMessage;
 
   ProfileProvider() : _authService = AuthService();
@@ -20,6 +21,7 @@ class ProfileProvider extends ChangeNotifier {
   ParentUser? get parentProfile => _parentProfile;
   TeacherUserWithDetails? get teacherProfile => _teacherProfile;
   bool get isLoading => _isLoading;
+  bool get isSaving => _isSaving;
   String? get errorMessage => _errorMessage;
 
   /// Fetch profile based on role
@@ -46,39 +48,39 @@ class ProfileProvider extends ChangeNotifier {
 
   /// Update parent profile
   Future<bool> updateParentProfile(Map<String, dynamic> data) async {
-    _isLoading = true;
+    _isSaving = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       await _authService.updateParentProfile(data);
-      // Refresh data
       await fetchProfile(ProfileType.parent);
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
-      _isLoading = false;
-      notifyListeners();
       return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
     }
   }
 
   /// Update teacher profile
   Future<bool> updateTeacherProfile(Map<String, dynamic> data) async {
-    _isLoading = true;
+    _isSaving = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
       await _authService.updateTeacherProfile(data);
-      // Refresh data
       await fetchProfile(ProfileType.teacher);
       return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
-      _isLoading = false;
-      notifyListeners();
       return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
     }
   }
 
@@ -93,6 +95,7 @@ class ProfileProvider extends ChangeNotifier {
     _teacherProfile = null;
     _errorMessage = null;
     _isLoading = false;
+    _isSaving = false;
     notifyListeners();
   }
 }

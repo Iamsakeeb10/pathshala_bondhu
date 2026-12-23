@@ -27,7 +27,6 @@ class ResultProvider with ChangeNotifier {
       _error = null;
     } catch (e) {
       _error = e.toString();
-      _resultResponse = null;
     } finally {
       _isLoading = false;
       notifyListeners();

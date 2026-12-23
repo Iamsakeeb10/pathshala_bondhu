@@ -8,7 +8,7 @@ import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/custom_appbar.dart';
 import '../../../shared/widgets/dashboard_widgets.dart';
-import '../../../shared/widgets/gradient_button.dart';
+import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../models/teacher_attendance_model.dart';
@@ -133,10 +133,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
           children: [
             CustomAppBar(title: localizations.translate('mark_attendance')),
             Expanded(
-              child: Padding(
-                padding: EdgeInsets.all(16.w),
-                child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
-              ),
+              child: LoadingShimmer.alignedList(itemCount: 4, itemHeight: 96),
             ),
           ],
         ),
@@ -752,37 +749,24 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
     // Determine button state based on attendance
     String buttonText;
     IconData buttonIcon;
-    Color buttonStartColor;
-    Color buttonEndColor;
 
     if (!isUpdate) {
-      // Case 1: No attendance marked - Show Check In
       buttonText = localizations.translate('check_in');
       buttonIcon = Icons.login_rounded;
-      buttonStartColor = AppColors.primary;
-      buttonEndColor = AppColors.primaryDark;
     } else if (_attendance?.checkInTime != null &&
         _attendance?.checkOutTime == null) {
-      // Case 2: Checked in but not checked out - Show Check Out
       buttonText = localizations.translate('check_out');
       buttonIcon = Icons.logout_rounded;
-      buttonStartColor = AppColors.primary;
-      buttonEndColor = AppColors.primaryDark;
     } else {
-      // Case 3: Update existing attendance
       buttonText = localizations.translate('update_attendance');
       buttonIcon = Icons.update_rounded;
-      buttonStartColor = AppColors.primary;
-      buttonEndColor = AppColors.primaryDark;
     }
 
-    return GradientButton(
+    return CustomButton(
       text: buttonText,
       icon: buttonIcon,
       onPressed: _submitAttendance,
       isLoading: _isSubmitting,
-      startColor: buttonStartColor,
-      endColor: buttonEndColor,
     );
   }
 

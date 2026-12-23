@@ -185,6 +185,259 @@ class AppMetricCard extends StatelessWidget {
   }
 }
 
+/// Admin-style metric card that grows with two-line labels.
+class AppHomeMetricCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? caption;
+  final String? badge;
+  final bool warning;
+  final VoidCallback? onTap;
+
+  const AppHomeMetricCard({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.caption,
+    this.badge,
+    this.warning = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconBg = warning
+        ? (isDark ? AppColors.borderDark : AppColors.warningContainer)
+        : (isDark ? AppColors.borderDark : AppColors.lightSage);
+    final iconColor = warning
+        ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
+        : AppColors.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Ink(
+          decoration: dashboardCardDecoration(context),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 112.h),
+            child: Padding(
+              padding: EdgeInsets.all(10.w),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 30.w,
+                        height: 30.w,
+                        decoration: BoxDecoration(
+                          color: iconBg,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: Icon(icon, size: 16.sp, color: iconColor),
+                      ),
+                      if (badge != null) ...[
+                        SizedBox(width: 4.w),
+                        Expanded(
+                          child: Text(
+                            badge!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: TextStyle(
+                              fontSize: 10.sp,
+                              fontWeight: FontWeight.w600,
+                              color: iconColor,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  SizedBox(height: 10.h),
+                  Text(
+                    value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 20.sp,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkOf(context),
+                      height: 1.1,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.mutedOf(context),
+                      height: 1.2,
+                    ),
+                  ),
+                  if (caption != null) ...[
+                    SizedBox(height: 1.h),
+                    Text(
+                      caption!,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        color: AppColors.mutedOf(context),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Two-column metric grid matching the admin home dashboard.
+class AppHomeMetricGrid extends StatelessWidget {
+  final List<Widget> cards;
+
+  const AppHomeMetricGrid({super.key, required this.cards});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < cards.length; i += 2) {
+      final hasSecond = i + 1 < cards.length;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: cards[i]),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: hasSecond ? cards[i + 1] : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < cards.length) rows.add(SizedBox(height: 10.h));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+  }
+}
+
+/// Admin-style shortcut tile whose label can use two lines.
+class AppShortcutTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const AppShortcutTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: Ink(
+          decoration: dashboardCardDecoration(context),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 84.h),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 11.w, vertical: 11.h),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38.w,
+                    height: 38.w,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? AppColors.borderDark
+                          : AppColors.lightSage,
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                    ),
+                    child: Icon(icon, size: 19.sp, color: AppColors.primary),
+                  ),
+                  SizedBox(width: 10.w),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkOf(context),
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Two-column shortcut grid matching the admin home shortcuts.
+class AppShortcutGrid extends StatelessWidget {
+  final List<AppShortcutTile> tiles;
+
+  const AppShortcutGrid({super.key, required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < tiles.length; i += 2) {
+      final hasSecond = i + 1 < tiles.length;
+      rows.add(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: tiles[i]),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: hasSecond ? tiles[i + 1] : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (i + 2 < tiles.length) rows.add(SizedBox(height: 12.h));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: rows,
+    );
+  }
+}
+
 /// Compact destination tile used on dashboards.
 class AppActionTile extends StatelessWidget {
   final IconData icon;

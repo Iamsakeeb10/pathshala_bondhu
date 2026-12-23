@@ -14,6 +14,7 @@ import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/custom_text_field.dart';
 import '../../../shared/widgets/dashboard_widgets.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../admin/models/admin_v1_models.dart';
 import '../../admin/presentation/widgets/admin_form_widgets.dart';
@@ -218,19 +219,30 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('qr_attendance')),
+          CustomAppBar(
+            title: l10n.translate('qr_attendance'),
+            subtitle: l10n.translate('qr_attendance_hint'),
+          ),
           Expanded(
             child: _loading && scans.isEmpty
-                ? Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5),
-                  )
+                ? LoadingShimmer.alignedList(itemCount: 5)
                 : _forbidden
-                ? EmptyState(
-                    icon: Icons.lock_outline,
-                    message: _error ?? l10n.translate('qr_not_available'),
-                    actionLabel: l10n.translate('retry'),
-                    onAction: _loadToday,
+                ? AppRefreshable(
+                    onRefresh: _loadToday,
+                    child: ErrorState(
+                      icon: Icons.lock_outline,
+                      message: _error ?? l10n.translate('qr_not_available'),
+                      onRetry: _loadToday,
+                    ),
+                  )
+                : _error != null && _today == null
+                ? AppRefreshable(
+                    onRefresh: _loadToday,
+                    child: ErrorState(
+                      message: localizeAdminError(context, _error),
+                      onRetry: _loadToday,
+                      icon: Icons.wifi_off_rounded,
+                    ),
                   )
                 : AppRefreshable(
                     onRefresh: _loadToday,

@@ -5,36 +5,40 @@ import '../data/services/teacher_attendance_service.dart';
 class TeacherAttendanceProvider extends ChangeNotifier {
   final TeacherAttendanceService _service;
 
-  // State
-  bool _isLoading = false;
+  bool _isLoadingClasses = false;
+  bool _isLoadingSheet = false;
+  bool _sheetInitialized = false;
   String? _errorMessage;
+  String? _sheetErrorMessage;
+  String? _historyErrorMessage;
 
-  // Selection Data
   List<TeacherClass> _classes = [];
   List<TeacherAcademicSession> _sessions = [];
 
-  // Current Selection
   TeacherClass? _selectedClass;
   TeacherAcademicSession? _selectedSession;
 
-  // Mark Attendance State
   List<TeacherStudent> _students = [];
-  Map<int, String> _attendanceMap =
-      {}; // studentId (int ID) -> status ('present'/'absent')
-  Map<int, String> _remarksMap = {}; // studentId (int ID) -> remarks (optional)
+  Map<int, String> _attendanceMap = {};
+  Map<int, String> _remarksMap = {};
   bool _isSubmitting = false;
   bool _isAlreadySubmitted = false;
 
-  // History State
   List<AttendanceHistoryRecord> _historyRecords = [];
   DateTime _selectedHistoryDate = DateTime.now();
   bool _isLoadingHistory = false;
+  bool _historyInitialized = false;
 
   TeacherAttendanceProvider() : _service = TeacherAttendanceService();
 
-  // Getters
-  bool get isLoading => _isLoading;
+  /// Classes/sessions loading. Kept as [isLoading] for existing class-tab call sites.
+  bool get isLoading => _isLoadingClasses;
+  bool get isLoadingClasses => _isLoadingClasses;
+  bool get isLoadingSheet => _isLoadingSheet;
+  bool get isSheetInitialized => _sheetInitialized;
   String? get errorMessage => _errorMessage;
+  String? get sheetErrorMessage => _sheetErrorMessage ?? _errorMessage;
+  String? get historyErrorMessage => _historyErrorMessage;
   List<TeacherClass> get classes => _classes;
   List<TeacherAcademicSession> get sessions => _sessions;
   TeacherClass? get selectedClass => _selectedClass;
@@ -48,11 +52,14 @@ class TeacherAttendanceProvider extends ChangeNotifier {
   List<AttendanceHistoryRecord> get historyRecords => _historyRecords;
   DateTime get selectedHistoryDate => _selectedHistoryDate;
   bool get isLoadingHistory => _isLoadingHistory;
+  bool get isHistoryInitialized => _historyInitialized;
   bool get isAlreadySubmitted => _isAlreadySubmitted;
 
   /// Fetch initial data (classes and sessions)
-  Future<void> fetchInitialData() async {
-    _isLoading = true;
+  Future<void> fetchInitialData({bool force = false}) async {
+    if (!force && _classes.isNotEmpty && _sessions.isNotEmpty) return;
+
+    _isLoadingClasses = true;
     _errorMessage = null;
     notifyListeners();
 
@@ -65,18 +72,17 @@ class TeacherAttendanceProvider extends ChangeNotifier {
       _classes = results[0] as List<TeacherClass>;
       _sessions = results[1] as List<TeacherAcademicSession>;
 
-      // Auto-select current session if available
       try {
         _selectedSession = _sessions.firstWhere((s) => s.isCurrent == '1');
       } catch (_) {
         if (_sessions.isNotEmpty) _selectedSession = _sessions.first;
       }
 
-      _isLoading = false;
+      _isLoadingClasses = false;
       notifyListeners();
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
-      _isLoading = false;
+      _isLoadingClasses = false;
       notifyListeners();
     }
   }
@@ -93,19 +99,17 @@ class TeacherAttendanceProvider extends ChangeNotifier {
 
   /// Initialize attendance screen data
   Future<void> initializeAttendanceScreen(int classId, int sessionId) async {
-    // We already have the IDs passed from navigation, but we might want to ensure
-    // we have the full objects or just fetch the students directly.
-    // For this implementation, we'll fetch students using the IDs.
-
-    _isLoading = true;
-    _errorMessage = null;
-    _attendanceMap.clear();
-    _remarksMap.clear();
+    _isLoadingSheet = true;
+    _sheetInitialized = false;
+    _sheetErrorMessage = null;
+    if (_students.isEmpty) {
+      _attendanceMap.clear();
+      _remarksMap.clear();
+    }
     _isAlreadySubmitted = false;
     notifyListeners();
 
     try {
-      // Set selected class and session from IDs
       try {
         _selectedClass = _classes.firstWhere((c) => c.id == classId);
       } catch (_) {
@@ -118,7 +122,6 @@ class TeacherAttendanceProvider extends ChangeNotifier {
         if (_sessions.isNotEmpty) _selectedSession = _sessions.first;
       }
 
-      // Check if attendance already exists for today
       final today = DateTime.now();
       final todayStr = today.toIso8601String().split('T')[0];
 
@@ -138,6 +141,8 @@ class TeacherAttendanceProvider extends ChangeNotifier {
         academicSessionId: sessionId,
       );
 
+      _attendanceMap.clear();
+      _remarksMap.clear();
       final existingByStudent = <int, AttendanceHistoryRecord>{
         for (final record in existingRecords) record.student.id: record,
       };
@@ -147,29 +152,27 @@ class TeacherAttendanceProvider extends ChangeNotifier {
         final remarks = existing?.remarks?.trim() ?? '';
         if (remarks.isNotEmpty) _remarksMap[student.id] = remarks;
       }
-      // A saved sheet can always be opened again and corrected by saving it.
       _isAlreadySubmitted = false;
 
-      _isLoading = false;
+      _isLoadingSheet = false;
+      _sheetInitialized = true;
       notifyListeners();
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
-      _isLoading = false;
+      _sheetErrorMessage = e.toString().replaceAll('Exception: ', '');
+      _isLoadingSheet = false;
+      _sheetInitialized = true;
       notifyListeners();
     }
   }
 
-  /// Mark single student
   void markStudent(int studentId, String status) {
     _attendanceMap[studentId] = status;
-    // Clear remarks if student is marked as present
     if (status == 'present') {
       _remarksMap.remove(studentId);
     }
     notifyListeners();
   }
 
-  /// Set remarks for a student
   void setRemarks(int studentId, String? remarks) {
     if (remarks != null && remarks.trim().isNotEmpty) {
       _remarksMap[studentId] = remarks.trim();
@@ -179,20 +182,20 @@ class TeacherAttendanceProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Get remarks for a student
   String? getRemarks(int studentId) {
     return _remarksMap[studentId];
   }
 
-  /// Mark all students
   void markAll(String status) {
     for (var student in _students) {
       _attendanceMap[student.id] = status;
     }
+    if (status == 'present') {
+      _remarksMap.clear();
+    }
     notifyListeners();
   }
 
-  /// Submit attendance
   Future<bool> submitAttendance(String date) async {
     if (_selectedClass == null || _selectedSession == null) return false;
 
@@ -217,25 +220,29 @@ class TeacherAttendanceProvider extends ChangeNotifier {
 
       await _service.submitAttendance(payload);
 
-      // Keep the sheet editable so a saved day can be corrected by saving again.
       _isAlreadySubmitted = false;
       _isSubmitting = false;
       notifyListeners();
       return true;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _sheetErrorMessage = e.toString().replaceAll('Exception: ', '');
       _isSubmitting = false;
       notifyListeners();
       return false;
     }
   }
 
-  /// Fetch history
   Future<void> fetchHistory(DateTime date) async {
-    if (_selectedClass == null || _selectedSession == null) return;
+    if (_selectedClass == null || _selectedSession == null) {
+      _isLoadingHistory = false;
+      _historyInitialized = true;
+      notifyListeners();
+      return;
+    }
 
     _selectedHistoryDate = date;
     _isLoadingHistory = true;
+    _historyErrorMessage = null;
     notifyListeners();
 
     try {
@@ -247,20 +254,23 @@ class TeacherAttendanceProvider extends ChangeNotifier {
       );
 
       _isLoadingHistory = false;
+      _historyInitialized = true;
       notifyListeners();
     } catch (e) {
-      // Don't set main error message for history tab failures, maybe distinct error?
-      // For now just log or allow UI to show error based on empty + loading state
-      print("History fetch error: $e");
+      _historyErrorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoadingHistory = false;
+      _historyInitialized = true;
       notifyListeners();
     }
   }
 
-  /// Reset provider state (call on logout)
   void reset() {
-    _isLoading = false;
+    _isLoadingClasses = false;
+    _isLoadingSheet = false;
+    _sheetInitialized = false;
     _errorMessage = null;
+    _sheetErrorMessage = null;
+    _historyErrorMessage = null;
     _classes = [];
     _sessions = [];
     _selectedClass = null;
@@ -273,6 +283,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
     _historyRecords = [];
     _selectedHistoryDate = DateTime.now();
     _isLoadingHistory = false;
+    _historyInitialized = false;
     notifyListeners();
   }
 }

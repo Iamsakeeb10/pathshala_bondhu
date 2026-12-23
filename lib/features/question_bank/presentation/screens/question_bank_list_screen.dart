@@ -10,8 +10,10 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/widgets/app_circular_fab.dart';
+import '../../../../shared/widgets/app_collapsible_search.dart';
+import '../../../../shared/widgets/app_filter_button.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
-import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
@@ -32,15 +34,13 @@ class QuestionBankListScreen extends StatefulWidget {
   State<QuestionBankListScreen> createState() => _QuestionBankListScreenState();
 }
 
-class _QuestionBankListScreenState extends State<QuestionBankListScreen>
-    with SingleTickerProviderStateMixin {
+class _QuestionBankListScreenState extends State<QuestionBankListScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   Timer? _searchDebounce;
   bool _isSearchExpanded = false;
   bool _waitingForInitialLoad = true;
-  late AnimationController _searchAnimationController;
 
   bool get _isBangla {
     final locale = Localizations.localeOf(context);
@@ -53,10 +53,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
-    _searchAnimationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         await _checkAuthAndLoadData();
@@ -72,7 +68,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     _searchController.dispose();
     _searchFocusNode.dispose();
     _searchDebounce?.cancel();
-    _searchAnimationController.dispose();
     super.dispose();
   }
 
@@ -120,13 +115,10 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
       _isSearchExpanded = !_isSearchExpanded;
 
       if (_isSearchExpanded) {
-        _searchAnimationController.forward();
-        // Request focus after animation starts
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _searchFocusNode.requestFocus();
         });
       } else {
-        _searchAnimationController.reverse();
         _searchController.clear();
         context.read<QuestionBankListProvider>().updateSearchQuery('');
         _searchFocusNode.unfocus();
@@ -203,8 +195,6 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Consumer<QuestionBankListProvider>(
       builder: (context, provider, child) {
         final hasQuestions = provider.questions.isNotEmpty;
@@ -219,7 +209,11 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
             ],
           ),
           floatingActionButton: hasQuestions
-              ? _buildFloatingActionButton()
+              ? AppCircularFab(
+                  key: const ValueKey('teacher_question_bank_add_button'),
+                  tooltip: _t('qb_create'),
+                  onPressed: () => context.push('/question-bank/create'),
+                )
               : null,
         );
       },
@@ -228,11 +222,11 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
 
   Widget _buildBody(QuestionBankListProvider provider) {
     // Show loading state before any load attempt
-    if (_waitingForInitialLoad || !provider.hasAttemptedLoad) {
-      return _buildLoadingState();
-    }
-
-    if (provider.isLoading && provider.questions.isEmpty) {
+    if (provider.questions.isEmpty &&
+        (_waitingForInitialLoad ||
+            !provider.hasAttemptedLoad ||
+            provider.isLoading) &&
+        provider.errorMessage == null) {
       return _buildLoadingState();
     }
 
@@ -253,106 +247,42 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
     return _buildQuestionList(provider);
   }
 
-  Widget _buildFloatingActionButton() {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: const [],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: () => context.push('/question-bank/create'),
-          borderRadius: BorderRadius.circular(16.r),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.add, color: Colors.white, size: 24.sp),
-                SizedBox(width: 8.w),
-                Text(
-                  _t('qb_create'),
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildSearchBar() {
-    return SizeTransition(
-      sizeFactor: CurvedAnimation(
-        parent: _searchAnimationController,
-        curve: Curves.easeInOut,
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 8.h),
-        child: AppSearchField(
-          controller: _searchController,
-          hintText: _t('qb_search'),
-          onChanged: _onSearchChanged,
-          onClear: () {
-            context.read<QuestionBankListProvider>().updateSearchQuery('');
-            _searchFocusNode.unfocus();
-          },
-        ),
-      ),
+    return AppCollapsibleSearch(
+      visible: _isSearchExpanded,
+      controller: _searchController,
+      focusNode: _searchFocusNode,
+      hintText: _t('qb_search'),
+      onChanged: _onSearchChanged,
     );
   }
 
   Widget _buildCustomAppBar() {
     final listProvider = context.watch<QuestionBankListProvider>();
+    final l10n = AppLocalizations.of(context)!;
 
     return CustomAppBar(
       title: _t('qb_title'),
+      subtitle: l10n.translate('browse_questions'),
       actions: [
-        IconAction(
-          icon: _isSearchExpanded ? Icons.close : Icons.search,
+        AppBarCircleButton(
+          key: const ValueKey('teacher_question_bank_search_button'),
+          icon: _isSearchExpanded ? Icons.close_rounded : Icons.search_rounded,
+          tooltip: l10n.translate('admin_search'),
           onTap: _toggleSearch,
         ),
-        SizedBox(width: 8.w),
-        Stack(
-          clipBehavior: Clip.none,
-          children: [
-            IconAction(icon: Icons.filter_list, onTap: _showFilters),
-            if (listProvider.hasActiveFilters)
-              Positioned(
-                right: 2.w,
-                top: 2.h,
-                child: Container(
-                  width: 10.w,
-                  height: 10.w,
-                  decoration: BoxDecoration(
-                    color: AppColors.error,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.surfaceOf(context),
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-          ],
+        AppFilterButton(
+          key: const ValueKey('teacher_question_bank_filter_button'),
+          tooltip: l10n.translate('admin_filters'),
+          active: listProvider.hasActiveFilters,
+          onTap: _showFilters,
         ),
       ],
     );
   }
 
   Widget _buildLoadingState() {
-    return Padding(
-      padding: EdgeInsets.all(16.w),
-      child: LoadingShimmer.list(itemCount: 5, itemHeight: 120),
-    );
+    return LoadingShimmer.alignedList(itemCount: 5, itemHeight: 120);
   }
 
   Widget _buildErrorState(String error) {
@@ -387,35 +317,52 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen>
   }
 
   Widget _buildQuestionList(QuestionBankListProvider provider) {
-    return RefreshIndicator(
-      onRefresh: _refresh,
-      color: AppColors.primary,
-      child: ListView.builder(
-        controller: _scrollController,
-        padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 96.h),
-        itemCount: provider.questions.length + (provider.isMoreLoading ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index == provider.questions.length) {
-            return Padding(
-              padding: EdgeInsets.symmetric(vertical: 16.h),
-              child: const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              ),
-            );
-          }
+    return Column(
+      children: [
+        if (provider.isLoading)
+          LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        Expanded(
+          child: AppRefreshable(
+            onRefresh: _refresh,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              controller: _scrollController,
+              padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 96.h),
+              itemCount:
+                  provider.questions.length + (provider.isMoreLoading ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == provider.questions.length) {
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16.h),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  );
+                }
 
-          final question = provider.questions[index];
-          return Padding(
-            padding: EdgeInsets.only(bottom: 12.h),
-            child: QuestionCard(
-              question: question,
-              onTap: () => context.push('/question-bank/detail/${question.id}'),
-              onEdit: () => context.push('/question-bank/edit/${question.id}'),
-              onDelete: () => _deleteQuestion(question),
+                final question = provider.questions[index];
+                return Padding(
+                  padding: EdgeInsets.only(bottom: 12.h),
+                  child: QuestionCard(
+                    question: question,
+                    onTap: () =>
+                        context.push('/question-bank/detail/${question.id}'),
+                    onEdit: () =>
+                        context.push('/question-bank/edit/${question.id}'),
+                    onDelete: () => _deleteQuestion(question),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
+          ),
+        ),
+      ],
     );
   }
 }

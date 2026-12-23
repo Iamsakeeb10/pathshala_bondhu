@@ -226,7 +226,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
       style: TextStyle(
         fontSize: 24.sp,
         fontWeight: FontWeight.w700,
-        color: isDark ? Colors.white : AppColors.textPrimary,
+        color: AppColors.inkOf(context),
       ),
       textAlign: TextAlign.center,
     );

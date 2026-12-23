@@ -7,8 +7,9 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
-import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../../../shared/widgets/school_logo.dart';
 import '../../../teachers/provider/teachers_provider.dart';
@@ -149,26 +150,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           Expanded(
             child: Consumer<ProfileProvider>(
               builder: (context, provider, child) {
-                if (provider.isLoading) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const CircularProgressIndicator(
-                          color: AppColors.primary,
-                          strokeWidth: 3,
-                        ),
-                        SizedBox(height: 16.h),
-                        Text(
-                          l10n.translate('saving_changes'),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: AppColors.mutedOf(context),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
+                if (provider.isLoading &&
+                    provider.teacherProfile == null &&
+                    provider.parentProfile == null) {
+                  return LoadingShimmer.alignedList(
+                    itemCount: 5,
+                    itemHeight: 56,
                   );
                 }
 
@@ -189,9 +176,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         if (auth.isParent) ..._buildParentFields(l10n),
                         if (auth.isTeacher) ..._buildTeacherFields(l10n),
                         SizedBox(height: 16.h),
-                        GradientButton(
+                        CustomButton(
                           text: l10n.translate('save_changes'),
                           icon: Icons.check_circle_outline_rounded,
+                          isLoading: provider.isSaving,
                           onPressed: _saveProfile,
                         ),
                         SizedBox(height: 24.h),

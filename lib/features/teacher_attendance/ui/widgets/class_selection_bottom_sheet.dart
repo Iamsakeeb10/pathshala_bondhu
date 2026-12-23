@@ -5,8 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_surface_dropdown.dart';
+import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/error_state.dart';
-import '../../../../shared/widgets/gradient_button.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../data/models/teacher_attendance_models.dart';
 import '../../provider/teacher_attendance_provider.dart';
@@ -42,7 +42,10 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TeacherAttendanceProvider>().fetchInitialData();
+      final provider = context.read<TeacherAttendanceProvider>();
+      if (provider.classes.isEmpty || provider.sessions.isEmpty) {
+        provider.fetchInitialData();
+      }
     });
   }
 
@@ -53,8 +56,8 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
       decoration: BoxDecoration(
         color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(16.r),
-          topRight: Radius.circular(16.r),
+          topLeft: Radius.circular(24.r),
+          topRight: Radius.circular(24.r),
         ),
       ),
       padding: EdgeInsets.only(
@@ -62,19 +65,16 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
       ),
       child: Consumer<TeacherAttendanceProvider>(
         builder: (context, provider, child) {
-          if (provider.isLoading) {
-            return Padding(
-              padding: EdgeInsets.all(20.w),
-              child: LoadingShimmer.list(itemCount: 3, itemHeight: 48),
-            );
+          if (provider.isLoadingClasses && provider.classes.isEmpty) {
+            return LoadingShimmer.alignedList(itemCount: 3, itemHeight: 48);
           }
 
-          if (provider.errorMessage != null) {
+          if (provider.errorMessage != null && provider.classes.isEmpty) {
             return Padding(
               padding: EdgeInsets.all(20.w),
               child: ErrorState(
                 message: provider.errorMessage!,
-                onRetry: provider.fetchInitialData,
+                onRetry: () => provider.fetchInitialData(force: true),
               ),
             );
           }
@@ -163,19 +163,19 @@ class _ClassSelectionBottomSheetState extends State<ClassSelectionBottomSheet> {
                       },
                     ),
                     SizedBox(height: 24.h),
-                    GradientButton(
+                    CustomButton(
                       text: l10n.translate('continue_label'),
-                      onPressed:
-                          (provider.selectedClass != null &&
-                              provider.selectedSession != null)
-                          ? () {
-                              widget.onConfirmed(
-                                provider.selectedClass!,
-                                provider.selectedSession!,
-                              );
-                              Navigator.pop(context);
-                            }
-                          : null,
+                      onPressed: () {
+                        if (provider.selectedClass == null ||
+                            provider.selectedSession == null) {
+                          return;
+                        }
+                        widget.onConfirmed(
+                          provider.selectedClass!,
+                          provider.selectedSession!,
+                        );
+                        Navigator.pop(context);
+                      },
                     ),
                     SizedBox(height: 12.h),
                   ],

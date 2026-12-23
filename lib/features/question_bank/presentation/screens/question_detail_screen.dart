@@ -9,6 +9,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -122,7 +123,6 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
                         });
                       },
                     ),
-                    SizedBox(width: 8.w),
                     _buildMoreMenu(isDark, isBangla),
                   ]
                 : null,
@@ -191,21 +191,24 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
   }
 
   Widget _buildBody(bool isDark, bool isBangla) {
-    if (_isLoading) {
-      return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
-      );
+    if (_isLoading && _question == null) {
+      return LoadingShimmer.alignedList(itemCount: 4, itemHeight: 96);
     }
 
     if (_error != null) {
-      return ErrorState(message: _error!, onRetry: _loadQuestion);
+      return AppRefreshable(
+        onRefresh: _loadQuestion,
+        child: ErrorState(message: _error!, onRetry: _loadQuestion),
+      );
     }
 
     if (_question == null) {
-      return EmptyState(
-        icon: Icons.quiz_outlined,
-        message: isBangla ? 'প্রশ্ন পাওয়া যায়নি' : 'Question not found',
+      return AppRefreshable(
+        onRefresh: _loadQuestion,
+        child: EmptyState(
+          icon: Icons.quiz_outlined,
+          message: isBangla ? 'প্রশ্ন পাওয়া যায়নি' : 'Question not found',
+        ),
       );
     }
 

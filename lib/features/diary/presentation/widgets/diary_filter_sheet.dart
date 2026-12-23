@@ -42,13 +42,6 @@ class _DiaryFilterSheetState extends State<DiaryFilterSheet> {
     _toDate = widget.initial.toDate;
   }
 
-  bool get _hasFilters =>
-      _classId != null ||
-      _sessionId != null ||
-      (_status ?? '').isNotEmpty ||
-      _fromDate != null ||
-      _toDate != null;
-
   void _apply() {
     Navigator.of(context).pop(
       TeacherDiaryFilter(
@@ -225,16 +218,19 @@ class _DiaryFilterSheetState extends State<DiaryFilterSheet> {
                 ],
               ),
               SizedBox(height: 22.h),
-              if (_hasFilters || widget.initial.isActive) ...[
-                CustomButton(
-                  text: l10n.translate('admin_clear_filters'),
-                  isOutlined: true,
-                  height: 48.h,
-                  onPressed: () =>
-                      Navigator.of(context).pop(const TeacherDiaryFilter()),
-                ),
-                SizedBox(height: 10.h),
-              ],
+              CustomButton(
+                text: l10n.translate('admin_clear_filters'),
+                isOutlined: true,
+                height: 48.h,
+                onPressed: () => setState(() {
+                  _classId = null;
+                  _sessionId = null;
+                  _status = null;
+                  _fromDate = null;
+                  _toDate = null;
+                }),
+              ),
+              SizedBox(height: 10.h),
               CustomButton(
                 text: l10n.translate('admin_apply_filters'),
                 height: 48.h,

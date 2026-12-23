@@ -11,7 +11,9 @@ import '../../../shared/widgets/app_refreshable.dart';
 import '../../../shared/widgets/custom_appbar.dart';
 import '../../../shared/widgets/custom_button.dart';
 import '../../../shared/widgets/custom_text_field.dart';
+import '../../../shared/widgets/app_circular_fab.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
 import '../../admin/presentation/widgets/admin_form_widgets.dart';
 import '../../admin/utils/admin_error_utils.dart';
@@ -139,31 +141,37 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       floatingActionButton: _forbidden
           ? null
-          : FloatingActionButton.extended(
-              heroTag: null,
+          : AppCircularFab(
+              key: const ValueKey('teacher_leave_add_button'),
+              tooltip: l10n.translate('apply_leave'),
               onPressed: _openApplySheet,
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              icon: const Icon(Icons.add),
-              label: Text(l10n.translate('apply_leave')),
             ),
       body: Column(
         children: [
           CustomAppBar(
             title: l10n.translate(_isChild ? 'child_leave' : 'my_leave'),
+            subtitle: l10n.translate('leave_apply_hint'),
           ),
           Expanded(
             child: _loading && leaves.isEmpty && types.isEmpty
-                ? Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5),
-                  )
+                ? LoadingShimmer.alignedList(itemCount: 5)
                 : _forbidden
-                ? EmptyState(
-                    icon: Icons.lock_outline,
-                    message: _error ?? l10n.translate('leave_not_available'),
-                    actionLabel: l10n.translate('retry'),
-                    onAction: _load,
+                ? AppRefreshable(
+                    onRefresh: _load,
+                    child: ErrorState(
+                      icon: Icons.lock_outline,
+                      message: _error ?? l10n.translate('leave_not_available'),
+                      onRetry: _load,
+                    ),
+                  )
+                : _error != null && leaves.isEmpty && types.isEmpty
+                ? AppRefreshable(
+                    onRefresh: _load,
+                    child: ErrorState(
+                      message: localizeAdminError(context, _error),
+                      onRetry: _load,
+                      icon: Icons.wifi_off_rounded,
+                    ),
                   )
                 : AppRefreshable(
                     onRefresh: _load,
@@ -181,6 +189,15 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
                                   fontSize: 13.sp,
                                   color: AppColors.error,
                                 ),
+                              ),
+                            ),
+                          if (_loading)
+                            Padding(
+                              padding: EdgeInsets.only(bottom: 8.h),
+                              child: LinearProgressIndicator(
+                                minHeight: 2.h,
+                                color: AppColors.primary,
+                                backgroundColor: AppColors.borderOf(context),
                               ),
                             ),
                           if (!_isChild && types.isNotEmpty) ...[

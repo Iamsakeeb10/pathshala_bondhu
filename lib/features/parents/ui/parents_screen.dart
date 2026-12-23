@@ -6,8 +6,8 @@ import '../../../../core/constants/app_features.dart';
 import '../../../../core/network/token_storage.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_collapsible_search.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
-import '../../../../shared/widgets/app_search_field.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
@@ -27,6 +27,8 @@ class ParentsScreen extends StatefulWidget {
 
 class _ParentsScreenState extends State<ParentsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  bool _showSearch = false;
   int? _currentUserId;
   bool _waitingForInitialLoad = true;
 
@@ -49,7 +51,22 @@ class _ParentsScreenState extends State<ParentsScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _toggleSearch(ParentsProvider provider) {
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      _searchController.clear();
+      provider.clearSearch();
+      _searchFocus.unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
   }
 
   Future<void> _loadCurrentUserId() async {
@@ -88,6 +105,16 @@ class _ParentsScreenState extends State<ParentsScreen> {
                 title: localizations.translate('parents_directory'),
                 subtitle: _schoolNameOf(provider.parents),
                 showBackButton: true,
+                actions: [
+                  AppBarCircleButton(
+                    key: const ValueKey('parents_search_button'),
+                    icon: _showSearch
+                        ? Icons.close_rounded
+                        : Icons.search_rounded,
+                    tooltip: localizations.translate('admin_search'),
+                    onTap: () => _toggleSearch(provider),
+                  ),
+                ],
               );
             },
           ),
@@ -96,9 +123,9 @@ class _ParentsScreenState extends State<ParentsScreen> {
               builder: (context, provider, child) {
                 if ((_waitingForInitialLoad && provider.parents.isEmpty) ||
                     (provider.isLoading && provider.parents.isEmpty)) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),
+                  return LoadingShimmer.alignedList(
+                    itemCount: 5,
+                    itemHeight: 72,
                   );
                 }
 
@@ -114,15 +141,19 @@ class _ParentsScreenState extends State<ParentsScreen> {
 
                 return Column(
                   children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-                      child: AppSearchField(
-                        controller: _searchController,
-                        hintText: localizations.translate('search_parent'),
-                        isBusy: provider.isSearching,
-                        onChanged: provider.searchParents,
-                        onClear: provider.clearSearch,
+                    if (provider.isLoading)
+                      LinearProgressIndicator(
+                        minHeight: 2.h,
+                        color: AppColors.primary,
+                        backgroundColor: AppColors.borderOf(context),
                       ),
+                    AppCollapsibleSearch(
+                      visible: _showSearch,
+                      controller: _searchController,
+                      focusNode: _searchFocus,
+                      hintText: localizations.translate('search_parent'),
+                      isBusy: provider.isSearching,
+                      onChanged: provider.searchParents,
                     ),
                     Expanded(
                       child: provider.isEmpty
@@ -158,10 +189,9 @@ class _ParentsScreenState extends State<ParentsScreen> {
                                     : null,
                               ),
                             )
-                          : RefreshIndicator(
+                          : AppRefreshable(
                               onRefresh: () =>
                                   provider.fetchParents(refresh: true),
-                              color: AppColors.primary,
                               child: _buildParentsList(provider),
                             ),
                     ),
@@ -200,7 +230,7 @@ class _ParentsScreenState extends State<ParentsScreen> {
               boxShadow: [
                 if (Theme.of(context).brightness != Brightness.dark)
                   BoxShadow(
-                    color: const Color(0xFF054825).withValues(alpha: 0.04),
+                    color: AppColors.darkGreen.withValues(alpha: 0.04),
                     blurRadius: 3,
                     offset: const Offset(0, 1),
                   ),
@@ -391,7 +421,7 @@ class _ParentDetailsDialog extends StatelessWidget {
             boxShadow: [
               if (!isDark)
                 BoxShadow(
-                  color: const Color(0xFF054825).withValues(alpha: 0.08),
+                  color: AppColors.darkGreen.withValues(alpha: 0.08),
                   blurRadius: 16,
                   offset: const Offset(0, 8),
                 ),

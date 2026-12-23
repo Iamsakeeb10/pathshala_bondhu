@@ -76,12 +76,10 @@ class _ResultScreenState extends State<ResultScreen> {
     final localizations = AppLocalizations.of(context)!;
     Future<void> refresh() => provider.fetchResults();
 
-    if (_waitingForInitialLoad ||
-        (provider.isLoading && provider.resultResponse == null)) {
-      return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: LoadingShimmer.list(itemCount: 3),
-      );
+    if (provider.resultResponse == null &&
+        (_waitingForInitialLoad || provider.isLoading) &&
+        provider.error == null) {
+      return LoadingShimmer.alignedList(itemCount: 3);
     }
 
     if (provider.error != null && provider.resultResponse == null) {
@@ -105,7 +103,17 @@ class _ResultScreenState extends State<ResultScreen> {
       );
     }
 
-    return _buildResultsList(provider.resultResponse!, context);
+    return Column(
+      children: [
+        if (provider.isLoading)
+          LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        Expanded(child: _buildResultsList(provider.resultResponse!, context)),
+      ],
+    );
   }
 
   Widget _buildResultsList(ResultResponse data, BuildContext context) {
@@ -130,11 +138,8 @@ class _ResultScreenState extends State<ResultScreen> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: () async {
-        await context.read<ResultProvider>().fetchResults();
-      },
-      color: AppColors.primary,
+    return AppRefreshable(
+      onRefresh: () => context.read<ResultProvider>().fetchResults(),
       child: ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),

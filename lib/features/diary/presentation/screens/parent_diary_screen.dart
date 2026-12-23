@@ -96,12 +96,14 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
                     selectedId != null &&
                     selectedId.isNotEmpty &&
                     selectedId != _syncedStudentId;
-                if (_waitingForInitialLoad ||
-                    childChanged ||
-                    (provider.isLoading && provider.diaryResponse == null)) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 4, itemHeight: 96),
+                if (provider.diaryResponse == null &&
+                    (_waitingForInitialLoad ||
+                        childChanged ||
+                        provider.isLoading) &&
+                    provider.errorMessage == null) {
+                  return LoadingShimmer.alignedList(
+                    itemCount: 4,
+                    itemHeight: 96,
                   );
                 }
                 if (provider.errorMessage != null &&
@@ -125,17 +127,28 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
                     ),
                   );
                 }
-                return RefreshIndicator(
-                  color: AppColors.primary,
-                  onRefresh: refresh,
-                  child: ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-                    itemCount: diaries.length,
-                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                    itemBuilder: (context, index) =>
-                        _diaryCard(diaries[index], l10n),
-                  ),
+                return Column(
+                  children: [
+                    if (provider.isLoading)
+                      LinearProgressIndicator(
+                        minHeight: 2.h,
+                        color: AppColors.primary,
+                        backgroundColor: AppColors.borderOf(context),
+                      ),
+                    Expanded(
+                      child: AppRefreshable(
+                        onRefresh: refresh,
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+                          itemCount: diaries.length,
+                          separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                          itemBuilder: (context, index) =>
+                              _diaryCard(diaries[index], l10n),
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),

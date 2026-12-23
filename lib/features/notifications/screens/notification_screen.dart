@@ -198,12 +198,19 @@ class _NotificationScreenState extends State<NotificationScreen> {
           children: [
             CustomAppBar(
               title: localizations.translate('notices'),
+              subtitle: widget.asTab
+                  ? localizations.translate('notices_tab_subtitle')
+                  : null,
               showBackButton: !widget.asTab,
               actions: [
                 Consumer<NotificationProvider>(
                   builder: (context, provider, child) {
                     if (provider.notifications.any((n) => !n.isRead)) {
-                      return MarkAllReadAction(onTap: _markAllAsRead);
+                      return AppBarCircleButton(
+                        icon: Icons.done_all_rounded,
+                        tooltip: localizations.translate('mark_all_read'),
+                        onTap: _markAllAsRead,
+                      );
                     }
                     return const SizedBox.shrink();
                   },
@@ -214,8 +221,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
             Expanded(
               child: Consumer<NotificationProvider>(
                 builder: (context, provider, child) {
-                  if (_waitingForInitialLoad ||
-                      (provider.isLoading && provider.notifications.isEmpty)) {
+                  if (provider.notifications.isEmpty &&
+                      (_waitingForInitialLoad || provider.isLoading) &&
+                      !provider.hasError) {
                     return const NotificationShimmer();
                   }
 
@@ -247,81 +255,94 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     context,
                   );
 
-                  return RefreshIndicator(
-                    onRefresh: _handleRefresh,
-                    color: AppColors.primary,
-                    child: ListView.builder(
-                      controller: _scrollController,
-                      padding: EdgeInsets.only(
-                        left: 16.w,
-                        top: 12.h,
-                        bottom: 12.h + MediaQuery.of(context).padding.bottom,
-                        right: 16.w,
+                  return Column(
+                    children: [
+                      if (provider.isLoading)
+                        LinearProgressIndicator(
+                          minHeight: 2.h,
+                          color: AppColors.primary,
+                          backgroundColor: AppColors.borderOf(context),
+                        ),
+                      Expanded(
+                        child: AppRefreshable(
+                          onRefresh: _handleRefresh,
+                          child: ListView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            controller: _scrollController,
+                            padding: EdgeInsets.only(
+                              left: 16.w,
+                              top: 12.h,
+                              bottom:
+                                  12.h + MediaQuery.of(context).padding.bottom,
+                              right: 16.w,
+                            ),
+                            itemCount:
+                                groupedNotifications.length +
+                                (provider.isLoadingMore ? 1 : 0),
+                            itemBuilder: (context, index) {
+                              if (index == groupedNotifications.length) {
+                                return Padding(
+                                  padding: EdgeInsets.all(20.h),
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 30.w,
+                                      height: 30.w,
+                                      child: CircularProgressIndicator(
+                                        color: AppColors.primary,
+                                        strokeWidth: 3.w,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+
+                              final groupKey = groupedNotifications.keys
+                                  .elementAt(index);
+                              final notifications =
+                                  groupedNotifications[groupKey]!;
+
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Group Header
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      left: 4.w,
+                                      top: index == 0 ? 0 : 16.h,
+                                      bottom: 12.h,
+                                    ),
+                                    child: Text(
+                                      groupKey,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.mutedOf(context),
+                                        letterSpacing: 0.1,
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Notifications in this group
+                                  ...notifications.map(
+                                    (notification) => Padding(
+                                      padding: EdgeInsets.only(bottom: 8.h),
+                                      child: _NotificationCard(
+                                        notification: notification,
+                                        onTap: () {
+                                          _openNotification(notification);
+                                        },
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
                       ),
-                      itemCount:
-                          groupedNotifications.length +
-                          (provider.isLoadingMore ? 1 : 0),
-                      itemBuilder: (context, index) {
-                        if (index == groupedNotifications.length) {
-                          return Padding(
-                            padding: EdgeInsets.all(20.h),
-                            child: Center(
-                              child: SizedBox(
-                                width: 30.w,
-                                height: 30.w,
-                                child: CircularProgressIndicator(
-                                  color: AppColors.primary,
-                                  strokeWidth: 3.w,
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-
-                        final groupKey = groupedNotifications.keys.elementAt(
-                          index,
-                        );
-                        final notifications = groupedNotifications[groupKey]!;
-
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Group Header
-                            Padding(
-                              padding: EdgeInsets.only(
-                                left: 4.w,
-                                top: index == 0 ? 0 : 16.h,
-                                bottom: 12.h,
-                              ),
-                              child: Text(
-                                groupKey,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.mutedOf(context),
-                                  letterSpacing: 0.1,
-                                ),
-                              ),
-                            ),
-
-                            // Notifications in this group
-                            ...notifications.map(
-                              (notification) => Padding(
-                                padding: EdgeInsets.only(bottom: 8.h),
-                                child: _NotificationCard(
-                                  notification: notification,
-                                  onTap: () {
-                                    _openNotification(notification);
-                                  },
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
+                    ],
                   );
                 },
               ),

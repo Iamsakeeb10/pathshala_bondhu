@@ -5,17 +5,21 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/constants/app_features.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
+import '../../../../shared/widgets/error_state.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/notification_permission_banner.dart';
+import '../../../profile/providers/profile_provider.dart';
 import '../../../attendance/provider/attendance_provider.dart';
 import '../../../auth/data/services/plan_feature_service.dart';
-import '../../../chat/providers/conversations_provider.dart';
 import '../../../diary/provider/parent_diary_provider.dart';
 import '../../../diary/provider/teacher_diary_provider.dart';
 import '../../../fees/provider/fees_provider.dart';
@@ -37,6 +41,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  bool _waitingForParentLoad = true;
+  bool _waitingForTeacherLoad = true;
+
   @override
   void initState() {
     super.initState();
@@ -45,25 +52,44 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final auth = context.read<AuthProvider>();
       if (auth.isParent) {
-        await context.read<StudentProvider>().fetchStudents();
-        auth.fetchExtendedProfile();
-        auth.refreshPlanFeatures();
-        if (!mounted) return;
-        context.read<TeachersProvider>().fetchTeachers(refresh: true);
-        context.read<AttendanceProvider>().fetchAttendance();
-        context.read<FeesProvider>().fetchFees();
-        context.read<ResultProvider>().fetchResults();
-        final student = context.read<StudentProvider>().selectedStudent;
-        if (student != null) {
-          final diary = context.read<ParentDiaryProvider>();
-          diary.setSelectedStudent(student.studentId);
-          diary.fetchDiaries();
+        try {
+          await context.read<StudentProvider>().fetchStudents();
+          auth.fetchExtendedProfile();
+          auth.refreshPlanFeatures();
+          if (!mounted) return;
+          final profile = context.read<ProfileProvider>();
+          if (profile.parentProfile == null && !profile.isLoading) {
+            profile.fetchProfile(ProfileType.parent);
+          }
+          context.read<TeachersProvider>().fetchTeachers(refresh: true);
+          context.read<AttendanceProvider>().fetchAttendance();
+          context.read<FeesProvider>().fetchFees();
+          context.read<ResultProvider>().fetchResults();
+          final student = context.read<StudentProvider>().selectedStudent;
+          if (student != null) {
+            final diary = context.read<ParentDiaryProvider>();
+            diary.setSelectedStudent(student.studentId);
+            diary.fetchDiaries();
+          }
+        } finally {
+          if (mounted) setState(() => _waitingForParentLoad = false);
         }
       } else if (auth.isTeacher) {
-        context.read<TeacherAttendanceProvider>().fetchInitialData();
-        context.read<TeacherRoutineProvider>().fetchRoutines();
-        context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true);
-        auth.refreshPlanFeatures();
+        try {
+          await Future.wait([
+            context.read<TeacherAttendanceProvider>().fetchInitialData(),
+            context.read<TeacherRoutineProvider>().fetchRoutines(),
+            context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true),
+          ]);
+          if (!mounted) return;
+          auth.refreshPlanFeatures();
+          final profile = context.read<ProfileProvider>();
+          if (profile.teacherProfile == null && !profile.isLoading) {
+            profile.fetchProfile(ProfileType.teacher);
+          }
+        } finally {
+          if (mounted) setState(() => _waitingForTeacherLoad = false);
+        }
       }
       if (!mounted) return;
       context.read<NotificationProvider>().fetchUnreadCount();
@@ -87,15 +113,6 @@ class _HomeScreenState extends State<HomeScreen> {
       return DateFormat.MMMEd(locale).format(DateTime.now());
     } catch (_) {
       return DateFormat.MMMEd().format(DateTime.now());
-    }
-  }
-
-  String _monthName(BuildContext context) {
-    final locale = Localizations.localeOf(context).toString();
-    try {
-      return DateFormat.MMMM(locale).format(DateTime.now());
-    } catch (_) {
-      return DateFormat.MMMM().format(DateTime.now());
     }
   }
 
@@ -199,6 +216,36 @@ class _HomeScreenState extends State<HomeScreen> {
     return upcoming ?? today.last;
   }
 
+  Future<void> _refreshHome(AuthProvider auth, bool isParent) async {
+    if (isParent) {
+      await context.read<StudentProvider>().fetchStudents();
+      if (!mounted) return;
+      context.read<AttendanceProvider>().fetchAttendance();
+      context.read<FeesProvider>().fetchFees();
+      context.read<ResultProvider>().fetchResults();
+      final student = context.read<StudentProvider>().selectedStudent;
+      if (student != null) {
+        final diary = context.read<ParentDiaryProvider>();
+        diary.setSelectedStudent(student.studentId);
+        diary.fetchDiaries();
+      }
+      auth.refreshPlanFeatures();
+      context.read<TeachersProvider>().fetchTeachers(refresh: true);
+      context.read<ProfileProvider>().fetchProfile(ProfileType.parent);
+    } else if (auth.isTeacher) {
+      await Future.wait([
+        context.read<TeacherAttendanceProvider>().fetchInitialData(force: true),
+        context.read<TeacherRoutineProvider>().fetchRoutines(),
+        context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true),
+      ]);
+      if (!mounted) return;
+      auth.refreshPlanFeatures();
+      context.read<ProfileProvider>().fetchProfile(ProfileType.teacher);
+    }
+    if (!mounted) return;
+    context.read<NotificationProvider>().fetchUnreadCount();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -209,48 +256,10 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Column(
         children: [
           _header(l10n, auth, isParent),
-          const NotificationPermissionBanner(),
           Expanded(
-            child: RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () async {
-                if (isParent) {
-                  await context.read<StudentProvider>().fetchStudents();
-                  if (!context.mounted) return;
-                  context.read<AttendanceProvider>().fetchAttendance();
-                  context.read<FeesProvider>().fetchFees();
-                  context.read<ResultProvider>().fetchResults();
-                  final student = context
-                      .read<StudentProvider>()
-                      .selectedStudent;
-                  if (student != null) {
-                    final diary = context.read<ParentDiaryProvider>();
-                    diary.setSelectedStudent(student.studentId);
-                    diary.fetchDiaries();
-                  }
-                  auth.refreshPlanFeatures();
-                  context.read<TeachersProvider>().fetchTeachers(refresh: true);
-                } else if (auth.isTeacher) {
-                  context.read<TeacherAttendanceProvider>().fetchInitialData();
-                  context.read<TeacherRoutineProvider>().fetchRoutines();
-                  context.read<TeacherDiaryProvider>().fetchDiaries(
-                    refresh: true,
-                  );
-                  auth.refreshPlanFeatures();
-                }
-                if (!context.mounted) return;
-                context.read<NotificationProvider>().fetchUnreadCount();
-              },
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-                children: [
-                  if (isParent)
-                    ..._parentBody(l10n, auth)
-                  else
-                    ..._teacherBody(l10n, auth),
-                ],
-              ),
-            ),
+            child: isParent
+                ? _parentHomeBody(l10n, auth)
+                : _teacherHomeBody(l10n, auth),
           ),
         ],
       ),
@@ -259,88 +268,107 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _header(AppLocalizations l10n, AuthProvider auth, bool isParent) {
     final statusBarHeight = MediaQuery.of(context).padding.top;
-    final name = auth.currentUser?.name ?? '';
+    final name = auth.currentUser?.name.trim() ?? '';
     final greeting = _greeting(l10n);
-    final title = isParent || name.isEmpty ? greeting : '$greeting, $name';
-    final portal = isParent
-        ? l10n.translate('parent_portal')
-        : l10n.translate('teacher_portal');
+    final profile = context.watch<ProfileProvider>();
+    final schoolName = isParent
+        ? (profile.parentProfile?.school?.name.trim() ?? '')
+        : (profile.teacherProfile?.school?.name.trim() ?? '');
+    final subtitle = schoolName.isNotEmpty
+        ? schoolName
+        : l10n.translate(isParent ? 'parent_portal' : 'teacher_portal');
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 16.h, 16.w, 12.h),
+      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 14.h, 16.w, 10.h),
       color: AppColors.pageOf(context),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
+                if (name.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Text(
+                        greeting,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 24.sp,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
                           height: 1.2,
-                          letterSpacing: -0.4,
-                          color: AppColors.inkOf(context),
                         ),
                       ),
-                    ),
-                    SizedBox(width: 6.w),
-                    Text(
-                      '·',
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.mutedOf(context),
+                      SizedBox(width: 6.w),
+                      Text(
+                        '·',
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedOf(context),
+                          height: 1.2,
+                        ),
                       ),
-                    ),
-                    SizedBox(width: 6.w),
-                    Text(
-                      _shortDate(context),
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.mutedOf(context),
+                      SizedBox(width: 6.w),
+                      Expanded(
+                        child: Text(
+                          _shortDate(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.mutedOf(context),
+                            height: 1.2,
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 4.h),
+                    ],
+                  ),
+                  SizedBox(height: 1.h),
+                ],
                 Text(
-                  portal,
+                  name.isEmpty ? greeting : name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 20.sp,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                    letterSpacing: -0.3,
+                    color: AppColors.inkOf(context),
+                  ),
+                ),
+                SizedBox(height: 2.h),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
                     color: AppColors.mutedOf(context),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(width: 12.w),
-          if (AppFeatures.chatEnabled)
-            Consumer<ConversationsProvider>(
-              builder: (context, conversations, _) {
-                return IconAction(
-                  icon: Icons.chat_bubble_outline,
-                  onTap: () => context.push('/conversations'),
-                );
-              },
+          if (AppFeatures.chatEnabled) ...[
+            SizedBox(width: 8.w),
+            IconAction(
+              icon: Icons.chat_bubble_outline,
+              onTap: () => context.push('/conversations'),
             ),
+          ],
+          SizedBox(width: 8.w),
           Consumer<NotificationProvider>(
             builder: (context, provider, _) {
-              return _NoticeButton(
+              return BadgeAction(
+                icon: Icons.notifications_outlined,
                 count: provider.unreadCount,
+                tooltip: l10n.translate('notices'),
                 onTap: () => context.push('/notifications'),
               );
             },
@@ -350,21 +378,116 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _parentHomeBody(AppLocalizations l10n, AuthProvider auth) {
+    final students = context.watch<StudentProvider>();
+    final attendance = context.watch<AttendanceProvider>();
+    final fees = context.watch<FeesProvider>();
+    final results = context.watch<ResultProvider>();
+    final diaries = context.watch<ParentDiaryProvider>();
+    final noData =
+        students.students.isEmpty &&
+        !attendance.hasData &&
+        !fees.hasData &&
+        results.resultResponse == null &&
+        diaries.diaryResponse == null;
+    final loading =
+        _waitingForParentLoad ||
+        students.isLoading ||
+        attendance.isLoading ||
+        fees.isLoading ||
+        results.isLoading ||
+        diaries.isLoading;
+    final error =
+        students.errorMessage ??
+        attendance.errorMessage ??
+        fees.errorMessage ??
+        results.error ??
+        diaries.errorMessage;
+
+    if (noData && loading) {
+      return AppRefreshable(
+        onRefresh: () => _refreshHome(auth, true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+          children: [
+            const NotificationPermissionBanner(),
+            _parentHomeShimmer(),
+          ],
+        ),
+      );
+    }
+
+    if (noData && !loading && error != null) {
+      return AppRefreshable(
+        onRefresh: () => _refreshHome(auth, true),
+        child: ErrorState(
+          message: error,
+          onRetry: () => _refreshHome(auth, true),
+          icon: Icons.wifi_off_rounded,
+        ),
+      );
+    }
+
+    return AppRefreshable(
+      onRefresh: () => _refreshHome(auth, true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        children: [
+          const NotificationPermissionBanner(),
+          ..._parentBody(l10n, auth),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _parentBody(AppLocalizations l10n, AuthProvider auth) {
+    final students = context.watch<StudentProvider>();
+    final attendance = context.watch<AttendanceProvider>();
+    final fees = context.watch<FeesProvider>();
+    final results = context.watch<ResultProvider>();
+    final diaries = context.watch<ParentDiaryProvider>();
+    final loading =
+        students.isLoading ||
+        attendance.isLoading ||
+        fees.isLoading ||
+        results.isLoading ||
+        diaries.isLoading;
+    final error =
+        students.errorMessage ??
+        attendance.errorMessage ??
+        fees.errorMessage ??
+        results.error ??
+        diaries.errorMessage;
+    final hasContent =
+        students.students.isNotEmpty ||
+        attendance.hasData ||
+        fees.hasData ||
+        results.resultResponse != null ||
+        diaries.diaryResponse != null;
+
     return [
+      if (hasContent && loading)
+        Padding(
+          padding: EdgeInsets.only(bottom: 8.h),
+          child: LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        ),
+      if (hasContent && error != null) ...[
+        _homeErrorBanner(l10n, auth, error, isParent: true),
+        SizedBox(height: 12.h),
+      ],
       const ChildChip(),
       SizedBox(height: 24.h),
-      AppSectionHeader(
-        title: l10n.translate('today_overview'),
-        trailing: '${_monthName(context)} ${l10n.translate('month_summary')}',
-      ),
+      AppSectionHeader(title: l10n.translate('admin_today_overview')),
       SizedBox(height: 12.h),
       _parentMetrics(l10n),
-      SizedBox(height: 24.h),
-      AppSectionHeader(
-        title: l10n.translate('all_features'),
-        trailing: l10n.translate('quick_access'),
-      ),
+      SizedBox(height: 16.h),
+      AppSectionHeader(title: l10n.translate('all_features')),
       SizedBox(height: 12.h),
       _parentRecords(l10n, auth),
     ];
@@ -413,144 +536,96 @@ class _HomeScreenState extends State<HomeScreen> {
           }
         }
 
-        return SizedBox(
-          height: 132.h,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AppMetricCard(
-                  icon: Icons.event_available_outlined,
-                  label: l10n.translate('attendance_metric'),
-                  value: attendanceValue,
-                  onTap: () => _openParentRoute('/attendance'),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: AppMetricCard(
-                  icon: Icons.payments_outlined,
-                  label: l10n.translate('fees_due'),
-                  value: feesValue,
-                  warning: unpaid > 0,
-                  badge: unpaid > 0 ? l10n.translate('due_badge') : null,
-                  onTap: () => _openParentRoute('/fees'),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: AppMetricCard(
-                  icon: Icons.workspace_premium_outlined,
-                  label: l10n.translate('latest_result'),
-                  value: resultValue,
-                  caption: resultCaption,
-                  onTap: () => _openParentRoute('/results'),
-                ),
-              ),
-            ],
-          ),
+        final diaries = context.watch<ParentDiaryProvider>();
+        final diaryCount = diaries.currentStudentDiaries.length;
+
+        return AppHomeMetricGrid(
+          cards: [
+            AppHomeMetricCard(
+              icon: Icons.event_available_outlined,
+              label: l10n.translate('attendance_metric'),
+              value: attendanceValue,
+              onTap: () => _openParentRoute('/attendance'),
+            ),
+            AppHomeMetricCard(
+              icon: Icons.payments_outlined,
+              label: l10n.translate('fees_due'),
+              value: feesValue,
+              warning: unpaid > 0,
+              badge: unpaid > 0 ? l10n.translate('due_badge') : null,
+              onTap: () => _openParentRoute('/fees'),
+            ),
+            AppHomeMetricCard(
+              icon: Icons.workspace_premium_outlined,
+              label: l10n.translate('latest_result'),
+              value: resultValue,
+              caption: resultCaption,
+              onTap: () => _openParentRoute('/results'),
+            ),
+            AppHomeMetricCard(
+              icon: Icons.menu_book_outlined,
+              label: l10n.translate('diaries_metric'),
+              value: diaries.isLoading && diaries.diaryResponse == null
+                  ? '--'
+                  : diaryCount.toString(),
+              onTap: () => _openParentRoute('/parent/diaries'),
+            ),
+          ],
         );
       },
     );
   }
 
   Widget _parentRecords(AppLocalizations l10n, AuthProvider auth) {
-    return Consumer5<
-      StudentProvider,
-      AttendanceProvider,
-      FeesProvider,
-      ParentDiaryProvider,
-      TeachersProvider
-    >(
-      builder: (context, students, attendance, fees, diaries, teachers, _) {
-        final studentId = students.selectedStudent?.studentId;
-        var diarySubtitle = l10n.translate('diary_notes_hint');
-        var attendanceSubtitle = l10n.translate('attendance_record_hint');
-        var feesSubtitle = l10n.translate('fees_status_hint');
-
-        if (diaries.currentStudentDiaries.isNotEmpty) {
-          diarySubtitle =
-              '${diaries.currentStudentDiaries.length} ${l10n.translate('diary')}';
-        }
-        if (studentId != null && attendance.data != null) {
-          for (final child in attendance.data!.childrenAttendance) {
-            if (child.studentId == studentId) {
-              attendanceSubtitle =
-                  '${child.summary.present} / ${child.summary.totalRecords}';
-              break;
-            }
-          }
-        }
-        if (studentId != null && fees.data != null) {
-          for (final child in fees.data!.childrenFees) {
-            if (child.studentId == studentId) {
-              final unpaid = child.monthlyBreakdown
-                  .where((m) => !m.isPaid)
-                  .length;
-              feesSubtitle = unpaid == 0
-                  ? l10n.translate('no_unpaid_fees')
-                  : '$unpaid ${l10n.translate('unpaid_months')}';
-              break;
-            }
-          }
-        }
-
-        return AppActionGrid(
+    return Consumer<TeachersProvider>(
+      builder: (context, teachers, _) {
+        return AppShortcutGrid(
           tiles: [
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.menu_book_outlined,
               label: l10n.translate('diary'),
-              subtitle: diarySubtitle,
               onTap: () => _openParentRoute('/parent/diaries'),
             ),
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.event_available_outlined,
               label: l10n.translate('attendance'),
-              subtitle: attendanceSubtitle,
               onTap: () => _openParentRoute('/attendance'),
             ),
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.receipt_long_outlined,
               label: l10n.translate('fees'),
-              subtitle: feesSubtitle,
               onTap: () => _openParentRoute('/fees'),
             ),
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.workspace_premium_outlined,
               label: l10n.translate('result'),
-              subtitle: l10n.translate('result_latest_hint'),
               onTap: () => _openParentRoute('/results'),
             ),
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.calendar_view_week_outlined,
               label: l10n.translate('class_routine'),
-              subtitle: l10n.translate('routine_week_hint'),
               onTap: () => _openParentRoute('/routines'),
             ),
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.assignment_outlined,
               label: l10n.translate('exam_routine'),
-              subtitle: l10n.translate('exam_dates_hint'),
               onTap: () => _openParentRoute('/exam-routines'),
             ),
-            AppActionTile(
+            AppShortcutTile(
               icon: Icons.library_books_outlined,
               label: l10n.translate('books'),
-              subtitle: l10n.translate('books_hint'),
               onTap: () => _openParentRoute('/books'),
             ),
             if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
-              AppActionTile(
+              AppShortcutTile(
                 icon: Icons.event_busy_outlined,
                 label: l10n.translate('child_leave'),
-                subtitle: l10n.translate('leave_apply_hint'),
                 onTap: () => _openParentRoute('/parent/leaves'),
               ),
             if (teachers.canShowParentDirectory)
-              AppActionTile(
+              AppShortcutTile(
                 icon: Icons.school_outlined,
                 label: l10n.translate('teachers_directory'),
-                subtitle: l10n.translate('teachers_hint'),
                 onTap: () => context.push('/teachers'),
               ),
           ],
@@ -559,8 +634,95 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _teacherHomeBody(AppLocalizations l10n, AuthProvider auth) {
+    final routines = context.watch<TeacherRoutineProvider>();
+    final attendance = context.watch<TeacherAttendanceProvider>();
+    final diaries = context.watch<TeacherDiaryProvider>();
+    final noData =
+        routines.routines.isEmpty &&
+        attendance.classes.isEmpty &&
+        diaries.diaries.isEmpty;
+    final loading =
+        _waitingForTeacherLoad ||
+        routines.isLoading ||
+        attendance.isLoadingClasses ||
+        diaries.isLoading;
+    final error =
+        routines.errorMessage ??
+        attendance.errorMessage ??
+        diaries.errorMessage;
+
+    if (noData && loading) {
+      return AppRefreshable(
+        onRefresh: () => _refreshHome(auth, false),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+          children: [
+            const NotificationPermissionBanner(),
+            _teacherHomeShimmer(),
+          ],
+        ),
+      );
+    }
+
+    if (noData && !loading && error != null) {
+      return AppRefreshable(
+        onRefresh: () => _refreshHome(auth, false),
+        child: ErrorState(
+          message: error,
+          onRetry: () => _refreshHome(auth, false),
+          icon: Icons.wifi_off_rounded,
+        ),
+      );
+    }
+
+    return AppRefreshable(
+      onRefresh: () => _refreshHome(auth, false),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        children: [
+          const NotificationPermissionBanner(),
+          ..._teacherBody(l10n, auth),
+        ],
+      ),
+    );
+  }
+
   List<Widget> _teacherBody(AppLocalizations l10n, AuthProvider auth) {
+    final routines = context.watch<TeacherRoutineProvider>();
+    final attendance = context.watch<TeacherAttendanceProvider>();
+    final diaries = context.watch<TeacherDiaryProvider>();
+    final noData =
+        routines.routines.isEmpty &&
+        attendance.classes.isEmpty &&
+        diaries.diaries.isEmpty;
+    final loading =
+        _waitingForTeacherLoad ||
+        routines.isLoading ||
+        attendance.isLoadingClasses ||
+        diaries.isLoading;
+    final error =
+        routines.errorMessage ??
+        attendance.errorMessage ??
+        diaries.errorMessage;
+    final hasContent = !noData;
+
     return [
+      if (hasContent && loading)
+        Padding(
+          padding: EdgeInsets.only(bottom: 8.h),
+          child: LinearProgressIndicator(
+            minHeight: 2.h,
+            color: AppColors.primary,
+            backgroundColor: AppColors.borderOf(context),
+          ),
+        ),
+      if (hasContent && error != null) ...[
+        _homeErrorBanner(l10n, auth, error, isParent: false),
+        SizedBox(height: 12.h),
+      ],
       Consumer<TeacherRoutineProvider>(
         builder: (context, routines, _) {
           final todayName = DateFormat('EEEE', 'en').format(DateTime.now());
@@ -600,17 +762,11 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
       SizedBox(height: 24.h),
-      AppSectionHeader(
-        title: l10n.translate('today_overview'),
-        trailing: l10n.translate('daily_overview'),
-      ),
+      AppSectionHeader(title: l10n.translate('admin_today_overview')),
       SizedBox(height: 12.h),
       _teacherMetrics(l10n),
-      SizedBox(height: 24.h),
-      AppSectionHeader(
-        title: l10n.translate('teaching_tools'),
-        trailing: l10n.translate('quick_access'),
-      ),
+      SizedBox(height: 16.h),
+      AppSectionHeader(title: l10n.translate('teaching_tools')),
       SizedBox(height: 12.h),
       _teacherTools(l10n, auth),
     ];
@@ -631,167 +787,237 @@ class _HomeScreenState extends State<HomeScreen> {
             .where((d) => d.status.toLowerCase() == 'draft')
             .length;
 
-        return SizedBox(
-          height: 132.h,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AppMetricCard(
-                  icon: Icons.schedule_outlined,
-                  label: l10n.translate('classes_today_label'),
-                  value: routines.isLoading && routines.routines.isEmpty
-                      ? '--'
-                      : todayCount.toString(),
-                  onTap: () => context.push('/teacher/routines'),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: AppMetricCard(
-                  icon: Icons.how_to_reg_outlined,
-                  label: l10n.translate('assigned_classes'),
-                  value: attendance.isLoading && classCount == 0
-                      ? '--'
-                      : classCount.toString(),
-                  onTap: _openTeacherAttendance,
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: AppMetricCard(
-                  icon: Icons.menu_book_outlined,
-                  label: l10n.translate('diaries_metric'),
-                  value: diaries.isLoading && diaryCount == 0
-                      ? '--'
-                      : diaryCount.toString(),
-                  warning: drafts > 0,
-                  badge: drafts > 0 ? l10n.translate('open_badge') : null,
-                  onTap: () => context.push('/teacher/diaries'),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _teacherTools(AppLocalizations l10n, AuthProvider auth) {
-    return Consumer<TeacherRoutineProvider>(
-      builder: (context, routines, _) {
-        final todayName = DateFormat('EEEE', 'en').format(DateTime.now());
-        final todayCount = routines.getRoutinesForDay(todayName).length;
-        final routineSubtitle = todayCount == 0
-            ? l10n.translate('no_periods_today')
-            : '$todayCount ${l10n.translate('periods_today_suffix')}';
-
-        return AppActionGrid(
-          tiles: [
-            AppActionTile(
-              icon: Icons.event_available_outlined,
-              label: l10n.translate('attendance'),
-              subtitle: l10n.translate('mark_daily'),
-              onTap: _openTeacherAttendance,
-            ),
-            AppActionTile(
-              icon: Icons.menu_book_outlined,
-              label: l10n.translate('class_diary'),
-              subtitle: l10n.translate('post_homework'),
-              onTap: () => context.push('/teacher/diaries'),
-            ),
-            AppActionTile(
-              icon: Icons.quiz_outlined,
-              label: l10n.translate('question_bank'),
-              subtitle: l10n.translate('browse_questions'),
-              onTap: () => context.push('/question-bank'),
-            ),
-            AppActionTile(
-              icon: Icons.calendar_view_week_outlined,
-              label: l10n.translate('my_routine'),
-              subtitle: routineSubtitle,
+        return AppHomeMetricGrid(
+          cards: [
+            AppHomeMetricCard(
+              icon: Icons.schedule_outlined,
+              label: l10n.translate('classes_today_label'),
+              value: routines.isLoading && routines.routines.isEmpty
+                  ? '--'
+                  : todayCount.toString(),
               onTap: () => context.push('/teacher/routines'),
             ),
-            AppActionTile(
-              icon: Icons.badge_outlined,
-              label: l10n.translate('my_attendance'),
-              subtitle: l10n.translate('view_records'),
-              onTap: () => context.push('/teacher-attendance-management'),
+            AppHomeMetricCard(
+              icon: Icons.how_to_reg_outlined,
+              label: l10n.translate('assigned_classes'),
+              value: attendance.isLoadingClasses && classCount == 0
+                  ? '--'
+                  : classCount.toString(),
+              onTap: _openTeacherAttendance,
             ),
-            if (auth.isPlanFeatureAvailable(PlanFeature.smartAttendance))
-              AppActionTile(
-                icon: Icons.qr_code_scanner,
-                label: l10n.translate('qr_attendance'),
-                subtitle: l10n.translate('qr_attendance_hint'),
-                onTap: () => context.push('/teacher/smart-attendance'),
-              ),
-            if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
-              AppActionTile(
-                icon: Icons.event_busy_outlined,
-                label: l10n.translate('my_leave'),
-                subtitle: l10n.translate('leave_apply_hint'),
-                onTap: () => context.push('/teacher/leaves'),
-              ),
-            AppActionTile(
-              icon: Icons.family_restroom_outlined,
-              label: l10n.translate('parents_directory'),
-              subtitle: l10n.translate('parents_hint'),
-              onTap: () => context.push('/parents'),
+            AppHomeMetricCard(
+              icon: Icons.menu_book_outlined,
+              label: l10n.translate('diaries_metric'),
+              value: diaries.isLoading && diaryCount == 0
+                  ? '--'
+                  : diaryCount.toString(),
+              onTap: () => context.push('/teacher/diaries'),
+            ),
+            AppHomeMetricCard(
+              icon: Icons.edit_note_outlined,
+              label: l10n.translate('drafts_metric'),
+              value: diaries.isLoading && diaryCount == 0
+                  ? '--'
+                  : drafts.toString(),
+              warning: drafts > 0,
+              onTap: () => context.push('/teacher/diaries'),
             ),
           ],
         );
       },
     );
   }
-}
 
-/// Circular notice button used on the home header.
-class _NoticeButton extends StatelessWidget {
-  final int count;
-  final VoidCallback onTap;
+  Widget _teacherTools(AppLocalizations l10n, AuthProvider auth) {
+    return AppShortcutGrid(
+      tiles: [
+        AppShortcutTile(
+          icon: Icons.event_available_outlined,
+          label: l10n.translate('attendance'),
+          onTap: _openTeacherAttendance,
+        ),
+        AppShortcutTile(
+          icon: Icons.menu_book_outlined,
+          label: l10n.translate('class_diary'),
+          onTap: () => context.push('/teacher/diaries'),
+        ),
+        AppShortcutTile(
+          icon: Icons.quiz_outlined,
+          label: l10n.translate('question_bank'),
+          onTap: () => context.push('/question-bank'),
+        ),
+        AppShortcutTile(
+          icon: Icons.calendar_view_week_outlined,
+          label: l10n.translate('my_routine'),
+          onTap: () => context.push('/teacher/routines'),
+        ),
+        AppShortcutTile(
+          icon: Icons.badge_outlined,
+          label: l10n.translate('my_attendance'),
+          onTap: () => context.push('/teacher-attendance-management'),
+        ),
+        if (auth.isPlanFeatureAvailable(PlanFeature.smartAttendance))
+          AppShortcutTile(
+            icon: Icons.qr_code_scanner_rounded,
+            label: l10n.translate('qr_attendance'),
+            onTap: () => context.push('/teacher/smart-attendance'),
+          ),
+        if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
+          AppShortcutTile(
+            icon: Icons.event_busy_outlined,
+            label: l10n.translate('my_leave'),
+            onTap: () => context.push('/teacher/leaves'),
+          ),
+        AppShortcutTile(
+          icon: Icons.family_restroom_outlined,
+          label: l10n.translate('parents_directory'),
+          onTap: () => context.push('/parents'),
+        ),
+      ],
+    );
+  }
 
-  const _NoticeButton({required this.count, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: AppColors.surfaceOf(context),
-      shape: CircleBorder(side: BorderSide(color: AppColors.borderOf(context))),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 40.w,
-          height: 40.w,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(
-                Icons.notifications_outlined,
-                size: 20.sp,
-                color: AppColors.inkOf(context),
-              ),
-              if (count > 0)
-                Positioned(
-                  top: 8.h,
-                  right: 9.w,
-                  child: Container(
-                    width: 8.w,
-                    height: 8.w,
-                    decoration: BoxDecoration(
-                      color: AppColors.error,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: isDark ? AppColors.surfaceDark : AppColors.white,
-                        width: 1.5,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+  Widget _teacherHomeShimmer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoadingShimmer(
+          height: 132.h,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        SizedBox(height: 24.h),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LoadingShimmer(
+            width: 96.w,
+            height: 16.h,
+            borderRadius: BorderRadius.circular(6.r),
           ),
         ),
+        SizedBox(height: 12.h),
+        AppHomeMetricGrid(
+          cards: [
+            for (var i = 0; i < 4; i++)
+              LoadingShimmer(
+                height: 112.h,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LoadingShimmer(
+            width: 120.w,
+            height: 16.h,
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+        ),
+        SizedBox(height: 12.h),
+        AppHomeMetricGrid(
+          cards: [
+            for (var i = 0; i < 4; i++)
+              LoadingShimmer(
+                height: 84.h,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _parentHomeShimmer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LoadingShimmer(
+          height: 76.h,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        SizedBox(height: 24.h),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LoadingShimmer(
+            width: 96.w,
+            height: 16.h,
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+        ),
+        SizedBox(height: 12.h),
+        AppHomeMetricGrid(
+          cards: [
+            for (var i = 0; i < 4; i++)
+              LoadingShimmer(
+                height: 112.h,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+          ],
+        ),
+        SizedBox(height: 16.h),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: LoadingShimmer(
+            width: 120.w,
+            height: 16.h,
+            borderRadius: BorderRadius.circular(6.r),
+          ),
+        ),
+        SizedBox(height: 12.h),
+        AppHomeMetricGrid(
+          cards: [
+            for (var i = 0; i < 4; i++)
+              LoadingShimmer(
+                height: 84.h,
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _homeErrorBanner(
+    AppLocalizations l10n,
+    AuthProvider auth,
+    String message, {
+    required bool isParent,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.warningContainerOf(context),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      padding: EdgeInsets.fromLTRB(12.w, 8.h, 8.w, 8.h),
+      child: Row(
+        children: [
+          Icon(
+            Icons.cloud_off_outlined,
+            size: 18.sp,
+            color: AppColors.onWarningContainerOf(context),
+          ),
+          SizedBox(width: 8.w),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 12.sp,
+                color: AppColors.onWarningContainerOf(context),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => _refreshHome(auth, isParent),
+            child: Text(
+              l10n.translate('retry'),
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onWarningContainerOf(context),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

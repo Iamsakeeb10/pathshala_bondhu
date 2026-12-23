@@ -6,7 +6,12 @@ import 'package:provider/provider.dart';
 import '../../../../core/network/token_storage.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_collapsible_search.dart';
+import '../../../../shared/widgets/app_filter_button.dart';
+import '../../../../shared/widgets/app_filter_chip.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -32,6 +37,8 @@ class _TeachersScreenState extends State<TeachersScreen> {
   static const String _allDepartments = 'all';
 
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  bool _showSearch = false;
   String _searchQuery = '';
   String _selectedDepartment = _allDepartments;
   int? _currentUserId;
@@ -57,7 +64,100 @@ class _TeachersScreenState extends State<TeachersScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _toggleSearch() {
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      _searchController.clear();
+      _searchQuery = '';
+      _searchFocus.unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
+  }
+
+  Future<void> _showDepartmentFilters(
+    List<String> departments,
+    int allCount,
+  ) async {
+    var draft = _selectedDepartment;
+    final result = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceOf(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+      ),
+      builder: (sheetContext) {
+        final l10n = AppLocalizations.of(sheetContext)!;
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.translate('admin_filters'),
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                    SizedBox(height: 16.h),
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 8.h,
+                      children: [
+                        AppFilterChip(
+                          label: '${l10n.translate('all_status')} ($allCount)',
+                          selected: draft == _allDepartments,
+                          onTap: () =>
+                              setSheetState(() => draft = _allDepartments),
+                        ),
+                        for (final department in departments)
+                          AppFilterChip(
+                            label: department,
+                            selected: draft == department,
+                            onTap: () =>
+                                setSheetState(() => draft = department),
+                          ),
+                      ],
+                    ),
+                    SizedBox(height: 22.h),
+                    CustomButton(
+                      text: l10n.translate('admin_clear_filters'),
+                      isOutlined: true,
+                      height: 48.h,
+                      onPressed: () =>
+                          setSheetState(() => draft = _allDepartments),
+                    ),
+                    SizedBox(height: 10.h),
+                    CustomButton(
+                      text: l10n.translate('admin_apply_filters'),
+                      height: 48.h,
+                      onPressed: () => Navigator.of(sheetContext).pop(draft),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (result == null || !mounted) return;
+    setState(() => _selectedDepartment = result);
   }
 
   /// Resolve the signed-in user so their own row can be omitted.
@@ -166,10 +266,30 @@ class _TeachersScreenState extends State<TeachersScreen> {
         children: [
           Consumer<TeachersProvider>(
             builder: (context, provider, child) {
+              final visible = _withoutCurrentUser(provider.teachers);
               return CustomAppBar(
                 title: localizations.translate('teachers'),
                 subtitle: _schoolNameOf(provider.teachers),
                 showBackButton: true,
+                actions: [
+                  AppBarCircleButton(
+                    key: const ValueKey('teachers_search_button'),
+                    icon: _showSearch
+                        ? Icons.close_rounded
+                        : Icons.search_rounded,
+                    tooltip: localizations.translate('admin_search'),
+                    onTap: _toggleSearch,
+                  ),
+                  AppFilterButton(
+                    key: const ValueKey('teachers_filter_button'),
+                    tooltip: localizations.translate('admin_filters'),
+                    active: _selectedDepartment != _allDepartments,
+                    onTap: () => _showDepartmentFilters(
+                      _departmentsOf(visible),
+                      _searchTeachers(visible).length,
+                    ),
+                  ),
+                ],
               );
             },
           ),
@@ -179,27 +299,35 @@ class _TeachersScreenState extends State<TeachersScreen> {
                 // Loading state
                 if ((_waitingForInitialLoad && provider.teachers.isEmpty) ||
                     (provider.isLoading && provider.teachers.isEmpty)) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 72),
+                  return LoadingShimmer.alignedList(
+                    itemCount: 5,
+                    itemHeight: 72,
                   );
                 }
 
                 // Error state
                 if (provider.errorMessage != null &&
                     provider.teachers.isEmpty) {
-                  return ErrorState(
-                    message: provider.errorMessage!,
-                    onRetry: provider.retry,
+                  return AppRefreshable(
+                    onRefresh: () => provider.fetchTeachers(refresh: true),
+                    child: ErrorState(
+                      message: provider.errorMessage!,
+                      onRetry: provider.retry,
+                    ),
                   );
                 }
 
                 // Empty state
                 if (provider.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.school_outlined,
-                    message: localizations.translate('no_teachers_found'),
-                    subMessage: localizations.translate('teachers_list_empty'),
+                  return AppRefreshable(
+                    onRefresh: () => provider.fetchTeachers(refresh: true),
+                    child: EmptyState(
+                      icon: Icons.school_outlined,
+                      message: localizations.translate('no_teachers_found'),
+                      subMessage: localizations.translate(
+                        'teachers_list_empty',
+                      ),
+                    ),
                   );
                 }
 
@@ -210,19 +338,55 @@ class _TeachersScreenState extends State<TeachersScreen> {
 
                 return Column(
                   children: [
-                    _buildSearchAndFilters(
-                      context,
-                      localizations,
-                      departments,
-                      searchMatched.length,
+                    AppCollapsibleSearch(
+                      visible: _showSearch,
+                      controller: _searchController,
+                      focusNode: _searchFocus,
+                      hintText: localizations.translate('search_teacher'),
+                      onChanged: (value) {
+                        setState(() => _searchQuery = value);
+                      },
                     ),
+                    if (departments.isNotEmpty &&
+                        _selectedDepartment != _allDepartments)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: AppFilterChip(
+                            label: _selectedDepartment,
+                            selected: true,
+                            onTap: () => _showDepartmentFilters(
+                              departments,
+                              searchMatched.length,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (provider.isLoading)
+                      LinearProgressIndicator(
+                        minHeight: 2.h,
+                        color: AppColors.primary,
+                        backgroundColor: AppColors.borderOf(context),
+                      ),
                     Expanded(
                       child: filteredTeachers.isEmpty
-                          ? _buildNoSearchResults()
-                          : RefreshIndicator(
+                          ? AppRefreshable(
                               onRefresh: () =>
                                   provider.fetchTeachers(refresh: true),
-                              color: AppColors.primary,
+                              child: EmptyState(
+                                icon: Icons.search_off_rounded,
+                                message: localizations.translate(
+                                  'no_teachers_found',
+                                ),
+                                subMessage: localizations.translate(
+                                  'try_different_keywords',
+                                ),
+                              ),
+                            )
+                          : AppRefreshable(
+                              onRefresh: () =>
+                                  provider.fetchTeachers(refresh: true),
                               child: _buildTeachersList(
                                 provider,
                                 filteredTeachers,
@@ -235,148 +399,6 @@ class _TeachersScreenState extends State<TeachersScreen> {
               },
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  /// Search field and horizontal department chips.
-  Widget _buildSearchAndFilters(
-    BuildContext context,
-    AppLocalizations localizations,
-    List<String> departments,
-    int allCount,
-  ) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildSearchField(context, localizations),
-          if (departments.isNotEmpty) ...[
-            SizedBox(height: 12.h),
-            _buildDepartmentChips(localizations, departments, allCount),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSearchField(
-    BuildContext context,
-    AppLocalizations localizations,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      height: 48.h,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: AppColors.borderOf(context)),
-        boxShadow: [
-          if (!isDark)
-            BoxShadow(
-              color: const Color(0xFF054825).withValues(alpha: 0.04),
-              blurRadius: 3,
-              offset: const Offset(0, 1),
-            ),
-        ],
-      ),
-      padding: EdgeInsets.only(
-        left: 16.w,
-        right: _searchQuery.isNotEmpty ? 4.w : 16.w,
-      ),
-      alignment: Alignment.center,
-      child: Row(
-        children: [
-          Icon(Icons.search_rounded, color: AppColors.primaryDark, size: 20.sp),
-          SizedBox(width: 8.w),
-          Expanded(
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value;
-                });
-              },
-              textAlignVertical: TextAlignVertical.center,
-              style: TextStyle(
-                fontSize: 14.sp,
-                height: 1,
-                color: AppColors.inkOf(context),
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                hintText: localizations.translate('search_teacher'),
-                hintStyle: TextStyle(
-                  fontSize: 14.sp,
-                  height: 1,
-                  color: AppColors.mutedOf(context),
-                ),
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-          if (_searchQuery.isNotEmpty)
-            IconButton(
-              tooltip: localizations.translate('clear_search'),
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints.tightFor(width: 40.w, height: 40.w),
-              icon: Icon(
-                Icons.clear_rounded,
-                color: AppColors.mutedOf(context),
-                size: 20.sp,
-              ),
-              onPressed: () {
-                _searchController.clear();
-                setState(() {
-                  _searchQuery = '';
-                });
-              },
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDepartmentChips(
-    AppLocalizations localizations,
-    List<String> departments,
-    int allCount,
-  ) {
-    return SizedBox(
-      height: 32.h,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          _DepartmentChip(
-            label: '${localizations.translate('all_status')} ($allCount)',
-            selected: _selectedDepartment == _allDepartments,
-            onTap: () {
-              setState(() {
-                _selectedDepartment = _allDepartments;
-              });
-            },
-          ),
-          ...departments.map((department) {
-            return Padding(
-              padding: EdgeInsets.only(left: 8.w),
-              child: _DepartmentChip(
-                label: department,
-                selected: _selectedDepartment == department,
-                onTap: () {
-                  setState(() {
-                    _selectedDepartment = department;
-                  });
-                },
-              ),
-            );
-          }),
         ],
       ),
     );
@@ -480,7 +502,7 @@ class _TeachersScreenState extends State<TeachersScreen> {
             boxShadow: [
               if (!isDark)
                 BoxShadow(
-                  color: const Color(0xFF054825).withValues(alpha: 0.04),
+                  color: AppColors.darkGreen.withValues(alpha: 0.04),
                   blurRadius: 3,
                   offset: const Offset(0, 1),
                 ),
@@ -516,45 +538,6 @@ class _TeachersScreenState extends State<TeachersScreen> {
       builder: (dialogContext) => _TeacherDetailsDialog(teacher: teacher),
     );
   }
-
-  Widget _buildNoSearchResults() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: EdgeInsets.all(24.w),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.08),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.search_off_rounded,
-              size: 56.sp,
-              color: AppColors.primary,
-            ),
-          ),
-          SizedBox(height: 24.h),
-          Text(
-            AppLocalizations.of(context)!.translate('no_teachers_found'),
-            style: TextStyle(
-              fontSize: 18.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkOf(context),
-            ),
-          ),
-          SizedBox(height: 8.h),
-          Text(
-            AppLocalizations.of(context)!.translate('try_different_keywords'),
-            style: TextStyle(
-              fontSize: 14.sp,
-              color: AppColors.mutedOf(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// One department section in the teachers directory.
@@ -563,62 +546,6 @@ class _TeacherDepartmentGroup {
   final List<TeacherListModel> teachers;
 
   const _TeacherDepartmentGroup({required this.title, required this.teachers});
-}
-
-/// Pill used for All / department filters.
-class _DepartmentChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _DepartmentChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.primary : AppColors.surfaceOf(context),
-      shape: StadiumBorder(
-        side: selected
-            ? BorderSide.none
-            : BorderSide(color: AppColors.borderOf(context)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: SizedBox(
-          height: 32.h,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12.w),
-            child: Center(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                strutStyle: StrutStyle(
-                  fontSize: 12.sp,
-                  height: 1,
-                  forceStrutHeight: true,
-                ),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w500,
-                  height: 1,
-                  letterSpacing: 0.2,
-                  color: selected
-                      ? AppColors.onPrimary
-                      : AppColors.mutedOf(context),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Single teacher row inside a department card.
@@ -747,7 +674,7 @@ class _TeacherDetailsDialog extends StatelessWidget {
             boxShadow: [
               if (!isDark)
                 BoxShadow(
-                  color: const Color(0xFF054825).withValues(alpha: 0.08),
+                  color: AppColors.darkGreen.withValues(alpha: 0.08),
                   blurRadius: 16,
                   offset: const Offset(0, 8),
                 ),

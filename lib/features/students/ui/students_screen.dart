@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import '../../../../app/theme/app_radius.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
-import '../../../../shared/utils/selected_child.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
@@ -51,7 +50,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
         children: [
           CustomAppBar(
             title: l10n.translate('my_children'),
-            subtitle: selectedChildName(context),
+            subtitle: l10n.translate('children_tab_subtitle'),
             showBackButton: false,
           ),
           Expanded(
@@ -59,9 +58,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
               builder: (context, provider, child) {
                 if ((_waitingForInitialLoad && provider.students.isEmpty) ||
                     (provider.isLoading && provider.students.isEmpty)) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 3, itemHeight: 88),
+                  return LoadingShimmer.alignedList(
+                    itemCount: 3,
+                    itemHeight: 88,
                   );
                 }
                 if (provider.errorMessage != null &&
@@ -83,22 +82,33 @@ class _StudentsScreenState extends State<StudentsScreen> {
                     ),
                   );
                 }
-                return RefreshIndicator(
-                  color: AppColors.primary,
-                  onRefresh: provider.fetchStudents,
-                  child: ListView.separated(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-                    itemCount: provider.students.length,
-                    separatorBuilder: (_, __) => SizedBox(height: 12.h),
-                    itemBuilder: (context, index) {
-                      return _childCard(
-                        provider.students[index],
-                        provider,
-                        l10n,
-                      );
-                    },
-                  ),
+                return Column(
+                  children: [
+                    if (provider.isLoading)
+                      LinearProgressIndicator(
+                        minHeight: 2.h,
+                        color: AppColors.primary,
+                        backgroundColor: AppColors.borderOf(context),
+                      ),
+                    Expanded(
+                      child: AppRefreshable(
+                        onRefresh: provider.fetchStudents,
+                        child: ListView.separated(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+                          itemCount: provider.students.length,
+                          separatorBuilder: (_, __) => SizedBox(height: 12.h),
+                          itemBuilder: (context, index) {
+                            return _childCard(
+                              provider.students[index],
+                              provider,
+                              l10n,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),

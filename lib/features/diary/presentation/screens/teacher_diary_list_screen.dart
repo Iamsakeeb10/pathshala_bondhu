@@ -6,8 +6,11 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_circular_fab.dart';
+import '../../../../shared/widgets/app_collapsible_search.dart';
+import '../../../../shared/widgets/app_filter_button.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
-import '../../../../shared/widgets/app_search_field.dart';
+import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -31,7 +34,9 @@ class TeacherDiaryListScreen extends StatefulWidget {
 class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
+  bool _showSearch = false;
   bool _waitingForInitialLoad = true;
 
   @override
@@ -56,7 +61,20 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  void _toggleSearch() {
+    final next = !_showSearch;
+    setState(() => _showSearch = next);
+    if (!next) {
+      FocusScope.of(context).unfocus();
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocus.requestFocus();
+    });
   }
 
   void _onScroll() {
@@ -138,108 +156,125 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () {
-          context.push('/teacher/diaries/create');
-        },
-        backgroundColor: AppColors.primary,
-        elevation: 4,
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text(
-          localizations.translate('add_diary'),
-          style: TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-            fontSize: 15.sp,
-            letterSpacing: 0.3,
-          ),
-        ),
+      floatingActionButton: AppCircularFab(
+        key: const ValueKey('teacher_diary_add_button'),
+        tooltip: localizations.translate('add_diary'),
+        onPressed: () => context.push('/teacher/diaries/create'),
       ),
       body: Column(
         children: [
           CustomAppBar(
             title: localizations.translate('class_diary'),
+            subtitle: localizations.translate('diary_tab_subtitle'),
             showBackButton: !widget.asTab,
             actions: [
+              AppBarCircleButton(
+                key: const ValueKey('teacher_diary_search_button'),
+                icon: _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                tooltip: localizations.translate('admin_search'),
+                onTap: _toggleSearch,
+              ),
               Consumer<TeacherDiaryProvider>(
-                builder: (context, provider, _) => BadgeAction(
-                  icon: Icons.tune_rounded,
-                  count: provider.filter.activeCount,
+                builder: (context, provider, _) => AppFilterButton(
+                  key: const ValueKey('teacher_diary_filter_button'),
                   tooltip: localizations.translate('admin_filters'),
+                  active: provider.hasActiveFilters,
                   onTap: _showFilters,
                 ),
               ),
             ],
           ),
+          AppCollapsibleSearch(
+            visible: _showSearch,
+            controller: _searchController,
+            focusNode: _searchFocus,
+            hintText: localizations.translate('search_diaries'),
+            onChanged: (value) => setState(() => _searchQuery = value),
+          ),
           _buildHeader(context, localizations),
           Expanded(
             child: Consumer<TeacherDiaryProvider>(
               builder: (context, provider, child) {
-                if (_waitingForInitialLoad ||
-                    (provider.isLoading && provider.diaries.isEmpty)) {
-                  return Padding(
-                    padding: EdgeInsets.all(16.w),
-                    child: LoadingShimmer.list(itemCount: 5, itemHeight: 96),
+                if (provider.diaries.isEmpty &&
+                    (_waitingForInitialLoad || provider.isLoading) &&
+                    provider.errorMessage == null) {
+                  return LoadingShimmer.alignedList(
+                    itemCount: 5,
+                    itemHeight: 96,
                   );
                 }
 
                 if (provider.errorMessage != null && provider.diaries.isEmpty) {
-                  return _buildErrorState(localizations, provider);
+                  return AppRefreshable(
+                    onRefresh: _refresh,
+                    child: _buildErrorState(localizations, provider),
+                  );
                 }
 
                 if (provider.diaries.isEmpty) {
                   if (provider.hasActiveFilters) {
                     return _buildNoFilterResults(localizations, provider);
                   }
-                  return RefreshIndicator(
+                  return AppRefreshable(
                     onRefresh: _refresh,
-                    color: AppColors.primary,
-                    child: Stack(
-                      children: [ListView(), _buildEmptyState(localizations)],
-                    ),
+                    child: _buildEmptyState(localizations),
                   );
                 }
 
                 final filteredDiaries = _filterDiaries(provider.diaries);
 
                 if (filteredDiaries.isEmpty && _searchQuery.isNotEmpty) {
-                  return _buildNoSearchResults(localizations);
+                  return AppRefreshable(
+                    onRefresh: _refresh,
+                    child: _buildNoSearchResults(localizations),
+                  );
                 }
 
-                return RefreshIndicator(
-                  onRefresh: _refresh,
-                  color: AppColors.primary,
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 96.h),
-                    itemCount:
-                        filteredDiaries.length +
-                        (provider.isMoreLoading && _searchQuery.isEmpty
-                            ? 1
-                            : 0),
-                    separatorBuilder: (context, index) =>
-                        SizedBox(height: 16.h),
-                    itemBuilder: (context, index) {
-                      if (index == filteredDiaries.length) {
-                        return Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(16.h),
-                            child: CircularProgressIndicator(
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                AppColors.primary,
-                              ),
-                              strokeWidth: 2.5,
-                            ),
-                          ),
-                        );
-                      }
-                      return _buildDiaryCard(
-                        filteredDiaries[index],
-                        localizations,
-                      );
-                    },
-                  ),
+                return Column(
+                  children: [
+                    if (provider.isLoading)
+                      LinearProgressIndicator(
+                        minHeight: 2.h,
+                        color: AppColors.primary,
+                        backgroundColor: AppColors.borderOf(context),
+                      ),
+                    Expanded(
+                      child: AppRefreshable(
+                        onRefresh: _refresh,
+                        child: ListView.separated(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
+                          itemCount:
+                              filteredDiaries.length +
+                              (provider.isMoreLoading && _searchQuery.isEmpty
+                                  ? 1
+                                  : 0),
+                          separatorBuilder: (context, index) =>
+                              SizedBox(height: 10.h),
+                          itemBuilder: (context, index) {
+                            if (index == filteredDiaries.length) {
+                              return Center(
+                                child: Padding(
+                                  padding: EdgeInsets.all(16.h),
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      AppColors.primary,
+                                    ),
+                                    strokeWidth: 2.5,
+                                  ),
+                                ),
+                              );
+                            }
+                            return _buildDiaryCard(
+                              filteredDiaries[index],
+                              localizations,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -250,46 +285,14 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Consumer<TeacherDiaryProvider>(
-            builder: (context, provider, child) {
-              if (provider.diaries.isEmpty && !provider.isLoading) {
-                return const SizedBox.shrink();
-              }
-
-              return Padding(
-                padding: EdgeInsets.only(bottom: 12.h),
-                child: Text(
-                  '${provider.diaries.length} · ${localizations.translate('total_class_diaries')}',
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.mutedOf(context),
-                  ),
-                ),
-              );
-            },
-          ),
-          AppSearchField(
-            controller: _searchController,
-            hintText: localizations.translate('search_diaries'),
-            onChanged: (value) {
-              setState(() {
-                _searchQuery = value;
-              });
-            },
-          ),
-          Consumer<TeacherDiaryProvider>(
-            builder: (context, provider, _) =>
-                _buildActiveFilters(provider, localizations),
-          ),
-        ],
-      ),
+    return Consumer<TeacherDiaryProvider>(
+      builder: (context, provider, _) {
+        if (!provider.hasActiveFilters) return const SizedBox.shrink();
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
+          child: _buildActiveFilters(provider, localizations),
+        );
+      },
     );
   }
 
@@ -705,20 +708,14 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
     AppLocalizations localizations,
     TeacherDiaryProvider provider,
   ) {
-    return RefreshIndicator(
+    return AppRefreshable(
       onRefresh: _refresh,
-      color: AppColors.primary,
-      child: Stack(
-        children: [
-          ListView(),
-          EmptyState(
-            icon: Icons.filter_alt_off_outlined,
-            message: localizations.translate('no_search_results'),
-            subMessage: localizations.translate('try_different_keywords'),
-            actionLabel: localizations.translate('admin_clear_filters'),
-            onAction: provider.clearFilters,
-          ),
-        ],
+      child: EmptyState(
+        icon: Icons.filter_alt_off_outlined,
+        message: localizations.translate('no_search_results'),
+        subMessage: localizations.translate('try_different_keywords'),
+        actionLabel: localizations.translate('admin_clear_filters'),
+        onAction: provider.clearFilters,
       ),
     );
   }

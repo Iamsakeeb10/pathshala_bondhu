@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/gradient_button.dart';
+import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../data/models/question_model.dart';
 import '../../data/services/question_bank_api_service.dart';
@@ -38,6 +39,7 @@ class QuestionFormScreen extends StatefulWidget {
 
 class _QuestionFormScreenState extends State<QuestionFormScreen> {
   bool _isSubmitting = false;
+  bool _waitingForInitialLoad = true;
 
   bool get _isBangla {
     final locale = Localizations.localeOf(context);
@@ -58,24 +60,28 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
     final formProvider = context.read<QuestionBankFormProvider>();
     formProvider.reset();
 
-    // Load metadata
-    final listProvider = context.read<QuestionBankListProvider>();
-    await listProvider.fetchMetadata();
+    try {
+      // Load metadata
+      final listProvider = context.read<QuestionBankListProvider>();
+      await listProvider.fetchMetadata();
 
-    // If duplicating, load the question to duplicate
-    if (widget.duplicateFrom != null) {
-      formProvider.duplicateQuestion(widget.duplicateFrom!);
-    }
-    // If editing, load question
-    else if (widget.questionId != null) {
-      if (widget.existingQuestion != null) {
-        formProvider.loadQuestion(widget.existingQuestion!);
-      } else {
-        await _loadQuestion();
+      // If duplicating, load the question to duplicate
+      if (widget.duplicateFrom != null) {
+        formProvider.duplicateQuestion(widget.duplicateFrom!);
       }
-    } else {
-      // Check for draft
-      await _checkForDraft();
+      // If editing, load question
+      else if (widget.questionId != null) {
+        if (widget.existingQuestion != null) {
+          formProvider.loadQuestion(widget.existingQuestion!);
+        } else {
+          await _loadQuestion();
+        }
+      } else {
+        // Check for draft
+        await _checkForDraft();
+      }
+    } finally {
+      if (mounted) setState(() => _waitingForInitialLoad = false);
     }
   }
 
@@ -257,19 +263,28 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
             return Column(
               children: [
                 _buildCustomAppBar(isDark, isEdit),
-                // Step indicator
-                _buildStepIndicator(formProvider, isDark),
-                // Form content
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.of(context).viewInsets.bottom,
+                if (_waitingForInitialLoad)
+                  Expanded(
+                    child: LoadingShimmer.alignedList(
+                      itemCount: 6,
+                      itemHeight: 56,
                     ),
-                    child: _buildStepContent(formProvider),
+                  )
+                else ...[
+                  // Step indicator
+                  _buildStepIndicator(formProvider, isDark),
+                  // Form content
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        bottom: MediaQuery.of(context).viewInsets.bottom,
+                      ),
+                      child: _buildStepContent(formProvider),
+                    ),
                   ),
-                ),
-                // Navigation buttons
-                _buildNavigationButtons(formProvider, isDark),
+                  // Navigation buttons
+                  _buildNavigationButtons(formProvider, isDark),
+                ],
               ],
             );
           },
