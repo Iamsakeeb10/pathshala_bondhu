@@ -130,12 +130,11 @@ class _BooksScreenState extends State<BooksScreen> {
     final studentProvider = context.watch<StudentProvider>();
     final selectedStudent = studentProvider.selectedStudent;
 
-    List<ChildBookList> booksToShow = data.childrenBookLists;
-    if (selectedStudent != null) {
-      booksToShow = data.childrenBookLists
-          .where((b) => b.studentId == selectedStudent.studentId)
-          .toList();
-    }
+    final booksToShow = recordsForSelectedChild(
+      records: data.childrenBookLists,
+      selected: selectedStudent,
+      studentIdOf: (child) => child.studentId,
+    );
 
     if (booksToShow.isEmpty) {
       return AppRefreshable(

@@ -45,7 +45,7 @@ class ChildFees {
   factory ChildFees.fromJson(Map<String, dynamic> json) {
     return ChildFees(
       studentName: json['student_name'] as String,
-      studentId: json['student_id'] as String,
+      studentId: json['student_id']?.toString() ?? '',
       classInfo: json['class_info'] as String,
       totalPaidYear: json['total_paid_year'] as int,
       monthlyBreakdown: (json['monthly_breakdown'] as List)

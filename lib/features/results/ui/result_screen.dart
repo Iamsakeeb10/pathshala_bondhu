@@ -121,12 +121,11 @@ class _ResultScreenState extends State<ResultScreen> {
     final selectedStudent = studentProvider.selectedStudent;
     final localizations = AppLocalizations.of(context)!;
 
-    List<ChildResult> resultsToShow = data.childrenResults;
-    if (selectedStudent != null) {
-      resultsToShow = data.childrenResults
-          .where((r) => r.studentId == selectedStudent.studentId)
-          .toList();
-    }
+    final resultsToShow = recordsForSelectedChild(
+      records: data.childrenResults,
+      selected: selectedStudent,
+      studentIdOf: (child) => child.studentId,
+    );
 
     if (resultsToShow.isEmpty) {
       return AppRefreshable(

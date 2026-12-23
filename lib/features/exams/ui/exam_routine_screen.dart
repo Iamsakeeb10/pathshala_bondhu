@@ -154,12 +154,11 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
     final studentProvider = context.watch<StudentProvider>();
     final selectedStudent = studentProvider.selectedStudent;
 
-    List<ChildExamRoutine> routinesToShow = data.childrenExamRoutines;
-    if (selectedStudent != null) {
-      routinesToShow = data.childrenExamRoutines
-          .where((r) => r.studentId == selectedStudent.studentId)
-          .toList();
-    }
+    final routinesToShow = recordsForSelectedChild(
+      records: data.childrenExamRoutines,
+      selected: selectedStudent,
+      studentIdOf: (child) => child.studentId,
+    );
 
     if (routinesToShow.isEmpty) {
       return AppRefreshable(

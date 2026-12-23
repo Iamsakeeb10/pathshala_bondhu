@@ -204,12 +204,11 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     }
 
     final selected = context.watch<StudentProvider>().selectedStudent;
-    var children = provider.data!.childrenAttendance;
-    if (selected != null) {
-      children = children
-          .where((a) => a.studentId == selected.studentId)
-          .toList();
-    }
+    final children = recordsForSelectedChild(
+      records: provider.data!.childrenAttendance,
+      selected: selected,
+      studentIdOf: (child) => child.studentId,
+    );
 
     if (children.isEmpty) {
       return AppRefreshable(

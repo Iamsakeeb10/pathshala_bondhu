@@ -43,7 +43,7 @@ class ChildRoutine {
   factory ChildRoutine.fromJson(Map<String, dynamic> json) {
     return ChildRoutine(
       studentName: json['student_name'] as String,
-      studentId: json['student_id'] as String,
+      studentId: json['student_id']?.toString() ?? '',
       classInfo: json['class_info'] as String,
       academicSession: json['academic_session'] as String,
       routines: (json['routines'] as List)

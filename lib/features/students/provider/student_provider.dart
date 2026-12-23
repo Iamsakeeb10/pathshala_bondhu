@@ -15,7 +15,8 @@ class StudentProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
 
-  StudentProvider() : _authService = AuthService();
+  StudentProvider({AuthService? authService})
+    : _authService = authService ?? AuthService();
 
   List<StudentInfo> get students => _students;
   StudentInfo? get selectedStudent => _selectedStudent;
@@ -50,12 +51,25 @@ class StudentProvider extends ChangeNotifier {
       return;
     }
 
+    final current = _selectedStudent;
+    if (current != null) {
+      for (final student in _students) {
+        if (student.studentId == current.studentId ||
+            student.id == current.id) {
+          _selectedStudent = student;
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString(_selectedStudentKey, student.studentId);
+          return;
+        }
+      }
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final savedId = prefs.getString(_selectedStudentKey);
     StudentInfo? match;
     if (savedId != null) {
       for (final student in _students) {
-        if (student.studentId == savedId) {
+        if (student.studentId == savedId || student.id.toString() == savedId) {
           match = student;
           break;
         }
@@ -68,6 +82,10 @@ class StudentProvider extends ChangeNotifier {
 
   /// Select a student and persist the choice.
   Future<void> selectStudent(StudentInfo student) async {
+    if (_selectedStudent?.studentId == student.studentId &&
+        _selectedStudent?.id == student.id) {
+      return;
+    }
     _selectedStudent = student;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();

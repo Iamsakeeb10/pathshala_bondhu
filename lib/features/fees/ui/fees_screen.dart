@@ -146,12 +146,11 @@ class _FeesScreenState extends State<FeesScreen> {
 
     final studentProvider = context.watch<StudentProvider>();
     final selected = studentProvider.selectedStudent;
-    var children = provider.data!.childrenFees;
-    if (selected != null) {
-      children = children
-          .where((f) => f.studentId == selected.studentId)
-          .toList();
-    }
+    final children = recordsForSelectedChild(
+      records: provider.data!.childrenFees,
+      selected: selected,
+      studentIdOf: (child) => child.studentId,
+    );
 
     if (children.isEmpty) {
       return AppRefreshable(

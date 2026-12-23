@@ -41,14 +41,19 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
 
   Future<void> _syncSelectedChild({bool force = false}) async {
     final students = context.read<StudentProvider>();
-    final selectedId = students.selectedStudent?.studentId;
+    final selected = students.selectedStudent;
+    final selectedId = selected?.studentId;
     final id = (selectedId != null && selectedId.isNotEmpty)
         ? selectedId
         : widget.studentId;
     if (!force && id == _syncedStudentId) return;
     _syncedStudentId = id;
     final provider = context.read<ParentDiaryProvider>();
-    provider.setSelectedStudent(id);
+    if (selected != null) {
+      provider.setSelectedChild(selected);
+    } else {
+      provider.setSelectedStudent(id);
+    }
     if (mounted) setState(() => _waitingForInitialLoad = true);
     try {
       await provider.fetchDiaries();

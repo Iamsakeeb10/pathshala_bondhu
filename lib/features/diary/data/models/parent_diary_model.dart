@@ -43,7 +43,7 @@ class ParentChildDiary {
   factory ParentChildDiary.fromJson(Map<String, dynamic> json) {
     return ParentChildDiary(
       studentName: json['student_name'] ?? '',
-      studentId: json['student_id'] ?? '',
+      studentId: (json['student_id'] ?? '').toString(),
       classInfo: json['class_info'] ?? '',
       academicSession: json['academic_session'] ?? '',
       diaries:

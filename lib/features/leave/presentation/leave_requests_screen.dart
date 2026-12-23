@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
+import '../../../shared/utils/selected_child.dart';
 import '../../../shared/widgets/animated_dialog.dart';
+import '../../../shared/widgets/child_chip.dart';
 import '../../../shared/widgets/app_list_row.dart';
 import '../../../shared/widgets/app_refreshable.dart';
 import '../../../shared/widgets/custom_appbar.dart';
@@ -135,7 +137,16 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final leaves = _collection.leaves;
+    final selected = _isChild
+        ? context.watch<StudentProvider>().selectedStudent
+        : null;
+    final leaves = !_isChild || selected == null
+        ? _collection.leaves
+        : _collection.leaves.where((leave) {
+            final id = (leave.studentId ?? '').trim();
+            if (id.isEmpty) return true;
+            return recordMatchesStudent(id, selected);
+          }).toList();
     final types = _collection.types;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -150,8 +161,16 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
         children: [
           CustomAppBar(
             title: l10n.translate(_isChild ? 'child_leave' : 'my_leave'),
-            subtitle: l10n.translate('leave_apply_hint'),
+            subtitle: _isChild
+                ? (selectedChildName(context) ??
+                      l10n.translate('leave_apply_hint'))
+                : l10n.translate('leave_apply_hint'),
           ),
+          if (_isChild)
+            Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
+              child: const ChildChip(),
+            ),
           Expanded(
             child: _loading && leaves.isEmpty && types.isEmpty
                 ? LoadingShimmer.alignedList(itemCount: 5)

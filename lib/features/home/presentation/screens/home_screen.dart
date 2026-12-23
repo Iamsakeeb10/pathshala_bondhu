@@ -10,6 +10,7 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/constants/app_features.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/selected_child.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -27,6 +28,7 @@ import '../../../notifications/providers/notification_provider.dart';
 import '../../../results/provider/result_provider.dart';
 import '../../../routines/data/models/teacher_routine_model.dart';
 import '../../../routines/provider/teacher_routine_provider.dart';
+import '../../../auth/data/models/parent_models.dart';
 import '../../../students/provider/student_provider.dart';
 import '../../../teacher_attendance/provider/teacher_attendance_provider.dart';
 import '../../../teacher_attendance/ui/widgets/class_selection_bottom_sheet.dart';
@@ -43,6 +45,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   bool _waitingForParentLoad = true;
   bool _waitingForTeacherLoad = true;
+  String? _diaryStudentId;
 
   @override
   void initState() {
@@ -67,9 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
           context.read<ResultProvider>().fetchResults();
           final student = context.read<StudentProvider>().selectedStudent;
           if (student != null) {
-            final diary = context.read<ParentDiaryProvider>();
-            diary.setSelectedStudent(student.studentId);
-            diary.fetchDiaries();
+            _syncParentDiary(student, fetch: true);
           }
         } finally {
           if (mounted) setState(() => _waitingForParentLoad = false);
@@ -179,6 +180,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _syncParentDiary(StudentInfo student, {bool fetch = false}) {
+    final diary = context.read<ParentDiaryProvider>();
+    final alreadySelected = _diaryStudentId == student.studentId;
+    _diaryStudentId = student.studentId;
+    diary.setSelectedChild(student);
+    if (fetch || (!alreadySelected && diary.diaryResponse == null)) {
+      diary.fetchDiaries();
+    }
+  }
+
   DateTime? _parseRoutineTime(String time) {
     final now = DateTime.now();
     for (final pattern in ['HH:mm:ss', 'HH:mm']) {
@@ -225,9 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<ResultProvider>().fetchResults();
       final student = context.read<StudentProvider>().selectedStudent;
       if (student != null) {
-        final diary = context.read<ParentDiaryProvider>();
-        diary.setSelectedStudent(student.studentId);
-        diary.fetchDiaries();
+        _syncParentDiary(student, fetch: true);
       }
       auth.refreshPlanFeatures();
       context.read<TeachersProvider>().fetchTeachers(refresh: true);
@@ -384,6 +393,16 @@ class _HomeScreenState extends State<HomeScreen> {
     final fees = context.watch<FeesProvider>();
     final results = context.watch<ResultProvider>();
     final diaries = context.watch<ParentDiaryProvider>();
+    final selectedStudent = students.selectedStudent;
+    if (selectedStudent != null &&
+        selectedStudent.studentId != _diaryStudentId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final current = context.read<StudentProvider>().selectedStudent;
+        if (current == null) return;
+        _syncParentDiary(current);
+      });
+    }
     final noData =
         students.students.isEmpty &&
         !attendance.hasData &&
@@ -501,33 +520,44 @@ class _HomeScreenState extends State<HomeScreen> {
       ResultProvider
     >(
       builder: (context, students, attendance, fees, results, _) {
-        final studentId = students.selectedStudent?.studentId;
+        final selected = students.selectedStudent;
         String attendanceValue = '--';
         String feesValue = '--';
         String resultValue = '--';
         String? resultCaption;
         var unpaid = 0;
 
-        if (studentId != null && attendance.data != null) {
-          for (final child in attendance.data!.childrenAttendance) {
-            if (child.studentId == studentId) {
-              attendanceValue = child.summary.attendanceRate;
-              break;
-            }
+        if (selected != null && attendance.data != null) {
+          final matches = recordsForSelectedChild(
+            records: attendance.data!.childrenAttendance,
+            selected: selected,
+            studentIdOf: (child) => child.studentId,
+          );
+          if (matches.isNotEmpty) {
+            attendanceValue = matches.first.summary.attendanceRate;
           }
         }
-        if (studentId != null && fees.data != null) {
-          for (final child in fees.data!.childrenFees) {
-            if (child.studentId == studentId) {
-              unpaid = child.monthlyBreakdown.where((m) => !m.isPaid).length;
-              feesValue = unpaid.toString();
-              break;
-            }
+        if (selected != null && fees.data != null) {
+          final matches = recordsForSelectedChild(
+            records: fees.data!.childrenFees,
+            selected: selected,
+            studentIdOf: (child) => child.studentId,
+          );
+          if (matches.isNotEmpty) {
+            unpaid = matches.first.monthlyBreakdown
+                .where((m) => !m.isPaid)
+                .length;
+            feesValue = unpaid.toString();
           }
         }
-        if (studentId != null && results.resultResponse != null) {
-          for (final child in results.resultResponse!.childrenResults) {
-            if (child.studentId == studentId && child.exams.isNotEmpty) {
+        if (selected != null && results.resultResponse != null) {
+          final matches = recordsForSelectedChild(
+            records: results.resultResponse!.childrenResults,
+            selected: selected,
+            studentIdOf: (child) => child.studentId,
+          );
+          for (final child in matches) {
+            if (child.exams.isNotEmpty) {
               final latest = child.exams.last;
               resultValue = latest.averageGpa.toStringAsFixed(2);
               resultCaption = latest.examName;
