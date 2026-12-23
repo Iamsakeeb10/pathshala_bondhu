@@ -200,6 +200,7 @@ class NotificationProvider extends ChangeNotifier {
   // Reset state
   void reset() {
     _notifications = [];
+    _unreadCount = 0;
     _currentPage = 1;
     _lastPage = 1;
     _total = 0;
@@ -207,6 +208,7 @@ class NotificationProvider extends ChangeNotifier {
     _hasError = false;
     _errorMessage = '';
     _isLoadingMore = false;
+    _repository.cacheUnreadCount(0);
     notifyListeners();
   }
 }

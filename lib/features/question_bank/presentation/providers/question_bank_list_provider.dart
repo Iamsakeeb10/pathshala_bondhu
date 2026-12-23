@@ -57,6 +57,7 @@ class QuestionBankListProvider extends ChangeNotifier {
   Future<void> fetchQuestions({bool refresh = false}) async {
     _hasAttemptedLoad = true;
 
+    final targetPage = refresh ? 1 : _currentPage + 1;
     if (refresh) {
       _currentPage = 1;
       _isLoading = true;
@@ -66,11 +67,10 @@ class QuestionBankListProvider extends ChangeNotifier {
       if (_currentPage >= _lastPage || _isLoading || _isMoreLoading) return;
       _isMoreLoading = true;
       notifyListeners();
-      _currentPage++;
     }
 
     try {
-      final response = await _apiService.fetchQuestions(page: _currentPage);
+      final response = await _apiService.fetchQuestions(page: targetPage);
 
       if (refresh) {
         _questions = response.data;
@@ -193,18 +193,19 @@ class QuestionBankListProvider extends ChangeNotifier {
 
   /// Delete question (with optimistic UI)
   Future<bool> deleteQuestion(int id) async {
-    // Store for undo
+    // Store for undo (only when the question is in the current list)
     final index = _questions.indexWhere((q) => q.id == id);
-    if (index == -1) return false;
+    final hasLocalCopy = index != -1;
+    if (hasLocalCopy) {
+      _lastDeletedQuestion = _questions[index];
+      _lastDeletedIndex = index;
 
-    _lastDeletedQuestion = _questions[index];
-    _lastDeletedIndex = index;
-
-    // Optimistic removal
-    _questions.removeAt(index);
-    _total--;
-    _applyFilters();
-    notifyListeners();
+      // Optimistic removal
+      _questions.removeAt(index);
+      _total--;
+      _applyFilters();
+      notifyListeners();
+    }
 
     try {
       await _apiService.deleteQuestion(id);
@@ -299,6 +300,26 @@ class QuestionBankListProvider extends ChangeNotifier {
   /// Clear error
   void clearError() {
     _errorMessage = null;
+    notifyListeners();
+  }
+
+  /// Reset all list state (call on logout)
+  void reset() {
+    _questions = [];
+    _filteredQuestions = [];
+    _classes = [];
+    _subjects = [];
+    _isLoading = false;
+    _isMoreLoading = false;
+    _isMetadataLoading = false;
+    _errorMessage = null;
+    _currentPage = 1;
+    _lastPage = 1;
+    _total = 0;
+    _hasAttemptedLoad = false;
+    _filterState = const QuestionFilterState();
+    _lastDeletedQuestion = null;
+    _lastDeletedIndex = null;
     notifyListeners();
   }
 

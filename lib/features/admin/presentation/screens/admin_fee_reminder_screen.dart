@@ -90,33 +90,35 @@ class _AdminFeeReminderScreenState extends State<AdminFeeReminderScreen> {
     final l10n = AppLocalizations.of(context)!;
     if (!_seeded) {
       _seeded = true;
-      _titleController.text = l10n.translate('admin_send_reminder_title');
-      final month = adminMonthLabel(
-        l10n,
-        widget.initialMonth ?? adminMonthFromDate(DateTime.now()),
-      );
-      final year = widget.initialYear ?? DateTime.now().year;
-      _messageController.text = l10n
-          .translate('admin_payment_request_message')
-          .replaceAll('{month}', month)
-          .replaceAll('{year}', '$year');
-      final recipients = _individualRecipients;
-      if (recipients.isNotEmpty) {
-        _audience = 'individual';
-        _selectedUserIds.addAll(recipients.keys);
-      } else if (widget.unpaidFees.isNotEmpty) {
-        final classIds = widget.unpaidFees
-            .map((fee) => fee.classId?.trim() ?? '')
-            .where((id) => id.isNotEmpty)
-            .toSet();
-        if (classIds.length == 1) {
-          _classId ??= classIds.first;
+      setState(() {
+        _titleController.text = l10n.translate('admin_send_reminder_title');
+        final month = adminMonthLabel(
+          l10n,
+          widget.initialMonth ?? adminMonthFromDate(DateTime.now()),
+        );
+        final year = widget.initialYear ?? DateTime.now().year;
+        _messageController.text = l10n
+            .translate('admin_payment_request_message')
+            .replaceAll('{month}', month)
+            .replaceAll('{year}', '$year');
+        final recipients = _individualRecipients;
+        if (recipients.isNotEmpty) {
+          _audience = 'individual';
+          _selectedUserIds.addAll(recipients.keys);
+        } else if (widget.unpaidFees.isNotEmpty) {
+          final classIds = widget.unpaidFees
+              .map((fee) => fee.classId?.trim() ?? '')
+              .where((id) => id.isNotEmpty)
+              .toSet();
+          if (classIds.length == 1) {
+            _classId ??= classIds.first;
+          }
+          _audience = 'class';
+        } else if (widget.initialClassId != null &&
+            widget.initialClassId!.isNotEmpty) {
+          _audience = 'class';
         }
-        _audience = 'class';
-      } else if (widget.initialClassId != null &&
-          widget.initialClassId!.isNotEmpty) {
-        _audience = 'class';
-      }
+      });
     }
     if (!_canSend) return;
     try {

@@ -1481,7 +1481,7 @@ class AdminFeeReportRow {
         month ??
         studentName ??
         AdminJson.firstString(root, const ['name', 'title', 'label']) ??
-        AdminJson.humanizeKey(root.keys.first);
+        (root.isEmpty ? '' : AdminJson.humanizeKey(root.keys.first));
     return AdminFeeReportRow(
       label: label,
       studentName: studentName,

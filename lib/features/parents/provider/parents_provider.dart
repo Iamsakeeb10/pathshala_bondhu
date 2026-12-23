@@ -24,6 +24,7 @@ class ParentsProvider extends ChangeNotifier {
 
   // Cancel token for API requests
   CancelToken? _cancelToken;
+  int _requestId = 0;
 
   ParentsProvider() : _service = ParentsService();
 
@@ -44,14 +45,16 @@ class ParentsProvider extends ChangeNotifier {
   /// [refresh] - If true, fetches from page 1 and clears existing data
   /// [search] - Optional search query
   Future<void> fetchParents({bool refresh = false, String? search}) async {
-    if (_isLoading || _isLoadingMore) return;
+    if (!refresh && (_isLoading || _isLoadingMore)) return;
 
     // Use provided search or current search query
     final searchTerm = search ?? _searchQuery;
     final page = refresh ? 1 : (_pagination?.currentPage ?? 0) + 1;
+    final requestId = refresh ? ++_requestId : _requestId;
 
     if (refresh) {
       _isLoading = true;
+      _isLoadingMore = false;
       _errorMessage = null;
       _parents.clear();
     } else {
@@ -67,6 +70,7 @@ class ParentsProvider extends ChangeNotifier {
         perPage: 10,
         search: searchTerm.isNotEmpty ? searchTerm : null,
       );
+      if (requestId != _requestId) return;
 
       if (refresh) {
         _parents = response.parents;
@@ -80,6 +84,7 @@ class ParentsProvider extends ChangeNotifier {
       _isSearching = false;
       notifyListeners();
     } catch (e) {
+      if (requestId != _requestId) return;
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       _isLoadingMore = false;
@@ -136,6 +141,7 @@ class ParentsProvider extends ChangeNotifier {
   void reset() {
     _debounceTimer?.cancel();
     _cancelToken?.cancel();
+    _requestId++;
     _parents = [];
     _pagination = null;
     _isLoading = false;

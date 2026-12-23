@@ -65,6 +65,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       // Load metadata
       final listProvider = context.read<QuestionBankListProvider>();
       await listProvider.fetchMetadata();
+      if (!mounted) return;
 
       // If duplicating, load the question to duplicate
       if (widget.duplicateFrom != null) {
@@ -87,6 +88,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
   }
 
   Future<void> _loadQuestion() async {
+    if (!mounted) return;
     final listProvider = context.read<QuestionBankListProvider>();
     final formProvider = context.read<QuestionBankFormProvider>();
 
@@ -161,6 +163,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       if (result != null) {
         // Clear draft on success
         await formProvider.clearDraft();
+        if (!mounted) return;
 
         _showSuccessDialog(result);
       } else {

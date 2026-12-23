@@ -20,6 +20,7 @@ import '../../students/provider/student_provider.dart';
 import '../models/notification_model.dart';
 import '../providers/notification_provider.dart';
 import '../widgets/notification_shimmer.dart';
+import '../../../core/constants/app_features.dart';
 
 class NotificationScreen extends StatefulWidget {
   final bool asTab;
@@ -62,16 +63,33 @@ class _NotificationScreenState extends State<NotificationScreen> {
     context.read<NotificationProvider>().markNotificationAsRead(
       notification.id,
     );
+    final auth = context.read<AuthProvider>();
     final type = notification.type.toLowerCase();
     final route = notification.data?['route'] as String?;
     if (route != null && route.isNotEmpty) {
-      context.push(route.startsWith('/') ? route : '/$route');
+      final normalized = route.startsWith('/') ? route : '/$route';
+      if (!AppFeatures.chatEnabled &&
+          (normalized.startsWith('/conversations') ||
+              normalized.startsWith('/chat'))) {
+        return;
+      }
+      if (auth.isAdmin && !normalized.startsWith('/admin')) return;
+      context.push(normalized);
       return;
     }
-    if (type.contains('fee')) {
-      context.push('/fees');
-    } else if (type.contains('attendance')) {
-      context.push('/attendance');
+    if (auth.isAdmin) return;
+    if (type.contains('fee') ||
+        type.contains('attendance') ||
+        type.contains('result') ||
+        type.contains('exam')) {
+      if (!auth.isParent) return;
+      if (type.contains('fee')) {
+        context.push('/fees');
+      } else if (type.contains('attendance')) {
+        context.push('/attendance');
+      } else {
+        context.push('/results');
+      }
     } else if (type.contains('diary') || type.contains('homework')) {
       final isTeacher = context.read<AuthProvider>().isTeacher;
       if (isTeacher) {
@@ -86,8 +104,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
           ).toString(),
         );
       }
-    } else if (type.contains('result') || type.contains('exam')) {
-      context.push('/results');
     } else if (type.contains('progress')) {
       final auth = context.read<AuthProvider>();
       if (auth.isAdmin) return;

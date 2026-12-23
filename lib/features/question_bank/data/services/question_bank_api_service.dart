@@ -5,12 +5,13 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
+import '../../../../core/network/token_storage.dart';
 import '../models/question_model.dart';
 import 'question_bank_auth_service.dart';
 
 /// API endpoints for Question Bank
 class QBApiEndpoints {
-  static const String auth = '/teacher/auth';
+  static const String auth = '/teacher/login';
   static const String questions = '/questions';
   static const String classes = '/classes';
   static const String subjects = '/subjects';
@@ -31,27 +32,35 @@ class QuestionBankApiService {
   /// Returns token on success, throws on failure
   Future<String> authenticate(String email, String password) async {
     try {
-      // Use baseUrlWithoutV1 since teacher/auth doesn't have v1 prefix
       final response = await _dioClient.post(
-        '${ApiEndpoints.baseUrlWithoutV1}${QBApiEndpoints.auth}',
+        ApiEndpoints.teacherLogin,
         data: {'email': email, 'password': password},
       );
 
-      if (response.statusCode == 200 && response.data['success'] == true) {
-        final token = response.data['token'] as String;
+      final body = response.data is Map
+          ? Map<String, dynamic>.from(response.data as Map)
+          : <String, dynamic>{};
+      final nested = body['data'] is Map
+          ? Map<String, dynamic>.from(body['data'] as Map)
+          : const <String, dynamic>{};
+      final token = (body['token'] ?? nested['token'])?.toString().trim() ?? '';
+
+      if (response.statusCode == 200 &&
+          (body['success'] != false) &&
+          token.isNotEmpty) {
         await _authService.saveToken(token, email: email);
+        await TokenStorage.saveToken(token);
         return token;
       }
 
-      throw Exception(response.data['message'] ?? 'Authentication failed');
+      throw Exception((body['message'] ?? 'Authentication failed').toString());
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
         throw Exception('Invalid email or password');
       }
-      throw Exception(
-        e.response?.data['message'] ??
-            'Authentication failed. Please try again.',
-      );
+      final data = e.response?.data;
+      final message = data is Map ? data['message']?.toString() : null;
+      throw Exception(message ?? 'Authentication failed. Please try again.');
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }
@@ -118,7 +127,9 @@ class QuestionBankApiService {
         return Question.fromJson(json);
       }
 
-      throw Exception(response.data['message'] ?? 'Failed to create question');
+      throw Exception(
+        _responseMessage(response.data, 'Failed to create question'),
+      );
     } on DioException catch (e) {
       _handleDioError(e);
       rethrow;
@@ -139,7 +150,9 @@ class QuestionBankApiService {
         return Question.fromJson(json);
       }
 
-      throw Exception(response.data['message'] ?? 'Failed to update question');
+      throw Exception(
+        _responseMessage(response.data, 'Failed to update question'),
+      );
     } on DioException catch (e) {
       _handleDioError(e);
       rethrow;
@@ -155,7 +168,7 @@ class QuestionBankApiService {
 
       if (response.statusCode != 200 && response.statusCode != 204) {
         throw Exception(
-          response.data['message'] ?? 'Failed to delete question',
+          _responseMessage(response.data, 'Failed to delete question'),
         );
       }
     } on DioException catch (e) {
@@ -222,15 +235,22 @@ class QuestionBankApiService {
       );
     }
 
-    throw Exception(
-      e.response?.data['message'] ?? 'An error occurred. Please try again.',
-    );
+    final data = e.response?.data;
+    final message = data is Map ? data['message']?.toString() : null;
+    throw Exception(message ?? 'An error occurred. Please try again.');
   }
 
   /// Logout from Question Bank
   Future<void> logout() async {
     await _authService.clearSession();
   }
+}
+
+String _responseMessage(dynamic data, String fallback) {
+  if (data is Map && data['message'] != null) {
+    return data['message'].toString();
+  }
+  return fallback;
 }
 
 /// Custom exceptions for Question Bank

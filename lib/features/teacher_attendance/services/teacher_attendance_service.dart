@@ -170,10 +170,11 @@ class TeacherAttendanceService {
     if (e.response != null) {
       final statusCode = e.response!.statusCode;
       final data = e.response!.data;
+      final message = data is Map ? data['message']?.toString() : null;
 
       switch (statusCode) {
         case 400:
-          return data['message'] ?? 'Invalid request. Please check your input.';
+          return message ?? 'Invalid request. Please check your input.';
         case 401:
           return 'Unauthorized. Please login again.';
         case 403:
@@ -181,8 +182,7 @@ class TeacherAttendanceService {
         case 404:
           return 'Service not found. Please contact support.';
         case 409:
-          return data['message'] ??
-              'Attendance already marked for this teacher.';
+          return message ?? 'Attendance already marked for this teacher.';
         case 422:
           // Extract validation errors
           if (data is Map && data.containsKey('errors')) {
@@ -194,14 +194,13 @@ class TeacherAttendanceService {
               }
             }
           }
-          return data['message'] ??
-              'Validation error. Please check your input.';
+          return message ?? 'Validation error. Please check your input.';
         case 500:
           return 'Server error. Please try again later.';
         case 503:
           return 'Service unavailable. Please try again later.';
         default:
-          return data['message'] ?? 'Something went wrong. Please try again.';
+          return message ?? 'Something went wrong. Please try again.';
       }
     } else if (e.type == DioExceptionType.connectionTimeout) {
       return 'Connection timeout. Please check your internet connection.';

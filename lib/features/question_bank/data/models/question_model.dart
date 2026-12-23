@@ -182,6 +182,10 @@ class Question {
   final int? expectedWordCount; // For Essay
   final String? solution; // For Math Problem
   final String? imageUrl; // For Math Problem diagrams
+  final List<String>? blankAnswers; // For Fill in the Blank
+  final List<String>? solutionSteps; // For Math Problem
+  final String? stimulus; // For Creative Question
+  final List<Map<String, dynamic>>? subQuestions; // For Creative Question
   final String? createdAt;
   final String? updatedAt;
   final QuestionClass? questionClass;
@@ -200,6 +204,10 @@ class Question {
     this.expectedWordCount,
     this.solution,
     this.imageUrl,
+    this.blankAnswers,
+    this.solutionSteps,
+    this.stimulus,
+    this.subQuestions,
     this.createdAt,
     this.updatedAt,
     this.questionClass,
@@ -222,19 +230,32 @@ class Question {
       marks: json['marks'] != null
           ? double.tryParse(json['marks'].toString()) ?? 1.0
           : 1.0,
-      options: json['options'] != null
+      options: json['options'] is List
           ? (json['options'] as List)
-                .map((e) => QuestionOption.fromJson(e as Map<String, dynamic>))
+                .whereType<Map>()
+                .map(
+                  (e) => QuestionOption.fromJson(Map<String, dynamic>.from(e)),
+                )
                 .toList()
           : null,
-      explanation: json['explanation'] as String?,
+      explanation: json['explanation']?.toString(),
       expectedAnswer: (json['correct_answer'] ?? json['expected_answer'])
           ?.toString(),
       expectedWordCount: json['expected_word_count'] != null
           ? int.tryParse(json['expected_word_count'].toString())
           : null,
-      solution: json['solution'] as String?,
-      imageUrl: json['image_url'] as String?,
+      solution: json['solution']?.toString(),
+      imageUrl: json['image_url']?.toString(),
+      blankAnswers: _parseStringList(
+        json['blank_answers'] ?? json['blankAnswers'],
+      ),
+      solutionSteps: _parseStringList(
+        json['solution_steps'] ?? json['solutionSteps'],
+      ),
+      stimulus: (json['stimulus'] ?? json['creative_stimulus'])?.toString(),
+      subQuestions: _parseMapList(
+        json['sub_questions'] ?? json['subQuestions'],
+      ),
       createdAt: json['created_at'] as String?,
       updatedAt: json['updated_at'] as String?,
       questionClass: json['class'] != null
@@ -279,6 +300,18 @@ class Question {
       map['expected_word_count'] = expectedWordCount;
     if (solution != null) map['solution'] = solution;
     if (imageUrl != null) map['image_url'] = imageUrl;
+    if (blankAnswers != null && blankAnswers!.isNotEmpty) {
+      map['blank_answers'] = blankAnswers;
+    }
+    if (solutionSteps != null && solutionSteps!.isNotEmpty) {
+      map['solution_steps'] = solutionSteps;
+    }
+    if (stimulus != null && stimulus!.isNotEmpty) {
+      map['stimulus'] = stimulus;
+    }
+    if (subQuestions != null && subQuestions!.isNotEmpty) {
+      map['sub_questions'] = subQuestions;
+    }
 
     return map;
   }
@@ -296,6 +329,10 @@ class Question {
     int? expectedWordCount,
     String? solution,
     String? imageUrl,
+    List<String>? blankAnswers,
+    List<String>? solutionSteps,
+    String? stimulus,
+    List<Map<String, dynamic>>? subQuestions,
     String? createdAt,
     String? updatedAt,
     QuestionClass? questionClass,
@@ -314,6 +351,10 @@ class Question {
       expectedWordCount: expectedWordCount ?? this.expectedWordCount,
       solution: solution ?? this.solution,
       imageUrl: imageUrl ?? this.imageUrl,
+      blankAnswers: blankAnswers ?? this.blankAnswers,
+      solutionSteps: solutionSteps ?? this.solutionSteps,
+      stimulus: stimulus ?? this.stimulus,
+      subQuestions: subQuestions ?? this.subQuestions,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       questionClass: questionClass ?? this.questionClass,
@@ -338,6 +379,19 @@ class Question {
     if (options == null || options!.isEmpty) return true;
     return options!.any((o) => o.isCorrect);
   }
+}
+
+List<String>? _parseStringList(dynamic value) {
+  if (value is! List) return null;
+  return value.map((item) => item?.toString() ?? '').toList();
+}
+
+List<Map<String, dynamic>>? _parseMapList(dynamic value) {
+  if (value is! List) return null;
+  return value
+      .whereType<Map>()
+      .map((item) => Map<String, dynamic>.from(item))
+      .toList();
 }
 
 /// Class model for questions
@@ -403,15 +457,14 @@ class PaginatedQuestionResponse {
 
   factory PaginatedQuestionResponse.fromJson(Map<String, dynamic> json) {
     return PaginatedQuestionResponse(
-      currentPage: json['current_page'] ?? 1,
-      data:
-          (json['data'] as List<dynamic>?)
-              ?.map((e) => Question.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          [],
-      lastPage: json['last_page'] ?? 1,
-      perPage: json['per_page'] ?? 20,
-      total: json['total'] ?? 0,
+      currentPage: int.tryParse(json['current_page']?.toString() ?? '') ?? 1,
+      data: (json['data'] is List ? json['data'] as List : const [])
+          .whereType<Map>()
+          .map((e) => Question.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+      lastPage: int.tryParse(json['last_page']?.toString() ?? '') ?? 1,
+      perPage: int.tryParse(json['per_page']?.toString() ?? '') ?? 20,
+      total: int.tryParse(json['total']?.toString() ?? '') ?? 0,
     );
   }
 }

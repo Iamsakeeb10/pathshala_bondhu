@@ -426,7 +426,7 @@ class _TeacherAttendanceListScreenState
       helpText: localizations.translate('select_date'),
     );
 
-    if (selected != null) {
+    if (selected != null && mounted) {
       _provider.changeDate(selected);
     }
   }

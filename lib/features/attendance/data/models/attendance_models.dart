@@ -18,13 +18,16 @@ class AttendanceResponse {
 
   factory AttendanceResponse.fromJson(Map<String, dynamic> json) {
     return AttendanceResponse(
-      parentName: json['parent_name'] as String,
-      schoolName: json['school_name'] as String,
-      totalStudents: json['total_students'] as int,
-      monthName: json['month_name'] as String,
-      year: json['year'] as int,
-      childrenAttendance: (json['children_attendance'] as List)
-          .map((item) => ChildAttendance.fromJson(item as Map<String, dynamic>))
+      parentName: json['parent_name']?.toString() ?? '',
+      schoolName: json['school_name']?.toString() ?? '',
+      totalStudents: _asInt(json['total_students']),
+      monthName: json['month_name']?.toString() ?? '',
+      year: _asInt(json['year']),
+      childrenAttendance: (json['children_attendance'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) => ChildAttendance.fromJson(Map<String, dynamic>.from(item)),
+          )
           .toList(),
     );
   }
@@ -47,14 +50,17 @@ class ChildAttendance {
 
   factory ChildAttendance.fromJson(Map<String, dynamic> json) {
     return ChildAttendance(
-      studentName: json['student_name'] as String,
+      studentName: json['student_name']?.toString() ?? '',
       studentId: json['student_id']?.toString() ?? '',
-      classInfo: json['class_info'] as String,
+      classInfo: json['class_info']?.toString() ?? '',
       summary: AttendanceSummary.fromJson(
-        json['summary'] as Map<String, dynamic>,
+        json['summary'] is Map
+            ? Map<String, dynamic>.from(json['summary'] as Map)
+            : const {},
       ),
-      attendanceLog: (json['attendance_log'] as List)
-          .map((log) => AttendanceLog.fromJson(log as Map<String, dynamic>))
+      attendanceLog: (json['attendance_log'] as List? ?? const [])
+          .whereType<Map>()
+          .map((log) => AttendanceLog.fromJson(Map<String, dynamic>.from(log)))
           .toList(),
     );
   }
@@ -77,11 +83,11 @@ class AttendanceSummary {
 
   factory AttendanceSummary.fromJson(Map<String, dynamic> json) {
     return AttendanceSummary(
-      totalRecords: json['total_records'] as int,
-      present: json['present'] as int,
-      absent: json['absent'] as int,
-      late: json['late'] as int,
-      attendanceRate: json['attendance_rate'] as String,
+      totalRecords: _asInt(json['total_records']),
+      present: _asInt(json['present']),
+      absent: _asInt(json['absent']),
+      late: _asInt(json['late']),
+      attendanceRate: json['attendance_rate']?.toString() ?? '0',
     );
   }
 }
@@ -99,9 +105,12 @@ class AttendanceLog {
 
   factory AttendanceLog.fromJson(Map<String, dynamic> json) {
     return AttendanceLog(
-      date: json['date'] as String,
-      status: json['status'] as String,
-      remarks: json['remarks'] as String,
+      date: json['date']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      remarks: json['remarks']?.toString() ?? '',
     );
   }
 }
+
+int _asInt(dynamic value) =>
+    value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;

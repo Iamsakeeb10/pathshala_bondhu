@@ -58,7 +58,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   void _resetFilters() {
     setState(() {
       _localFilterState = const QuestionFilterState();
-      _marksRange = const RangeValues(0.5, 20.0);
+      _marksRange = const RangeValues(0.0, 100.0);
     });
   }
 
@@ -338,9 +338,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         SizedBox(height: 8.h),
         RangeSlider(
           values: _marksRange,
-          min: 0.5,
-          max: 20.0,
-          divisions: 39,
+          min: 0.0,
+          max: 100.0,
+          divisions: 100,
           activeColor: AppColors.primary,
           inactiveColor: AppColors.borderOf(context),
           labels: RangeLabels(

@@ -14,11 +14,12 @@ class RoutineResponse {
 
   factory RoutineResponse.fromJson(Map<String, dynamic> json) {
     return RoutineResponse(
-      parentName: json['parent_name'] as String,
-      schoolName: json['school_name'] as String,
-      totalStudents: json['total_students'] as int,
-      childrenRoutines: (json['children_routines'] as List)
-          .map((item) => ChildRoutine.fromJson(item as Map<String, dynamic>))
+      parentName: json['parent_name']?.toString() ?? '',
+      schoolName: json['school_name']?.toString() ?? '',
+      totalStudents: _asInt(json['total_students']),
+      childrenRoutines: (json['children_routines'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => ChildRoutine.fromJson(Map<String, dynamic>.from(item)))
           .toList(),
     );
   }
@@ -42,13 +43,15 @@ class ChildRoutine {
 
   factory ChildRoutine.fromJson(Map<String, dynamic> json) {
     return ChildRoutine(
-      studentName: json['student_name'] as String,
+      studentName: json['student_name']?.toString() ?? '',
       studentId: json['student_id']?.toString() ?? '',
-      classInfo: json['class_info'] as String,
-      academicSession: json['academic_session'] as String,
-      routines: (json['routines'] as List)
+      classInfo: json['class_info']?.toString() ?? '',
+      academicSession: json['academic_session']?.toString() ?? '',
+      routines: (json['routines'] as List? ?? const [])
+          .whereType<Map>()
           .map(
-            (routine) => RoutineEntry.fromJson(routine as Map<String, dynamic>),
+            (routine) =>
+                RoutineEntry.fromJson(Map<String, dynamic>.from(routine)),
           )
           .toList(),
     );
@@ -75,12 +78,15 @@ class RoutineEntry {
 
   factory RoutineEntry.fromJson(Map<String, dynamic> json) {
     return RoutineEntry(
-      day: json['day'] as String,
-      startTime: json['start_time'] as String,
-      endTime: json['end_time'] as String,
-      subject: json['subject'] as String,
-      teacherName: json['teacher_name'] as String,
-      roomNumber: json['room_number'] as String,
+      day: json['day']?.toString() ?? '',
+      startTime: json['start_time']?.toString() ?? '',
+      endTime: json['end_time']?.toString() ?? '',
+      subject: json['subject']?.toString() ?? '',
+      teacherName: json['teacher_name']?.toString() ?? '',
+      roomNumber: json['room_number']?.toString() ?? '',
     );
   }
 }
+
+int _asInt(dynamic value) =>
+    value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;

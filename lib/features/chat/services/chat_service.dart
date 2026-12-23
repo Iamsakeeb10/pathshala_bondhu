@@ -40,7 +40,6 @@ class ChatService {
     try {
       debugPrint('🔌 Connecting to chat service...');
       debugPrint('📍 URL: $baseUrl');
-      debugPrint('🎫 Token: ${_token.substring(0, min(20, _token.length))}...');
       debugPrint('👤 User ID: $_userId');
 
       // Disconnect existing connection if any

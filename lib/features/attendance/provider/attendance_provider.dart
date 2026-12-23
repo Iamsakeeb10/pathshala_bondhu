@@ -14,6 +14,7 @@ class AttendanceProvider extends ChangeNotifier {
   // Current filters - using numeric month (1-12)
   int _selectedMonth = DateTime.now().month;
   int _selectedYear = DateTime.now().year;
+  int _requestId = 0;
 
   AttendanceProvider() : _service = AttendanceService();
 
@@ -46,25 +47,21 @@ class AttendanceProvider extends ChangeNotifier {
 
   /// Fetch attendance - always refetch (no caching)
   Future<void> fetchAttendance() async {
+    final requestId = ++_requestId;
+    final month = _selectedMonth;
+    final year = _selectedYear;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      debugPrint(
-        'Fetching attendance for month: $_selectedMonth, year: $_selectedYear',
-      );
-      _data = await _service.getAttendance(
-        month: _selectedMonth,
-        year: _selectedYear,
-      );
-      debugPrint(
-        'Attendance fetched: ${_data?.childrenAttendance.length} students',
-      );
+      final result = await _service.getAttendance(month: month, year: year);
+      if (requestId != _requestId) return;
+      _data = result;
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      debugPrint('Error fetching attendance: $e');
+      if (requestId != _requestId) return;
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       notifyListeners();
@@ -99,6 +96,7 @@ class AttendanceProvider extends ChangeNotifier {
 
   /// Reset provider state (call on logout)
   void reset() {
+    _requestId++;
     _data = null;
     _isLoading = false;
     _errorMessage = null;

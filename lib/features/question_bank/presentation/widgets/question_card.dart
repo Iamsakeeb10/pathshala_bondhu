@@ -18,6 +18,7 @@ class QuestionCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onDuplicate;
 
   const QuestionCard({
     super.key,
@@ -25,6 +26,7 @@ class QuestionCard extends StatelessWidget {
     required this.onTap,
     required this.onEdit,
     required this.onDelete,
+    this.onDuplicate,
   });
 
   @override
@@ -398,7 +400,7 @@ class QuestionCard extends StatelessWidget {
                   title: Text(_t(context, 'qb_duplicate')),
                   onTap: () {
                     Navigator.pop(context);
-                    // TODO: Implement duplicate
+                    onDuplicate?.call();
                   },
                 ),
                 ListTile(

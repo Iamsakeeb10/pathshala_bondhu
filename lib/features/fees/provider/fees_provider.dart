@@ -11,6 +11,7 @@ class FeesProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   int _selectedYear = DateTime.now().year;
+  int _requestId = 0;
 
   FeesProvider() : _service = FeesService();
 
@@ -22,15 +23,20 @@ class FeesProvider extends ChangeNotifier {
   int get selectedYear => _selectedYear;
 
   Future<void> fetchFees() async {
+    final requestId = ++_requestId;
+    final year = _selectedYear;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      _data = await _service.getFees(year: _selectedYear.toString());
+      final result = await _service.getFees(year: year.toString());
+      if (requestId != _requestId) return;
+      _data = result;
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      if (requestId != _requestId) return;
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       notifyListeners();
@@ -40,6 +46,9 @@ class FeesProvider extends ChangeNotifier {
   void setYear(int year) {
     if (_selectedYear != year) {
       _selectedYear = year;
+      _data = null;
+      _errorMessage = null;
+      notifyListeners();
       fetchFees();
     }
   }
@@ -50,6 +59,7 @@ class FeesProvider extends ChangeNotifier {
 
   /// Reset provider state (call on logout)
   void reset() {
+    _requestId++;
     _data = null;
     _isLoading = false;
     _errorMessage = null;

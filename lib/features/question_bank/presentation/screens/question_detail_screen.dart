@@ -44,6 +44,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
   }
 
   Future<void> _loadQuestion() async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _error = null;
@@ -84,11 +85,13 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
         }
       }
 
+      if (!mounted) return;
       setState(() {
         _question = question;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -773,25 +776,47 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
       confirmText: t('qb_delete'),
       cancelText: t('qb_cancel'),
       onConfirm: () async {
+        final questionId = _question?.id;
+        if (questionId == null) return;
+        final listProvider = context.read<QuestionBankListProvider>();
+        final messenger = ScaffoldMessenger.of(context);
         try {
-          final listProvider = context.read<QuestionBankListProvider>();
-          await listProvider.deleteQuestion(_question!.id!);
-          if (context.mounted) {
-            context.pop();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(t('qb_deleted')),
-                behavior: SnackBarBehavior.floating,
-                margin: EdgeInsets.all(16.w),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8.r),
+          final deleted = await listProvider.deleteQuestion(questionId);
+          if (!deleted) {
+            if (context.mounted) {
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text(
+                    localizeUiMessage(
+                      context,
+                      listProvider.errorMessage ?? t('qb_error'),
+                    ),
+                  ),
+                  backgroundColor: AppColors.error,
+                  behavior: SnackBarBehavior.floating,
+                  margin: EdgeInsets.all(16.w),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
                 ),
-              ),
-            );
+              );
+            }
+            return;
           }
+          if (context.mounted) context.pop();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(t('qb_deleted')),
+              behavior: SnackBarBehavior.floating,
+              margin: EdgeInsets.all(16.w),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+            ),
+          );
         } catch (e) {
           if (context.mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
+            messenger.showSnackBar(
               SnackBar(
                 content: Text(localizeUiMessage(context, e.toString())),
                 backgroundColor: AppColors.error,

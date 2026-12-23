@@ -28,6 +28,8 @@ class ParentProgressProvider extends ChangeNotifier {
   DateTime _date = progressToday();
   int? _homeStudentId;
   int? _studentId;
+  int _requestId = 0;
+  int _homeRequestId = 0;
 
   ParentProgressResponse? get response => _response;
   ProgressToppersResponse? get toppers => _toppers;
@@ -61,30 +63,38 @@ class ParentProgressProvider extends ChangeNotifier {
       studentIdOf: (child) => child.student.id.toString(),
     );
     if (matches.isNotEmpty) return matches.first;
-    return children.length == 1 ? children.first : null;
+    return null;
   }
 
   /// Loads today's rating for the parent home card.
   Future<void> fetchHome({StudentInfo? student}) async {
+    final requestId = ++_homeRequestId;
     _homeStudentId = student?.id;
+    _homeResponse = null;
     _homeLoading = true;
     _homeError = null;
     notifyListeners();
 
     try {
-      _homeResponse = await _service.getParentProgress(
+      final response = await _service.getParentProgress(
         period: 'day',
         date: progressDateParam(progressToday()),
         studentId: _homeStudentId,
       );
+      if (requestId != _homeRequestId) return;
+      _homeResponse = response;
       _homeError = null;
     } on ApiException catch (error) {
+      if (requestId != _homeRequestId) return;
       _homeError = error.message;
     } catch (error) {
+      if (requestId != _homeRequestId) return;
       _homeError = error.toString().replaceAll('Exception: ', '');
     } finally {
-      _homeLoading = false;
-      notifyListeners();
+      if (requestId == _homeRequestId) {
+        _homeLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -95,30 +105,38 @@ class ParentProgressProvider extends ChangeNotifier {
     DateTime? date,
     bool includeToppers = true,
   }) async {
+    final requestId = ++_requestId;
     if (period != null) _period = period;
     if (date != null) _date = date;
     _studentId = student?.id;
+    _response = null;
+    _toppers = null;
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
       final dateParam = progressDateParam(_date);
-      _response = await _service.getParentProgress(
+      final response = await _service.getParentProgress(
         period: _period,
         date: dateParam,
         studentId: _studentId,
       );
+      if (requestId != _requestId) return;
+      _response = response;
       if (includeToppers) {
         final classId = int.tryParse(student?.classId ?? '');
         try {
-          _toppers = await _service.getToppers(
+          final toppers = await _service.getToppers(
             period: _period,
             date: dateParam,
             classId: classId,
           );
+          if (requestId != _requestId) return;
+          _toppers = toppers;
         } catch (_) {
-          _toppers ??= const ProgressToppersResponse(
+          if (requestId != _requestId) return;
+          _toppers = const ProgressToppersResponse(
             period: 'day',
             from: '',
             to: '',
@@ -128,16 +146,22 @@ class ParentProgressProvider extends ChangeNotifier {
       }
       _error = null;
     } on ApiException catch (error) {
+      if (requestId != _requestId) return;
       _error = error.message;
     } catch (error) {
+      if (requestId != _requestId) return;
       _error = error.toString().replaceAll('Exception: ', '');
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestId == _requestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   void clear() {
+    _requestId++;
+    _homeRequestId++;
     _homeResponse = null;
     _response = null;
     _toppers = null;
@@ -145,6 +169,8 @@ class ParentProgressProvider extends ChangeNotifier {
     _error = null;
     _homeLoading = false;
     _isLoading = false;
+    _homeStudentId = null;
+    _studentId = null;
     notifyListeners();
   }
 }

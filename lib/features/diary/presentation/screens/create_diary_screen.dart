@@ -18,7 +18,8 @@ import '../../provider/teacher_diary_provider.dart';
 
 class CreateDiaryScreen extends StatefulWidget {
   final TeacherDiary? diary;
-  const CreateDiaryScreen({super.key, this.diary});
+  final int? diaryId;
+  const CreateDiaryScreen({super.key, this.diary, this.diaryId});
 
   @override
   State<CreateDiaryScreen> createState() => _CreateDiaryScreenState();
@@ -45,49 +46,70 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
   DateTime? _selectedDiaryDate;
   DateTime? _selectedSubmissionDate;
 
+  TeacherDiary? _diary;
   bool _isEditing = false;
+  bool _loadingDiary = false;
 
   @override
   void initState() {
     super.initState();
-    _isEditing = widget.diary != null;
+    _diary = widget.diary;
+    _isEditing = _diary != null || widget.diaryId != null;
 
-    if (_isEditing) {
+    if (_diary != null) {
       _populateFields();
+    } else if (widget.diaryId == null) {
+      _setDefaultDates();
     } else {
-      // Default dates
-      _selectedDiaryDate = DateTime.now();
-      _diaryDateController.text = DateFormat(
-        'yyyy-MM-dd',
-      ).format(_selectedDiaryDate!);
-
-      _selectedSubmissionDate = DateTime.now();
-      _submissionDateController.text = DateFormat(
-        'yyyy-MM-dd',
-      ).format(_selectedSubmissionDate!);
+      _loadingDiary = true;
     }
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
       final provider = context.read<TeacherDiaryProvider>();
       if (provider.classes.isEmpty || provider.sessions.isEmpty) {
         await provider.fetchMetadata();
       }
+      if (!mounted) return;
+
+      if (_diary == null && widget.diaryId != null) {
+        final loaded = await provider.getDiary(widget.diaryId!);
+        if (!mounted) return;
+        setState(() {
+          _diary = loaded;
+          _loadingDiary = false;
+          if (loaded != null) {
+            _isEditing = true;
+            _populateFields();
+          } else {
+            _isEditing = false;
+            _setDefaultDates();
+          }
+        });
+      }
+      if (!mounted) return;
       if (!_isEditing) {
         _autoSelectSession();
       } else {
-        // If editing, ensure we set selected objects from list based on IDs
-        _matchSelections();
-      }
-
-      // Even if editing, we might need to match selections after fetch
-      if (_isEditing) {
         _matchSelections();
       }
     });
   }
 
+  void _setDefaultDates() {
+    _selectedDiaryDate = DateTime.now();
+    _diaryDateController.text = DateFormat(
+      'yyyy-MM-dd',
+    ).format(_selectedDiaryDate!);
+    _selectedSubmissionDate = DateTime.now();
+    _submissionDateController.text = DateFormat(
+      'yyyy-MM-dd',
+    ).format(_selectedSubmissionDate!);
+  }
+
   void _populateFields() {
-    final diary = widget.diary!;
+    final diary = _diary;
+    if (diary == null) return;
     _titleController.text = diary.title;
     _descriptionController.text = diary.description ?? '';
     _status = diary.status;
@@ -100,6 +122,12 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         ).format(_selectedDiaryDate!);
       } catch (_) {}
     }
+    _selectedDiaryDate ??= DateTime.now();
+    if (_diaryDateController.text.isEmpty) {
+      _diaryDateController.text = DateFormat(
+        'yyyy-MM-dd',
+      ).format(_selectedDiaryDate!);
+    }
 
     if (diary.submissionDate != null) {
       try {
@@ -109,42 +137,48 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         ).format(_selectedSubmissionDate!);
       } catch (_) {}
     }
+    _selectedSubmissionDate ??= DateTime.now();
+    if (_submissionDateController.text.isEmpty) {
+      _submissionDateController.text = DateFormat(
+        'yyyy-MM-dd',
+      ).format(_selectedSubmissionDate!);
+    }
   }
 
   void _matchSelections() {
-    if (!mounted || widget.diary == null) return;
+    if (!mounted || _diary == null) return;
     final provider = context.read<TeacherDiaryProvider>();
+    final diary = _diary!;
 
     setState(() {
-      if (widget.diary!.classId != null && provider.classes.isNotEmpty) {
+      if (diary.classId != null && provider.classes.isNotEmpty) {
         try {
           _selectedClass = provider.classes.firstWhere(
-            (c) => c.id == widget.diary!.classId,
+            (c) => c.id == diary.classId,
           );
         } catch (_) {}
       }
 
-      if (widget.diary!.academicSessionId != null &&
-          provider.sessions.isNotEmpty) {
+      if (diary.academicSessionId != null && provider.sessions.isNotEmpty) {
         try {
           _selectedSession = provider.sessions.firstWhere(
-            (s) => s.id == widget.diary!.academicSessionId,
+            (s) => s.id == diary.academicSessionId,
           );
         } catch (_) {}
       }
 
-      if (widget.diary!.subjectId != null) {
+      if (diary.subjectId != null) {
         final subjects = provider.subjectsForClass(
-          widget.diary!.classId ?? _selectedClass?.id,
+          diary.classId ?? _selectedClass?.id,
         );
         try {
           _selectedSubject = subjects.firstWhere(
-            (s) => s.id == widget.diary!.subjectId,
+            (s) => s.id == diary.subjectId,
           );
         } catch (_) {
           try {
             _selectedSubject = provider.subjects.firstWhere(
-              (s) => s.id == widget.diary!.subjectId,
+              (s) => s.id == diary.subjectId,
             );
           } catch (_) {}
         }
@@ -153,6 +187,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
   }
 
   void _autoSelectSession() {
+    if (!mounted) return;
     final provider = context.read<TeacherDiaryProvider>();
     if (provider.currentSession != null) {
       setState(() => _selectedSession = provider.currentSession);
@@ -204,7 +239,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
       },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         if (isDiaryDate) {
           _selectedDiaryDate = picked;
@@ -253,9 +288,9 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
       };
 
       try {
-        if (_isEditing) {
+        if (_isEditing && _diary != null) {
           await context.read<TeacherDiaryProvider>().updateDiary(
-            widget.diary!.id,
+            _diary!.id,
             diaryData,
           );
         } else {
@@ -303,6 +338,22 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    if (_loadingDiary || (_isEditing && _diary == null)) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: Column(
+          children: [
+            CustomAppBar(
+              title: l10n.translate('edit_diary'),
+              showBackButton: true,
+            ),
+            Expanded(
+              child: LoadingShimmer.alignedList(itemCount: 6, itemHeight: 56),
+            ),
+          ],
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
 

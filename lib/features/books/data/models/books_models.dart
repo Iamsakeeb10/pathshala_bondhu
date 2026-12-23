@@ -14,11 +14,14 @@ class BookListResponse {
 
   factory BookListResponse.fromJson(Map<String, dynamic> json) {
     return BookListResponse(
-      parentName: json['parent_name'] as String,
-      schoolName: json['school_name'] as String,
-      totalStudents: json['total_students'] as int,
-      childrenBookLists: (json['children_book_lists'] as List)
-          .map((item) => ChildBookList.fromJson(item as Map<String, dynamic>))
+      parentName: json['parent_name']?.toString() ?? '',
+      schoolName: json['school_name']?.toString() ?? '',
+      totalStudents: _asInt(json['total_students']),
+      childrenBookLists: (json['children_book_lists'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) => ChildBookList.fromJson(Map<String, dynamic>.from(item)),
+          )
           .toList(),
     );
   }
@@ -42,12 +45,13 @@ class ChildBookList {
 
   factory ChildBookList.fromJson(Map<String, dynamic> json) {
     return ChildBookList(
-      studentName: json['student_name'] as String,
+      studentName: json['student_name']?.toString() ?? '',
       studentId: json['student_id']?.toString() ?? '',
-      classInfo: json['class_info'] as String,
-      academicSession: json['academic_session'] as String,
-      books: (json['books'] as List)
-          .map((book) => BookInfo.fromJson(book as Map<String, dynamic>))
+      classInfo: json['class_info']?.toString() ?? '',
+      academicSession: json['academic_session']?.toString() ?? '',
+      books: (json['books'] as List? ?? const [])
+          .whereType<Map>()
+          .map((book) => BookInfo.fromJson(Map<String, dynamic>.from(book)))
           .toList(),
     );
   }
@@ -73,14 +77,29 @@ class BookInfo {
 
   factory BookInfo.fromJson(Map<String, dynamic> json) {
     return BookInfo(
-      subject: json['subject'] as String,
-      bookName: json['book_name'] as String,
-      author: json['author'] as String,
-      publisher: json['publisher'] as String,
-      edition: json['edition'] as String,
-      isMandatory: json['is_mandatory'] as String,
+      subject: json['subject']?.toString() ?? '',
+      bookName: json['book_name']?.toString() ?? '',
+      author: json['author']?.toString() ?? '',
+      publisher: json['publisher']?.toString() ?? '',
+      edition: json['edition']?.toString() ?? '',
+      isMandatory: _parseMandatory(json['is_mandatory']),
     );
   }
 
-  bool get mandatory => isMandatory.toLowerCase() == 'yes';
+  static String _parseMandatory(dynamic value) {
+    if (value == null) return '';
+    if (value is bool) return value ? 'yes' : 'no';
+    final text = value.toString().trim().toLowerCase();
+    if (text == 'true' || text == '1') return 'yes';
+    if (text == 'false' || text == '0') return 'no';
+    return text;
+  }
+
+  bool get mandatory {
+    final value = isMandatory.trim().toLowerCase();
+    return value == 'yes' || value == 'true' || value == '1';
+  }
 }
+
+int _asInt(dynamic value) =>
+    value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;

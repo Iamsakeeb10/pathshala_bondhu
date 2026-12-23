@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../constants/app_features.dart';
 import '../../app/constants/user_role.dart';
 import '../../app/router/root_navigator_key.dart';
 import '../../core/network/token_storage.dart';
@@ -121,25 +122,18 @@ class NotificationService {
 
   static Future<void> consumePendingRoute(BuildContext context) async {
     isAppReady = true;
+    isColdStart = false;
+
+    final route = pendingRoute;
+    if (route == null || route.isEmpty) return;
+    pendingRoute = null;
+    if (route == '/admin') return;
 
     final contextToUse = rootNavigatorKey.currentContext ?? context;
-
-    Future.delayed(const Duration(milliseconds: 300), () {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!contextToUse.mounted) return;
-
-      if (pendingRoute != null) {
-        GoRouter.of(contextToUse).go('/dashboard');
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (contextToUse.mounted) {
-            GoRouter.of(contextToUse).push(pendingRoute!);
-            pendingRoute = null;
-          }
-        });
-      }
+      GoRouter.of(contextToUse).push(route);
     });
-
-    // Reset cold start flag after consumption attempt
-    isColdStart = false;
   }
 
   /// Predefined notification channels
@@ -381,36 +375,6 @@ class NotificationService {
 
   /// Handle notification opened (background / terminated)
   static Future<void> _handleNotificationOpen(RemoteMessage message) async {
-    print('🔔 Notification opened from background/terminated');
-    print('   Message ID: ${message.messageId}');
-    print('   Data: ${message.data}');
-
-    final context = rootNavigatorKey.currentContext;
-    if (context != null) {
-      // Fetch updated unread count
-      context.read<NotificationProvider>().fetchUnreadCount();
-
-      final notifType = message.data['type'];
-
-      // ✅ Refresh conversations for new message (Realtime Sync)
-      if (notifType == 'new_message') {
-        try {
-          final conversationsProvider = context.read<ConversationsProvider>();
-          TokenStorage.getUserId().then((userIdStr) {
-            final userId = userIdStr != null ? int.tryParse(userIdStr) : null;
-            if (userId != null) {
-              print(
-                '💬 Syncing conversations for new message (Background/Terminated)...',
-              );
-              conversationsProvider.fetchConversations(userId);
-            }
-          });
-        } catch (e) {
-          print('⚠️ Error syncing conversations in background: $e');
-        }
-      }
-    }
-
     final route = message.data['route'] as String?;
     final Map<String, dynamic> data = Map<String, dynamic>.from(message.data);
     data.remove('route');
@@ -420,6 +384,31 @@ class NotificationService {
       route: route ?? resolveRoute(NotificationPayload(data: data), role: role),
       data: data,
     );
+
+    // Cold start: the router is not mounted yet. Remember the destination and
+    // let the splash screen navigate once the app is ready.
+    final context = rootNavigatorKey.currentContext;
+    if (!isAppReady || context == null) {
+      isNotificationLaunch = true;
+      pendingRoute = payload.route;
+      return;
+    }
+
+    try {
+      context.read<NotificationProvider>().fetchUnreadCount();
+    } catch (_) {}
+
+    if (AppFeatures.chatEnabled && message.data['type'] == 'new_message') {
+      try {
+        final conversationsProvider = context.read<ConversationsProvider>();
+        final userIdStr = await TokenStorage.getUserId();
+        final userId = userIdStr != null ? int.tryParse(userIdStr) : null;
+        if (userId != null) {
+          conversationsProvider.fetchConversations(userId);
+        }
+      } catch (_) {}
+    }
+
     _onNotificationTap?.call(payload);
   }
 
@@ -638,7 +627,18 @@ class NotificationService {
   static String resolveRoute(NotificationPayload payload, {UserRole? role}) {
     final explicitRoute = payload.route?.trim();
     if (explicitRoute != null && explicitRoute.isNotEmpty) {
-      return explicitRoute.startsWith('/') ? explicitRoute : '/$explicitRoute';
+      final normalized = explicitRoute.startsWith('/')
+          ? explicitRoute
+          : '/$explicitRoute';
+      if (!AppFeatures.chatEnabled &&
+          (normalized.startsWith('/conversations') ||
+              normalized.startsWith('/chat'))) {
+        return '/notifications';
+      }
+      if (role == UserRole.admin && !normalized.startsWith('/admin')) {
+        return '/admin';
+      }
+      return normalized;
     }
 
     final data = payload.data ?? const <String, dynamic>{};
@@ -646,18 +646,24 @@ class NotificationService {
         .toString()
         .toLowerCase();
 
-    if (role == UserRole.admin) return '/notifications';
+    if (role == UserRole.admin) return '/admin';
     if (type == 'new_message' ||
         type.contains('chat') ||
         type.contains('message')) {
-      return '/conversations';
+      return AppFeatures.chatEnabled ? '/conversations' : '/notifications';
     }
-    if (type.contains('fee')) return '/fees';
-    if (type.contains('attendance')) return '/attendance';
+    if (type.contains('fee') ||
+        type.contains('attendance') ||
+        type.contains('result') ||
+        type.contains('exam')) {
+      if (role != UserRole.parent) return '/notifications';
+      if (type.contains('fee')) return '/fees';
+      if (type.contains('attendance')) return '/attendance';
+      return '/results';
+    }
     if (type.contains('diary') || type.contains('homework')) {
       return role == UserRole.teacher ? '/teacher/diaries' : '/parent/diaries';
     }
-    if (type.contains('result') || type.contains('exam')) return '/results';
     if (type.contains('progress')) {
       return role == UserRole.teacher
           ? '/teacher/progress'

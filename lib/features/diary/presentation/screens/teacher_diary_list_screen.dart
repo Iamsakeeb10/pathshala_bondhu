@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_circular_fab.dart';
 import '../../../../shared/widgets/app_collapsible_search.dart';
@@ -136,14 +137,29 @@ class _TeacherDiaryListScreenState extends State<TeacherDiaryListScreen> {
       confirmText: localizations.translate('delete'),
       cancelText: localizations.translate('cancel'),
       onConfirm: () async {
-        await context.read<TeacherDiaryProvider>().deleteDiary(id);
-        if (context.mounted) {
-          ModernAlert.show(
-            context: context,
-            type: AlertType.success,
-            title: localizations.translate('success'),
-            message: localizations.translate('diary_deleted_successfully'),
-            confirmText: localizations.translate('ok'),
+        final messenger = ScaffoldMessenger.of(context);
+        try {
+          await context.read<TeacherDiaryProvider>().deleteDiary(id);
+          if (context.mounted) {
+            ModernAlert.show(
+              context: context,
+              type: AlertType.success,
+              title: localizations.translate('success'),
+              message: localizations.translate('diary_deleted_successfully'),
+              confirmText: localizations.translate('ok'),
+            );
+          }
+        } catch (e) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                context.mounted
+                    ? localizeUiMessage(context, e.toString())
+                    : e.toString(),
+              ),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         }
       },

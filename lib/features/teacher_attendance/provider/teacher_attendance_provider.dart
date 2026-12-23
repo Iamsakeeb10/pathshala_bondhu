@@ -110,16 +110,29 @@ class TeacherAttendanceProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (_classes.isEmpty || _sessions.isEmpty) {
+        await fetchInitialData();
+      }
+
       try {
         _selectedClass = _classes.firstWhere((c) => c.id == classId);
       } catch (_) {
-        if (_classes.isNotEmpty) _selectedClass = _classes.first;
+        _selectedClass = _classes.isNotEmpty ? _classes.first : null;
       }
 
       try {
         _selectedSession = _sessions.firstWhere((s) => s.id == sessionId);
       } catch (_) {
-        if (_sessions.isNotEmpty) _selectedSession = _sessions.first;
+        _selectedSession = _sessions.isNotEmpty ? _sessions.first : null;
+      }
+
+      if (_selectedClass == null || _selectedSession == null) {
+        _sheetErrorMessage =
+            _errorMessage ?? 'Could not load class or session details.';
+        _isLoadingSheet = false;
+        _sheetInitialized = true;
+        notifyListeners();
+        return;
       }
 
       final today = DateTime.now();
@@ -152,7 +165,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
         final remarks = existing?.remarks?.trim() ?? '';
         if (remarks.isNotEmpty) _remarksMap[student.id] = remarks;
       }
-      _isAlreadySubmitted = false;
+      _isAlreadySubmitted = existingRecords.isNotEmpty;
 
       _isLoadingSheet = false;
       _sheetInitialized = true;
@@ -197,7 +210,12 @@ class TeacherAttendanceProvider extends ChangeNotifier {
   }
 
   Future<bool> submitAttendance(String date) async {
-    if (_selectedClass == null || _selectedSession == null) return false;
+    if (_selectedClass == null || _selectedSession == null) {
+      _sheetErrorMessage =
+          _errorMessage ?? 'Could not load class or session details.';
+      notifyListeners();
+      return false;
+    }
 
     _isSubmitting = true;
     notifyListeners();
@@ -220,7 +238,7 @@ class TeacherAttendanceProvider extends ChangeNotifier {
 
       await _service.submitAttendance(payload);
 
-      _isAlreadySubmitted = false;
+      _isAlreadySubmitted = true;
       _isSubmitting = false;
       notifyListeners();
       return true;

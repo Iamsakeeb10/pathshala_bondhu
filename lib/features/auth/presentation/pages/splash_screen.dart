@@ -10,6 +10,7 @@ import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/providers/notification_permission_provider.dart';
 import '../../../../core/services/app_update_service.dart';
+import '../../../../core/services/notification_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../admin/providers/admin_session_provider.dart';
@@ -72,6 +73,7 @@ class _SplashScreenState extends State<SplashScreen> {
         context.go(
           authProvider.isAdmin ? AppRouter.admin : AppRouter.dashboard,
         );
+        unawaited(NotificationService.consumePendingRoute(context));
         if (notificationPermissionProvider != null) {
           unawaited(
             notificationPermissionProvider.maybeRequestInitialPermission(),
@@ -79,10 +81,14 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       }
     } else if (hasSeenOnboarding) {
+      NotificationService.pendingRoute = null;
+      NotificationService.isAppReady = true;
       if (mounted) {
         context.go(AppRouter.login);
       }
     } else {
+      NotificationService.pendingRoute = null;
+      NotificationService.isAppReady = true;
       if (mounted) {
         context.go(AppRouter.onboarding);
       }

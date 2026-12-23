@@ -654,6 +654,25 @@ class QuestionBankFormProvider extends ChangeNotifier {
       }
     }
 
+    final cleanedBlanks = _blankAnswers
+        .map((answer) => answer.trim())
+        .where((answer) => answer.isNotEmpty)
+        .toList(growable: false);
+    final cleanedSolutionSteps = _solutionSteps
+        .map((step) => step.trim())
+        .where((step) => step.isNotEmpty)
+        .toList(growable: false);
+
+    String? expectedAnswer;
+    if (_selectedType == QuestionType.fillBlank) {
+      final joined = cleanedBlanks.join(', ');
+      expectedAnswer = joined.isNotEmpty
+          ? joined
+          : (_correctAnswer.isNotEmpty ? _correctAnswer : null);
+    } else if (_correctAnswer.isNotEmpty) {
+      expectedAnswer = _correctAnswer;
+    }
+
     return Question(
       id: _editingQuestion?.id,
       classId: _selectedClass?.id ?? 0,
@@ -662,9 +681,24 @@ class QuestionBankFormProvider extends ChangeNotifier {
       questionText: _questionText,
       marks: _marks,
       options: options,
-      expectedAnswer: _correctAnswer.isNotEmpty ? _correctAnswer : null,
+      expectedAnswer: expectedAnswer,
       explanation: _explanation.isNotEmpty ? _explanation : null,
       expectedWordCount: _wordLimit,
+      solution:
+          _selectedType == QuestionType.mathProblem &&
+              cleanedSolutionSteps.isNotEmpty
+          ? cleanedSolutionSteps.join('\n')
+          : null,
+      blankAnswers: _selectedType == QuestionType.fillBlank
+          ? cleanedBlanks
+          : null,
+      solutionSteps: _selectedType == QuestionType.mathProblem
+          ? cleanedSolutionSteps
+          : null,
+      stimulus: _selectedType == QuestionType.creative ? _stimulus : null,
+      subQuestions: _selectedType == QuestionType.creative
+          ? _subQuestions
+          : null,
       questionClass: _selectedClass,
       subject: _selectedSubject,
       createdAt: _editingQuestion?.createdAt,
@@ -818,9 +852,43 @@ class QuestionBankFormProvider extends ChangeNotifier {
     }
     _explanation = question.explanation ?? '';
     _wordLimit = question.expectedWordCount;
+    _restoreTypeSpecificData(question);
     _currentStep = FormStep.basicInfo;
     _validate();
     notifyListeners();
+  }
+
+  void _restoreTypeSpecificData(Question question) {
+    final blanks = question.blankAnswers ?? const <String>[];
+    if (blanks.isNotEmpty) {
+      _blankAnswers = List<String>.from(blanks);
+    } else if (question.questionType == QuestionType.fillBlank &&
+        (question.expectedAnswer ?? '').isNotEmpty) {
+      _blankAnswers = question.expectedAnswer!
+          .split(',')
+          .map((answer) => answer.trim())
+          .toList();
+    } else {
+      _blankAnswers = [];
+    }
+
+    final steps = question.solutionSteps ?? const <String>[];
+    if (steps.isNotEmpty) {
+      _solutionSteps = List<String>.from(steps);
+    } else if (question.questionType == QuestionType.mathProblem &&
+        (question.solution ?? '').isNotEmpty) {
+      _solutionSteps = question.solution!
+          .split('\n')
+          .map((step) => step.trim())
+          .toList();
+    } else {
+      _solutionSteps = [];
+    }
+
+    _stimulus = question.stimulus ?? '';
+    _subQuestions = (question.subQuestions ?? const [])
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
   }
 
   /// Duplicate a question (for creating new from existing)
@@ -866,6 +934,7 @@ class QuestionBankFormProvider extends ChangeNotifier {
 
     _explanation = question.explanation ?? '';
     _wordLimit = question.expectedWordCount;
+    _restoreTypeSpecificData(question);
     _currentStep = FormStep.basicInfo;
     _validate();
     notifyListeners();
@@ -880,6 +949,8 @@ class QuestionBankFormProvider extends ChangeNotifier {
       'type': _selectedType?.apiValue,
       'class_id': _selectedClass?.id,
       'subject_id': _selectedSubject?.id,
+      'class': _selectedClass?.toJson(),
+      'subject': _selectedSubject?.toJson(),
       'marks': _marks,
       'question_text': _questionText,
       'options': _options.map((o) => o.toJson()).toList(),
@@ -902,7 +973,15 @@ class QuestionBankFormProvider extends ChangeNotifier {
     if (draft == null) return false;
 
     _selectedType = draft['type'] != null
-        ? QuestionType.fromApiValue(draft['type'])
+        ? QuestionType.fromApiValue(draft['type'].toString())
+        : null;
+    final draftClass = draft['class'];
+    _selectedClass = draftClass is Map
+        ? QuestionClass.fromJson(Map<String, dynamic>.from(draftClass))
+        : null;
+    final draftSubject = draft['subject'];
+    _selectedSubject = draftSubject is Map
+        ? QuestionSubject.fromJson(Map<String, dynamic>.from(draftSubject))
         : null;
     _marks = (draft['marks'] as num?)?.toDouble() ?? 1.0;
     _questionText = draft['question_text'] ?? '';

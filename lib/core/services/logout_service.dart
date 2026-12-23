@@ -22,9 +22,14 @@ import '../../features/fees/provider/fees_provider.dart';
 import '../../features/notifications/providers/notification_provider.dart';
 import '../../features/parents/provider/parents_provider.dart';
 import '../../features/profile/providers/profile_provider.dart';
+import '../../features/question_bank/presentation/providers/question_bank_auth_provider.dart';
+import '../../features/question_bank/presentation/providers/question_bank_form_provider.dart';
+import '../../features/question_bank/presentation/providers/question_bank_list_provider.dart';
 import '../../features/results/provider/result_provider.dart';
 import '../../features/routines/provider/routine_provider.dart';
 import '../../features/routines/provider/teacher_routine_provider.dart';
+import '../../features/student_progress/provider/parent_progress_provider.dart';
+import '../../features/student_progress/provider/teacher_progress_provider.dart';
 import '../../features/students/provider/student_provider.dart';
 import '../../features/teacher_attendance/provider/teacher_attendance_provider.dart';
 import '../../features/teachers/provider/teachers_provider.dart';
@@ -265,6 +270,15 @@ class LogoutService {
       // Chat messages data - clear all messages and disconnect
       providers.chat?.softReset();
 
+      // Progress data
+      providers.parentProgress?.clear();
+      providers.teacherProgress?.clear();
+
+      // Question bank data
+      providers.questionBankAuth?.reset();
+      providers.questionBankForm?.reset();
+      providers.questionBankList?.reset();
+
       // Clear user lookup cache to prevent showing old user data
       await UserLookupService().clearCache();
 
@@ -375,6 +389,11 @@ class _ProviderSnapshot {
   final ResultProvider? results;
   final ConversationsProvider? conversations;
   final ChatProvider? chat;
+  final ParentProgressProvider? parentProgress;
+  final TeacherProgressProvider? teacherProgress;
+  final QuestionBankAuthProvider? questionBankAuth;
+  final QuestionBankFormProvider? questionBankForm;
+  final QuestionBankListProvider? questionBankList;
 
   const _ProviderSnapshot({
     this.students,
@@ -396,6 +415,11 @@ class _ProviderSnapshot {
     this.results,
     this.conversations,
     this.chat,
+    this.parentProgress,
+    this.teacherProgress,
+    this.questionBankAuth,
+    this.questionBankForm,
+    this.questionBankList,
   });
 
   factory _ProviderSnapshot.capture(BuildContext? context) {
@@ -421,6 +445,11 @@ class _ProviderSnapshot {
       results: LogoutService._read<ResultProvider>(context),
       conversations: LogoutService._read<ConversationsProvider>(context),
       chat: LogoutService._read<ChatProvider>(context),
+      parentProgress: LogoutService._read<ParentProgressProvider>(context),
+      teacherProgress: LogoutService._read<TeacherProgressProvider>(context),
+      questionBankAuth: LogoutService._read<QuestionBankAuthProvider>(context),
+      questionBankForm: LogoutService._read<QuestionBankFormProvider>(context),
+      questionBankList: LogoutService._read<QuestionBankListProvider>(context),
     );
   }
 }

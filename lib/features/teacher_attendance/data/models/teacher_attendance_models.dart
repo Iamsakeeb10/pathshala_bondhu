@@ -11,9 +11,9 @@ class TeacherAcademicSession {
 
   factory TeacherAcademicSession.fromJson(Map<String, dynamic> json) {
     return TeacherAcademicSession(
-      id: json['id'] as int,
-      title: json['title'] as String,
-      isCurrent: json['is_current'].toString(),
+      id: _asInt(json['id']),
+      title: _asString(json['title']),
+      isCurrent: _isCurrentFlag(json['is_current']),
     );
   }
 
@@ -41,9 +41,9 @@ class TeacherClass {
 
   factory TeacherClass.fromJson(Map<String, dynamic> json) {
     return TeacherClass(
-      id: json['id'] as int,
-      name: json['name'] as String,
-      numericValue: json['numeric_value'].toString(),
+      id: _asInt(json['id']),
+      name: _asString(json['name']),
+      numericValue: _asString(json['numeric_value']),
     );
   }
 
@@ -73,10 +73,10 @@ class TeacherStudent {
 
   factory TeacherStudent.fromJson(Map<String, dynamic> json) {
     return TeacherStudent(
-      id: json['id'] as int,
-      studentId: json['student_id'].toString(),
-      rollNo: json['roll_no'].toString(),
-      user: UserInfo.fromJson(json['user'] as Map<String, dynamic>),
+      id: _asInt(json['id']),
+      studentId: _asString(json['student_id']),
+      rollNo: _asString(json['roll_no']),
+      user: UserInfo.fromJson(_asMap(json['user'])),
     );
   }
 }
@@ -91,10 +91,10 @@ class UserInfo {
 
   factory UserInfo.fromJson(Map<String, dynamic> json) {
     return UserInfo(
-      id: json['id'] as int,
-      name: json['name'] as String,
-      avatar: json['avatar'] as String?,
-      email: json['email'] as String?,
+      id: _asInt(json['id']),
+      name: _asString(json['name']),
+      avatar: json['avatar']?.toString(),
+      email: json['email']?.toString(),
     );
   }
 }
@@ -157,13 +157,13 @@ class AttendanceHistoryRecord {
 
   factory AttendanceHistoryRecord.fromJson(Map<String, dynamic> json) {
     return AttendanceHistoryRecord(
-      id: json['id'] as int,
-      status: json['status'] as String,
-      remarks: json['remarks'] as String?,
-      date: json['date'] as String,
-      student: TeacherStudent.fromJson(json['student'] as Map<String, dynamic>),
-      markedBy: json['marked_by'] is Map<String, dynamic>
-          ? UserInfo.fromJson(json['marked_by'] as Map<String, dynamic>)
+      id: _asInt(json['id']),
+      status: _asString(json['status']),
+      remarks: json['remarks']?.toString(),
+      date: _asString(json['date']),
+      student: TeacherStudent.fromJson(_asMap(json['student'])),
+      markedBy: json['marked_by'] is Map
+          ? UserInfo.fromJson(_asMap(json['marked_by']))
           : null, // marked_by can be int ID in some responses or object? Spec says object in history list.
     );
   }
@@ -184,12 +184,24 @@ class TeacherSubject {
 
   factory TeacherSubject.fromJson(Map<String, dynamic> json) {
     return TeacherSubject(
-      id: json['id'] is int
-          ? json['id']
-          : int.tryParse(json['id'].toString()) ?? 0,
-      name: json['name'] ?? '',
+      id: _asInt(json['id']),
+      name: _asString(json['name']),
       code: json['code'],
       maxMarks: json['max_marks']?.toString(),
     );
   }
 }
+
+int _asInt(dynamic value) =>
+    value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;
+
+String _asString(dynamic value) => value?.toString() ?? '';
+
+String _isCurrentFlag(dynamic value) {
+  if (value == true || value == 1) return '1';
+  final text = value?.toString().trim().toLowerCase() ?? '';
+  return (text == '1' || text == 'true') ? '1' : '0';
+}
+
+Map<String, dynamic> _asMap(dynamic value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};

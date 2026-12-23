@@ -355,6 +355,10 @@ class _QuestionBankListScreenState extends State<QuestionBankListScreen> {
                         context.push('/question-bank/detail/${question.id}'),
                     onEdit: () =>
                         context.push('/question-bank/edit/${question.id}'),
+                    onDuplicate: () => context.push(
+                      '/question-bank/create',
+                      extra: {'duplicate': question},
+                    ),
                     onDelete: () => _deleteQuestion(question),
                   ),
                 );

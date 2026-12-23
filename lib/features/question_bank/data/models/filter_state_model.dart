@@ -15,8 +15,8 @@ class QuestionFilterState {
     this.selectedClassIds = const [],
     this.selectedSubjectIds = const [],
     this.selectedTypes = const [],
-    this.minMarks = 0.5,
-    this.maxMarks = 20.0,
+    this.minMarks = 0.0,
+    this.maxMarks = 100.0,
     this.searchQuery = '',
   });
 
@@ -25,8 +25,8 @@ class QuestionFilterState {
     return selectedClassIds.isNotEmpty ||
         selectedSubjectIds.isNotEmpty ||
         selectedTypes.isNotEmpty ||
-        minMarks > 0.5 ||
-        maxMarks < 20.0 ||
+        minMarks > 0.0 ||
+        maxMarks < 100.0 ||
         searchQuery.isNotEmpty;
   }
 
@@ -36,7 +36,7 @@ class QuestionFilterState {
     if (selectedClassIds.isNotEmpty) count++;
     if (selectedSubjectIds.isNotEmpty) count++;
     if (selectedTypes.isNotEmpty) count++;
-    if (minMarks > 0.5 || maxMarks < 20.0) count++;
+    if (minMarks > 0.0 || maxMarks < 100.0) count++;
     return count;
   }
 
@@ -60,9 +60,11 @@ class QuestionFilterState {
         return false;
       }
 
-      // Filter by marks range
-      if (q.marks < minMarks || q.marks > maxMarks) {
-        return false;
+      // Filter by marks range only when the user narrowed it from the default
+      if (minMarks > 0.0 || maxMarks < 100.0) {
+        if (q.marks < minMarks || q.marks > maxMarks) {
+          return false;
+        }
       }
 
       // Filter by search query

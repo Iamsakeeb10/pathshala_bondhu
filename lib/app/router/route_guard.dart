@@ -33,6 +33,28 @@ class RouteGuard {
         location == '/notification-settings';
     if (isAdmin && !isAdminLocation && !isSharedSettings) return admin;
     if (!isAdmin && isAdminLocation) return dashboard;
+
+    final isTeacherLocation =
+        location == '/teacher' ||
+        location.startsWith('/teacher/') ||
+        location == '/teacher-attendance' ||
+        location.startsWith('/teacher-attendance/') ||
+        location == '/teacher-attendance-management' ||
+        location == '/question-bank' ||
+        location.startsWith('/question-bank/');
+
+    final isParentLocation =
+        location == '/parent' ||
+        location.startsWith('/parent/') ||
+        location == '/books' ||
+        location == '/routines' ||
+        location == '/exam-routines' ||
+        location == '/attendance' ||
+        location == '/fees' ||
+        location == '/results';
+
+    if (role == UserRole.parent && isTeacherLocation) return dashboard;
+    if (role == UserRole.teacher && isParentLocation) return dashboard;
     return null;
   }
 }

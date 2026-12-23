@@ -24,9 +24,9 @@ class TeacherRoutineRepository {
       }
       return [];
     } on DioException catch (e) {
-      throw Exception(
-        e.response?.data['message'] ?? 'Failed to fetch routines',
-      );
+      final data = e.response?.data;
+      final message = data is Map ? data['message']?.toString() : null;
+      throw Exception(message ?? 'Failed to fetch routines');
     } catch (e) {
       throw Exception('An unexpected error occurred: $e');
     }

@@ -118,9 +118,7 @@ class UserLookupService {
       debugPrint('🔍 ========== USER LOOKUP API CALL ==========');
       debugPrint('🔍 Request URL: $url');
       debugPrint('🔍 Request Method: GET');
-      debugPrint(
-        '🔍 Request Headers: {Authorization: Bearer ${token.substring(0, 20)}..., Accept: application/json}',
-      );
+      debugPrint('🔍 Request Headers: {Accept: application/json}');
 
       final response = await http.get(
         url,
@@ -131,8 +129,6 @@ class UserLookupService {
       );
 
       debugPrint('📥 Response Status: ${response.statusCode}');
-      debugPrint('📥 Response Headers: ${response.headers}');
-      debugPrint('📥 Response Body: ${response.body}');
       debugPrint('🔍 ========== END API CALL ==========');
 
       if (response.statusCode == 200) {

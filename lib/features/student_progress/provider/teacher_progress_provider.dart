@@ -45,6 +45,7 @@ class TeacherProgressProvider extends ChangeNotifier {
   String? _saveError;
   int? _classId;
   DateTime _date = progressToday();
+  int _requestId = 0;
 
   TeacherProgressSheet? get sheet => _sheet;
   ProgressToppersResponse? get toppers => _toppers;
@@ -77,26 +78,34 @@ class TeacherProgressProvider extends ChangeNotifier {
   }
 
   Future<void> load({required int classId, DateTime? date}) async {
+    final requestId = ++_requestId;
     _classId = classId;
     if (date != null) _date = date;
+    _sheet = null;
+    _toppers = null;
+    _drafts.clear();
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
       final dateParam = progressDateParam(_date);
-      _sheet = await _service.getTeacherSheet(
+      final sheet = await _service.getTeacherSheet(
         classId: classId,
         date: dateParam,
       );
-      _drafts.clear();
+      if (requestId != _requestId) return;
+      _sheet = sheet;
       try {
-        _toppers = await _service.getToppers(
+        final toppers = await _service.getToppers(
           period: 'day',
           date: dateParam,
           classId: classId,
         );
+        if (requestId != _requestId) return;
+        _toppers = toppers;
       } catch (_) {
+        if (requestId != _requestId) return;
         _toppers = const ProgressToppersResponse(
           period: 'day',
           from: '',
@@ -106,13 +115,31 @@ class TeacherProgressProvider extends ChangeNotifier {
       }
       _error = null;
     } on ApiException catch (error) {
+      if (requestId != _requestId) return;
       _error = error.message;
     } catch (error) {
+      if (requestId != _requestId) return;
       _error = error.toString().replaceAll('Exception: ', '');
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (requestId == _requestId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
+  }
+
+  void clear() {
+    _requestId++;
+    _sheet = null;
+    _toppers = null;
+    _drafts.clear();
+    _isLoading = false;
+    _isSaving = false;
+    _error = null;
+    _saveError = null;
+    _classId = null;
+    _date = progressToday();
+    notifyListeners();
   }
 
   void updateDraft(int studentId, TeacherProgressDraft draft) {

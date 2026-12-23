@@ -75,12 +75,16 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       final service = TeacherAttendanceService();
       final dateStr = DateFormat('yyyy-MM-dd').format(widget.date);
       final attendances = await service.getAttendanceByDate(dateStr);
+      if (!mounted) return;
 
-      _attendance = attendances.firstWhere(
-        (a) => a.id == widget.attendanceId,
-        orElse: () => attendances.first,
-      );
-
+      TeacherAttendanceModel? matched;
+      for (final attendance in attendances) {
+        if (attendance.id == widget.attendanceId) {
+          matched = attendance;
+          break;
+        }
+      }
+      _attendance = matched;
       _initializeForm();
     } catch (e) {
       print('❌ Error loading attendance: $e');
@@ -809,7 +813,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       initialTime: initialTime,
     );
 
-    if (selectedTime != null) {
+    if (selectedTime != null && mounted) {
       setState(() {
         controller.text = _formatTimeOfDay(selectedTime);
       });

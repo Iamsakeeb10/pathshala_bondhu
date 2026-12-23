@@ -26,14 +26,14 @@ class UserBasicModel {
 
   factory UserBasicModel.fromJson(Map<String, dynamic> json) {
     return UserBasicModel(
-      id: json['id'] as int,
-      schoolId: json['school_id'].toString(),
-      name: json['name'] as String,
-      email: json['email'] as String,
-      avatar: json['avatar'] as String?,
-      emailVerifiedAt: json['email_verified_at'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      name: _asString(json['name']),
+      email: _asString(json['email']),
+      avatar: json['avatar']?.toString(),
+      emailVerifiedAt: json['email_verified_at']?.toString(),
+      createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
     );
   }
 
@@ -87,16 +87,16 @@ class TeacherBasicModel {
 
   factory TeacherBasicModel.fromJson(Map<String, dynamic> json) {
     return TeacherBasicModel(
-      id: json['id'] as int,
-      schoolId: json['school_id'].toString(),
-      userId: json['user_id'].toString(),
-      department: json['department'] as String,
-      specialization: json['specialization'] as String?,
-      hireDate: DateTime.parse(json['hire_date'] as String),
-      bio: json['bio'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
-      user: UserBasicModel.fromJson(json['user'] as Map<String, dynamic>),
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      userId: _asString(json['user_id']),
+      department: _asString(json['department']),
+      specialization: json['specialization']?.toString(),
+      hireDate: _asDate(json['hire_date']),
+      bio: json['bio']?.toString(),
+      createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
+      user: UserBasicModel.fromJson(_asMap(json['user'])),
     );
   }
 
@@ -138,13 +138,16 @@ class SchoolBasicModel {
 
   factory SchoolBasicModel.fromJson(Map<String, dynamic> json) {
     return SchoolBasicModel(
-      id: json['id'] as int,
-      schoolId: json['school_id'].toString(),
-      isActive: json['is_active'] == true || json['is_active'] == 1,
-      name: json['name'] as String,
-      email: json['email'] as String,
-      phone: json['phone'] as String,
-      address: json['address'] as String,
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      isActive:
+          json['is_active'] == true ||
+          json['is_active'] == 1 ||
+          json['is_active'].toString() == 'true',
+      name: _asString(json['name']),
+      email: _asString(json['email']),
+      phone: _asString(json['phone']),
+      address: _asString(json['address']),
     );
   }
 
@@ -181,12 +184,12 @@ class AcademicSessionModel {
 
   factory AcademicSessionModel.fromJson(Map<String, dynamic> json) {
     return AcademicSessionModel(
-      id: json['id'] as int,
-      schoolId: json['school_id'].toString(),
-      title: json['title'] as String,
-      isCurrent: json['is_current'].toString(),
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      title: _asString(json['title']),
+      isCurrent: _isCurrentFlag(json['is_current']),
+      createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
     );
   }
 
@@ -278,30 +281,26 @@ class TeacherAttendanceModel {
 
   factory TeacherAttendanceModel.fromJson(Map<String, dynamic> json) {
     return TeacherAttendanceModel(
-      id: json['id'] as int,
-      schoolId: json['school_id'].toString(),
-      academicSessionId: json['academic_session_id'].toString(),
-      teacherId: json['teacher_id'].toString(),
-      date: DateTime.parse(json['date'] as String),
-      checkInTime: json['check_in_time'] as String?,
-      checkOutTime: json['check_out_time'] as String?,
-      status: json['status'] as String,
-      remarks: json['remarks'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
-      teacher: TeacherBasicModel.fromJson(
-        json['teacher'] as Map<String, dynamic>,
-      ),
-      markedBy: json['marked_by'] != null
-          ? UserBasicModel.fromJson(json['marked_by'] as Map<String, dynamic>)
+      id: _asInt(json['id']),
+      schoolId: _asString(json['school_id']),
+      academicSessionId: _asString(json['academic_session_id']),
+      teacherId: _asString(json['teacher_id']),
+      date: _asDate(json['date']),
+      checkInTime: json['check_in_time']?.toString(),
+      checkOutTime: json['check_out_time']?.toString(),
+      status: _asString(json['status']),
+      remarks: json['remarks']?.toString(),
+      createdAt: _asDate(json['created_at']),
+      updatedAt: _asDate(json['updated_at']),
+      teacher: TeacherBasicModel.fromJson(_asMap(json['teacher'])),
+      markedBy: json['marked_by'] is Map
+          ? UserBasicModel.fromJson(_asMap(json['marked_by']))
           : null,
-      school: json['school'] != null
-          ? SchoolBasicModel.fromJson(json['school'] as Map<String, dynamic>)
+      school: json['school'] is Map
+          ? SchoolBasicModel.fromJson(_asMap(json['school']))
           : null,
-      academicSession: json['academic_session'] != null
-          ? AcademicSessionModel.fromJson(
-              json['academic_session'] as Map<String, dynamic>,
-            )
+      academicSession: json['academic_session'] is Map
+          ? AcademicSessionModel.fromJson(_asMap(json['academic_session']))
           : null,
     );
   }
@@ -344,3 +343,21 @@ class TeacherAttendanceModel {
     );
   }
 }
+
+int _asInt(dynamic value) =>
+    value is int ? value : int.tryParse(value?.toString() ?? '') ?? 0;
+
+String _asString(dynamic value) => value?.toString() ?? '';
+
+DateTime _asDate(dynamic value) =>
+    DateTime.tryParse(value?.toString() ?? '') ??
+    DateTime.fromMillisecondsSinceEpoch(0);
+
+String _isCurrentFlag(dynamic value) {
+  if (value == true || value == 1) return '1';
+  final text = value?.toString().trim().toLowerCase() ?? '';
+  return (text == '1' || text == 'true') ? '1' : '0';
+}
+
+Map<String, dynamic> _asMap(dynamic value) =>
+    value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};

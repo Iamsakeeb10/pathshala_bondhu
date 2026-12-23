@@ -1,5 +1,7 @@
 // lib/features/notifications/models/notification_model.dart
 
+import 'dart:convert';
+
 class NotificationModel {
   final int id;
   final int userId;
@@ -24,18 +26,39 @@ class NotificationModel {
   });
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final createdAt =
+        DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+        DateTime.tryParse(json['sent_at']?.toString() ?? '') ??
+        DateTime.fromMillisecondsSinceEpoch(0);
+    final updatedAt =
+        DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? createdAt;
+    final rawData = json['data'];
+    Map<String, dynamic>? data;
+    if (rawData is Map) {
+      data = Map<String, dynamic>.from(rawData);
+    } else if (rawData is String && rawData.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawData);
+        if (decoded is Map) data = Map<String, dynamic>.from(decoded);
+      } catch (_) {}
+    }
+    final rawRead = json['is_read'] ?? json['read'];
+    final isRead =
+        rawRead == true ||
+        rawRead == 1 ||
+        rawRead?.toString().toLowerCase() == 'true' ||
+        rawRead?.toString() == '1';
+
     return NotificationModel(
-      id: json['id'] is int ? json['id'] : int.parse(json['id'].toString()),
-      userId: json['user_id'] is int
-          ? json['user_id']
-          : int.parse(json['user_id'].toString()),
-      title: json['title'] ?? '',
-      message: json['message'] ?? '',
-      type: json['type'] ?? '',
-      data: json['data'],
-      isRead: json['is_read'] ?? false,
-      createdAt: DateTime.parse(json['created_at']),
-      updatedAt: DateTime.parse(json['updated_at']),
+      id: _parseInt(json['id']),
+      userId: _parseInt(json['user_id']),
+      title: (json['title'] ?? json['subject'] ?? '').toString(),
+      message: (json['message'] ?? '').toString(),
+      type: (json['type'] ?? '').toString(),
+      data: data,
+      isRead: isRead,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
     );
   }
 
@@ -73,20 +96,31 @@ class NotificationResponse {
 
   factory NotificationResponse.fromJson(Map<String, dynamic> json) {
     // PathShala Bondhu API response structure
-    final notificationsData = json['notifications'];
-
-    int parseInt(dynamic value) =>
-        value is int ? value : int.parse(value.toString());
+    final rawNotifications = json['notifications'];
+    final notificationsData = rawNotifications is Map
+        ? Map<String, dynamic>.from(rawNotifications)
+        : const <String, dynamic>{};
+    final items = notificationsData['data'];
 
     return NotificationResponse(
-      notifications: (notificationsData['data'] as List)
-          .map((item) => NotificationModel.fromJson(item))
+      notifications: (items is List ? items : const [])
+          .whereType<Map>()
+          .map(
+            (item) =>
+                NotificationModel.fromJson(Map<String, dynamic>.from(item)),
+          )
           .toList(),
-      currentPage: parseInt(notificationsData['current_page']),
-      lastPage: parseInt(notificationsData['last_page']),
-      perPage: parseInt(notificationsData['per_page']),
-      total: parseInt(notificationsData['total']),
+      currentPage: _parseInt(notificationsData['current_page'], fallback: 1),
+      lastPage: _parseInt(notificationsData['last_page'], fallback: 1),
+      perPage: _parseInt(notificationsData['per_page'], fallback: 20),
+      total: _parseInt(notificationsData['total']),
       unreadCount: 0, // Will be fetched separately
     );
   }
+}
+
+int _parseInt(dynamic value, {int fallback = 0}) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? fallback;
 }

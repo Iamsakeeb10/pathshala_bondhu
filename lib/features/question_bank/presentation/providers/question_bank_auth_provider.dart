@@ -104,6 +104,17 @@ class QuestionBankAuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Reset authentication state (call on logout)
+  void reset() {
+    _status = QBAuthStatus.initial;
+    _errorMessage = null;
+    _email = null;
+    _isLoading = false;
+    _authTimestamp = null;
+    _authService.clearSession();
+    notifyListeners();
+  }
+
   /// Clear error message
   void clearError() {
     _errorMessage = null;

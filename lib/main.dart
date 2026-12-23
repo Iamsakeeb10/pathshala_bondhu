@@ -20,6 +20,7 @@ import 'app/theme/providers/theme_provider.dart';
 // 🔹 Network connectivity imports
 import 'core/network/token_storage.dart';
 // 🔹 Notification permission provider
+import 'core/constants/app_features.dart';
 import 'core/providers/notification_permission_provider.dart';
 import 'core/services/connectivity_service.dart';
 import 'core/services/notification_service.dart';
@@ -72,6 +73,9 @@ void main() {
 
 Future<void> _appMain() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kReleaseMode) {
+    debugPrint = (String? message, {int? wrapWidth}) {};
+  }
   timeago.setLocaleMessages('bn', timeago.BnMessages());
 
   // Initialize Firebase
@@ -109,7 +113,7 @@ Future<void> _appMain() async {
 
           // ✅ Sync conversations for new_message notifications
           final notifType = payload.data?['type'] as String?;
-          if (notifType == 'new_message') {
+          if (AppFeatures.chatEnabled && notifType == 'new_message') {
             try {
               final conversationsProvider = context
                   .read<ConversationsProvider>();
@@ -118,15 +122,10 @@ Future<void> _appMain() async {
                     ? int.tryParse(userIdStr)
                     : null;
                 if (userId != null) {
-                  print(
-                    '💬 Syncing conversations for new message (Notification Tap)...',
-                  );
                   conversationsProvider.fetchConversations(userId);
                 }
               });
-            } catch (e) {
-              print('⚠️ Error syncing conversations on notification tap: $e');
-            }
+            } catch (_) {}
           }
         }
       });

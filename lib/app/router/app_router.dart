@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -69,7 +70,7 @@ class AppRouter {
   /// GoRouter configuration
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
-    debugLogDiagnostics: true,
+    debugLogDiagnostics: kDebugMode,
     initialLocation: splash,
     routes: [
       // Splash Screen
@@ -356,8 +357,11 @@ class AppRouter {
               // If we only have ID, we might need a wrapper or update CreateDiaryScreen to fetch by ID.
               // But usually we go List -> Details -> Edit, so we have the object.
               // Or List -> Edit directly.
-              final diary = state.extra as TeacherDiary?;
-              return CreateDiaryScreen(diary: diary);
+              final diary = state.extra is TeacherDiary
+                  ? state.extra as TeacherDiary
+                  : null;
+              final diaryId = int.tryParse(state.pathParameters['id'] ?? '');
+              return CreateDiaryScreen(diary: diary, diaryId: diaryId);
             },
           ),
         ],
