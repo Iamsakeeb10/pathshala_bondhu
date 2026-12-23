@@ -16,6 +16,9 @@ class DashboardHeader extends StatelessWidget {
   final String name;
   final String subtitle;
   final Widget? leading;
+
+  /// Horizontal room reserved for a leading button pinned outside the header.
+  final double leadingSpacer;
   final List<Widget> actions;
 
   const DashboardHeader({
@@ -25,6 +28,7 @@ class DashboardHeader extends StatelessWidget {
     required this.name,
     required this.subtitle,
     this.leading,
+    this.leadingSpacer = 0,
     this.actions = const [],
   });
 
@@ -37,7 +41,11 @@ class DashboardHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (leading != null) ...[leading!, SizedBox(width: 8.w)],
+          if (leading != null) ...[
+            leading!,
+            SizedBox(width: 8.w),
+          ] else if (leadingSpacer > 0)
+            SizedBox(width: leadingSpacer),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,44 +162,71 @@ class _DashboardHeaderFrame extends StatelessWidget {
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
         final curveBand = _headerCurveBand(width);
-        return ClipPath(
-          clipper: const _DashboardHeaderClipper(),
-          child: Stack(
-            children: [
-              Positioned.fill(child: ColoredBox(color: backdrop)),
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _DashboardBackdropPainter(
-                    silhouette: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : AppColors.primary.withValues(alpha: 0.11),
-                    wave: isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : AppColors.primary.withValues(alpha: 0.14),
-                    hill: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : AppColors.primary.withValues(alpha: 0.26),
-                    bird: isDark
-                        ? Colors.white.withValues(alpha: 0.16)
-                        : AppColors.primary.withValues(alpha: 0.28),
+        return SizedBox(
+          height: dashboardHeaderHeight(context, width),
+          child: ClipPath(
+            clipper: const _DashboardHeaderClipper(),
+            child: Stack(
+              children: [
+                Positioned.fill(child: ColoredBox(color: backdrop)),
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _DashboardBackdropPainter(
+                      silhouette: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : AppColors.primary.withValues(alpha: 0.11),
+                      wave: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : AppColors.primary.withValues(alpha: 0.14),
+                      hill: isDark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : AppColors.primary.withValues(alpha: 0.26),
+                      bird: isDark
+                          ? Colors.white.withValues(alpha: 0.16)
+                          : AppColors.primary.withValues(alpha: 0.28),
+                    ),
                   ),
                 ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  16.w,
-                  statusBarHeight + 14.h,
-                  16.w,
-                  curveBand + 6.h,
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    16.w,
+                    statusBarHeight + _headerTopPadding,
+                    16.w,
+                    curveBand + _headerBottomPadding,
+                  ),
+                  child: SizedBox(
+                    height: _headerContentHeight,
+                    child: Align(alignment: Alignment.centerLeft, child: child),
+                  ),
                 ),
-                child: child,
-              ),
-            ],
+              ],
+            ),
           ),
         );
       },
     );
   }
+}
+
+double get _headerContentHeight => 62.h;
+double get _headerTopPadding => 14.h;
+double get _headerBottomPadding => 6.h;
+double get _headerLeadingSize => 40.w;
+double _headerLeadingTop(BuildContext context) {
+  final statusBarHeight = MediaQuery.of(context).padding.top;
+  return statusBarHeight +
+      _headerTopPadding +
+      (_headerContentHeight - _headerLeadingSize) / 2;
+}
+
+/// Total height of [DashboardHeader] for the given [width].
+double dashboardHeaderHeight(BuildContext context, double width) {
+  final statusBarHeight = MediaQuery.of(context).padding.top;
+  return statusBarHeight +
+      _headerTopPadding +
+      _headerContentHeight +
+      _headerCurveBand(width) +
+      _headerBottomPadding;
 }
 
 /// Clips the home header to the S-wave bottom edge.
@@ -438,60 +473,215 @@ class _DashboardBackdropPainter extends CustomPainter {
   }
 }
 
-/// Places [header] over the body so content scrolls under the curved edge.
+/// Places [header] above the body and collapses it as the body scrolls away.
 ///
-/// [bodyBuilder] receives the top inset to use as the scroll view's top padding.
-class DashboardHeaderLayout extends StatelessWidget {
+/// [bodyBuilder] receives the curved-edge overlap as its top inset so content
+/// scrolls under the wave. [leading] stays pinned at the top-left while the
+/// rest of the header slides off screen.
+class DashboardHeaderLayout extends StatefulWidget {
   final Widget header;
+  final Widget? leading;
   final Widget Function(BuildContext context, double topInset) bodyBuilder;
 
   const DashboardHeaderLayout({
     super.key,
     required this.header,
+    this.leading,
     required this.bodyBuilder,
   });
+
+  @override
+  State<DashboardHeaderLayout> createState() => _DashboardHeaderLayoutState();
+}
+
+class _DashboardHeaderLayoutState extends State<DashboardHeaderLayout>
+    with SingleTickerProviderStateMixin {
+  static const Duration _animationDuration = Duration(milliseconds: 420);
+  static const Curve _animationCurve = Curves.easeInOutCubic;
+  static const double _scrollThreshold = 28;
+
+  late final AnimationController _revealController;
+  bool _hidden = false;
+  int _lastDirection = 0;
+  double _directionAccum = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _revealController = AnimationController(
+      vsync: this,
+      duration: _animationDuration,
+      value: 1,
+    );
+  }
+
+  @override
+  void dispose() {
+    _revealController.dispose();
+    super.dispose();
+  }
+
+  void _setHidden(bool hidden) {
+    if (_hidden == hidden) return;
+    _hidden = hidden;
+    _directionAccum = 0;
+    _revealController.animateTo(
+      hidden ? 0 : 1,
+      duration: _animationDuration,
+      curve: _animationCurve,
+    );
+  }
+
+  void _handleScroll(ScrollMetrics metrics, int depth, double delta) {
+    if (depth != 0) return;
+    if (metrics.axis != Axis.vertical) return;
+    if (metrics.pixels <= 0.5) {
+      _directionAccum = 0;
+      _lastDirection = 0;
+      _setHidden(false);
+      return;
+    }
+    if (delta.abs() <= 0.01) return;
+    final direction = delta > 0 ? 1 : -1;
+    if (direction != _lastDirection) {
+      _lastDirection = direction;
+      _directionAccum = 0;
+    }
+    _directionAccum += delta.abs();
+    if (_directionAccum < _scrollThreshold) return;
+    _directionAccum = 0;
+    _setHidden(direction > 0);
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      _lastDirection = 0;
+      _directionAccum = 0;
+    }
+    if (notification is ScrollUpdateNotification) {
+      final delta = notification.scrollDelta ?? 0;
+      _handleScroll(notification.metrics, notification.depth, delta);
+    } else if (notification is OverscrollNotification &&
+        notification.overscroll < 0) {
+      _setHidden(false);
+    } else if (notification is ScrollEndNotification) {
+      if (notification.metrics.pixels <= 0.5) _setHidden(false);
+    }
+    return false;
+  }
+
+  bool _onScrollMetricsNotification(ScrollMetricsNotification notification) {
+    if (notification.depth != 0) return false;
+    if (notification.metrics.axis != Axis.vertical) return false;
+    if (notification.metrics.pixels <= 0.5) _setHidden(false);
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final overlap = _headerCurveBand(constraints.maxWidth);
-        return CustomMultiChildLayout(
-          delegate: _HeaderOverlapDelegate(overlap),
-          children: [
-            // Body first, so the header paints on top of it.
-            LayoutId(id: #body, child: bodyBuilder(context, overlap)),
-            LayoutId(id: #header, child: header),
-          ],
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final headerHeight = dashboardHeaderHeight(context, width);
+        final overlap = _headerCurveBand(width);
+        final pageColor = Theme.of(context).scaffoldBackgroundColor;
+        final scrimHeight =
+            _headerLeadingTop(context) + _headerLeadingSize + 12.h;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final body = NotificationListener<ScrollMetricsNotification>(
+          onNotification: _onScrollMetricsNotification,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScrollNotification,
+            child: widget.bodyBuilder(context, overlap),
+          ),
+        );
+
+        return AnimatedBuilder(
+          animation: _revealController,
+          child: body,
+          builder: (context, child) {
+            final reveal = _revealController.value;
+            final hiddenProgress = 1 - reveal;
+            final hidden = reveal <= 0.001;
+
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Positioned(
+                  top: headerHeight * reveal - overlap,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: child!,
+                ),
+                if (hiddenProgress > 0.001)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      child: Opacity(
+                        opacity: Curves.easeOut.transform(hiddenProgress),
+                        child: Container(
+                          height: scrimHeight,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                pageColor,
+                                pageColor.withValues(alpha: 0.88),
+                                pageColor.withValues(alpha: 0),
+                              ],
+                              stops: const [0, 0.58, 1],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  top: -headerHeight * hiddenProgress,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    ignoring: hidden,
+                    child: ExcludeSemantics(
+                      excluding: hidden,
+                      child: widget.header,
+                    ),
+                  ),
+                ),
+                if (widget.leading != null)
+                  Positioned(
+                    top: _headerLeadingTop(context),
+                    left: 16.w,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: hiddenProgress <= 0.001
+                            ? null
+                            : [
+                                BoxShadow(
+                                  color: Colors.black.withValues(
+                                    alpha:
+                                        (isDark ? 0.42 : 0.2) * hiddenProgress,
+                                  ),
+                                  blurRadius: 8 + 6 * hiddenProgress,
+                                  offset: Offset(0, 2 + 3 * hiddenProgress),
+                                ),
+                              ],
+                      ),
+                      child: widget.leading,
+                    ),
+                  ),
+              ],
+            );
+          },
         );
       },
     );
-  }
-}
-
-class _HeaderOverlapDelegate extends MultiChildLayoutDelegate {
-  final double overlap;
-
-  _HeaderOverlapDelegate(this.overlap);
-
-  @override
-  void performLayout(Size size) {
-    final headerSize = layoutChild(
-      #header,
-      BoxConstraints.tightFor(width: size.width),
-    );
-    positionChild(#header, Offset.zero);
-
-    final top = headerSize.height - overlap;
-    layoutChild(
-      #body,
-      BoxConstraints.tightFor(width: size.width, height: size.height - top),
-    );
-    positionChild(#body, Offset(0, top));
-  }
-
-  @override
-  bool shouldRelayout(covariant _HeaderOverlapDelegate oldDelegate) {
-    return oldDelegate.overlap != overlap;
   }
 }

@@ -168,10 +168,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final admin = context.watch<AdminDashboardProvider>();
     final policy = AdminAccessPolicy(widget.session);
 
+    final showMenu = AdminDrawerScope.maybeOf(context) != null;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: DashboardHeaderLayout(
-        header: _header(context, l10n, admin),
+        header: _header(context, l10n, admin, showMenu: showMenu),
+        leading: showMenu ? const AdminMenuButton() : null,
         bodyBuilder: (context, topInset) {
           return AppRefreshable(
             onRefresh: _refreshHome,
@@ -397,8 +400,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   Widget _header(
     BuildContext context,
     AppLocalizations l10n,
-    AdminDashboardProvider admin,
-  ) {
+    AdminDashboardProvider admin, {
+    required bool showMenu,
+  }) {
     final name = widget.session.user.name.trim();
     final greeting = _greeting(l10n);
     final schoolName = widget.session.school.name.trim();
@@ -409,7 +413,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     final subtitle = schoolName.isNotEmpty
         ? schoolName
         : l10n.translate('admin_panel');
-    final showMenu = AdminDrawerScope.maybeOf(context) != null;
 
     NotificationProvider? notifications;
     try {
@@ -424,7 +427,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       dateLabel: dateLabel,
       name: name.isEmpty ? greeting : name,
       subtitle: subtitle,
-      leading: showMenu ? const AdminMenuButton() : null,
+      leadingSpacer: showMenu ? 48.w : 0,
       actions: [
         if (canOpenAdminInbox(AdminAccessPolicy(widget.session)))
           BadgeAction(
