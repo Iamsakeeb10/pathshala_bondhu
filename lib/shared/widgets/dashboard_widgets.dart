@@ -483,7 +483,6 @@ class AppNextClassCard extends StatelessWidget {
           SizedBox(height: 16.h),
           SizedBox(
             width: double.infinity,
-            height: 44.h,
             child: ElevatedButton(
               onPressed: onPressed,
               child: Text(

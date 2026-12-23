@@ -382,6 +382,10 @@ class ApiEndpoints {
   /// GET
   static const String teacherClasses = '/teacher/classes';
 
+  /// Get subjects for teacher forms
+  /// GET
+  static const String subjects = '/subjects';
+
   /// Get students for a class and session
   /// POST: { "class_id": "1", "academic_session_id": "1" }
   static const String teacherStudents = '/teacher/students';

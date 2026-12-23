@@ -12,11 +12,26 @@ class TeacherDiaryRepository {
   TeacherDiaryRepository({DioClient? dioClient})
     : _dioClient = dioClient ?? DioClient();
 
-  Future<PaginatedDiaryResponse> fetchDiaries({int page = 1}) async {
+  Future<PaginatedDiaryResponse> fetchDiaries({
+    int page = 1,
+    int? classId,
+    int? academicSessionId,
+    String? status,
+    String? fromDate,
+    String? toDate,
+  }) async {
     try {
       final response = await _dioClient.get(
         ApiEndpoints.teacherDiaries,
-        queryParameters: {'page': page},
+        queryParameters: {
+          'page': page,
+          if (classId != null) 'class_id': classId,
+          if (academicSessionId != null)
+            'academic_session_id': academicSessionId,
+          if ((status ?? '').isNotEmpty) 'status': status,
+          if ((fromDate ?? '').isNotEmpty) 'from_date': fromDate,
+          if ((toDate ?? '').isNotEmpty) 'to_date': toDate,
+        },
       );
 
       if (response.statusCode == 200) {
@@ -138,73 +153,67 @@ class TeacherDiaryRepository {
 
   Future<List<DiarySubject>> fetchSubjects() async {
     try {
-      // Since there is no direct /teacher/subjects endpoint, we fetch routines
-      // and extract unique subjects from there. This is a workaround.
-      final response = await _dioClient.get(ApiEndpoints.teacherRoutines);
-
+      final response = await _dioClient.get(ApiEndpoints.subjects);
       if (response.statusCode == 200) {
-        // Check if routines exist in response
-        final responseData = response.data;
-        if (responseData is! Map<String, dynamic>) {
-          throw Exception('Invalid response format from routines API');
-        }
-
-        if (responseData['routines'] != null) {
-          final List<dynamic> routinesJson = responseData['routines'];
-          if (routinesJson.isEmpty) {
-            // No routines available, return empty list
-            return [];
-          }
-
-          final List<TeacherRoutine> routines = [];
-          for (var json in routinesJson) {
+        final data = response.data;
+        final dynamic raw = data is Map
+            ? (data['subjects'] ?? data['data'] ?? const [])
+            : data;
+        if (raw is List) {
+          final subjects = <DiarySubject>[];
+          for (final item in raw) {
+            if (item is! Map) continue;
             try {
-              routines.add(TeacherRoutine.fromJson(json));
-            } catch (e) {
-              // Skip invalid routine entries
+              final subject = DiarySubject.fromJson(
+                Map<String, dynamic>.from(item),
+              );
+              if (subject.id > 0 && subject.name.trim().isNotEmpty) {
+                subjects.add(subject);
+              }
+            } catch (_) {
               continue;
             }
           }
+          if (subjects.isNotEmpty) return subjects;
+        }
+      }
+    } catch (_) {}
 
-          final Map<int, DiarySubject> uniqueSubjects = {};
-          for (var routine in routines) {
-            if (routine.subject != null) {
-              // Convert RoutineSubject to DiarySubject
-              uniqueSubjects[routine.subject!.id] = DiarySubject(
-                id: routine.subject!.id,
-                name: routine.subject!.name,
-                code: routine.subject!.code,
-              );
-            }
-          }
+    return _fetchSubjectsFromRoutines();
+  }
 
-          if (uniqueSubjects.isEmpty) {
-            throw Exception(
-              'No subjects found in routines. Please ensure your routines have subjects assigned.',
+  Future<List<DiarySubject>> _fetchSubjectsFromRoutines() async {
+    try {
+      final response = await _dioClient.get(ApiEndpoints.teacherRoutines);
+      if (response.statusCode != 200) return [];
+
+      final responseData = response.data;
+      if (responseData is! Map) return [];
+      final routinesJson = responseData['routines'];
+      if (routinesJson is! List) return [];
+
+      final uniqueSubjects = <int, DiarySubject>{};
+      for (final json in routinesJson) {
+        if (json is! Map) continue;
+        try {
+          final routine = TeacherRoutine.fromJson(
+            Map<String, dynamic>.from(json),
+          );
+          final subject = routine.subject;
+          if (subject != null) {
+            uniqueSubjects[subject.id] = DiarySubject(
+              id: subject.id,
+              name: subject.name,
+              code: subject.code,
             );
           }
-
-          return uniqueSubjects.values.toList();
+        } catch (_) {
+          continue;
         }
-        // If routines key doesn't exist, throw error
-        throw Exception('Routines data not found in API response');
       }
-      throw Exception(
-        'Failed to fetch subjects: Invalid response status ${response.statusCode}',
-      );
-    } on DioException catch (e) {
-      final errorMessage =
-          e.response?.data['message'] ??
-          (e.response?.data is Map
-              ? e.response?.data.toString()
-              : 'Network error');
-      throw Exception('Failed to fetch subjects: $errorMessage');
-    } catch (e) {
-      // Re-throw if it's already an Exception with a message
-      if (e is Exception) {
-        rethrow;
-      }
-      throw Exception('Failed to fetch subjects: $e');
+      return uniqueSubjects.values.toList();
+    } catch (_) {
+      return [];
     }
   }
 }

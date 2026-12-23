@@ -361,8 +361,10 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
                                         scan.className!,
                                       if ((scan.rollNo ?? '').isNotEmpty)
                                         '${l10n.translate('roll')} ${scan.rollNo}',
-                                      if ((scan.markedAt ?? '').isNotEmpty)
-                                        scan.markedAt!,
+                                      if (formatTeacherQrTime(
+                                        scan.markedAt,
+                                      ).isNotEmpty)
+                                        formatTeacherQrTime(scan.markedAt),
                                       if ((scan.markedBy ?? '').isNotEmpty)
                                         scan.markedBy!,
                                     ].join(' · '),

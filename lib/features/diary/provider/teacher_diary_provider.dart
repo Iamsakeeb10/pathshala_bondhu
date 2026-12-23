@@ -4,6 +4,32 @@ import '../../teacher_attendance/data/models/teacher_attendance_models.dart';
 import '../data/models/teacher_diary_model.dart';
 import '../data/repositories/teacher_diary_repository.dart';
 
+class TeacherDiaryFilter {
+  final int? classId;
+  final int? academicSessionId;
+  final String? status;
+  final DateTime? fromDate;
+  final DateTime? toDate;
+
+  const TeacherDiaryFilter({
+    this.classId,
+    this.academicSessionId,
+    this.status,
+    this.fromDate,
+    this.toDate,
+  });
+
+  int get activeCount => [
+    if (classId != null) 1,
+    if (academicSessionId != null) 1,
+    if ((status ?? '').isNotEmpty) 1,
+    if (fromDate != null) 1,
+    if (toDate != null) 1,
+  ].length;
+
+  bool get isActive => activeCount > 0;
+}
+
 class TeacherDiaryProvider extends ChangeNotifier {
   final TeacherDiaryRepository _repository;
 
@@ -11,6 +37,7 @@ class TeacherDiaryProvider extends ChangeNotifier {
   List<TeacherClass> _classes = [];
   List<TeacherAcademicSession> _sessions = [];
   List<DiarySubject> _subjects = [];
+  TeacherDiaryFilter _filter = const TeacherDiaryFilter();
 
   bool _isLoading = false;
   bool _isMoreLoading = false;
@@ -25,11 +52,23 @@ class TeacherDiaryProvider extends ChangeNotifier {
   List<TeacherClass> get classes => _classes;
   List<TeacherAcademicSession> get sessions => _sessions;
   List<DiarySubject> get subjects => _subjects;
+  TeacherDiaryFilter get filter => _filter;
 
   bool get isLoading => _isLoading;
   bool get isMoreLoading => _isMoreLoading;
   String? get errorMessage => _errorMessage;
   bool get hasMore => _currentPage < _lastPage;
+  bool get hasActiveFilters => _filter.isActive;
+
+  Future<void> applyFilters(TeacherDiaryFilter filter) async {
+    _filter = filter;
+    await fetchDiaries(refresh: true);
+  }
+
+  Future<void> clearFilters() async {
+    _filter = const TeacherDiaryFilter();
+    await fetchDiaries(refresh: true);
+  }
 
   Future<void> fetchDiaries({bool refresh = false}) async {
     if (refresh) {
@@ -45,7 +84,14 @@ class TeacherDiaryProvider extends ChangeNotifier {
     }
 
     try {
-      final response = await _repository.fetchDiaries(page: _currentPage);
+      final response = await _repository.fetchDiaries(
+        page: _currentPage,
+        classId: _filter.classId,
+        academicSessionId: _filter.academicSessionId,
+        status: _filter.status,
+        fromDate: _formatDate(_filter.fromDate),
+        toDate: _formatDate(_filter.toDate),
+      );
 
       if (refresh) {
         _diaries = response.data;
@@ -163,12 +209,20 @@ class TeacherDiaryProvider extends ChangeNotifier {
     }
   }
 
+  String? _formatDate(DateTime? date) {
+    if (date == null) return null;
+    return '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+  }
+
   /// Reset provider state (call on logout)
   void reset() {
     _diaries = [];
     _classes = [];
     _sessions = [];
     _subjects = [];
+    _filter = const TeacherDiaryFilter();
     _isLoading = false;
     _isMoreLoading = false;
     _errorMessage = null;

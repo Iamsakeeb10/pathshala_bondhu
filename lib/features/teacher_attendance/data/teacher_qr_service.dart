@@ -60,6 +60,35 @@ class TeacherQrToday {
   const TeacherQrToday({this.date, required this.total, required this.scans});
 }
 
+/// Formats a scan timestamp as Bangladesh local time on a 12-hour clock.
+String formatTeacherQrTime(String? value) {
+  final text = (value ?? '').trim();
+  if (text.isEmpty) return '';
+  final parsed = DateTime.tryParse(text);
+  int hour;
+  int minute;
+  if (parsed != null) {
+    final dhaka = parsed.isUtc ? parsed.add(const Duration(hours: 6)) : parsed;
+    hour = dhaka.hour;
+    minute = dhaka.minute;
+  } else {
+    final match = RegExp(
+      r'(\d{1,2})[:.](\d{2})(?:[:.]\d{2})?(?:\s*([ap])\.?\s*m\.?)?',
+      caseSensitive: false,
+    ).firstMatch(text);
+    if (match == null) return text;
+    hour = int.parse(match.group(1)!);
+    minute = int.parse(match.group(2)!);
+    if (minute > 59 || hour > 23) return text;
+    final period = match.group(3)?.toLowerCase();
+    if (period == 'p' && hour < 12) hour += 12;
+    if (period == 'a' && hour == 12) hour = 0;
+  }
+  final displayHour = hour % 12 == 0 ? 12 : hour % 12;
+  final period = hour >= 12 ? 'PM' : 'AM';
+  return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
+}
+
 class TeacherQrService {
   final AdminApiHelper _api;
 

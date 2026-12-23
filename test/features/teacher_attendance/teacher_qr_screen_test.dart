@@ -77,6 +77,17 @@ Widget _app(Widget home) {
 }
 
 void main() {
+  group('formatTeacherQrTime', () {
+    test('formats scan timestamps as Bangladesh 12-hour time', () {
+      expect(formatTeacherQrTime('2026-12-20T08:01:12+06:00'), '8:01 AM');
+      expect(formatTeacherQrTime('2026-12-20T20:05:00+06:00'), '8:05 PM');
+      expect(formatTeacherQrTime('2026-12-20T02:01:12Z'), '8:01 AM');
+      expect(formatTeacherQrTime('00:30'), '12:30 AM');
+      expect(formatTeacherQrTime('13:45:00'), '1:45 PM');
+      expect(formatTeacherQrTime('8:05 PM'), '8:05 PM');
+    });
+  });
+
   testWidgets('teacher QR screen shows the server message on 403', (
     tester,
   ) async {
