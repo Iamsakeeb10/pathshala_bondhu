@@ -153,10 +153,12 @@ class _ResultScreenState extends State<ResultScreen> {
   Widget _buildStudentResults(ChildResult child, BuildContext context) {
     final localizations = AppLocalizations.of(context)!;
     final exams = [...child.exams].reversed.toList();
+    final semesterResults = uniqueSemesterResults(child);
+    final annualResults = uniqueAnnualResults(child, semesterResults);
     final hasAnyResult =
         exams.isNotEmpty ||
-        child.semesterResults.isNotEmpty ||
-        child.annualResults.isNotEmpty;
+        semesterResults.isNotEmpty ||
+        annualResults.isNotEmpty;
 
     return Container(
       margin: EdgeInsets.only(bottom: 16.h),
@@ -196,12 +198,12 @@ class _ResultScreenState extends State<ResultScreen> {
             )
           else ...[
             ...exams.map((exam) => _buildExamCard(exam, context)),
-            if (child.semesterResults.isNotEmpty) ...[
+            if (semesterResults.isNotEmpty) ...[
               _buildSectionTitle(
                 localizations.translate('semester_results'),
                 context,
               ),
-              ...child.semesterResults.map(
+              ...semesterResults.map(
                 (result) => _buildSemesterCard(
                   result,
                   context,
@@ -209,12 +211,12 @@ class _ResultScreenState extends State<ResultScreen> {
                 ),
               ),
             ],
-            if (child.annualResults.isNotEmpty) ...[
+            if (annualResults.isNotEmpty) ...[
               _buildSectionTitle(
                 localizations.translate('annual_result'),
                 context,
               ),
-              ...child.annualResults.map(
+              ...annualResults.map(
                 (result) => _buildSemesterCard(
                   result,
                   context,

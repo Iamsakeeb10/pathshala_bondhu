@@ -62,6 +62,19 @@ class ChildResult {
       annualResults.isEmpty ? null : annualResults.first;
 
   factory ChildResult.fromJson(Map<String, dynamic> json) {
+    final semesterRaw = _firstValue(json, const [
+      'semester_results',
+      'semesterResults',
+      'semesters',
+    ]);
+    final annualRaw =
+        _firstValue(json, const [
+          'annual_result',
+          'annual_results',
+          'annualResult',
+          'annual',
+        ]) ??
+        _nestedAnnual(semesterRaw);
     return ChildResult(
       studentName:
           _firstString(json, const ['student_name', 'studentName', 'name']) ??
@@ -80,23 +93,90 @@ class ChildResult {
       exams: _parseExams(
         _firstValue(json, const ['exams', 'exam_results', 'examResults']),
       ),
-      semesterResults: _parseSemesterResults(
-        _firstValue(json, const [
-          'semester_results',
-          'semesterResults',
-          'semesters',
-        ]),
-      ),
-      annualResults: _parseAnnualResults(
-        _firstValue(json, const [
-          'annual_result',
-          'annual_results',
-          'annualResult',
-          'annual',
-        ]),
-      ),
+      semesterResults: _parseSemesterResults(semesterRaw),
+      annualResults: _parseAnnualResults(annualRaw),
     );
   }
+}
+
+/// True when a semester or annual card repeats an exam already listed.
+bool resultRepeatsExam(SemesterResult result, List<ExamResult> exams) {
+  for (final exam in exams) {
+    if (_sameExamContent(exam, result)) return true;
+  }
+  return false;
+}
+
+/// Semester cards that are not already shown as an exam.
+List<SemesterResult> uniqueSemesterResults(ChildResult child) {
+  return child.semesterResults
+      .where((result) => !resultRepeatsExam(result, child.exams))
+      .toList();
+}
+
+/// Annual cards that are not already shown as an exam or semester.
+List<SemesterResult> uniqueAnnualResults(
+  ChildResult child,
+  List<SemesterResult> shownSemesters,
+) {
+  return child.annualResults.where((result) {
+    if (resultRepeatsExam(result, child.exams)) return false;
+    for (final semester in shownSemesters) {
+      if (_sameSemesterContent(semester, result)) return false;
+    }
+    return true;
+  }).toList();
+}
+
+bool _sameExamContent(ExamResult exam, SemesterResult result) {
+  final sameGpa = (exam.averageGpa - result.averageGpa).abs() < 0.001;
+  if (!sameGpa) return false;
+  if (exam.subjects.isNotEmpty && result.subjects.isNotEmpty) {
+    return _sameSubjectMarks(exam.subjects, result.subjects);
+  }
+  final resultName = result.name.trim();
+  final sameName = resultName.isEmpty || resultName == exam.examName.trim();
+  final sameTotal =
+      result.totalMarks == 0 || exam.totalMarks == result.totalMarks.round();
+  return sameName && sameTotal;
+}
+
+bool _sameSemesterContent(SemesterResult left, SemesterResult right) {
+  final sameGpa = (left.averageGpa - right.averageGpa).abs() < 0.001;
+  if (!sameGpa) return false;
+  if (left.subjects.isNotEmpty && right.subjects.isNotEmpty) {
+    return _sameSubjectMarks(left.subjects, right.subjects);
+  }
+  final leftName = left.name.trim();
+  final rightName = right.name.trim();
+  final sameName =
+      leftName.isEmpty || rightName.isEmpty || leftName == rightName;
+  final sameTotal =
+      left.totalMarks == 0 ||
+      right.totalMarks == 0 ||
+      left.totalMarks == right.totalMarks;
+  return sameName && sameTotal;
+}
+
+bool _sameSubjectMarks(List<SubjectResult> left, List<SubjectResult> right) {
+  if (left.length != right.length) return false;
+  final unused = [...right];
+  for (final subject in left) {
+    final index = unused.indexWhere(
+      (other) =>
+          other.subject.trim() == subject.subject.trim() &&
+          other.marksValue == subject.marksValue,
+    );
+    if (index < 0) return false;
+    unused.removeAt(index);
+  }
+  return unused.isEmpty;
+}
+
+dynamic _nestedAnnual(dynamic semesterRaw) {
+  if (semesterRaw is! Map) return null;
+  final map = Map<String, dynamic>.from(semesterRaw);
+  return map['annual'] ?? map['annual_result'] ?? map['annual_results'];
 }
 
 /// Individual exam result model
