@@ -752,6 +752,27 @@ class _AdminStudentsScreenState extends State<AdminStudentsScreen> {
                         : parent.displayName.trim(),
                     subtitle: _parentSubtitle(parent),
                     onTap: () => _openParent(parent.id),
+                    trailing: (parent.phone ?? '').trim().isEmpty
+                        ? null
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: l10n.translate('admin_call_parent'),
+                                onPressed: () => openAdminPhone(
+                                  context,
+                                  parent.phone,
+                                  l10n.translate('admin_call_unavailable'),
+                                  l10n.translate('admin_call_failed'),
+                                ),
+                                icon: const Icon(Icons.call_outlined),
+                              ),
+                              Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppColors.mutedOf(context),
+                              ),
+                            ],
+                          ),
                   ),
               ],
             ),

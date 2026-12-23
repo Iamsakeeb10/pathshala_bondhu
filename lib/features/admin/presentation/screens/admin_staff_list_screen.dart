@@ -381,6 +381,31 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
                                       : '—',
                               ].join(' · '),
                               onTap: () => _openDetail(person),
+                              trailing: (person.phone ?? '').trim().isEmpty
+                                  ? null
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: l10n.translate('admin_call'),
+                                          onPressed: () => openAdminPhone(
+                                            context,
+                                            person.phone,
+                                            l10n.translate(
+                                              'admin_phone_unavailable',
+                                            ),
+                                            l10n.translate(
+                                              'admin_phone_failed',
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.call_outlined),
+                                        ),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          color: AppColors.mutedOf(context),
+                                        ),
+                                      ],
+                                    ),
                             ),
                         ],
                       ),

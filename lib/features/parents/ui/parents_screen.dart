@@ -6,6 +6,7 @@ import '../../../../core/constants/app_features.dart';
 import '../../../../core/network/token_storage.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/utils/phone_dialer.dart';
 import '../../../../shared/widgets/app_collapsible_search.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -286,11 +287,13 @@ class _ParentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final name = parent.fatherName.trim().isEmpty
         ? parent.displayName
         : parent.fatherName;
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+    final phone = parent.parentPhone.trim();
     final subtitle =
         parent.motherName.isNotEmpty && parent.motherName != 'Anonymous'
         ? parent.motherName
@@ -358,7 +361,18 @@ class _ParentRow extends StatelessWidget {
                   ],
                 ),
               ),
-              SizedBox(width: 12.w),
+              if (phone.isNotEmpty)
+                IconButton(
+                  tooltip: l10n.translate('call'),
+                  onPressed: () => openPhoneDialer(context, phone),
+                  icon: Icon(
+                    Icons.call_outlined,
+                    size: 20.sp,
+                    color: AppColors.primary,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                ),
+              SizedBox(width: 4.w),
               Icon(
                 Icons.chevron_right_rounded,
                 size: 20.sp,
@@ -397,6 +411,7 @@ class _ParentDetailsDialog extends StatelessWidget {
           icon: Icons.phone_outlined,
           label: l10n.translate('phone'),
           value: parent.parentPhone,
+          onTap: () => openPhoneDialer(context, parent.parentPhone),
         ),
       if (parent.address != null && parent.address!.trim().isNotEmpty)
         _ParentDetailItem(
@@ -578,11 +593,13 @@ class _ParentDetailItem {
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   const _ParentDetailItem({
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
 }
 
@@ -593,6 +610,7 @@ class _ParentDetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
@@ -634,6 +652,17 @@ class _ParentDetailRow extends StatelessWidget {
               ],
             ),
           ),
+          if (item.onTap != null)
+            IconButton(
+              tooltip: l10n.translate('call'),
+              onPressed: item.onTap,
+              icon: Icon(
+                Icons.call_outlined,
+                size: 20.sp,
+                color: AppColors.primary,
+              ),
+              visualDensity: VisualDensity.compact,
+            ),
         ],
       ),
     );

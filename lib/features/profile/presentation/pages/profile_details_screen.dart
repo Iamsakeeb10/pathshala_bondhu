@@ -8,6 +8,7 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
+import '../../../../shared/utils/phone_dialer.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
@@ -184,6 +185,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                       icon: Icons.phone_outlined,
                       label: localizations.translate('phone'),
                       value: user.parentPhone,
+                      onTap: user.parentPhone.trim().isEmpty
+                          ? null
+                          : () => openPhoneDialer(context, user.parentPhone),
                     ),
                     _InfoItem(
                       icon: Icons.location_on_outlined,
@@ -455,6 +459,18 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                         ],
                       ),
                     ),
+                    if (item.onTap != null)
+                      IconButton(
+                        tooltip: AppLocalizations.of(
+                          context,
+                        )!.translate('call'),
+                        onPressed: item.onTap,
+                        icon: Icon(
+                          Icons.call_outlined,
+                          size: 20.sp,
+                          color: AppColors.primary,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -479,6 +495,12 @@ class _InfoItem {
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
-  _InfoItem({required this.icon, required this.label, required this.value});
+  _InfoItem({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.onTap,
+  });
 }
