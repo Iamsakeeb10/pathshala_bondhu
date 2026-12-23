@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/dio_client.dart';
@@ -16,10 +17,17 @@ class AdminDashboardClassService {
     var hasMore = true;
 
     while (hasMore && page <= 10) {
+      final stopwatch = Stopwatch()..start();
       final response = await _dio.get(
         ApiEndpoints.adminClasses,
         queryParameters: {if (page > 1) 'page': page},
       );
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminDashboard] GET ${ApiEndpoints.adminClasses} page=$page -> '
+          '${response.statusCode} in ${stopwatch.elapsedMilliseconds}ms',
+        );
+      }
       final data = _unwrap(response.data);
       final map = _mapValue(data);
       final containerRaw = map['classes'] ?? map['data'] ?? map;

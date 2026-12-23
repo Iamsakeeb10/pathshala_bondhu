@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/network/api_exception.dart';
@@ -31,6 +32,10 @@ class AdminDashboardService {
 
   static Future<void> _defaultSleep(Duration duration) =>
       Future<void>.delayed(duration);
+
+  static void _log(String message) {
+    if (kDebugMode) debugPrint('[AdminDashboard] $message');
+  }
 
   Future<AdminDashboard> getDashboard() async {
     final data = await _getWithRetry(
@@ -256,21 +261,45 @@ class AdminDashboardService {
     var attempt = 0;
 
     while (true) {
+      final stopwatch = Stopwatch()..start();
+      final label =
+          '$path${queryParameters == null ? '' : ' $queryParameters'} '
+          '(attempt ${attempt + 1})';
       try {
         final response = await _dio.get(path, queryParameters: queryParameters);
-        return parse(_unwrapEnvelope(response.data));
+        final networkMs = stopwatch.elapsedMilliseconds;
+        final result = parse(_unwrapEnvelope(response.data));
+        _log(
+          'GET $label -> ${response.statusCode} '
+          'network=${networkMs}ms parse=${stopwatch.elapsedMilliseconds - networkMs}ms',
+        );
+        return result;
       } on DioException catch (error) {
         final apiError = ApiException.fromDioException(error);
-        if (!_shouldRetry(apiError) || attempt >= _retryDelays.length) {
+        final retry = _shouldRetry(apiError) && attempt < _retryDelays.length;
+        _log(
+          'GET $label failed in ${stopwatch.elapsedMilliseconds}ms: '
+          '${error.type.name}/${apiError.kind.name} '
+          '${error.response?.statusCode ?? ''} ${apiError.message} '
+          '${retry ? '(will retry)' : '(giving up)'}',
+        );
+        if (!retry) {
           throw apiError;
         }
 
         final delay = _retryDelays[attempt];
         attempt++;
         await _sleep(delay);
-      } on ApiException {
+      } on ApiException catch (error) {
+        _log(
+          'GET $label failed in ${stopwatch.elapsedMilliseconds}ms: '
+          '${error.kind.name} ${error.message}',
+        );
         rethrow;
-      } catch (_) {
+      } catch (error) {
+        _log(
+          'GET $label parse error in ${stopwatch.elapsedMilliseconds}ms: $error',
+        );
         throw _unexpectedError();
       }
     }

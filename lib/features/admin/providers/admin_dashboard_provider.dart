@@ -102,6 +102,10 @@ class AdminDashboardProvider extends ChangeNotifier {
       _teacherAttendanceEmpty && todayTeacherAttendance == null;
   num? get netBalance => _dashboard?.netBalance;
 
+  static void _log(String message) {
+    if (kDebugMode) debugPrint('[AdminDashboard] $message');
+  }
+
   Future<void> load({required AdminSession session, bool force = false}) async {
     final key = jsonEncode(session.toJson());
     final accountKey = '${session.user.id}|${session.school.id}';
@@ -111,10 +115,15 @@ class AdminDashboardProvider extends ChangeNotifier {
         _dashboard != null &&
         _accountKey == accountKey) {
       _sessionKey = key;
+      _log('load skipped (cached, force=false)');
       return;
     }
-    if (!force && key == _sessionKey && _isInitialized && !_isLoading) return;
+    if (!force && key == _sessionKey && _isInitialized && !_isLoading) {
+      _log('load skipped (same session, force=false)');
+      return;
+    }
     if (_isLoading) {
+      _log('load queued while in flight (force=$force)');
       if (force) {
         _queuedSession = session;
         _queuedForce = true;
@@ -132,10 +141,17 @@ class AdminDashboardProvider extends ChangeNotifier {
     _isForbidden = false;
     final generation = ++_generation;
     notifyListeners();
+    final stopwatch = Stopwatch()..start();
+    _log('load start (force=$force)');
 
     try {
       final dashboard = await _service.getDashboard();
       if (generation != _generation) return;
+      _log('dashboard ready in ${stopwatch.elapsedMilliseconds}ms');
+
+      // Show the main dashboard right away; fallback summaries update below.
+      _dashboard = dashboard;
+      notifyListeners();
 
       final policy = AdminAccessPolicy(session);
 
@@ -174,47 +190,111 @@ class AdminDashboardProvider extends ChangeNotifier {
           _classLoader != null && canViewAdminClasses(policy, AdminAction.view)
           ? _safeClasses(_classLoader())
           : null;
+      _log(
+        'fallbacks started: '
+        'studentAttendance=${studentFuture != null}, '
+        'teacherAttendance=${teacherFuture != null}, '
+        'leaves=${leavesFuture != null}, '
+        'dues=${duesFuture != null}, '
+        'classes=${classesFuture != null}',
+      );
 
-      final studentLookup = await studentRequest;
-      final teacherLookup = await teacherRequest;
-      final studentCount = studentLookup?.count;
-      final teacherCount = teacherLookup?.count;
-      final pendingLeaves = await leavesRequest;
-      final dues = await duesLookup;
-      final classes = await classesFuture;
+      final studentUpdate = studentRequest.then((studentLookup) {
+        if (generation != _generation) return;
+        final studentCount = studentLookup?.count;
+        _fallbackStudentAttendance = studentCount == null
+            ? null
+            : AdminAttendanceSummary.fromCount(studentCount);
+        _studentAttendanceEmpty =
+            studentLookup != null &&
+            studentLookup.succeeded &&
+            studentLookup.count == null;
+        _log(
+          'studentAttendance ready in ${stopwatch.elapsedMilliseconds}ms '
+          '(count=$studentCount, ok=${studentLookup?.succeeded})',
+        );
+        notifyListeners();
+      });
+
+      final teacherUpdate = teacherRequest.then((teacherLookup) {
+        if (generation != _generation) return;
+        final teacherCount = teacherLookup?.count;
+        _fallbackTeacherAttendance = teacherCount == null
+            ? null
+            : AdminAttendanceSummary.fromCount(teacherCount);
+        _teacherAttendanceEmpty =
+            teacherLookup != null &&
+            teacherLookup.succeeded &&
+            teacherLookup.count == null;
+        _log(
+          'teacherAttendance ready in ${stopwatch.elapsedMilliseconds}ms '
+          '(count=$teacherCount, ok=${teacherLookup?.succeeded})',
+        );
+        notifyListeners();
+      });
+
+      final leavesUpdate = leavesRequest.then((pendingLeaves) {
+        if (generation != _generation) return;
+        _fallbackPendingLeaves = pendingLeaves;
+        _log(
+          'leaves ready in ${stopwatch.elapsedMilliseconds}ms '
+          '(count=$pendingLeaves)',
+        );
+        notifyListeners();
+      });
+
+      final duesUpdate = duesLookup.then((dues) {
+        if (generation != _generation) return;
+        _fallbackUnpaidFeesCount = dues?.count;
+        _fallbackUnpaidFeesAmount = dues?.amount;
+        _log(
+          'dues ready in ${stopwatch.elapsedMilliseconds}ms '
+          '(count=${dues?.count}, amount=${dues?.amount})',
+        );
+        notifyListeners();
+      });
+
+      final classesUpdate = classesFuture == null
+          ? Future<void>.value()
+          : classesFuture.then((classes) {
+              if (generation != _generation) return;
+              if (classes != null) _classSummaries = classes;
+              _log(
+                'classes ready in ${stopwatch.elapsedMilliseconds}ms '
+                '(count=${classes?.length})',
+              );
+            });
+
+      await Future.wait([
+        studentUpdate,
+        teacherUpdate,
+        leavesUpdate,
+        duesUpdate,
+        classesUpdate,
+      ]);
       if (generation != _generation) return;
 
-      _dashboard = dashboard;
-      _fallbackStudentAttendance = studentCount == null
-          ? null
-          : AdminAttendanceSummary.fromCount(studentCount);
-      _fallbackTeacherAttendance = teacherCount == null
-          ? null
-          : AdminAttendanceSummary.fromCount(teacherCount);
-      _studentAttendanceEmpty =
-          studentLookup != null &&
-          studentLookup.succeeded &&
-          studentLookup.count == null;
-      _teacherAttendanceEmpty =
-          teacherLookup != null &&
-          teacherLookup.succeeded &&
-          teacherLookup.count == null;
-      _fallbackPendingLeaves = pendingLeaves;
-      _fallbackUnpaidFeesCount = dues?.count;
-      _fallbackUnpaidFeesAmount = dues?.amount;
-      if (classes != null) _classSummaries = classes;
       _isLoading = false;
       _isForbidden = false;
       _isInitialized = true;
       _errorMessage = null;
+      _log('load finished in ${stopwatch.elapsedMilliseconds}ms');
       notifyListeners();
       await _runQueuedLoad();
     } on ApiException catch (error) {
       if (generation != _generation) return;
+      _log(
+        'load failed in ${stopwatch.elapsedMilliseconds}ms: '
+        '${error.kind.name} ${error.message}',
+      );
       _handleFailure(error, keepData: !error.isForbidden);
       await _runQueuedLoad();
-    } catch (_) {
+    } catch (error) {
       if (generation != _generation) return;
+      _log(
+        'load failed in ${stopwatch.elapsedMilliseconds}ms: '
+        '$error',
+      );
       _handleFailure(
         const ApiException(
           kind: ApiErrorKind.unknown,

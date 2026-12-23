@@ -68,6 +68,7 @@ class _AdminShellScreenState extends State<AdminShellScreen>
   bool _expansionChosen = false;
   AdminHomeDestination? _currentDestination;
   String? _drawerAccountKey;
+  final Set<String> _mountedTabKeys = {'home'};
 
   @override
   void initState() {
@@ -614,9 +615,13 @@ class _AdminShellScreenState extends State<AdminShellScreen>
       _expandedGroupId = null;
       _expansionChosen = false;
       _currentDestination = null;
+      _mountedTabKeys
+        ..clear()
+        ..add('home');
     }
     final drawerNodes = buildAdminDrawerMenu(session);
     final currentTab = tabs[clampedIndex].key;
+    _mountedTabKeys.add(currentTab);
     final expandedGroupId = _initialExpandedGroup(drawerNodes, currentTab);
 
     return AdminDrawerScope(
@@ -663,7 +668,12 @@ class _AdminShellScreenState extends State<AdminShellScreen>
                 index: clampedIndex,
                 children: [
                   for (final tab in tabs)
-                    KeyedSubtree(key: ValueKey(tab.key), child: tab.page),
+                    KeyedSubtree(
+                      key: ValueKey(tab.key),
+                      child: _mountedTabKeys.contains(tab.key)
+                          ? tab.page
+                          : const SizedBox.shrink(),
+                    ),
                 ],
               ),
             ),
