@@ -873,13 +873,23 @@ class AdminQuestionSummary {
         ? AdminJson.map(json['exam'])
         : const <String, dynamic>{};
     final merged = {...klass, ...subject, ...exam, ...json};
-    final optionsRaw = json['options'];
+    final optionsRaw = json['options'] ?? json['choices'];
     final options = optionsRaw is List
         ? optionsRaw
               .map(AdminQuestionOption.fromJson)
               .where((option) => option.text.isNotEmpty)
               .toList(growable: false)
         : const <AdminQuestionOption>[];
+    String? relatedName(dynamic value) {
+      if (value is Map) {
+        return AdminJson.firstString(AdminJson.map(value), const [
+          'name',
+          'title',
+        ]);
+      }
+      return AdminJson.string(value);
+    }
+
     return AdminQuestionSummary(
       id: AdminJson.idOf(json),
       text:
@@ -887,15 +897,18 @@ class AdminQuestionSummary {
             'question_text',
             'text',
             'question',
+            'preview',
           ]) ??
           '',
       type: AdminJson.firstString(merged, const ['question_type', 'type']),
       marks: AdminJson.number(merged['marks']),
       className:
           AdminJson.firstString(json, const ['class_name']) ??
+          relatedName(json['class']) ??
           AdminJson.firstString(klass, const ['name']),
       subjectName:
           AdminJson.firstString(json, const ['subject_name']) ??
+          relatedName(json['subject']) ??
           AdminJson.firstString(subject, const ['name']),
       classId:
           AdminJson.firstString(json, const ['class_id']) ??
@@ -908,6 +921,7 @@ class AdminQuestionSummary {
           AdminJson.firstString(exam, const ['id']),
       examName:
           AdminJson.firstString(json, const ['exam_name']) ??
+          relatedName(json['exam']) ??
           AdminJson.firstString(exam, const ['name']),
       difficulty: AdminJson.firstString(merged, const [
         'difficulty_level',
@@ -915,7 +929,10 @@ class AdminQuestionSummary {
       ]),
       academicYear: AdminJson.firstString(merged, const ['academic_year']),
       explanation: AdminJson.firstString(merged, const ['explanation']),
-      correctAnswer: AdminJson.firstString(merged, const ['correct_answer']),
+      correctAnswer: AdminJson.firstString(merged, const [
+        'correct_answer',
+        'answer',
+      ]),
       options: options,
       raw: merged,
     );

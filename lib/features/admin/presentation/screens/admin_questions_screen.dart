@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -32,15 +34,17 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
   late final AdminV1Service _service;
   final TextEditingController _search = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
+  Timer? _searchDebounce;
   bool _showSearch = false;
   bool _loading = true;
   bool _loadingMore = false;
   bool _forbidden = false;
   String? _error;
   String? _moreError;
-  List<AdminQuestionSummary> _allItems = const [];
   List<AdminQuestionSummary> _items = const [];
+  int _page = 1;
   bool _hasMore = false;
+  int _requestToken = 0;
   List<AdminOption> _classes = const [];
   List<AdminOption> _subjects = const [];
   List<AdminOption> _exams = const [];
@@ -136,6 +140,7 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -146,11 +151,35 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     setState(() => _showSearch = next);
     if (!next) {
       FocusScope.of(context).unfocus();
+      _searchDebounce?.cancel();
+      if (_search.text.isNotEmpty) {
+        _search.clear();
+        _load();
+      }
       return;
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _searchFocus.requestFocus();
     });
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) _load();
+    });
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _classId = null;
+      _subjectId = null;
+      _examId = null;
+      _questionType = null;
+      _difficulty = null;
+      _search.clear();
+    });
+    _load();
   }
 
   Future<void> _openFilters(AppLocalizations l10n) async {
@@ -184,8 +213,8 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
       _examId = result.examId;
       _questionType = result.type;
       _difficulty = result.difficulty;
-      _applyLocalFilters();
     });
+    _load();
   }
 
   Future<void> _load({bool more = false}) async {
@@ -197,50 +226,47 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
       return;
     }
     if (!mounted) return;
+    if (more && (_loading || _loadingMore || !_hasMore)) return;
+    final requestToken = more ? _requestToken : ++_requestToken;
+    final targetPage = more ? _page + 1 : 1;
     setState(() {
       if (more) {
         _loadingMore = true;
         _moreError = null;
       } else {
         _loading = true;
+        _loadingMore = false;
         _error = null;
+        _moreError = null;
         _forbidden = false;
       }
     });
     try {
-      if (more) {
-        if (!mounted) return;
-        setState(() {
-          _loadingMore = false;
-          _hasMore = false;
-          _loading = false;
-          _applyLocalFilters();
-        });
-        return;
-      }
-      final loaded = <AdminQuestionSummary>[];
-      final seen = <String>{};
-      var pageNumber = 1;
-      var hasMorePages = true;
-      while (hasMorePages && pageNumber <= 50) {
-        final page = await _service.getQuestions(page: pageNumber);
-        for (final item in page.items) {
-          if (seen.add(item.id)) loaded.add(item);
-        }
-        hasMorePages =
-            page.hasMore && page.items.isNotEmpty && page.page >= pageNumber;
-        pageNumber++;
-      }
-      if (!mounted) return;
+      final page = await _service.getQuestions(
+        search: _search.text.trim(),
+        classId: _classId,
+        subjectId: _subjectId,
+        examId: _examId,
+        questionType: _questionType,
+        difficulty: _difficulty,
+        page: targetPage,
+      );
+      if (!mounted || requestToken != _requestToken) return;
       setState(() {
-        _allItems = loaded;
-        _hasMore = false;
+        final base = more ? _items : const <AdminQuestionSummary>[];
+        final seen = base.map((item) => item.id).toSet();
+        _items = [
+          ...base,
+          for (final item in page.items)
+            if (seen.add(item.id)) item,
+        ];
+        _page = page.page > 0 ? page.page : targetPage;
+        _hasMore = page.hasMore && page.items.isNotEmpty;
         _loading = false;
         _loadingMore = false;
-        _applyLocalFilters();
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || requestToken != _requestToken) return;
       setState(() {
         if (more) {
           _moreError = adminErrorText(error);
@@ -254,36 +280,15 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     }
   }
 
-  void _applyLocalFilters() {
-    final query = _search.text.trim().toLowerCase();
-    _items = _allItems
-        .where((item) {
-          if (_classId != null && (item.classId ?? '') != _classId) {
-            return false;
-          }
-          if (_subjectId != null && (item.subjectId ?? '') != _subjectId) {
-            return false;
-          }
-          if (_examId != null && (item.examId ?? '') != _examId) {
-            return false;
-          }
-          if (_questionType != null && (item.type ?? '') != _questionType) {
-            return false;
-          }
-          if (_difficulty != null && (item.difficulty ?? '') != _difficulty) {
-            return false;
-          }
-          if (query.isEmpty) return true;
-          return [
-            item.text,
-            item.className ?? '',
-            item.subjectName ?? '',
-            item.examName ?? '',
-            item.type ?? '',
-            item.difficulty ?? '',
-          ].join(' ').toLowerCase().contains(query);
-        })
-        .toList(growable: false);
+  String? _resolveExamId(AdminQuestionSummary item) {
+    final direct = (item.examId ?? '').trim();
+    if (direct.isNotEmpty) return direct;
+    final name = (item.examName ?? '').trim().toLowerCase();
+    if (name.isEmpty) return null;
+    for (final option in _exams) {
+      if (option.label.trim().toLowerCase() == name) return option.id;
+    }
+    return null;
   }
 
   String _questionTypeLabel(AppLocalizations l10n, String? raw) {
@@ -328,13 +333,16 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
     AdminQuestionSummary item,
   ) async {
     var detail = item;
-    final examId = item.examId;
+    final examId = _resolveExamId(item);
     if (examId != null && examId.isNotEmpty) {
       try {
         final list = await _service.getExamQuestionDetails(examId);
         for (final candidate in list) {
           if (candidate.id == item.id) {
-            detail = candidate;
+            detail = AdminQuestionSummary.fromJson({
+              ...item.raw,
+              ...candidate.raw,
+            });
             break;
           }
         }
@@ -569,7 +577,7 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
             controller: _search,
             focusNode: _searchFocus,
             hintText: l10n.translate('admin_search_questions'),
-            onChanged: (_) => setState(_applyLocalFilters),
+            onChanged: _onSearchChanged,
           ),
           Expanded(
             child: AdminAsyncBody(
@@ -581,6 +589,9 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
               emptyMessage: l10n.translate('admin_no_questions'),
               emptyIcon: Icons.quiz_outlined,
               onRetry: _load,
+              filteredEmpty:
+                  _hasActiveFilters || _search.text.trim().isNotEmpty,
+              onClearFilters: _clearFilters,
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {
                   if (notification.metrics.extentAfter < 200 &&
@@ -619,7 +630,9 @@ class _AdminQuestionsScreenState extends State<AdminQuestionsScreen> {
                                 if ((item.subjectName ?? '').trim().isNotEmpty)
                                   item.subjectName!.trim(),
                                 if ((item.type ?? '').trim().isNotEmpty)
-                                  item.type!.trim(),
+                                  _questionTypeLabel(l10n, item.type),
+                                if ((item.examName ?? '').trim().isNotEmpty)
+                                  item.examName!.trim(),
                                 if (item.marks != null)
                                   '${item.marks} ${l10n.translate('admin_marks')}',
                               ].join(' · '),
