@@ -34,15 +34,36 @@ class AppSectionHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        Container(
+          width: 3.5.w,
+          height: 16.h,
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            borderRadius: BorderRadius.circular(2.r),
+          ),
+        ),
+        SizedBox(width: 8.w),
+        Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w700,
+            color: AppColors.inkOf(context),
+          ),
+        ),
+        SizedBox(width: 10.w),
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkOf(context),
+          child: Container(
+            height: 1,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.borderOf(context),
+                  AppColors.borderOf(context).withValues(alpha: 0.25),
+                ],
+              ),
             ),
           ),
         ),
@@ -91,96 +112,14 @@ class AppMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconBg = warning
-        ? (isDark ? AppColors.borderDark : AppColors.warningContainer)
-        : (isDark ? AppColors.borderDark : AppColors.lightSage);
-    final iconColor = warning
-        ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
-        : AppColors.primary;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: Ink(
-          decoration: dashboardCardDecoration(context),
-          child: Padding(
-            padding: EdgeInsets.all(10.w),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 30.w,
-                      height: 30.w,
-                      decoration: BoxDecoration(
-                        color: iconBg,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: Icon(icon, size: 16.sp, color: iconColor),
-                    ),
-                    if (badge != null) ...[
-                      SizedBox(width: 4.w),
-                      Expanded(
-                        child: Text(
-                          badge!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w600,
-                            color: iconColor,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(context),
-                    height: 1.1,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5.sp,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.mutedOf(context),
-                    height: 1.2,
-                  ),
-                ),
-                if (caption != null) ...[
-                  SizedBox(height: 1.h),
-                  Text(
-                    caption!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 10.5.sp,
-                      color: AppColors.mutedOf(context),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
+    return _DashboardMetricCard(
+      icon: icon,
+      label: label,
+      value: value,
+      caption: caption,
+      badge: badge,
+      warning: warning,
+      onTap: onTap,
     );
   }
 }
@@ -208,6 +147,39 @@ class AppHomeMetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return _DashboardMetricCard(
+      icon: icon,
+      label: label,
+      value: value,
+      caption: caption,
+      badge: badge,
+      warning: warning,
+      onTap: onTap,
+    );
+  }
+}
+
+class _DashboardMetricCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? caption;
+  final String? badge;
+  final bool warning;
+  final VoidCallback? onTap;
+
+  const _DashboardMetricCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.caption,
+    this.badge,
+    this.warning = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final iconBg = warning
         ? (isDark ? AppColors.borderDark : AppColors.warningContainer)
@@ -215,6 +187,12 @@ class AppHomeMetricCard extends StatelessWidget {
     final iconColor = warning
         ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
         : AppColors.primary;
+    final tint = warning ? const Color(0xFFF59E0B) : AppColors.primary;
+    final watermark = warning
+        ? tint.withValues(alpha: isDark ? 0.08 : 0.12)
+        : (isDark
+              ? Colors.white.withValues(alpha: 0.05)
+              : AppColors.primary.withValues(alpha: 0.07));
 
     return Material(
       color: Colors.transparent,
@@ -223,79 +201,108 @@ class AppHomeMetricCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Ink(
           decoration: dashboardCardDecoration(context),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 112.h),
-            child: Padding(
-              padding: EdgeInsets.all(10.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: 112.h),
+              child: Stack(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 30.w,
-                        height: 30.w,
-                        decoration: BoxDecoration(
-                          color: iconBg,
-                          borderRadius: BorderRadius.circular(AppRadius.md),
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Colors.transparent,
+                            tint.withValues(alpha: isDark ? 0.05 : 0.06),
+                          ],
                         ),
-                        child: Icon(icon, size: 16.sp, color: iconColor),
                       ),
-                      if (badge != null) ...[
-                        SizedBox(width: 4.w),
-                        Expanded(
-                          child: Text(
-                            badge!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              fontSize: 10.sp,
-                              fontWeight: FontWeight.w600,
-                              color: iconColor,
+                    ),
+                  ),
+                  Positioned(
+                    right: -8.w,
+                    bottom: -10.h,
+                    child: Icon(icon, size: 82.sp, color: watermark),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(11.w),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 36.w,
+                              height: 36.w,
+                              decoration: BoxDecoration(
+                                color: iconBg,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(icon, size: 19.sp, color: iconColor),
                             ),
+                            if (badge != null) ...[
+                              SizedBox(width: 4.w),
+                              Expanded(
+                                child: Text(
+                                  badge!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.end,
+                                  style: TextStyle(
+                                    fontSize: 10.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: iconColor,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        SizedBox(height: 10.h),
+                        Text(
+                          value,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 22.sp,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.inkOf(context),
+                            height: 1.1,
                           ),
                         ),
+                        SizedBox(height: 2.h),
+                        Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.mutedOf(context),
+                            height: 1.25,
+                          ),
+                        ),
+                        if (caption != null) ...[
+                          SizedBox(height: 2.h),
+                          Text(
+                            caption!,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5.sp,
+                              color: warning
+                                  ? AppColors.onWarningContainerOf(context)
+                                  : AppColors.mutedOf(context),
+                              height: 1.25,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  SizedBox(height: 10.h),
-                  Text(
-                    value,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 20.sp,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.inkOf(context),
-                      height: 1.1,
                     ),
                   ),
-                  SizedBox(height: 2.h),
-                  Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.mutedOf(context),
-                      height: 1.2,
-                    ),
-                  ),
-                  if (caption != null) ...[
-                    SizedBox(height: 1.h),
-                    Text(
-                      caption!,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5.sp,
-                        color: AppColors.mutedOf(context),
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
@@ -376,7 +383,7 @@ class AppShortcutTile extends StatelessWidget {
                       color: isDark
                           ? AppColors.borderDark
                           : AppColors.lightSage,
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      shape: BoxShape.circle,
                     ),
                     child: Icon(icon, size: 19.sp, color: AppColors.primary),
                   ),

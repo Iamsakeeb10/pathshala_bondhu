@@ -11,6 +11,7 @@ import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_bottom_nav.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/dashboard_header.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../core/services/logout_service.dart';
 import '../../utils/admin_drawer_menu.dart';
@@ -593,7 +594,7 @@ class _AdminShellScreenState extends State<AdminShellScreen>
           ),
         );
       }
-      return _messageScaffold(l10n, Center(child: LoadingShimmer.list()));
+      return _loadingScaffold();
     }
 
     final tabs = _tabs(session, l10n);
@@ -693,6 +694,51 @@ class _AdminShellScreenState extends State<AdminShellScreen>
               AppBottomNavItem(icon: tab.icon, label: tab.label),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _loadingScaffold() {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: DashboardHeaderLayout(
+        header: const DashboardHeaderSkeleton(),
+        bodyBuilder: (context, topInset) {
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16.w, 8.h + topInset, 16.w, 24.h),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: LoadingShimmer(
+                  width: 150.w,
+                  height: 16.h,
+                  borderRadius: BorderRadius.circular(6.r),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              for (var i = 0; i < 2; i++) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: LoadingShimmer(
+                        height: 112.h,
+                        borderRadius: BorderRadius.circular(18.r),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: LoadingShimmer(
+                        height: 112.h,
+                        borderRadius: BorderRadius.circular(18.r),
+                      ),
+                    ),
+                  ],
+                ),
+                if (i == 0) SizedBox(height: 10.h),
+              ],
+            ],
+          );
+        },
       ),
     );
   }

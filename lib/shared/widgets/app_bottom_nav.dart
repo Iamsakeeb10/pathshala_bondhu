@@ -73,35 +73,49 @@ class _NavButton extends StatelessWidget {
     final color = selected ? AppColors.primary : AppColors.mutedOf(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12.r),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 4.h),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 2.h),
-              decoration: BoxDecoration(
-                color: selected
-                    ? (isDark ? AppColors.borderDark : AppColors.lightSage)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Icon(item.icon, size: 20.sp, color: color),
+      borderRadius: BorderRadius.circular(14.r),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOut,
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 5.h),
+            decoration: BoxDecoration(
+              color: selected
+                  ? (isDark ? AppColors.borderDark : AppColors.lightSage)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(14.r),
             ),
-            SizedBox(height: 4.h),
-            Text(
-              item.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: color,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(item.icon, size: 20.sp, color: color),
+                SizedBox(height: 3.h),
+                Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          SizedBox(height: 5.h),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: selected ? 26.w : 0,
+            height: 3.h,
+            decoration: BoxDecoration(
+              color: AppColors.primary,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+        ],
       ),
     );
   }

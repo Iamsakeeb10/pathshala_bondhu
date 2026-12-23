@@ -15,8 +15,9 @@ import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_list_row.dart'
     show AppGroupedCard, AppListRow;
 import '../../../../shared/widgets/app_refreshable.dart';
+import '../../../../shared/widgets/dashboard_header.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart'
-    show AppSectionHeader, dashboardCardDecoration;
+    show AppHomeMetricCard, AppSectionHeader, dashboardCardDecoration;
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/notification_permission_banner.dart';
 import '../../../../shared/widgets/empty_state.dart';
@@ -169,33 +170,32 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Column(
-        children: [
-          _header(context, l10n, admin),
-          Expanded(
-            child: AppRefreshable(
-              onRefresh: _refreshHome,
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (admin.isLoading && admin.hasDashboard)
-                      Padding(
-                        padding: EdgeInsets.only(bottom: 8.h),
-                        child: LinearProgressIndicator(
-                          minHeight: 2.h,
-                          color: AppColors.primary,
-                          backgroundColor: AppColors.borderOf(context),
-                        ),
+      body: DashboardHeaderLayout(
+        header: _header(context, l10n, admin),
+        bodyBuilder: (context, topInset) {
+          return AppRefreshable(
+            onRefresh: _refreshHome,
+            edgeOffset: topInset,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16.w, 8.h + topInset, 16.w, 24.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (admin.isLoading && admin.hasDashboard)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 8.h),
+                      child: LinearProgressIndicator(
+                        minHeight: 2.h,
+                        color: AppColors.primary,
+                        backgroundColor: AppColors.borderOf(context),
                       ),
-                    ..._body(context, l10n, admin, policy),
-                  ],
-                ),
+                    ),
+                  ..._body(context, l10n, admin, policy),
+                ],
               ),
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -399,7 +399,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     AppLocalizations l10n,
     AdminDashboardProvider admin,
   ) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
     final name = widget.session.user.name.trim();
     final greeting = _greeting(l10n);
     final schoolName = widget.session.school.name.trim();
@@ -420,123 +419,22 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
     final unread = notifications?.unreadCount ?? 0;
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 14.h, 16.w, 10.h),
-      color: AppColors.pageOf(context),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          if (showMenu) ...[const AdminMenuButton(), SizedBox(width: 10.w)],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (name.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      Text(
-                        greeting,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        '·',
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Expanded(
-                        child: Text(
-                          dateLabel,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.mutedOf(context),
-                            height: 1.2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 1.h),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        name.isEmpty ? greeting : name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
-                          letterSpacing: -0.3,
-                          color: AppColors.inkOf(context),
-                        ),
-                      ),
-                    ),
-                    if (name.isEmpty) ...[
-                      SizedBox(width: 6.w),
-                      Text(
-                        '·',
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        dateLabel,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    color: AppColors.mutedOf(context),
-                  ),
-                ),
-              ],
-            ),
+    return DashboardHeader(
+      greeting: greeting,
+      dateLabel: dateLabel,
+      name: name.isEmpty ? greeting : name,
+      subtitle: subtitle,
+      leading: showMenu ? const AdminMenuButton() : null,
+      actions: [
+        if (canOpenAdminInbox(AdminAccessPolicy(widget.session)))
+          BadgeAction(
+            icon: Icons.notifications_outlined,
+            count: unread,
+            tooltip: l10n.translate('admin_inbox'),
+            onTap: () =>
+                widget.onOpenDestination?.call(AdminHomeDestination.inbox),
           ),
-          if (canOpenAdminInbox(AdminAccessPolicy(widget.session))) ...[
-            SizedBox(width: 8.w),
-            BadgeAction(
-              icon: Icons.notifications_outlined,
-              count: unread,
-              tooltip: l10n.translate('admin_inbox'),
-              onTap: () =>
-                  widget.onOpenDestination?.call(AdminHomeDestination.inbox),
-            ),
-          ],
-        ],
-      ),
+      ],
     );
   }
 
@@ -798,7 +696,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       VoidCallback? onTap,
     }) {
       secondary.add(
-        _HomeMetricCard(icon: icon, label: label, value: value, onTap: onTap),
+        AppHomeMetricCard(icon: icon, label: label, value: value, onTap: onTap),
       );
     }
 
@@ -1017,6 +915,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
         : AppColors.primary;
 
+    final tint = warning ? const Color(0xFFF59E0B) : AppColors.primary;
+
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -1024,91 +924,131 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: Ink(
           decoration: dashboardCardDecoration(context),
-          padding: EdgeInsets.fromLTRB(12.w, 10.h, 8.w, 10.h),
-          child: Row(
-            children: [
-              Container(
-                width: 34.w,
-                height: 34.w,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-                child: Icon(icon, size: 17.sp, color: iconColor),
-              ),
-              SizedBox(width: 10.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.inkOf(context),
-                        height: 1.2,
-                      ),
-                    ),
-                    if (value != null || caption != null) ...[
-                      SizedBox(height: 2.h),
-                      Row(
-                        children: [
-                          if (value != null)
-                            Text(
-                              value,
-                              style: TextStyle(
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.inkOf(context),
-                              ),
-                            ),
-                          if (value != null && caption != null)
-                            SizedBox(width: 8.w),
-                          if (caption != null)
-                            Flexible(
-                              child: Text(
-                                caption,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.sp,
-                                  fontWeight: FontWeight.w500,
-                                  color: warning
-                                      ? AppColors.onWarningContainerOf(context)
-                                      : AppColors.mutedOf(context),
-                                ),
-                              ),
-                            ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.transparent,
+                          tint.withValues(alpha: isDark ? 0.06 : 0.1),
                         ],
                       ),
-                    ],
-                  ],
-                ),
-              ),
-              if (actionLabel != null)
-                TextButton(
-                  onPressed: onTap,
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: 8.w),
-                    minimumSize: Size(0, 32.h),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  child: Text(
-                    actionLabel,
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
                     ),
                   ),
                 ),
-            ],
+                Padding(
+                  padding: EdgeInsets.fromLTRB(12.w, 12.h, 10.w, 12.h),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 42.w,
+                        height: 42.w,
+                        decoration: BoxDecoration(
+                          color: iconBg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(icon, size: 21.sp, color: iconColor),
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.inkOf(context),
+                                height: 1.2,
+                              ),
+                            ),
+                            if (value != null || caption != null) ...[
+                              SizedBox(height: 2.h),
+                              Row(
+                                children: [
+                                  if (value != null)
+                                    Text(
+                                      value,
+                                      style: TextStyle(
+                                        fontSize: 20.sp,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.inkOf(context),
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                  if (value != null && caption != null)
+                                    SizedBox(width: 8.w),
+                                  if (caption != null)
+                                    Flexible(
+                                      child: Text(
+                                        caption,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 12.sp,
+                                          fontWeight: FontWeight.w600,
+                                          color: warning
+                                              ? AppColors.onWarningContainerOf(
+                                                  context,
+                                                )
+                                              : AppColors.mutedOf(context),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (actionLabel != null) ...[
+                        SizedBox(width: 8.w),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 8.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                actionLabel,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.onPrimary,
+                                ),
+                              ),
+                              SizedBox(width: 4.w),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 14.sp,
+                                color: AppColors.onPrimary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1184,7 +1124,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       VoidCallback? onTap,
     }) {
       cards.add(
-        _HomeMetricCard(
+        AppHomeMetricCard(
           icon: icon,
           label: label,
           value: value,
@@ -1317,7 +1257,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       VoidCallback? onTap,
     }) {
       cards.add(
-        _HomeMetricCard(
+        AppHomeMetricCard(
           icon: icon,
           label: label,
           value: value,
@@ -1395,7 +1335,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       VoidCallback? onTap,
     }) {
       cards.add(
-        _HomeMetricCard(
+        AppHomeMetricCard(
           icon: icon,
           label: label,
           value: value,
@@ -1649,109 +1589,6 @@ class _AdminShortcutTile extends StatelessWidget {
                         height: 1.25,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Metric card that grows with its text so long labels can use two lines.
-class _HomeMetricCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final String? caption;
-  final bool warning;
-  final VoidCallback? onTap;
-
-  const _HomeMetricCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.caption,
-    this.warning = false,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final iconBg = warning
-        ? (isDark ? AppColors.borderDark : AppColors.warningContainer)
-        : (isDark ? AppColors.borderDark : AppColors.lightSage);
-    final iconColor = warning
-        ? (isDark ? AppColors.warmWhite : AppColors.onWarningContainer)
-        : AppColors.primary;
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: Ink(
-          decoration: dashboardCardDecoration(context),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: 112.h),
-            child: Padding(
-              padding: EdgeInsets.all(10.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 30.w,
-                    height: 30.w,
-                    decoration: BoxDecoration(
-                      color: iconBg,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Icon(icon, size: 16.sp, color: iconColor),
-                  ),
-                  SizedBox(height: 10.h),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 20.sp,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.inkOf(context),
-                          height: 1.1,
-                        ),
-                      ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                          height: 1.2,
-                        ),
-                      ),
-                      if (caption != null) ...[
-                        SizedBox(height: 1.h),
-                        Text(
-                          caption!,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 10.5.sp,
-                            color: AppColors.mutedOf(context),
-                          ),
-                        ),
-                      ],
-                    ],
                   ),
                 ],
               ),

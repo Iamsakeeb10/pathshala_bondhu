@@ -15,6 +15,7 @@ import '../../../../shared/utils/selected_child.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/child_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../shared/widgets/dashboard_header.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -289,21 +290,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final isParent = auth.isParent;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: Column(
-        children: [
-          _header(l10n, auth, isParent),
-          Expanded(
-            child: isParent
-                ? _parentHomeBody(l10n, auth)
-                : _teacherHomeBody(l10n, auth),
-          ),
-        ],
+      body: DashboardHeaderLayout(
+        header: _header(l10n, auth, isParent),
+        bodyBuilder: (context, topInset) {
+          return isParent
+              ? _parentHomeBody(l10n, auth, topInset)
+              : _teacherHomeBody(l10n, auth, topInset);
+        },
       ),
     );
   }
 
   Widget _header(AppLocalizations l10n, AuthProvider auth, bool isParent) {
-    final statusBarHeight = MediaQuery.of(context).padding.top;
     final name = auth.currentUser?.name.trim() ?? '';
     final greeting = _greeting(l10n);
     final profile = context.watch<ProfileProvider>();
@@ -317,107 +315,36 @@ class _HomeScreenState extends State<HomeScreen> {
         ? schoolName
         : l10n.translate(isParent ? 'parent_portal' : 'teacher_portal');
 
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16.w, statusBarHeight + 14.h, 16.w, 10.h),
-      color: AppColors.pageOf(context),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (name.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      Text(
-                        greeting,
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Text(
-                        '·',
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.mutedOf(context),
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(width: 6.w),
-                      Expanded(
-                        child: Text(
-                          _shortDate(context),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.mutedOf(context),
-                            height: 1.2,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 1.h),
-                ],
-                Text(
-                  name.isEmpty ? greeting : name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 20.sp,
-                    fontWeight: FontWeight.w700,
-                    height: 1.2,
-                    letterSpacing: -0.3,
-                    color: AppColors.inkOf(context),
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    color: AppColors.mutedOf(context),
-                  ),
-                ),
-              ],
-            ),
+    return DashboardHeader(
+      greeting: greeting,
+      dateLabel: _shortDate(context),
+      name: name.isEmpty ? greeting : name,
+      subtitle: subtitle,
+      actions: [
+        if (AppFeatures.chatEnabled)
+          IconAction(
+            icon: Icons.chat_bubble_outline,
+            onTap: () => context.push('/conversations'),
           ),
-          if (AppFeatures.chatEnabled) ...[
-            SizedBox(width: 8.w),
-            IconAction(
-              icon: Icons.chat_bubble_outline,
-              onTap: () => context.push('/conversations'),
-            ),
-          ],
-          SizedBox(width: 8.w),
-          Consumer<NotificationProvider>(
-            builder: (context, provider, _) {
-              return BadgeAction(
-                icon: Icons.notifications_outlined,
-                count: provider.unreadCount,
-                tooltip: l10n.translate('notices'),
-                onTap: () => context.push('/notifications'),
-              );
-            },
-          ),
-        ],
-      ),
+        Consumer<NotificationProvider>(
+          builder: (context, provider, _) {
+            return BadgeAction(
+              icon: Icons.notifications_outlined,
+              count: provider.unreadCount,
+              tooltip: l10n.translate('notices'),
+              onTap: () => context.push('/notifications'),
+            );
+          },
+        ),
+      ],
     );
   }
 
-  Widget _parentHomeBody(AppLocalizations l10n, AuthProvider auth) {
+  Widget _parentHomeBody(
+    AppLocalizations l10n,
+    AuthProvider auth,
+    double topInset,
+  ) {
     final students = context.watch<StudentProvider>();
     final attendance = context.watch<AttendanceProvider>();
     final fees = context.watch<FeesProvider>();
@@ -468,9 +395,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (noData && loading) {
       return AppRefreshable(
         onRefresh: () => _refreshHome(auth, true),
+        edgeOffset: topInset,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+          padding: EdgeInsets.fromLTRB(16.w, 8.h + topInset, 16.w, 24.h),
           children: [
             const NotificationPermissionBanner(),
             _parentHomeShimmer(),
@@ -482,19 +410,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (noData && !loading && error != null) {
       return AppRefreshable(
         onRefresh: () => _refreshHome(auth, true),
-        child: ErrorState(
-          message: error,
-          onRetry: () => _refreshHome(auth, true),
-          icon: Icons.wifi_off_rounded,
+        edgeOffset: topInset,
+        child: Padding(
+          padding: EdgeInsets.only(top: topInset),
+          child: ErrorState(
+            message: error,
+            onRetry: () => _refreshHome(auth, true),
+            icon: Icons.wifi_off_rounded,
+          ),
         ),
       );
     }
 
     return AppRefreshable(
       onRefresh: () => _refreshHome(auth, true),
+      edgeOffset: topInset,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h + topInset, 16.w, 24.h),
         children: [
           const NotificationPermissionBanner(),
           ..._parentBody(l10n, auth),
@@ -742,7 +675,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _teacherHomeBody(AppLocalizations l10n, AuthProvider auth) {
+  Widget _teacherHomeBody(
+    AppLocalizations l10n,
+    AuthProvider auth,
+    double topInset,
+  ) {
     final routines = context.watch<TeacherRoutineProvider>();
     final attendance = context.watch<TeacherAttendanceProvider>();
     final diaries = context.watch<TeacherDiaryProvider>();
@@ -763,9 +700,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (noData && loading) {
       return AppRefreshable(
         onRefresh: () => _refreshHome(auth, false),
+        edgeOffset: topInset,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+          padding: EdgeInsets.fromLTRB(16.w, 8.h + topInset, 16.w, 24.h),
           children: [
             const NotificationPermissionBanner(),
             _teacherHomeShimmer(),
@@ -777,19 +715,24 @@ class _HomeScreenState extends State<HomeScreen> {
     if (noData && !loading && error != null) {
       return AppRefreshable(
         onRefresh: () => _refreshHome(auth, false),
-        child: ErrorState(
-          message: error,
-          onRetry: () => _refreshHome(auth, false),
-          icon: Icons.wifi_off_rounded,
+        edgeOffset: topInset,
+        child: Padding(
+          padding: EdgeInsets.only(top: topInset),
+          child: ErrorState(
+            message: error,
+            onRetry: () => _refreshHome(auth, false),
+            icon: Icons.wifi_off_rounded,
+          ),
         ),
       );
     }
 
     return AppRefreshable(
       onRefresh: () => _refreshHome(auth, false),
+      edgeOffset: topInset,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+        padding: EdgeInsets.fromLTRB(16.w, 8.h + topInset, 16.w, 24.h),
         children: [
           const NotificationPermissionBanner(),
           ..._teacherBody(l10n, auth),
