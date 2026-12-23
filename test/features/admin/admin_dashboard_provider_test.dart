@@ -193,6 +193,7 @@ void main() {
     expect(provider.pendingLeaves, 4);
     expect(provider.unpaidFeesCount, 7);
     expect(provider.unpaidFeesAmount, 900);
+    expect(provider.monthFeesDue, isNull);
   });
 
   test(

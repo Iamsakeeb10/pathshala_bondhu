@@ -77,7 +77,7 @@ class DashboardHeader extends StatelessWidget {
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w500,
                           color: muted,
-                          height: 1.2,
+                          height: 1.15,
                         ),
                       ),
                     ),
@@ -91,7 +91,7 @@ class DashboardHeader extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 22.sp,
                     fontWeight: FontWeight.w700,
-                    height: 1.15,
+                    height: 1.1,
                     letterSpacing: -0.4,
                     color: ink,
                   ),
@@ -105,7 +105,7 @@ class DashboardHeader extends StatelessWidget {
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w500,
                     color: muted,
-                    height: 1.2,
+                    height: 1.15,
                   ),
                 ),
               ],
@@ -309,7 +309,16 @@ class _DashboardHeaderFrame extends StatelessWidget {
   }
 }
 
-double get _headerContentHeight => 62.h;
+/// Room for the greeting, name, and school lines.
+///
+/// Sized with `.sp` so the text block stays taller than the scaled type on
+/// short screens, where `.h` shrinks faster than the header copy.
+double get _headerContentHeight {
+  final textBlock = 72.sp;
+  final leading = _headerLeadingSize;
+  return textBlock > leading ? textBlock : leading;
+}
+
 double get _headerTopPadding => 14.h;
 double get _headerBottomPadding => 6.h;
 double get _headerLeadingSize => 40.w;

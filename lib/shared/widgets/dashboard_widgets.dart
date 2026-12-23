@@ -89,6 +89,43 @@ class AppSectionHeader extends StatelessWidget {
   }
 }
 
+/// Ribbon label for a metric's time scope, inset from the card's top-right edge.
+class DashboardScopeBadge extends StatelessWidget {
+  final String label;
+
+  const DashboardScopeBadge({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: 96.w),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(999),
+            bottomLeft: Radius.circular(999),
+          ),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(10.w, 4.h, 8.w, 4.h),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 10.sp,
+              fontWeight: FontWeight.w600,
+              color: AppColors.onPrimary,
+              height: 1.2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Tappable summary tile for dashboard metrics.
 class AppMetricCard extends StatelessWidget {
   final IconData icon;
@@ -232,34 +269,17 @@ class _DashboardMetricCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 36.w,
-                              height: 36.w,
-                              decoration: BoxDecoration(
-                                color: iconBg,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(icon, size: 19.sp, color: iconColor),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            width: 36.w,
+                            height: 36.w,
+                            decoration: BoxDecoration(
+                              color: iconBg,
+                              shape: BoxShape.circle,
                             ),
-                            if (badge != null) ...[
-                              SizedBox(width: 4.w),
-                              Expanded(
-                                child: Text(
-                                  badge!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.end,
-                                  style: TextStyle(
-                                    fontSize: 10.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: iconColor,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+                            child: Icon(icon, size: 19.sp, color: iconColor),
+                          ),
                         ),
                         SizedBox(height: 10.h),
                         Text(
@@ -303,6 +323,12 @@ class _DashboardMetricCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (badge != null)
+                    Positioned(
+                      top: 10.h,
+                      right: 0,
+                      child: DashboardScopeBadge(label: badge!),
+                    ),
                 ],
               ),
             ),

@@ -189,14 +189,14 @@ void main() {
     expect(find.text('8'), findsOneWidget);
     expect(find.text('Student attendance today'), findsOneWidget);
     expect(find.text('100/110'), findsOneWidget);
-    expect(find.textContaining('90.9% Present'), findsOneWidget);
+    expect(find.textContaining('90.9%'), findsOneWidget);
     expect(find.text('Teacher attendance today'), findsOneWidget);
     expect(find.text('7/8'), findsOneWidget);
     expect(find.text('Collected today'), findsOneWidget);
     expect(find.text('৳5,000'), findsOneWidget);
     expect(find.text('Collected this month'), findsOneWidget);
     expect(find.text('৳120,000'), findsOneWidget);
-    expect(find.text('Unpaid fees'), findsWidgets);
+    expect(find.text('Unpaid fees (Monthly)'), findsOneWidget);
     expect(find.text('12'), findsWidgets);
     expect(find.text('৳18,000'), findsWidgets);
     expect(find.text('Income this month'), findsOneWidget);
@@ -327,7 +327,7 @@ void main() {
     expect(find.text('Teacher attendance today'), findsNothing);
     expect(find.text('Collected today'), findsNothing);
     expect(find.text('Collected this month'), findsNothing);
-    expect(find.text('Unpaid fees'), findsNothing);
+    expect(find.textContaining('Unpaid fees'), findsNothing);
     expect(find.text('Income this month'), findsNothing);
     expect(find.text('Expense this month'), findsNothing);
     expect(find.text('Pending leaves'), findsNothing);
@@ -359,9 +359,9 @@ void main() {
 
     expect(find.text('Active students'), findsOneWidget);
     expect(find.text('Active teachers'), findsOneWidget);
-    expect(find.text('Unpaid fees'), findsOneWidget);
-    expect(find.text('Due this month'), findsOneWidget);
-    expect(find.text('23 unpaid fees'), findsOneWidget);
+    expect(find.text('Unpaid fees (Monthly)'), findsOneWidget);
+    expect(find.text('Due this month'), findsNothing);
+    expect(find.text('23 unpaid fees'), findsNothing);
     expect(find.text('Pending leaves'), findsNothing);
 
     expect(find.text('Income this month'), findsOneWidget);
@@ -373,11 +373,10 @@ void main() {
     final month = tester.getTopLeft(find.text('This month')).dy;
     expect(admissions, greaterThan(month));
 
-    final fees = tester.getTopLeft(find.text('Fees overview')).dy;
+    expect(find.text('Fees overview'), findsNothing);
     final attention = tester.getTopLeft(find.text('Needs attention')).dy;
     final shortcuts = tester.getTopLeft(find.text('Shortcuts')).dy;
-    expect(fees, greaterThan(attention));
-    expect(shortcuts, greaterThan(fees));
+    expect(shortcuts, greaterThan(attention));
 
     await tester.ensureVisible(find.text('More overview'));
     await tester.tap(find.text('More overview'));
@@ -416,9 +415,60 @@ void main() {
     );
     expect(find.text('Total due'), findsOneWidget);
     expect(find.text('৳89,700'), findsOneWidget);
-    expect(find.text('Due this month'), findsOneWidget);
+    expect(find.text('Due this month'), findsNothing);
     expect(find.text('৳9,900'), findsWidgets);
-    expect(find.text('23 unpaid fees'), findsOneWidget);
+    expect(find.text('23 unpaid fees'), findsNothing);
+    expect(find.text('All time'), findsNWidgets(2));
+    expect(find.text('Unpaid fees (Monthly)'), findsOneWidget);
+  });
+
+  testWidgets('due this month uses only monthly due data', (tester) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        activeStudents: 23,
+        activeTeachers: 5,
+        monthFeesCollected: 12000,
+        monthFeesDue: 2500,
+        unpaidFeesCount: 12,
+        unpaidFeesAmount: 18000,
+      );
+    final provider = AdminDashboardProvider(service: service);
+
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Collected this month'), findsOneWidget);
+    expect(find.text('৳12,000'), findsOneWidget);
+    expect(find.text('Due this month'), findsOneWidget);
+    expect(find.text('৳2,500'), findsOneWidget);
+    expect(find.text('৳18,000'), findsOneWidget);
+    expect(find.text('12 unpaid fees'), findsNothing);
+    expect(find.text('Unpaid fees (Monthly)'), findsOneWidget);
+  });
+
+  testWidgets('fees overview hides monthly due already shown in attention', (
+    tester,
+  ) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        activeStudents: 23,
+        activeTeachers: 5,
+        monthFeesCollected: 12000,
+        monthFeesDue: 11600,
+        unpaidFeesCount: 27,
+        unpaidFeesAmount: 11600,
+      );
+    final provider = AdminDashboardProvider(service: service);
+
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unpaid fees (Monthly)'), findsOneWidget);
+    expect(find.text('৳11,600'), findsOneWidget);
+    expect(find.text('Due this month'), findsNothing);
+    expect(find.text('Collected this month'), findsOneWidget);
   });
 
   testWidgets('even metric grids keep their existing cards', (tester) async {

@@ -592,7 +592,7 @@ class _HomeScreenState extends State<HomeScreen> {
               label: l10n.translate('fees_due'),
               value: feesValue,
               warning: unpaid > 0,
-              badge: unpaid > 0 ? l10n.translate('due_badge') : null,
+              badge: l10n.translate('scope_monthly'),
               onTap: () => _openParentRoute('/fees'),
             ),
             AppHomeMetricCard(
