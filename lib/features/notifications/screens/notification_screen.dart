@@ -88,6 +88,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
       }
     } else if (type.contains('result') || type.contains('exam')) {
       context.push('/results');
+    } else if (type.contains('progress')) {
+      final auth = context.read<AuthProvider>();
+      if (auth.isAdmin) return;
+      context.push(auth.isTeacher ? '/teacher/progress' : '/parent/progress');
     }
   }
 

@@ -127,14 +127,20 @@ class AuthProvider extends ChangeNotifier {
       final results = await Future.wait([
         _planFeatureService.checkSmartAttendance(),
         _planFeatureService.checkTeacherLeave(),
+        _planFeatureService.checkStudentProgress(),
       ]);
       if (!isTeacher) return;
       _applyPlanFeature(PlanFeature.smartAttendance, results[0]);
       _applyPlanFeature(PlanFeature.leaveManagement, results[1]);
+      _applyPlanFeature(PlanFeature.studentProgress, results[2]);
     } else {
-      final result = await _planFeatureService.checkChildLeave();
+      final results = await Future.wait([
+        _planFeatureService.checkChildLeave(),
+        _planFeatureService.checkStudentProgress(),
+      ]);
       if (!isParent) return;
-      _applyPlanFeature(PlanFeature.leaveManagement, result);
+      _applyPlanFeature(PlanFeature.leaveManagement, results[0]);
+      _applyPlanFeature(PlanFeature.studentProgress, results[1]);
     }
     notifyListeners();
   }

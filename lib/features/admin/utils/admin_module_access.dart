@@ -149,6 +149,17 @@ bool canManageLeaves(AdminAccessPolicy policy, AdminAction action) =>
     _matchesFeature(policy, const ['leave_management', 'Leave management']) &&
     canAdminAction(policy, adminLeaveModules, action);
 
+const List<String> adminStudentProgressModules = [
+  'student_progress',
+  'studentprogress',
+  'student progress',
+  'progress',
+];
+
+bool canViewStudentProgress(AdminAccessPolicy policy) =>
+    _matchesFeature(policy, const ['student_progress', 'Student progress']) &&
+    canAdminAction(policy, adminStudentProgressModules, AdminAction.view);
+
 bool canViewNotifications(AdminAccessPolicy policy) {
   if (!canSendNotifications(policy, AdminAction.view)) return false;
   if (policy.isRouteDenied('/admin/notifications') &&

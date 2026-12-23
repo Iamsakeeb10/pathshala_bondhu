@@ -45,6 +45,8 @@ import 'features/question_bank/presentation/providers/question_bank_auth_provide
 import 'features/question_bank/presentation/providers/question_bank_form_provider.dart';
 import 'features/question_bank/presentation/providers/question_bank_list_provider.dart';
 import 'features/results/provider/result_provider.dart';
+import 'features/student_progress/provider/parent_progress_provider.dart';
+import 'features/student_progress/provider/teacher_progress_provider.dart';
 import 'features/routines/provider/routine_provider.dart';
 import 'features/routines/provider/teacher_routine_provider.dart';
 import 'features/students/provider/student_provider.dart';
@@ -167,6 +169,8 @@ Future<void> _appMain() async {
         ChangeNotifierProvider(create: (_) => AttendanceProvider()),
         ChangeNotifierProvider(create: (_) => FeesProvider()),
         ChangeNotifierProvider(create: (_) => ResultProvider()),
+        ChangeNotifierProvider(create: (_) => ParentProgressProvider()),
+        ChangeNotifierProvider(create: (_) => TeacherProgressProvider()),
         ChangeNotifierProvider(create: (_) => TeacherAttendanceProvider()),
         ChangeNotifierProvider(create: (_) => TeacherAttendanceListProvider()),
         ChangeNotifierProvider(create: (_) => TeacherRoutineProvider()),

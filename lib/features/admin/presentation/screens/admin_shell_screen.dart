@@ -41,6 +41,7 @@ import 'admin_profile_screen.dart';
 import 'admin_qr_screen.dart';
 import 'admin_questions_screen.dart';
 import 'admin_routines_screen.dart';
+import 'admin_student_progress_screen.dart';
 import 'admin_staff_list_screen.dart';
 import 'admin_students_screen.dart';
 
@@ -238,6 +239,10 @@ class _AdminShellScreenState extends State<AdminShellScreen>
         if (!canViewAdminQuestions(policy, AdminAction.view)) return false;
         _openPushed(AdminQuestionsScreen(session: session));
         return true;
+      case AdminHomeDestination.studentProgress:
+        if (!canViewStudentProgress(policy)) return false;
+        _openPushed(AdminStudentProgressScreen(session: session));
+        return true;
       case AdminHomeDestination.inbox:
         _openPushed(AdminInboxScreen(session: session));
         return true;
@@ -419,6 +424,7 @@ class _AdminShellScreenState extends State<AdminShellScreen>
       case AdminHomeDestination.diary:
       case AdminHomeDestination.examRoutine:
       case AdminHomeDestination.questions:
+      case AdminHomeDestination.studentProgress:
       case AdminHomeDestination.inbox:
         return;
     }

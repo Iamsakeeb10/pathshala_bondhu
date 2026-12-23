@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/theme/providers/auth_provider.dart';
 import '../../../shared/localization/app_localizations.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/app_refreshable.dart';
@@ -11,6 +12,7 @@ import '../../../shared/widgets/dashboard_widgets.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/error_state.dart';
 import '../../../shared/widgets/loading_shimmer.dart';
+import '../../auth/data/services/plan_feature_service.dart';
 import '../provider/teacher_attendance_provider.dart';
 import 'widgets/class_selection_bottom_sheet.dart';
 
@@ -35,6 +37,39 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
         if (mounted) setState(() => _waitingForInitialLoad = false);
       }
     });
+  }
+
+  Future<void> _openProgress() async {
+    final provider = context.read<TeacherAttendanceProvider>();
+    if (provider.classes.isEmpty) {
+      await provider.fetchInitialData();
+    }
+    if (!mounted) return;
+    if (provider.classes.isEmpty) return;
+
+    void open(int classId, String className) {
+      context.push(
+        Uri(
+          path: '/teacher/progress',
+          queryParameters: {
+            'classId': classId.toString(),
+            'className': className,
+          },
+        ).toString(),
+      );
+    }
+
+    if (provider.classes.length == 1) {
+      open(provider.classes.first.id, provider.classes.first.name);
+      return;
+    }
+
+    ClassSelectionBottomSheet.show(
+      context,
+      onConfirmed: (selectedClass, _) {
+        open(selectedClass.id, selectedClass.name);
+      },
+    );
   }
 
   Future<void> _openAttendance() async {
@@ -95,6 +130,9 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final showProgress = context.watch<AuthProvider>().isPlanFeatureAvailable(
+      PlanFeature.studentProgress,
+    );
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
@@ -176,6 +214,13 @@ class _TeacherClassTabState extends State<TeacherClassTab> {
                             onTap: () =>
                                 context.push('/teacher-attendance-management'),
                           ),
+                          if (showProgress)
+                            AppActionTile(
+                              icon: Icons.insights_outlined,
+                              label: l10n.translate('student_progress'),
+                              subtitle: l10n.translate('teacher_progress_hint'),
+                              onTap: _openProgress,
+                            ),
                         ],
                       ),
                     ],

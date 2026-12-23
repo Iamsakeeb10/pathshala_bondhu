@@ -14,6 +14,7 @@ import 'package:pathshala_bondhu/features/home/presentation/screens/home_screen.
 import 'package:pathshala_bondhu/features/notifications/providers/notification_provider.dart';
 import 'package:pathshala_bondhu/features/profile/providers/profile_provider.dart';
 import 'package:pathshala_bondhu/features/results/provider/result_provider.dart';
+import 'package:pathshala_bondhu/features/student_progress/provider/parent_progress_provider.dart';
 import 'package:pathshala_bondhu/features/students/provider/student_provider.dart';
 import 'package:pathshala_bondhu/features/students/ui/students_screen.dart';
 import 'package:pathshala_bondhu/features/teachers/provider/teachers_provider.dart';
@@ -152,6 +153,7 @@ Widget _app(
         ChangeNotifierProvider(create: (_) => ProfileProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => TeachersProvider()),
+        ChangeNotifierProvider(create: (_) => ParentProgressProvider()),
       ],
       child: MaterialApp(
         locale: const Locale('en'),

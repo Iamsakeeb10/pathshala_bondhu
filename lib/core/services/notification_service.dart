@@ -653,6 +653,11 @@ class NotificationService {
       return role == UserRole.teacher ? '/teacher/diaries' : '/parent/diaries';
     }
     if (type.contains('result') || type.contains('exam')) return '/results';
+    if (type.contains('progress')) {
+      return role == UserRole.teacher
+          ? '/teacher/progress'
+          : '/parent/progress';
+    }
     return '/notifications';
   }
 

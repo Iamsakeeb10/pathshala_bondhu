@@ -6,6 +6,8 @@ import 'package:pathshala_bondhu/features/admin/data/services/admin_api_helper.d
 import 'package:pathshala_bondhu/features/auth/data/services/plan_feature_service.dart';
 import 'package:pathshala_bondhu/features/leave/data/leave_service.dart';
 import 'package:pathshala_bondhu/features/leave/models/leave_models.dart';
+import 'package:pathshala_bondhu/features/student_progress/data/progress_service.dart';
+import 'package:pathshala_bondhu/features/student_progress/models/progress_models.dart';
 import 'package:pathshala_bondhu/features/teacher_attendance/data/teacher_qr_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -40,6 +42,27 @@ class _FakeLeaveService extends LeaveService {
   }
 }
 
+class _FakeProgressService extends ProgressService {
+  _FakeProgressService() : super(api: AdminApiHelper(dio: Dio()));
+
+  Object? error;
+
+  @override
+  Future<ProgressToppersResponse> getToppers({
+    String? period,
+    String? date,
+    int? classId,
+  }) async {
+    if (error != null) throw error!;
+    return const ProgressToppersResponse(
+      period: 'day',
+      from: '',
+      to: '',
+      toppers: [],
+    );
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -60,12 +83,18 @@ void main() {
         kind: ApiErrorKind.forbidden,
         message: 'Your plan does not include Leave management.',
       );
+    final progress = _FakeProgressService()
+      ..error = const ApiException(
+        kind: ApiErrorKind.forbidden,
+        message: 'Your plan does not include Student progress.',
+      );
     final prefs = await SharedPreferences.getInstance();
     final provider = AuthProvider(
       prefs,
       planFeatureService: PlanFeatureService(
         qrService: qr,
         leaveService: leave,
+        progressService: progress,
       ),
     );
     await provider.authReady;
@@ -78,6 +107,10 @@ void main() {
     );
     expect(
       provider.isPlanFeatureAvailable(PlanFeature.leaveManagement),
+      isFalse,
+    );
+    expect(
+      provider.isPlanFeatureAvailable(PlanFeature.studentProgress),
       isFalse,
     );
     expect(
@@ -104,6 +137,11 @@ void main() {
       planFeatureService: PlanFeatureService(
         qrService: _FakeQrService(),
         leaveService: leave,
+        progressService: _FakeProgressService()
+          ..error = const ApiException(
+            kind: ApiErrorKind.forbidden,
+            message: 'Your plan does not include Student progress.',
+          ),
       ),
     );
     await provider.authReady;
@@ -117,6 +155,10 @@ void main() {
     expect(
       provider.planFeatureMessage(PlanFeature.leaveManagement),
       'Your plan does not include Leave management.',
+    );
+    expect(
+      provider.isPlanFeatureAvailable(PlanFeature.studentProgress),
+      isFalse,
     );
   });
 }

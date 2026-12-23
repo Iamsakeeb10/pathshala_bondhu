@@ -67,6 +67,22 @@ class ApiEndpoints {
   /// Child leave applications for parents
   static const String studentLeaves = '/student/leaves';
 
+  /// Teacher rating sheet and save for student progress
+  static const String teacherProgress = '/teacher/progress';
+
+  /// Parent daily, weekly, or monthly student progress
+  static const String studentProgress = '/student/progress';
+
+  /// Best students of the school for parents and teachers
+  static const String progressToppers = '/progress/toppers';
+
+  /// Admin student progress list and toppers
+  static const String adminStudentProgress = '/admin/student-progress';
+
+  /// Admin progress of one student
+  static String adminStudentProgressDetail(String student) =>
+      '/admin/student-progress/$student';
+
   /// Cancel a pending child leave application
   static String studentLeaveCancel(String id) => '/student/leaves/$id/cancel';
 

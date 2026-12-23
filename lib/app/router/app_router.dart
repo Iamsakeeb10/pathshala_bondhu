@@ -40,6 +40,8 @@ import '../../features/question_bank/presentation/screens/question_bank_list_scr
 import '../../features/question_bank/presentation/screens/question_detail_screen.dart';
 import '../../features/question_bank/presentation/screens/question_form_screen.dart';
 import '../../features/results/ui/result_screen.dart';
+import '../../features/student_progress/ui/parent_progress_screen.dart';
+import '../../features/student_progress/ui/teacher_progress_screen.dart';
 import '../../features/routines/presentation/screens/teacher_routine_screen.dart';
 import '../../features/routines/ui/class_routine_screen.dart';
 // Import new teacher attendance management screens
@@ -279,6 +281,26 @@ class AppRouter {
         name: 'parent-leaves',
         builder: (context, state) =>
             const LeaveRequestsScreen(scope: LeaveScope.child),
+      ),
+
+      GoRoute(
+        path: '/parent/progress',
+        name: 'parent-progress',
+        builder: (context, state) => const ParentProgressScreen(),
+      ),
+
+      GoRoute(
+        path: '/teacher/progress',
+        name: 'teacher-progress',
+        builder: (context, state) {
+          final classId = int.tryParse(
+            state.uri.queryParameters['classId'] ?? '',
+          );
+          return TeacherProgressScreen(
+            classId: classId,
+            className: state.uri.queryParameters['className'],
+          );
+        },
       ),
 
       // Teacher Diaries

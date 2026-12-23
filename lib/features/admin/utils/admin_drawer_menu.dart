@@ -95,6 +95,7 @@ const Map<AdminHomeDestination, int> _destinationOrder = {
   AdminHomeDestination.diary: 33,
   AdminHomeDestination.classes: 34,
   AdminHomeDestination.questions: 35,
+  AdminHomeDestination.studentProgress: 36,
   AdminHomeDestination.sendNotice: 40,
   AdminHomeDestination.sentHistory: 41,
   AdminHomeDestination.inbox: 42,
@@ -129,6 +130,7 @@ const Map<AdminHomeDestination, String> _destinationLabelKeys = {
   AdminHomeDestination.diary: 'admin_class_diary',
   AdminHomeDestination.examRoutine: 'admin_exam_routine',
   AdminHomeDestination.questions: 'admin_drawer_questions',
+  AdminHomeDestination.studentProgress: 'admin_student_progress',
 };
 
 AdminDrawerGroup? adminDrawerGroupFor(AdminHomeDestination destination) {
@@ -161,6 +163,7 @@ AdminDrawerGroup? adminDrawerGroupFor(AdminHomeDestination destination) {
     case AdminHomeDestination.diary:
     case AdminHomeDestination.classes:
     case AdminHomeDestination.questions:
+    case AdminHomeDestination.studentProgress:
       return AdminDrawerGroup.academics;
     case AdminHomeDestination.sendNotice:
     case AdminHomeDestination.sentHistory:
@@ -223,6 +226,8 @@ IconData adminDrawerIconFor(AdminHomeDestination? destination, String label) {
       return Icons.class_outlined;
     case AdminHomeDestination.questions:
       return Icons.quiz_outlined;
+    case AdminHomeDestination.studentProgress:
+      return Icons.insights_outlined;
     case AdminHomeDestination.sendNotice:
       return Icons.campaign_outlined;
     case AdminHomeDestination.sentHistory:
@@ -343,6 +348,8 @@ bool adminDrawerDestinationAllowed(
           canViewAdminRoutines(policy, AdminAction.view);
     case AdminHomeDestination.questions:
       return canViewAdminQuestions(policy, AdminAction.view);
+    case AdminHomeDestination.studentProgress:
+      return canViewStudentProgress(policy);
   }
 }
 

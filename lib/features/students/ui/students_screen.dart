@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../app/theme/app_radius.dart';
+import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
@@ -13,6 +14,7 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../auth/data/models/parent_models.dart';
+import '../../auth/data/services/plan_feature_service.dart';
 import '../provider/student_provider.dart';
 
 /// Parent children tab: list, select, and open records.
@@ -124,6 +126,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
     AppLocalizations l10n,
   ) {
     final selected = provider.selectedStudent?.studentId == student.studentId;
+    final showProgress = context.watch<AuthProvider>().isPlanFeatureAvailable(
+      PlanFeature.studentProgress,
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final selectedFill = isDark ? AppColors.borderDark : AppColors.lightSage;
     final name = student.user?.name.trim();
@@ -238,6 +243,12 @@ class _StudentsScreenState extends State<StudentsScreen> {
                         ).toString(),
                       ),
                     ),
+                    if (showProgress)
+                      _recordAction(
+                        icon: Icons.insights_outlined,
+                        label: l10n.translate('student_progress'),
+                        onTap: () => context.push('/parent/progress'),
+                      ),
                   ],
                 ),
               ],

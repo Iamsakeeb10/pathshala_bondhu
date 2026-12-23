@@ -1,8 +1,9 @@
 import '../../../../core/network/api_exception.dart';
 import '../../../leave/data/leave_service.dart';
+import '../../../student_progress/data/progress_service.dart';
 import '../../../teacher_attendance/data/teacher_qr_service.dart';
 
-enum PlanFeature { smartAttendance, leaveManagement }
+enum PlanFeature { smartAttendance, leaveManagement, studentProgress }
 
 class PlanFeatureStatus {
   final bool available;
@@ -14,14 +15,19 @@ class PlanFeatureStatus {
 }
 
 /// Checks whether the school's plan includes features that teacher and parent
-/// endpoints gate with `403` (Smart attendance and Leave management).
+/// endpoints gate with `403` (Smart attendance, Leave management, Student progress).
 class PlanFeatureService {
   final TeacherQrService _qrService;
   final LeaveService _leaveService;
+  final ProgressService _progressService;
 
-  PlanFeatureService({TeacherQrService? qrService, LeaveService? leaveService})
-    : _qrService = qrService ?? TeacherQrService(),
-      _leaveService = leaveService ?? LeaveService();
+  PlanFeatureService({
+    TeacherQrService? qrService,
+    LeaveService? leaveService,
+    ProgressService? progressService,
+  }) : _qrService = qrService ?? TeacherQrService(),
+       _leaveService = leaveService ?? LeaveService(),
+       _progressService = progressService ?? ProgressService();
 
   Future<PlanFeatureStatus> checkSmartAttendance() {
     return _check(() async {
@@ -38,6 +44,12 @@ class PlanFeatureService {
   Future<PlanFeatureStatus> checkChildLeave() {
     return _check(() async {
       await _leaveService.getChildLeaves();
+    });
+  }
+
+  Future<PlanFeatureStatus> checkStudentProgress() {
+    return _check(() async {
+      await _progressService.getToppers();
     });
   }
 

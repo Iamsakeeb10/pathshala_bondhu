@@ -604,6 +604,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           onTap: () =>
               widget.onOpenDestination?.call(AdminHomeDestination.leaves),
         ),
+      if (canViewStudentProgress(policy))
+        _AdminShortcutTile(
+          icon: Icons.insights_outlined,
+          label: l10n.translate('admin_student_progress'),
+          onTap: () => widget.onOpenDestination?.call(
+            AdminHomeDestination.studentProgress,
+          ),
+        ),
       if (canViewNotifications(policy) &&
           canSendNotifications(policy, AdminAction.create))
         _AdminShortcutTile(

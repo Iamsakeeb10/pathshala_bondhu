@@ -218,6 +218,19 @@ class AdminAccessPolicy {
     );
   }
 
+  bool get canViewStudentProgress {
+    return _canAccessArea(
+      modules: const [
+        'student_progress',
+        'studentprogress',
+        'student progress',
+        'progress',
+      ],
+      features: const ['student_progress', 'Student progress'],
+      menuFragments: const ['/student-progress'],
+    );
+  }
+
   bool isMenuLinkAllowed(String path) {
     final normalized = normalizeAdminPath(path);
     if (normalized.isEmpty) return true;
@@ -505,6 +518,17 @@ class AdminAccessPolicy {
           'leave management',
         ],
         features: ['leave_management', 'Leave management'],
+      );
+    }
+    if (_matchesAny(lowered, const ['/student-progress'])) {
+      return const _MenuRule(
+        modules: [
+          'student_progress',
+          'studentprogress',
+          'student progress',
+          'progress',
+        ],
+        features: ['student_progress', 'Student progress'],
       );
     }
     if (_matchesAny(lowered, const ['/students', '/admissions'])) {

@@ -33,6 +33,7 @@ import 'admin_parent_detail_screen.dart';
 import 'admin_student_edit_screen.dart';
 import 'admin_attendance_screen.dart';
 import 'admin_leave_screen.dart';
+import 'admin_student_progress_detail_screen.dart';
 import '../../providers/admin_dashboard_provider.dart';
 
 class AdminStudentDetailScreen extends StatefulWidget {
@@ -355,6 +356,18 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
       ),
     );
     await _refreshDashboard();
+  }
+
+  Future<void> _openProgress(AdminStudent student) async {
+    await Navigator.of(context).push<Object?>(
+      MaterialPageRoute(
+        builder: (_) => AdminStudentProgressDetailScreen(
+          session: widget.session,
+          studentId: student.id,
+          studentName: student.name,
+        ),
+      ),
+    );
   }
 
   Future<void> _openLeaves(AdminStudent student) async {
@@ -717,6 +730,13 @@ class _AdminStudentDetailScreenState extends State<AdminStudentDetailScreen> {
           icon: Icons.event_busy_outlined,
           label: l10n.translate('admin_leave_requests'),
           onTap: () => _openLeaves(student),
+        ),
+      if (canViewStudentProgress(policy))
+        _ProfileActionTile(
+          key: const ValueKey('admin_student_progress'),
+          icon: Icons.insights_outlined,
+          label: l10n.translate('admin_student_progress'),
+          onTap: () => _openProgress(student),
         ),
       if (canMarkLeft)
         _ProfileActionTile(

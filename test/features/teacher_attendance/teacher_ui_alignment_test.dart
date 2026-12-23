@@ -60,7 +60,23 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(_app(const TeacherClassTab()));
+    SharedPreferences.setMockInitialValues({
+      'auth_token': 'teacher-token',
+      'user_role': 'teacher',
+      'user_id': '9',
+      'user_name': 'Ayesha Rahman',
+      'user_email': 'ayesha@example.com',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final auth = AuthProvider(prefs, deviceTokenProvider: () async => null);
+    await auth.authReady;
+
+    await tester.pumpWidget(
+      _app(
+        const TeacherClassTab(),
+        extra: [ChangeNotifierProvider<AuthProvider>.value(value: auth)],
+      ),
+    );
     await tester.pump();
 
     expect(find.text('Class'), findsOneWidget);

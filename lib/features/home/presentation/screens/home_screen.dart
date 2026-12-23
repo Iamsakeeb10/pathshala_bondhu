@@ -30,6 +30,8 @@ import '../../../results/provider/result_provider.dart';
 import '../../../routines/data/models/teacher_routine_model.dart';
 import '../../../routines/provider/teacher_routine_provider.dart';
 import '../../../auth/data/models/parent_models.dart';
+import '../../../student_progress/provider/parent_progress_provider.dart';
+import '../../../student_progress/ui/widgets/progress_widgets.dart';
 import '../../../students/provider/student_provider.dart';
 import '../../../teacher_attendance/data/models/teacher_attendance_models.dart';
 import '../../../teacher_attendance/provider/teacher_attendance_provider.dart';
@@ -48,6 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _waitingForParentLoad = true;
   bool _waitingForTeacherLoad = true;
   String? _diaryStudentId;
+  String? _progressStudentId;
 
   @override
   void initState() {
@@ -60,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
         try {
           await context.read<StudentProvider>().fetchStudents();
           auth.fetchExtendedProfile();
-          auth.refreshPlanFeatures();
+          await auth.refreshPlanFeatures();
           if (!mounted) return;
           final profile = context.read<ProfileProvider>();
           if (profile.parentProfile == null && !profile.isLoading) {
@@ -73,6 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final student = context.read<StudentProvider>().selectedStudent;
           if (student != null) {
             _syncParentDiary(student, fetch: true);
+            _syncParentProgress(student, fetch: true);
           }
         } finally {
           if (mounted) setState(() => _waitingForParentLoad = false);
@@ -85,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
             context.read<TeacherDiaryProvider>().fetchDiaries(refresh: true),
           ]);
           if (!mounted) return;
-          auth.refreshPlanFeatures();
+          await auth.refreshPlanFeatures();
           final profile = context.read<ProfileProvider>();
           if (profile.teacherProfile == null && !profile.isLoading) {
             profile.fetchProfile(ProfileType.teacher);
@@ -202,6 +206,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _syncParentProgress(StudentInfo student, {bool fetch = false}) {
+    final auth = context.read<AuthProvider>();
+    if (!auth.isPlanFeatureAvailable(PlanFeature.studentProgress)) return;
+    final alreadySelected = _progressStudentId == student.studentId;
+    _progressStudentId = student.studentId;
+    if (fetch || !alreadySelected) {
+      context.read<ParentProgressProvider>().fetchHome(student: student);
+    }
+  }
+
   DateTime? _parseRoutineTime(String time) {
     final now = DateTime.now();
     for (final pattern in ['HH:mm:ss', 'HH:mm']) {
@@ -249,6 +263,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final student = context.read<StudentProvider>().selectedStudent;
       if (student != null) {
         _syncParentDiary(student, fetch: true);
+        _syncParentProgress(student, fetch: true);
       }
       auth.refreshPlanFeatures();
       context.read<TeachersProvider>().fetchTeachers(refresh: true);
@@ -408,6 +423,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final fees = context.watch<FeesProvider>();
     final results = context.watch<ResultProvider>();
     final diaries = context.watch<ParentDiaryProvider>();
+    final progress = context.watch<ParentProgressProvider>();
     final selectedStudent = students.selectedStudent;
     if (selectedStudent != null &&
         selectedStudent.studentId != _diaryStudentId) {
@@ -416,6 +432,15 @@ class _HomeScreenState extends State<HomeScreen> {
         final current = context.read<StudentProvider>().selectedStudent;
         if (current == null) return;
         _syncParentDiary(current);
+      });
+    }
+    if (selectedStudent != null &&
+        selectedStudent.studentId != _progressStudentId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final current = context.read<StudentProvider>().selectedStudent;
+        if (current == null) return;
+        _syncParentProgress(current);
       });
     }
     final noData =
@@ -430,13 +455,15 @@ class _HomeScreenState extends State<HomeScreen> {
         attendance.isLoading ||
         fees.isLoading ||
         results.isLoading ||
-        diaries.isLoading;
+        diaries.isLoading ||
+        progress.homeLoading;
     final error =
         students.errorMessage ??
         attendance.errorMessage ??
         fees.errorMessage ??
         results.error ??
-        diaries.errorMessage;
+        diaries.errorMessage ??
+        progress.homeError;
 
     if (noData && loading) {
       return AppRefreshable(
@@ -482,24 +509,28 @@ class _HomeScreenState extends State<HomeScreen> {
     final fees = context.watch<FeesProvider>();
     final results = context.watch<ResultProvider>();
     final diaries = context.watch<ParentDiaryProvider>();
+    final progress = context.watch<ParentProgressProvider>();
     final loading =
         students.isLoading ||
         attendance.isLoading ||
         fees.isLoading ||
         results.isLoading ||
-        diaries.isLoading;
+        diaries.isLoading ||
+        progress.homeLoading;
     final error =
         students.errorMessage ??
         attendance.errorMessage ??
         fees.errorMessage ??
         results.error ??
-        diaries.errorMessage;
+        diaries.errorMessage ??
+        progress.homeError;
     final hasContent =
         students.students.isNotEmpty ||
         attendance.hasData ||
         fees.hasData ||
         results.resultResponse != null ||
-        diaries.diaryResponse != null;
+        diaries.diaryResponse != null ||
+        progress.hasHomeData;
 
     return [
       if (hasContent && loading)
@@ -516,6 +547,10 @@ class _HomeScreenState extends State<HomeScreen> {
         SizedBox(height: 12.h),
       ],
       const ChildChip(),
+      if (auth.isPlanFeatureAvailable(PlanFeature.studentProgress)) ...[
+        SizedBox(height: 16.h),
+        _parentProgressCard(l10n, progress, students.selectedStudent),
+      ],
       SizedBox(height: 24.h),
       AppSectionHeader(title: l10n.translate('admin_today_overview')),
       SizedBox(height: 12.h),
@@ -525,6 +560,28 @@ class _HomeScreenState extends State<HomeScreen> {
       SizedBox(height: 12.h),
       _parentRecords(l10n, auth),
     ];
+  }
+
+  Widget _parentProgressCard(
+    AppLocalizations l10n,
+    ParentProgressProvider progress,
+    StudentInfo? selected,
+  ) {
+    final child = progress.homeChildFor(selected);
+    final note = child?.notes.isNotEmpty == true
+        ? child!.notes.last.note
+        : null;
+    return InkWell(
+      key: const ValueKey('parent_home_progress_card'),
+      onTap: () => _openParentRoute('/parent/progress'),
+      borderRadius: BorderRadius.circular(16.r),
+      child: ProgressScoreCard(
+        score: child?.score,
+        rank: child?.classRank,
+        daysRated: child?.daysRated ?? 0,
+        caption: note,
+      ),
+    );
   }
 
   Widget _parentMetrics(AppLocalizations l10n) {
@@ -661,6 +718,12 @@ class _HomeScreenState extends State<HomeScreen> {
               label: l10n.translate('books'),
               onTap: () => _openParentRoute('/books'),
             ),
+            if (auth.isPlanFeatureAvailable(PlanFeature.studentProgress))
+              AppShortcutTile(
+                icon: Icons.insights_outlined,
+                label: l10n.translate('student_progress'),
+                onTap: () => _openParentRoute('/parent/progress'),
+              ),
             if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
               AppShortcutTile(
                 icon: Icons.event_busy_outlined,
@@ -908,6 +971,12 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icons.qr_code_scanner_rounded,
             label: l10n.translate('qr_attendance'),
             onTap: () => context.push('/teacher/smart-attendance'),
+          ),
+        if (auth.isPlanFeatureAvailable(PlanFeature.studentProgress))
+          AppShortcutTile(
+            icon: Icons.insights_outlined,
+            label: l10n.translate('student_progress'),
+            onTap: () => context.push('/teacher/progress'),
           ),
         if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
           AppShortcutTile(
