@@ -65,7 +65,7 @@ class RoutineClass {
     return RoutineClass(
       id: json['id'],
       name: json['name'] ?? '',
-      numericValue: json['numeric_value'],
+      numericValue: json['numeric_value']?.toString(),
     );
   }
 }

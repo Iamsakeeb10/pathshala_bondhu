@@ -384,13 +384,26 @@ class _TeachersScreenState extends State<TeachersScreen> {
                                 ),
                               ),
                             )
-                          : AppRefreshable(
-                              onRefresh: () =>
-                                  provider.fetchTeachers(refresh: true),
-                              child: _buildTeachersList(
-                                provider,
-                                filteredTeachers,
-                                localizations,
+                          : NotificationListener<ScrollNotification>(
+                              onNotification: (notification) {
+                                if (notification is ScrollEndNotification &&
+                                    _searchQuery.isEmpty) {
+                                  final metrics = notification.metrics;
+                                  if (metrics.pixels >=
+                                      metrics.maxScrollExtent - 200) {
+                                    provider.loadMore();
+                                  }
+                                }
+                                return false;
+                              },
+                              child: AppRefreshable(
+                                onRefresh: () =>
+                                    provider.fetchTeachers(refresh: true),
+                                child: _buildTeachersList(
+                                  provider,
+                                  filteredTeachers,
+                                  localizations,
+                                ),
                               ),
                             ),
                     ),
@@ -411,42 +424,30 @@ class _TeachersScreenState extends State<TeachersScreen> {
   ) {
     final groups = _groupTeachers(teachers, localizations);
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        // Load more when reaching near the end
-        if (notification is ScrollEndNotification && _searchQuery.isEmpty) {
-          final metrics = notification.metrics;
-          if (metrics.pixels >= metrics.maxScrollExtent - 200) {
-            provider.loadMore();
-          }
-        }
-        return false;
-      },
-      child: ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-        itemCount:
-            groups.length +
-            (provider.isLoadingMore && _searchQuery.isEmpty ? 1 : 0),
-        itemBuilder: (context, index) {
-          if (index == groups.length) {
-            return Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                ),
-              ),
-            );
-          }
-
-          final group = groups[index];
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+      itemCount:
+          groups.length +
+          (provider.isLoadingMore && _searchQuery.isEmpty ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == groups.length) {
           return Padding(
-            padding: EdgeInsets.only(bottom: 16.h),
-            child: _buildDepartmentGroup(group),
+            padding: EdgeInsets.all(16.w),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              ),
+            ),
           );
-        },
-      ),
+        }
+
+        final group = groups[index];
+        return Padding(
+          padding: EdgeInsets.only(bottom: 16.h),
+          child: _buildDepartmentGroup(group),
+        );
+      },
     );
   }
 

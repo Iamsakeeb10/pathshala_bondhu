@@ -30,6 +30,7 @@ import '../../../routines/data/models/teacher_routine_model.dart';
 import '../../../routines/provider/teacher_routine_provider.dart';
 import '../../../auth/data/models/parent_models.dart';
 import '../../../students/provider/student_provider.dart';
+import '../../../teacher_attendance/data/models/teacher_attendance_models.dart';
 import '../../../teacher_attendance/provider/teacher_attendance_provider.dart';
 import '../../../teacher_attendance/ui/widgets/class_selection_bottom_sheet.dart';
 import '../../../teachers/provider/teachers_provider.dart';
@@ -140,43 +141,53 @@ class _HomeScreenState extends State<HomeScreen> {
     context.push(route);
   }
 
-  Future<void> _openTeacherAttendance() async {
+  Future<void> _openTeacherAttendance({int? preferredClassId}) async {
     final provider = context.read<TeacherAttendanceProvider>();
-    if (provider.classes.isEmpty) {
+    if (provider.classes.isEmpty || provider.sessions.isEmpty) {
       await provider.fetchInitialData();
     }
     if (!mounted) return;
-    if (provider.classes.length == 1 && provider.selectedSession != null) {
-      final cls = provider.classes.first;
-      final session = provider.selectedSession!;
-      context.push(
-        Uri(
-          path: '/teacher-attendance',
-          queryParameters: {
-            'classId': cls.id.toString(),
-            'sessionId': session.id.toString(),
-            'className': cls.name,
-            'sessionName': session.title,
-          },
-        ).toString(),
-      );
+
+    TeacherClass? preferredClass;
+    if (preferredClassId != null) {
+      for (final cls in provider.classes) {
+        if (cls.id == preferredClassId) {
+          preferredClass = cls;
+          break;
+        }
+      }
+      if (preferredClass != null) provider.selectClass(preferredClass);
+    }
+
+    final targetClass =
+        preferredClass ??
+        (provider.classes.length == 1 ? provider.classes.first : null);
+    final session = provider.selectedSession;
+    if (targetClass != null && session != null) {
+      _openTeacherAttendanceFor(targetClass, session);
       return;
     }
+
     ClassSelectionBottomSheet.show(
       context,
-      onConfirmed: (selectedClass, selectedSession) {
-        context.push(
-          Uri(
-            path: '/teacher-attendance',
-            queryParameters: {
-              'classId': selectedClass.id.toString(),
-              'sessionId': selectedSession.id.toString(),
-              'className': selectedClass.name,
-              'sessionName': selectedSession.title,
-            },
-          ).toString(),
-        );
-      },
+      onConfirmed: _openTeacherAttendanceFor,
+    );
+  }
+
+  void _openTeacherAttendanceFor(
+    TeacherClass selectedClass,
+    TeacherAcademicSession selectedSession,
+  ) {
+    context.push(
+      Uri(
+        path: '/teacher-attendance',
+        queryParameters: {
+          'classId': selectedClass.id.toString(),
+          'sessionId': selectedSession.id.toString(),
+          'className': selectedClass.name,
+          'sessionName': selectedSession.title,
+        },
+      ).toString(),
     );
   }
 
@@ -764,10 +775,12 @@ class _HomeScreenState extends State<HomeScreen> {
               title: l10n.translate('no_class_today'),
               subtitle: l10n.translate('class_attendance_hint'),
               actionLabel: l10n.translate('take_class_attendance'),
-              onPressed: _openTeacherAttendance,
+              onPressed: () => _openTeacherAttendance(),
             );
           }
           final className = next.routineClass?.name ?? '';
+          final classId =
+              next.routineClass?.id ?? int.tryParse(next.classId ?? '');
           final subject = next.subject?.name ?? l10n.translate('class_tab');
           final room = next.roomNumber;
           final time =
@@ -787,7 +800,7 @@ class _HomeScreenState extends State<HomeScreen> {
             subtitle: subtitle,
             badge: l10n.translate('next_label'),
             actionLabel: l10n.translate('take_class_attendance'),
-            onPressed: _openTeacherAttendance,
+            onPressed: () => _openTeacherAttendance(preferredClassId: classId),
           );
         },
       ),
@@ -833,7 +846,7 @@ class _HomeScreenState extends State<HomeScreen> {
               value: attendance.isLoadingClasses && classCount == 0
                   ? '--'
                   : classCount.toString(),
-              onTap: _openTeacherAttendance,
+              onTap: () => _openTeacherAttendance(),
             ),
             AppHomeMetricCard(
               icon: Icons.menu_book_outlined,
@@ -864,7 +877,7 @@ class _HomeScreenState extends State<HomeScreen> {
         AppShortcutTile(
           icon: Icons.event_available_outlined,
           label: l10n.translate('attendance'),
-          onTap: _openTeacherAttendance,
+          onTap: () => _openTeacherAttendance(),
         ),
         AppShortcutTile(
           icon: Icons.menu_book_outlined,

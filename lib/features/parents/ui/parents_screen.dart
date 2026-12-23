@@ -189,10 +189,22 @@ class _ParentsScreenState extends State<ParentsScreen> {
                                     : null,
                               ),
                             )
-                          : AppRefreshable(
-                              onRefresh: () =>
-                                  provider.fetchParents(refresh: true),
-                              child: _buildParentsList(provider),
+                          : NotificationListener<ScrollNotification>(
+                              onNotification: (notification) {
+                                if (notification is ScrollEndNotification) {
+                                  final metrics = notification.metrics;
+                                  if (metrics.pixels >=
+                                      metrics.maxScrollExtent - 200) {
+                                    provider.loadMore();
+                                  }
+                                }
+                                return false;
+                              },
+                              child: AppRefreshable(
+                                onRefresh: () =>
+                                    provider.fetchParents(refresh: true),
+                                child: _buildParentsList(provider),
+                              ),
                             ),
                     ),
                   ],
@@ -208,63 +220,52 @@ class _ParentsScreenState extends State<ParentsScreen> {
   Widget _buildParentsList(ParentsProvider provider) {
     final filteredParents = _withoutCurrentUser(provider.parents);
 
-    return NotificationListener<ScrollNotification>(
-      onNotification: (notification) {
-        if (notification is ScrollEndNotification) {
-          final metrics = notification.metrics;
-          if (metrics.pixels >= metrics.maxScrollExtent - 200) {
-            provider.loadMore();
-          }
-        }
-        return false;
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceOf(context),
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(color: AppColors.borderOf(context)),
-              boxShadow: [
-                if (Theme.of(context).brightness != Brightness.dark)
-                  BoxShadow(
-                    color: AppColors.darkGreen.withValues(alpha: 0.04),
-                    blurRadius: 3,
-                    offset: const Offset(0, 1),
-                  ),
-              ],
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (var i = 0; i < filteredParents.length; i++) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      thickness: 1,
-                      color: AppColors.borderOf(context),
-                    ),
-                  _ParentRow(
-                    parent: filteredParents[i],
-                    onTap: () => _showParentDetails(filteredParents[i]),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (provider.isLoadingMore)
-            Padding(
-              padding: EdgeInsets.all(16.w),
-              child: Center(
-                child: CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceOf(context),
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: AppColors.borderOf(context)),
+            boxShadow: [
+              if (Theme.of(context).brightness != Brightness.dark)
+                BoxShadow(
+                  color: AppColors.darkGreen.withValues(alpha: 0.04),
+                  blurRadius: 3,
+                  offset: const Offset(0, 1),
                 ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < filteredParents.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: AppColors.borderOf(context),
+                  ),
+                _ParentRow(
+                  parent: filteredParents[i],
+                  onTap: () => _showParentDetails(filteredParents[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (provider.isLoadingMore)
+          Padding(
+            padding: EdgeInsets.all(16.w),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 
