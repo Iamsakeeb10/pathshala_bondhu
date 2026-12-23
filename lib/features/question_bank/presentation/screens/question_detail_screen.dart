@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
@@ -171,7 +172,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
             children: [
               const Icon(Icons.copy_outlined),
               SizedBox(width: 12.w),
-              Text(isBangla ? 'ডুপ্লিকেট' : 'Duplicate'),
+              Text(t('qb_duplicate')),
             ],
           ),
         ),
@@ -207,7 +208,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
         onRefresh: _loadQuestion,
         child: EmptyState(
           icon: Icons.quiz_outlined,
-          message: isBangla ? 'প্রশ্ন পাওয়া যায়নি' : 'Question not found',
+          message: QuestionBankTranslations.t('qb_not_found', isBangla),
         ),
       );
     }
@@ -286,17 +287,24 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
           children: [
             _MetadataChip(
               icon: Icons.school_outlined,
-              label: _question!.questionClass?.name ?? '-',
+              label: localizeFallbackName(
+                context,
+                _question!.questionClass?.name ?? '-',
+              ),
               isDark: isDark,
             ),
             _MetadataChip(
               icon: Icons.book_outlined,
-              label: _question!.subject?.name ?? '-',
+              label: localizeFallbackName(
+                context,
+                _question!.subject?.name ?? '-',
+              ),
               isDark: isDark,
             ),
             _MetadataChip(
               icon: Icons.stars_outlined,
-              label: '${_question!.marks} ${isBangla ? 'নম্বর' : 'marks'}',
+              label:
+                  '${_question!.marks} ${QuestionBankTranslations.t('qb_marks_label', isBangla)}',
               isDark: isDark,
               color: AppColors.warning,
             ),
@@ -323,7 +331,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
                   borderRadius: BorderRadius.circular(8.r),
                 ),
                 child: Text(
-                  isBangla ? 'প্রশ্ন' : 'Question',
+                  QuestionBankTranslations.t('qb_question_text', isBangla),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
@@ -374,9 +382,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
             SizedBox(width: 10.w),
             Flexible(
               child: Text(
-                isBangla
-                    ? 'উত্তর দেখতে চোখের আইকনে ক্লিক করুন'
-                    : 'Click the eye icon to show answer',
+                QuestionBankTranslations.t('qb_show_answer_hint', isBangla),
                 style: TextStyle(
                   fontSize: 14.sp,
                   color: isDark ? Colors.white60 : AppColors.textSecondary,
@@ -429,7 +435,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
               ),
               SizedBox(width: 10.w),
               Text(
-                isBangla ? 'সঠিক উত্তর' : 'Correct Answer',
+                QuestionBankTranslations.t('qb_correct_answer', isBangla),
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w600,
@@ -456,7 +462,8 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
         return _buildMatchingAnswer(isDark, isBangla);
       default:
         return Text(
-          _question!.expectedAnswer ?? (isBangla ? 'উত্তর নেই' : 'No answer'),
+          _question!.expectedAnswer ??
+              QuestionBankTranslations.t('qb_no_answer', isBangla),
           style: TextStyle(fontSize: 14.sp, color: AppColors.inkOf(context)),
         );
     }
@@ -635,8 +642,8 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
           SizedBox(width: 12.w),
           Text(
             isTrue
-                ? (isBangla ? 'সত্য' : 'TRUE')
-                : (isBangla ? 'মিথ্যা' : 'FALSE'),
+                ? QuestionBankTranslations.t('qb_true', isBangla)
+                : QuestionBankTranslations.t('qb_false', isBangla),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
@@ -681,7 +688,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
               ),
               SizedBox(width: 10.w),
               Text(
-                isBangla ? 'ব্যাখ্যা' : 'Explanation',
+                QuestionBankTranslations.t('qb_explanation', isBangla),
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w600,
@@ -720,14 +727,14 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
         Icon(Icons.access_time, size: 14.sp, color: AppColors.mutedOf(context)),
         SizedBox(width: 6.w),
         Text(
-          '${isBangla ? 'তৈরি' : 'Created'}: ${timeago.format(createdAt, locale: isBangla ? 'bn' : 'en')}',
+          '${QuestionBankTranslations.t('qb_created_at', isBangla)}: ${timeago.format(createdAt, locale: isBangla ? 'bn' : 'en')}',
           style: TextStyle(fontSize: 11.sp, color: AppColors.mutedOf(context)),
         ),
         if (updatedAt != null &&
             _question!.updatedAt != _question!.createdAt) ...[
           SizedBox(width: 16.w),
           Text(
-            '${isBangla ? 'হালনাগাদ' : 'Updated'}: ${timeago.format(updatedAt, locale: isBangla ? 'bn' : 'en')}',
+            '${QuestionBankTranslations.t('qb_updated_label', isBangla)}: ${timeago.format(updatedAt, locale: isBangla ? 'bn' : 'en')}',
             style: TextStyle(
               fontSize: 11.sp,
               color: AppColors.mutedOf(context),
@@ -786,7 +793,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('${t('qb_error')}: $e'),
+                content: Text(localizeUiMessage(context, e.toString())),
                 backgroundColor: AppColors.error,
                 behavior: SnackBarBehavior.floating,
                 margin: EdgeInsets.all(16.w),

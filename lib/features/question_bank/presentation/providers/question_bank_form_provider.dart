@@ -495,22 +495,22 @@ class QuestionBankFormProvider extends ChangeNotifier {
 
     // Type validation
     if (_selectedType == null && _currentStep != FormStep.selectType) {
-      _validationErrors['type'] = 'Please select a question type';
+      _validationErrors['type'] = 'qb_val_type';
     }
 
     // Basic info validation
     if (_currentStep.index >= FormStep.basicInfo.index) {
       if (_selectedClass == null) {
-        _validationErrors['class'] = 'Please select a class';
+        _validationErrors['class'] = 'qb_val_class';
       }
       if (_selectedSubject == null) {
-        _validationErrors['subject'] = 'Please select a subject';
+        _validationErrors['subject'] = 'qb_val_subject';
       }
       if (_questionText.isEmpty) {
-        _validationErrors['questionText'] = 'Please enter the question text';
+        _validationErrors['questionText'] = 'qb_val_text';
       }
       if (_marks < 0.5) {
-        _validationErrors['marks'] = 'Minimum marks is 0.5';
+        _validationErrors['marks'] = 'qb_val_marks';
       }
     }
 
@@ -527,23 +527,22 @@ class QuestionBankFormProvider extends ChangeNotifier {
     switch (_selectedType!) {
       case QuestionType.mcq:
         if (_options.length != 4) {
-          _validationErrors['options'] =
-              'MCQ must have exactly 4 options (A, B, C, D)';
+          _validationErrors['options'] = 'qb_val_mcq4';
           return;
         }
         final emptyOptions = _options.where((o) => o.text.trim().isEmpty);
         if (emptyOptions.isNotEmpty) {
-          _validationErrors['options'] = 'All MCQ options are required';
+          _validationErrors['options'] = 'qb_val_mcq_all';
         }
         final correctCount = _options.where((o) => o.isCorrect).length;
         if (correctCount != 1) {
-          _validationErrors['correct'] = 'Please select one correct answer';
+          _validationErrors['correct'] = 'qb_val_correct';
         }
         break;
 
       case QuestionType.trueFalse:
         if (_correctAnswer != 'true' && _correctAnswer != 'false') {
-          _validationErrors['correct'] = 'Select True or False';
+          _validationErrors['correct'] = 'qb_val_tf';
         }
         break;
 
@@ -556,8 +555,7 @@ class QuestionBankFormProvider extends ChangeNotifier {
             )
             .length;
         if (validPairs < 2) {
-          _validationErrors['matching'] =
-              'Add at least 2 complete matching pairs';
+          _validationErrors['matching'] = 'qb_val_match';
         }
         break;
 
@@ -566,8 +564,7 @@ class QuestionBankFormProvider extends ChangeNotifier {
           RegExp(r'_{3,}|\[blank\]|\[শূন্যস্থান\]'),
         );
         if (!hasBlank) {
-          _validationErrors['blanks'] =
-              'Add blanks using ___ or [blank] in the question';
+          _validationErrors['blanks'] = 'qb_val_blank';
         }
         break;
 
@@ -576,19 +573,19 @@ class QuestionBankFormProvider extends ChangeNotifier {
             !_subQuestions.any(
               (sq) => (sq['text'] as String?)?.isNotEmpty == true,
             )) {
-          _validationErrors['subQuestions'] = 'Add at least one sub-question';
+          _validationErrors['subQuestions'] = 'qb_val_subq';
         }
         break;
 
       case QuestionType.essay:
         if (_wordLimit == null || _wordLimit! <= 0) {
-          _validationErrors['wordLimit'] = 'Select a word limit';
+          _validationErrors['wordLimit'] = 'qb_val_words';
         }
         break;
 
       case QuestionType.mathProblem:
         if (_correctAnswer.isEmpty) {
-          _validationErrors['answer'] = 'Enter the final answer';
+          _validationErrors['answer'] = 'qb_val_answer';
         }
         break;
 

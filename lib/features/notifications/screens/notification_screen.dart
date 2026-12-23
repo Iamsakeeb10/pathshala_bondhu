@@ -9,6 +9,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../app/theme/providers/auth_provider.dart';
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/localization/ui_message_localizer.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/app_refreshable.dart';
 import '../../../shared/widgets/custom_appbar.dart';
@@ -117,9 +118,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              '${localizations.translate('error')}: ${e.toString()}',
-            ),
+            content: Text(localizeUiMessage(context, e.toString())),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
@@ -369,9 +368,7 @@ class _NotificationCard extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              '${AppLocalizations.of(context)?.translate('error') ?? 'Error'}: ${e.toString()}',
-            ),
+            content: Text(localizeUiMessage(context, e.toString())),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
@@ -431,10 +428,38 @@ class _NotificationCard extends StatelessWidget {
     return notification.type.isNotEmpty ? notification.type : 'General';
   }
 
+  /// Shows a localized label for known notification types. API category names stay as sent.
+  String _localizedCategoryName(BuildContext context, String raw) {
+    final l10n = AppLocalizations.of(context);
+    if (l10n == null) return raw;
+    switch (raw.toLowerCase()) {
+      case 'normal':
+      case 'general':
+        return l10n.translate('notif_category_general');
+      case 'urgent':
+        return l10n.translate('notif_category_urgent');
+      case 'reminder':
+        return l10n.translate('notif_ch_rem_name');
+      case 'fee_payment':
+        return l10n.translate('fees');
+      case 'attendance':
+        return l10n.translate('attendance');
+      case 'result':
+        return l10n.translate('result');
+      case 'announcement':
+        return l10n.translate('notif_ch_ann_name');
+      case 'admin_notification':
+        return l10n.translate('admin_notification');
+      default:
+        return raw;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = _getColorByType(notification.type);
     final categoryName = _getCategoryName();
+    final categoryLabel = _localizedCategoryName(context, categoryName);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Material(
@@ -515,7 +540,16 @@ class _NotificationCard extends StatelessWidget {
                           SizedBox(width: 8.w),
 
                           Text(
-                            timeago.format(notification.createdAt),
+                            timeago.format(
+                              notification.createdAt,
+                              locale:
+                                  Localizations.localeOf(
+                                        context,
+                                      ).languageCode ==
+                                      'bn'
+                                  ? 'bn'
+                                  : 'en',
+                            ),
                             style: TextStyle(
                               fontSize: 11.sp,
                               color: AppColors.mutedOf(context),
@@ -570,7 +604,7 @@ class _NotificationCard extends StatelessWidget {
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Text(
-                              categoryName,
+                              categoryLabel,
                               style: TextStyle(
                                 fontSize: 11.sp,
                                 color: color,

@@ -47,7 +47,7 @@ class TrueFalseStep extends StatelessWidget {
           // Header
           Text(
             t('qb_select_answer') == 'qb_select_answer'
-                ? (isBangla ? 'উত্তর নির্বাচন করুন' : 'Select Answer')
+                ? t('qb_select_answer')
                 : t('qb_select_answer'),
             style: TextStyle(
               fontSize: 18.sp,
@@ -62,7 +62,7 @@ class TrueFalseStep extends StatelessWidget {
             children: [
               Expanded(
                 child: _AnswerCard(
-                  label: isBangla ? 'সত্য' : 'TRUE',
+                  label: t('qb_true'),
                   icon: Icons.check_circle,
                   isSelected: isTrueSelected,
                   color: AppColors.success,
@@ -76,7 +76,7 @@ class TrueFalseStep extends StatelessWidget {
               SizedBox(width: 16.w),
               Expanded(
                 child: _AnswerCard(
-                  label: isBangla ? 'মিথ্যা' : 'FALSE',
+                  label: t('qb_false'),
                   icon: Icons.cancel,
                   isSelected: isFalseSelected,
                   color: AppColors.error,
@@ -94,7 +94,7 @@ class TrueFalseStep extends StatelessWidget {
 
           // Optional explanation
           Text(
-            isBangla ? 'ব্যাখ্যা (ঐচ্ছিক)' : 'Explanation (Optional)',
+            t('qb_explanation_optional'),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -106,9 +106,7 @@ class TrueFalseStep extends StatelessWidget {
             initialValue: formProvider.explanation,
             maxLines: 4,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'সঠিক উত্তরের ব্যাখ্যা লিখুন...'
-                  : 'Explain why this answer is correct...',
+              hintText: t('qb_explain_answer_hint'),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -162,7 +160,10 @@ class TrueFalseStep extends StatelessWidget {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
-                        formProvider.validationErrors['correct']!,
+                        QuestionBankTranslations.label(
+                          formProvider.validationErrors['correct']!,
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: AppColors.error,

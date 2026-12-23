@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/gradient_button.dart';
@@ -182,7 +183,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
       type: AlertType.success,
       title: isEdit ? _t('qb_updated') : _t('qb_created'),
       message: isEdit ? _t('qb_updated') : _t('qb_created'),
-      confirmText: isEdit ? 'Done' : _t('qb_view_question'),
+      confirmText: isEdit ? _t('qb_done') : _t('qb_view_question'),
       cancelText: !isEdit ? _t('qb_create_another') : null,
       onConfirm: () {
         if (isEdit) {
@@ -203,7 +204,7 @@ class _QuestionFormScreenState extends State<QuestionFormScreen> {
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(localizeUiMessage(context, message)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.all(16.w),

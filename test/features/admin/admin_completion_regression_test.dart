@@ -343,7 +343,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit Profile'), findsNothing);
+    expect(find.text('Edit profile'), findsNothing);
     expect(find.text('Change Password'), findsNothing);
     expect(find.text('Accountant'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);

@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/network/token_storage.dart';
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/localization/ui_message_localizer.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../providers/chat_background_provider.dart';
 import '../providers/chat_provider.dart';
@@ -120,7 +121,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   void _showError(String message) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(localizeUiMessage(context, message)),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -248,7 +252,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     ) ??
                                                     'Start the conversation with';
                                                 return Text(
-                                                  '$startText ${widget.otherUserName}!',
+                                                  '$startText ${localizeFallbackName(context, widget.otherUserName)}!',
                                                   style: theme
                                                       .textTheme
                                                       .bodyMedium
@@ -353,9 +357,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             child: Consumer<ChatProvider>(
                               builder: (context, chatProvider, _) {
                                 return TypingIndicator(
-                                  userName:
-                                      chatProvider.otherUserName ??
-                                      widget.otherUserName,
+                                  userName: localizeFallbackName(
+                                    context,
+                                    chatProvider.otherUserName ??
+                                        widget.otherUserName,
+                                  ),
                                   isTyping: chatProvider.isOtherUserTyping,
                                 );
                               },
@@ -479,8 +485,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         Consumer<ChatProvider>(
                           builder: (context, chatProvider, _) {
                             return Text(
-                              chatProvider.otherUserName ??
-                                  widget.otherUserName,
+                              localizeFallbackName(
+                                context,
+                                chatProvider.otherUserName ??
+                                    widget.otherUserName,
+                              ),
                               style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 16.sp,
@@ -517,7 +526,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
                   // Report user button (Play UGC policy)
                   IconButton(
-                    tooltip: 'Report user',
+                    tooltip:
+                        AppLocalizations.of(
+                          context,
+                        )?.translate('report_user') ??
+                        'Report user',
                     onPressed: () => showReportDialog(
                       context,
                       reportedUserId: widget.otherUserId,

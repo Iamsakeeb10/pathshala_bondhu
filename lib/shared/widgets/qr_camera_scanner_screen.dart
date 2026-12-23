@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../localization/app_localizations.dart';
+import '../localization/ui_message_localizer.dart';
 import '../utils/app_colors.dart';
 import 'custom_appbar.dart';
 import 'custom_button.dart';
@@ -152,10 +153,11 @@ class _QrCameraScannerScreenState extends State<QrCameraScannerScreen>
     try {
       outcome = await widget.onScan(code);
     } catch (error) {
+      if (!mounted) return;
       outcome = QrCameraScanOutcome(
         success: false,
         title: l10n.translate('admin_scan_result'),
-        message: error.toString(),
+        message: localizeUiMessage(context, error.toString()),
       );
     }
 

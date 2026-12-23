@@ -1,3 +1,5 @@
+import '../../utils/question_bank_translations.dart';
+
 /// Question Bank Models for the school management app
 /// Supports 8 question types: MCQ, True/False, Short Answer, Essay,
 /// Matching, Fill in the Blank, Math Problem, Creative Question
@@ -58,45 +60,17 @@ enum QuestionType {
   }
 
   String getDisplayName(bool isBangla) {
-    if (isBangla) {
-      switch (this) {
-        case QuestionType.mcq:
-          return 'বহুনির্বাচনী';
-        case QuestionType.trueFalse:
-          return 'সত্য/মিথ্যা';
-        case QuestionType.shortAnswer:
-          return 'সংক্ষিপ্ত উত্তর';
-        case QuestionType.essay:
-          return 'রচনা';
-        case QuestionType.matching:
-          return 'মিলকরণ';
-        case QuestionType.fillBlank:
-          return 'শূন্যস্থান পূরণ';
-        case QuestionType.mathProblem:
-          return 'গণিত সমস্যা';
-        case QuestionType.creative:
-          return 'সৃজনশীল প্রশ্ন';
-      }
-    } else {
-      switch (this) {
-        case QuestionType.mcq:
-          return 'MCQ';
-        case QuestionType.trueFalse:
-          return 'True/False';
-        case QuestionType.shortAnswer:
-          return 'Short Answer';
-        case QuestionType.essay:
-          return 'Essay';
-        case QuestionType.matching:
-          return 'Matching';
-        case QuestionType.fillBlank:
-          return 'Fill in the Blank';
-        case QuestionType.mathProblem:
-          return 'Math Problem';
-        case QuestionType.creative:
-          return 'Creative Question';
-      }
-    }
+    final key = switch (this) {
+      QuestionType.mcq => 'qb_type_mcq',
+      QuestionType.trueFalse => 'qb_type_true_false',
+      QuestionType.shortAnswer => 'qb_type_short_answer',
+      QuestionType.essay => 'qb_type_essay',
+      QuestionType.matching => 'qb_type_matching',
+      QuestionType.fillBlank => 'qb_type_fill_blank',
+      QuestionType.mathProblem => 'qb_type_math',
+      QuestionType.creative => 'qb_type_creative',
+    };
+    return QuestionBankTranslations.t(key, isBangla);
   }
 
   String get icon {

@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timeago/timeago.dart' as timeago;
 
 import 'app/providers/language_provider.dart';
 import 'app/router/app_router.dart';
@@ -68,6 +69,7 @@ void main() {
 
 Future<void> _appMain() async {
   WidgetsFlutterBinding.ensureInitialized();
+  timeago.setLocaleMessages('bn', timeago.BnMessages());
 
   // Initialize Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);

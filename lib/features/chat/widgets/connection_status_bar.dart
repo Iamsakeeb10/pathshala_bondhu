@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/localization/ui_message_localizer.dart';
 import '../../../shared/utils/app_colors.dart';
 
 class ConnectionStatusBar extends StatelessWidget {
@@ -18,6 +20,7 @@ class ConnectionStatusBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isConnected) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
 
     return Container(
       width: double.infinity,
@@ -36,7 +39,9 @@ class ConnectionStatusBar extends StatelessWidget {
             SizedBox(width: 8.w),
             Expanded(
               child: Text(
-                errorMessage ?? 'Connecting...',
+                errorMessage == null
+                    ? (l10n?.translate('connecting') ?? 'Connecting...')
+                    : localizeUiMessage(context, errorMessage),
                 style: TextStyle(
                   fontSize: 13.sp,
                   color: AppColors.textPrimary,
@@ -57,7 +62,7 @@ class ConnectionStatusBar extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
-                    'Retry',
+                    l10n?.translate('retry') ?? 'Retry',
                     style: TextStyle(
                       fontSize: 12.sp,
                       color: AppColors.textPrimary,

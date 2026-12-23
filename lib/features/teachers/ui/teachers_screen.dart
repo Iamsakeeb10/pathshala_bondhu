@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../core/network/token_storage.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_collapsible_search.dart';
 import '../../../../shared/widgets/app_filter_button.dart';
@@ -269,7 +270,10 @@ class _TeachersScreenState extends State<TeachersScreen> {
               final visible = _withoutCurrentUser(provider.teachers);
               return CustomAppBar(
                 title: localizations.translate('teachers'),
-                subtitle: _schoolNameOf(provider.teachers),
+                subtitle: localizeFallbackName(
+                  context,
+                  _schoolNameOf(provider.teachers),
+                ),
                 showBackButton: true,
                 actions: [
                   AppBarCircleButton(
@@ -575,7 +579,7 @@ class _TeacherRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      teacher.name,
+                      localizeFallbackName(context, teacher.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -630,7 +634,10 @@ class _TeacherDetailsDialog extends StatelessWidget {
     final specialization = teacher.teacher?.specialization?.trim();
     final bio = teacher.teacher?.bio?.trim();
     final email = teacher.email?.trim();
-    final schoolName = teacher.school?.name.trim();
+    final schoolName = localizeFallbackName(
+      context,
+      teacher.school?.name.trim(),
+    );
 
     final details = <_TeacherDetailItem>[
       if (department != null && department.isNotEmpty)
@@ -709,7 +716,7 @@ class _TeacherDetailsDialog extends StatelessWidget {
                 _TeacherAvatar(teacher: teacher, size: 64.w),
                 SizedBox(height: 12.h),
                 Text(
-                  teacher.name,
+                  localizeFallbackName(context, teacher.name),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 18.sp,
@@ -731,7 +738,7 @@ class _TeacherDetailsDialog extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (schoolName != null && schoolName.isNotEmpty) ...[
+                if (schoolName.isNotEmpty) ...[
                   SizedBox(height: 2.h),
                   Text(
                     schoolName,
@@ -782,7 +789,10 @@ class _TeacherDetailsDialog extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) => ChatScreen(
                               otherUserId: teacher.id,
-                              otherUserName: teacher.name,
+                              otherUserName: localizeFallbackName(
+                                context,
+                                teacher.name,
+                              ),
                               otherUserAvatar: teacher.avatar,
                             ),
                           ),

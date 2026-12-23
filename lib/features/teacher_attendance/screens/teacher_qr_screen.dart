@@ -143,6 +143,13 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
   Future<QrCameraScanOutcome> _scanFromCamera(String code) async {
     final l10n = AppLocalizations.of(context)!;
     final result = await _submitCode(code);
+    if (!mounted) {
+      return QrCameraScanOutcome(
+        success: false,
+        title: l10n.translate('admin_scan_result'),
+        message: result == null ? (_scanError ?? '') : result.message.trim(),
+      );
+    }
     if (result == null) {
       return QrCameraScanOutcome(
         success: false,
@@ -162,8 +169,9 @@ class _TeacherQrScreenState extends State<TeacherQrScreen> {
       if ((result.rollNo ?? '').trim().isNotEmpty)
         '${l10n.translate('roll')} ${result.rollNo!.trim()}',
     ].join(' · ');
-    final message = result.message.trim().isNotEmpty
-        ? result.message.trim()
+    final rawMessage = result.message.trim();
+    final message = rawMessage.isNotEmpty
+        ? localizeAdminError(context, rawMessage)
         : result.result == 'already'
         ? l10n.translate('scan_already_marked')
         : result.result == 'invalid'
@@ -411,8 +419,9 @@ class _ScanResultCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final marked = result.result == 'marked' || result.result == 'already';
     final color = marked ? AppColors.primary : AppColors.error;
-    final message = result.message.isNotEmpty
-        ? result.message
+    final rawMessage = result.message.trim();
+    final message = rawMessage.isNotEmpty
+        ? localizeAdminError(context, rawMessage)
         : result.result == 'already'
         ? l10n.translate('scan_already_marked')
         : result.result == 'invalid'

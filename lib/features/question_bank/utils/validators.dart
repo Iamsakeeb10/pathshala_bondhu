@@ -7,12 +7,12 @@ class QuestionBankValidators {
   /// Validate email
   static String? validateEmail(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Email is required';
+      return 'qb_auth_email_required';
     }
 
     final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
     if (!emailRegex.hasMatch(value)) {
-      return 'Please enter a valid email';
+      return 'qb_auth_email_invalid';
     }
 
     return null;
@@ -21,11 +21,11 @@ class QuestionBankValidators {
   /// Validate password
   static String? validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Password is required';
+      return 'qb_auth_password_required';
     }
 
     if (value.length < 6) {
-      return 'Password must be at least 6 characters';
+      return 'qb_auth_password_min';
     }
 
     return null;

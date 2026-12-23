@@ -203,7 +203,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Rahima Begum'), findsOneWidget);
-    expect(find.text('Parent Portal'), findsOneWidget);
+    expect(find.text('Parent home'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     expect(find.byType(LoadingShimmer), findsWidgets);
     await _flushPendingWork(tester);
@@ -245,7 +245,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('My children'), findsOneWidget);
-    expect(find.text('Children and school records'), findsOneWidget);
+    expect(find.text('Children and records'), findsOneWidget);
     expect(find.byType(LoadingShimmer), findsWidgets);
 
     final shimmer = tester.getRect(find.byType(LoadingShimmer).first);

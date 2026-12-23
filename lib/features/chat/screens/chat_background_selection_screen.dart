@@ -179,6 +179,7 @@ class _ChatBackgroundSelectionScreenState
     return Consumer<ChatBackgroundProvider>(
       builder: (context, provider, _) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final t = AppLocalizations.of(context);
 
         return Container(
           margin: EdgeInsets.all(16.w),
@@ -222,7 +223,7 @@ class _ChatBackgroundSelectionScreenState
                           borderRadius: BorderRadius.circular(12.r),
                         ),
                         child: Text(
-                          'Preview',
+                          t?.translate('preview') ?? 'Preview',
                           style: TextStyle(
                             fontSize: 11.sp,
                             color: Colors.white,
@@ -258,7 +259,8 @@ class _ChatBackgroundSelectionScreenState
                             ],
                           ),
                           child: Text(
-                            'Hello! How are you? 😊',
+                            t?.translate('chat_bg_sample') ??
+                                'Hello! How are you?',
                             style: TextStyle(
                               fontSize: 14.sp,
                               color: AppColors.textPrimary,
@@ -411,7 +413,7 @@ class _ChatBackgroundSelectionScreenState
             itemCount: ChatBackgroundProvider.patternAssets.length,
             itemBuilder: (context, index) {
               final patternAsset = ChatBackgroundProvider.patternAssets[index];
-              final patternName = ChatBackgroundProvider.patternNames[index];
+              final patternName = _localizedPatternName(context, index);
               final isSelected =
                   provider.backgroundType == ChatBackgroundType.pattern &&
                   provider.selectedPatternIndex == index;
@@ -528,7 +530,10 @@ class _ChatBackgroundSelectionScreenState
                       ),
                       SizedBox(height: 12.h),
                       Text(
-                        'Add Custom Image',
+                        AppLocalizations.of(
+                              context,
+                            )?.translate('add_custom_image') ??
+                            'Add custom image',
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w600,
@@ -539,7 +544,10 @@ class _ChatBackgroundSelectionScreenState
                       ),
                       SizedBox(height: 4.h),
                       Text(
-                        'Choose from gallery or take a photo',
+                        AppLocalizations.of(
+                              context,
+                            )?.translate('choose_gallery_or_photo') ??
+                            'Choose from gallery or take a photo',
                         style: TextStyle(
                           fontSize: 12.sp,
                           color: AppColors.textSecondary,
@@ -610,7 +618,10 @@ class _ChatBackgroundSelectionScreenState
                           children: [
                             Expanded(
                               child: Text(
-                                'Current Custom Background',
+                                AppLocalizations.of(
+                                      context,
+                                    )?.translate('current_custom_background') ??
+                                    'Current custom background',
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w500,
@@ -646,7 +657,10 @@ class _ChatBackgroundSelectionScreenState
                       ),
                       SizedBox(height: 12.h),
                       Text(
-                        'Processing image...',
+                        AppLocalizations.of(
+                              context,
+                            )?.translate('processing_image') ??
+                            'Processing image...',
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: AppColors.textSecondary,
@@ -721,4 +735,27 @@ class _ChatBackgroundSelectionScreenState
       ),
     );
   }
+}
+
+/// Localized pattern labels. The provider still stores the English names.
+String _localizedPatternName(BuildContext context, int index) {
+  const keys = [
+    'chat_pattern_doodle',
+    'chat_pattern_bubbles',
+    'chat_pattern_hearts',
+    'chat_pattern_stars',
+    'chat_pattern_circles',
+    'chat_pattern_diamonds',
+    'chat_pattern_hexagons',
+    'chat_pattern_triangles',
+    'chat_pattern_squiggles',
+    'chat_pattern_confetti',
+    'chat_pattern_leaves',
+    'chat_pattern_music',
+  ];
+  if (index < 0 || index >= keys.length) {
+    return ChatBackgroundProvider.patternNames[index];
+  }
+  return AppLocalizations.of(context)?.translate(keys[index]) ??
+      ChatBackgroundProvider.patternNames[index];
 }

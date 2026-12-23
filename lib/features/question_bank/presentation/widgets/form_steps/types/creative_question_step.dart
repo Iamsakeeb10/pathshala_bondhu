@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../../shared/utils/app_colors.dart';
 import '../../../../presentation/providers/question_bank_form_provider.dart';
+import '../../../../utils/question_bank_translations.dart';
 
 class CreativeQuestionStep extends StatelessWidget {
   const CreativeQuestionStep({super.key});
@@ -50,9 +51,7 @@ class CreativeQuestionStep extends StatelessWidget {
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
-                    isBangla
-                        ? 'সৃজনশীল প্রশ্নে একটি উদ্দীপক এবং একাধিক উপ-প্রশ্ন থাকে। প্রতিটি উপ-প্রশ্নের জন্য আলাদা নম্বর নির্ধারণ করুন।'
-                        : 'Creative questions have a stimulus and multiple sub-questions. Set separate marks for each sub-question.',
+                    QuestionBankTranslations.t('qb_creative_help', isBangla),
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: AppColors.secondary,
@@ -67,7 +66,7 @@ class CreativeQuestionStep extends StatelessWidget {
 
           // Stimulus section
           Text(
-            isBangla ? 'উদ্দীপক' : 'Stimulus',
+            QuestionBankTranslations.t('qb_stimulus', isBangla),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
@@ -79,9 +78,10 @@ class CreativeQuestionStep extends StatelessWidget {
             initialValue: formProvider.stimulus,
             maxLines: 5,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'উদ্দীপক/প্যাসেজ লিখুন...'
-                  : 'Enter the stimulus/passage...',
+              hintText: QuestionBankTranslations.t(
+                'qb_stimulus_hint',
+                isBangla,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -117,7 +117,7 @@ class CreativeQuestionStep extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isBangla ? 'উপ-প্রশ্নসমূহ' : 'Sub-Questions',
+                QuestionBankTranslations.t('qb_subquestions', isBangla),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
@@ -128,7 +128,9 @@ class CreativeQuestionStep extends StatelessWidget {
                 TextButton.icon(
                   onPressed: formProvider.addSubQuestion,
                   icon: Icon(Icons.add, size: 18.sp),
-                  label: Text(isBangla ? 'উপ-প্রশ্ন যোগ করুন' : 'Add Sub-Q'),
+                  label: Text(
+                    QuestionBankTranslations.t('qb_add_subq_short', isBangla),
+                  ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primary,
                     padding: EdgeInsets.symmetric(horizontal: 8.w),
@@ -167,9 +169,7 @@ class CreativeQuestionStep extends StatelessWidget {
                   ),
                   SizedBox(height: 8.h),
                   Text(
-                    isBangla
-                        ? 'উপ-প্রশ্ন যোগ করতে "উপ-প্রশ্ন যোগ করুন" বাটনে ক্লিক করুন'
-                        : 'Click "Add Sub-Q" to add sub-questions',
+                    QuestionBankTranslations.t('qb_add_subq_empty', isBangla),
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: isDark ? Colors.white60 : AppColors.textSecondary,
@@ -225,7 +225,7 @@ class CreativeQuestionStep extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isBangla ? 'মোট নম্বর:' : 'Total Marks:',
+                    QuestionBankTranslations.t('qb_total_marks', isBangla),
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
@@ -269,7 +269,10 @@ class CreativeQuestionStep extends StatelessWidget {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
-                        formProvider.validationErrors['subQuestions']!,
+                        QuestionBankTranslations.label(
+                          formProvider.validationErrors['subQuestions']!,
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: AppColors.error,
@@ -374,7 +377,10 @@ class _SubQuestionCard extends StatelessWidget {
               SizedBox(width: 12.w),
               Expanded(
                 child: Text(
-                  isBangla ? 'উপ-প্রশ্ন ($label)' : 'Sub-question ($label)',
+                  QuestionBankTranslations.t(
+                    'qb_subquestion_label',
+                    isBangla,
+                  ).replaceAll('{label}', label),
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w500,
@@ -402,9 +408,10 @@ class _SubQuestionCard extends StatelessWidget {
             initialValue: questionText,
             maxLines: 2,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'উপ-প্রশ্ন ($label) লিখুন...'
-                  : 'Enter sub-question ($label)...',
+              hintText: QuestionBankTranslations.t(
+                'qb_enter_subquestion',
+                isBangla,
+              ).replaceAll('{label}', label),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -438,7 +445,7 @@ class _SubQuestionCard extends StatelessWidget {
             children: [
               // Marks section
               Text(
-                isBangla ? 'নম্বর' : 'Marks',
+                QuestionBankTranslations.t('qb_marks', isBangla),
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
@@ -502,7 +509,7 @@ class _SubQuestionCard extends StatelessWidget {
 
               // Cognitive level section
               Text(
-                isBangla ? 'স্তর' : 'Level',
+                QuestionBankTranslations.t('qb_level', isBangla),
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
@@ -530,7 +537,7 @@ class _SubQuestionCard extends StatelessWidget {
                       return DropdownMenuItem(
                         value: level['value'],
                         child: Text(
-                          isBangla ? level['bn']! : level['en']!,
+                          QuestionBankTranslations.t(level['key']!, isBangla),
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: isDark
@@ -562,9 +569,9 @@ class _SubQuestionCard extends StatelessWidget {
   }
 
   static const _cognitiveLevels = [
-    {'value': 'knowledge', 'en': 'Knowledge', 'bn': 'জ্ঞান'},
-    {'value': 'comprehension', 'en': 'Comprehension', 'bn': 'অনুধাবন'},
-    {'value': 'application', 'en': 'Application', 'bn': 'প্রয়োগ'},
-    {'value': 'higher', 'en': 'Higher Ability', 'bn': 'উচ্চতর দক্ষতা'},
+    {'value': 'knowledge', 'key': 'qb_level_knowledge'},
+    {'value': 'comprehension', 'key': 'qb_level_comprehension'},
+    {'value': 'application', 'key': 'qb_level_application'},
+    {'value': 'higher', 'key': 'qb_level_higher'},
   ];
 }

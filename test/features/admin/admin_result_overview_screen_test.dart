@@ -240,7 +240,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Result Management'), findsOneWidget);
+    expect(find.text('Results'), findsOneWidget);
     expect(find.text('Rifat Hasan'), findsOneWidget);
     expect(find.text('Mobile student 2'), findsOneWidget);
     expect(find.textContaining('Class Four'), findsWidgets);

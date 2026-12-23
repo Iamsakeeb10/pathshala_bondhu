@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/localization/ui_message_localizer.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/custom_appbar.dart';
 import '../../../shared/widgets/dashboard_widgets.dart';
@@ -936,7 +937,7 @@ class _MarkAttendanceScreenState extends State<MarkAttendanceScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(e.toString().replaceAll('Exception: ', '')),
+            content: Text(localizeUiMessage(context, e.toString())),
             backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
             margin: EdgeInsets.all(16.w),

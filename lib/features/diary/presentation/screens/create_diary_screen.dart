@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
@@ -286,9 +287,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                '${AppLocalizations.of(context)!.translate('error')}: ${e.toString()}',
-              ),
+              content: Text(localizeUiMessage(context, e.toString())),
               backgroundColor: AppColors.error,
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(
@@ -542,7 +541,7 @@ class _CreateDiaryScreenState extends State<CreateDiaryScreen> {
           SizedBox(width: 12.w),
           Expanded(
             child: Text(
-              message,
+              localizeUiMessage(context, message),
               style: TextStyle(
                 fontSize: 13.sp,
                 color: AppColors.error,

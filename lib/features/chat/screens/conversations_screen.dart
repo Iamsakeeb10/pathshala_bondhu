@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../app/theme/providers/auth_provider.dart';
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/localization/ui_message_localizer.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/custom_appbar.dart';
 import '../providers/conversations_provider.dart';
@@ -537,7 +538,10 @@ class _ConversationsScreenState extends State<ConversationsScreen>
               MaterialPageRoute(
                 builder: (_) => ChatScreen(
                   otherUserId: conversation.userId,
-                  otherUserName: conversation.userName,
+                  otherUserName: localizeFallbackName(
+                    context,
+                    conversation.userName,
+                  ),
                   otherUserAvatar: conversation.userImage,
                 ),
               ),
@@ -621,7 +625,10 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                                     ),
                                   )
                                 : Text(
-                                    conversation.userName,
+                                    localizeFallbackName(
+                                      context,
+                                      conversation.userName,
+                                    ),
                                     style: TextStyle(
                                       fontSize: 16.sp,
                                       fontWeight: hasUnread
@@ -675,7 +682,11 @@ class _ConversationsScreenState extends State<ConversationsScreen>
                           ],
                           Expanded(
                             child: Text(
-                              conversation.lastMessage ?? 'No messages',
+                              conversation.lastMessage ??
+                                  (AppLocalizations.of(
+                                        context,
+                                      )?.translate('no_messages') ??
+                                      'No messages'),
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: hasUnread

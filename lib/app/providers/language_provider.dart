@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import '../../core/services/notification_service.dart';
+
 /// Language used for admin date labels.
 String adminDateLocale = 'bn';
 
@@ -47,6 +49,7 @@ class LanguageProvider extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_languageKey, locale.languageCode);
       await _applyDateLocale(locale.languageCode);
+      await NotificationService.refreshChannels();
       notifyListeners();
     }
   }

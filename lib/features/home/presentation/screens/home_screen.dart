@@ -9,6 +9,7 @@ import '../../../../app/theme/app_radius.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/constants/app_features.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/selected_child.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
@@ -291,9 +292,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final name = auth.currentUser?.name.trim() ?? '';
     final greeting = _greeting(l10n);
     final profile = context.watch<ProfileProvider>();
-    final schoolName = isParent
-        ? (profile.parentProfile?.school?.name.trim() ?? '')
-        : (profile.teacherProfile?.school?.name.trim() ?? '');
+    final schoolName = localizeFallbackName(
+      context,
+      isParent
+          ? (profile.parentProfile?.school?.name.trim() ?? '')
+          : (profile.teacherProfile?.school?.name.trim() ?? ''),
+    );
     final subtitle = schoolName.isNotEmpty
         ? schoolName
         : l10n.translate(isParent ? 'parent_portal' : 'teacher_portal');
@@ -1042,7 +1046,7 @@ class _HomeScreenState extends State<HomeScreen> {
           SizedBox(width: 8.w),
           Expanded(
             child: Text(
-              message,
+              localizeUiMessage(context, message),
               style: TextStyle(
                 fontSize: 12.sp,
                 color: AppColors.onWarningContainerOf(context),

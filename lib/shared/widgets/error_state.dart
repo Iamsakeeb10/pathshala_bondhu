@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../localization/app_localizations.dart';
+import '../localization/ui_message_localizer.dart';
 import '../utils/app_colors.dart';
 
 /// Generic error state widget used when API calls fail.
@@ -39,7 +40,7 @@ class ErrorState extends StatelessWidget {
             ),
             SizedBox(height: 8.h),
             Text(
-              message,
+              localizeUiMessage(context, message),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14.sp,

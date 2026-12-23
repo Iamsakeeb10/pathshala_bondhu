@@ -12,6 +12,7 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../core/constants/app_links.dart';
 import '../../../../core/providers/notification_permission_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
@@ -121,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: l10n.translate('login_failed'),
         message: _isStaffTab
             ? localizeAdminError(context, authProvider.errorMessage)
-            : authProvider.errorMessage!,
+            : localizeUiMessage(context, authProvider.errorMessage),
         confirmText: l10n.translate('ok'),
       );
     }

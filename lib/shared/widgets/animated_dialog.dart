@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 import 'app_dialog_shell.dart';
 
@@ -121,7 +122,10 @@ class AnimatedDialog extends StatelessWidget {
           ),
           SizedBox(height: 24.h),
           AppDialogActions(
-            confirmText: confirmText ?? 'Confirm',
+            confirmText:
+                confirmText ??
+                AppLocalizations.of(context)?.translate('confirm') ??
+                'Confirm',
             onConfirm: onConfirm,
             cancelText: cancelText,
             onCancel: onCancel,

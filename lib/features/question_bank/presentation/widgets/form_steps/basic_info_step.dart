@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../../shared/utils/app_colors.dart';
 import '../../../presentation/providers/question_bank_form_provider.dart';
 import '../../../presentation/providers/question_bank_list_provider.dart';
@@ -166,7 +167,10 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
           ),
         ),
         items: listProvider.classes.map((c) {
-          return DropdownMenuItem<int>(value: c.id, child: Text(c.name));
+          return DropdownMenuItem<int>(
+            value: c.id,
+            child: Text(localizeFallbackName(context, c.name)),
+          );
         }).toList(),
         onChanged: (value) {
           final selectedClass = listProvider.classes.firstWhere(
@@ -213,7 +217,10 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
           ),
         ),
         items: listProvider.subjects.map((s) {
-          return DropdownMenuItem<int>(value: s.id, child: Text(s.name));
+          return DropdownMenuItem<int>(
+            value: s.id,
+            child: Text(localizeFallbackName(context, s.name)),
+          );
         }).toList(),
         onChanged: (value) {
           final selectedSubject = listProvider.subjects.firstWhere(
@@ -273,7 +280,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
         Row(
           children: [
             Text(
-              'Custom:',
+              '${_t('qb_custom_marks')}:',
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w500,
@@ -332,7 +339,10 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
           Padding(
             padding: EdgeInsets.only(top: 6.h),
             child: Text(
-              formProvider.validationErrors['marks']!,
+              QuestionBankTranslations.label(
+                formProvider.validationErrors['marks']!,
+                _isBangla,
+              ),
               style: TextStyle(fontSize: 11.sp, color: AppColors.error),
             ),
           ),
@@ -410,7 +420,10 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
           Padding(
             padding: EdgeInsets.only(top: 6.h),
             child: Text(
-              formProvider.validationErrors['questionText']!,
+              QuestionBankTranslations.label(
+                formProvider.validationErrors['questionText']!,
+                _isBangla,
+              ),
               style: TextStyle(fontSize: 11.sp, color: AppColors.error),
             ),
           ),
@@ -436,7 +449,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
               Icon(Icons.error_outline, size: 18.sp, color: AppColors.error),
               SizedBox(width: 8.w),
               Text(
-                'Please fix the following:',
+                _t('qb_fix_following'),
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
@@ -450,7 +463,7 @@ class _BasicInfoStepState extends State<BasicInfoStep> {
             (e) => Padding(
               padding: EdgeInsets.only(left: 26.w, top: 4.h),
               child: Text(
-                '• ${e.value}',
+                '• ${QuestionBankTranslations.label(e.value, _isBangla)}',
                 style: TextStyle(
                   fontSize: 12.sp,
                   color: isDark

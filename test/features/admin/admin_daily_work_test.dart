@@ -1088,7 +1088,7 @@ void main() {
         _app(AdminLeaveScreen(session: _session(), service: service)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No results match these filters.'), findsOneWidget);
+      expect(find.text('Nothing matches these filters.'), findsOneWidget);
     });
 
     testWidgets('approving leave asks for confirmation before sending', (
@@ -1152,7 +1152,7 @@ void main() {
       await tester.tap(find.widgetWithText(ElevatedButton, 'Send notice'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Check Sent history before sending again'),
+        find.textContaining('Check Sent notices before sending again'),
         findsOneWidget,
       );
       expect(find.text('Holiday'), findsOneWidget);

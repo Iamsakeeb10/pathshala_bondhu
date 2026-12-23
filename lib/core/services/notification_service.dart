@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app/constants/user_role.dart';
 import '../../app/router/root_navigator_key.dart';
@@ -18,6 +19,7 @@ import '../../features/auth/data/services/auth_service.dart';
 import '../../features/chat/providers/conversations_provider.dart';
 import '../../features/notifications/providers/notification_provider.dart';
 import '../../firebase_options.dart';
+import '../../shared/localization/app_localizations.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -111,6 +113,11 @@ class NotificationService {
   static String? pendingRoute;
   static bool isAppReady = false;
 
+  /// Channel labels follow the saved app language. Default is Bangla.
+  static Map<NotificationType, NotificationChannelConfig> _localizedChannels =
+      _channels;
+  static String _fallbackTitle = 'Notification';
+
   static Future<void> consumePendingRoute(BuildContext context) async {
     isAppReady = true;
 
@@ -138,14 +145,14 @@ class NotificationService {
   static const Map<NotificationType, NotificationChannelConfig> _channels = {
     NotificationType.general: NotificationChannelConfig(
       id: 'general_channel',
-      name: 'General Notifications',
+      name: 'General notifications',
       description: 'General app notifications',
       importance: Importance.defaultImportance,
       priority: Priority.defaultPriority,
     ),
     NotificationType.feePayment: NotificationChannelConfig(
       id: 'fee_payment_channel',
-      name: 'Fee Payment',
+      name: 'Fee payment',
       description: 'Fee payment notifications and reminders',
       importance: Importance.high,
       priority: Priority.high,
@@ -167,20 +174,20 @@ class NotificationService {
     NotificationType.announcement: NotificationChannelConfig(
       id: 'announcement_channel',
       name: 'Announcements',
-      description: 'School announcements',
+      description: 'Announcements',
       importance: Importance.high,
       priority: Priority.high,
     ),
     NotificationType.reminder: NotificationChannelConfig(
       id: 'reminder_channel',
       name: 'Reminders',
-      description: 'School reminders',
+      description: 'Reminders',
       importance: Importance.high,
       priority: Priority.high,
     ),
     NotificationType.system: NotificationChannelConfig(
       id: 'system_channel',
-      name: 'System Notifications',
+      name: 'System notifications',
       description: 'App updates and system messages',
       importance: Importance.low,
       priority: Priority.low,
@@ -255,8 +262,50 @@ class NotificationService {
     print('✅ Notification permission: ${settings.authorizationStatus}');
   }
 
+  /// Recreate Android channels after the app language changes.
+  static Future<void> refreshChannels() => _createNotificationChannels();
+
+  static Future<void> _loadLocalizedChannels() async {
+    final prefs = await SharedPreferences.getInstance();
+    final languageCode = prefs.getString('selected_language') ?? 'bn';
+    final l10n = AppLocalizations(Locale(languageCode));
+    _fallbackTitle = l10n.translate('notif_fallback_title');
+    _localizedChannels = {
+      for (final entry in _channels.entries)
+        entry.key: _localizeChannel(entry.value, l10n),
+    };
+  }
+
+  static NotificationChannelConfig _localizeChannel(
+    NotificationChannelConfig config,
+    AppLocalizations l10n,
+  ) {
+    const keys = <String, (String, String)>{
+      'general_channel': ('notif_ch_general_name', 'notif_ch_general_desc'),
+      'fee_payment_channel': ('notif_ch_fee_name', 'notif_ch_fee_desc'),
+      'attendance_channel': ('notif_ch_att_name', 'notif_ch_att_desc'),
+      'result_channel': ('notif_ch_result_name', 'notif_ch_result_desc'),
+      'announcement_channel': ('notif_ch_ann_name', 'notif_ch_ann_desc'),
+      'reminder_channel': ('notif_ch_rem_name', 'notif_ch_rem_desc'),
+      'system_channel': ('notif_ch_sys_name', 'notif_ch_sys_desc'),
+    };
+    final pair = keys[config.id];
+    if (pair == null) return config;
+    return NotificationChannelConfig(
+      id: config.id,
+      name: l10n.translate(pair.$1),
+      description: l10n.translate(pair.$2),
+      importance: config.importance,
+      priority: config.priority,
+      playSound: config.playSound,
+      enableVibration: config.enableVibration,
+      sound: config.sound,
+    );
+  }
+
   /// Create all notification channels
   static Future<void> _createNotificationChannels() async {
+    await _loadLocalizedChannels();
     final androidPlugin = _localNotifications
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -264,7 +313,7 @@ class NotificationService {
 
     if (androidPlugin == null) return;
 
-    for (var entry in _channels.entries) {
+    for (var entry in _localizedChannels.entries) {
       final config = entry.value;
       final channel = AndroidNotificationChannel(
         config.id,
@@ -384,8 +433,9 @@ class NotificationService {
 
   /// Display notification from remote (only for foreground)
   static Future<void> _showNotificationFromRemote(RemoteMessage message) async {
+    await _loadLocalizedChannels();
     final title =
-        message.notification?.title ?? message.data['title'] ?? 'Notification';
+        message.notification?.title ?? message.data['title'] ?? _fallbackTitle;
     final body = message.notification?.body ?? message.data['body'] ?? '';
 
     final route = message.data['route'] as String?;
@@ -440,21 +490,25 @@ class NotificationService {
             .toString()
             .toLowerCase();
 
-    if (raw.contains('fee')) return _channels[NotificationType.feePayment]!;
+    if (raw.contains('fee')) {
+      return _localizedChannels[NotificationType.feePayment]!;
+    }
     if (raw.contains('attendance')) {
-      return _channels[NotificationType.attendance]!;
+      return _localizedChannels[NotificationType.attendance]!;
     }
     if (raw.contains('result') || raw.contains('exam')) {
-      return _channels[NotificationType.result]!;
+      return _localizedChannels[NotificationType.result]!;
     }
     if (raw.contains('announcement')) {
-      return _channels[NotificationType.announcement]!;
+      return _localizedChannels[NotificationType.announcement]!;
     }
     if (raw.contains('reminder')) {
-      return _channels[NotificationType.reminder]!;
+      return _localizedChannels[NotificationType.reminder]!;
     }
-    if (raw.contains('system')) return _channels[NotificationType.system]!;
-    return _channels[NotificationType.general]!;
+    if (raw.contains('system')) {
+      return _localizedChannels[NotificationType.system]!;
+    }
+    return _localizedChannels[NotificationType.general]!;
   }
 
   /// Send local notification with specific type
@@ -466,7 +520,8 @@ class NotificationService {
     Map<String, dynamic>? data,
     int? id,
   }) async {
-    final config = _channels[type]!;
+    await _loadLocalizedChannels();
+    final config = _localizedChannels[type]!;
 
     final androidDetails = AndroidNotificationDetails(
       config.id,

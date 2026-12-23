@@ -178,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(sound.played, ['error']);
-    expect(find.text('Invalid QR card.'), findsWidgets);
+    expect(find.text('This QR card is not valid.'), findsWidgets);
   });
 
   testWidgets('admin refused scan plays error and shows the server message', (

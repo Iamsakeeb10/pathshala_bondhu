@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../../shared/utils/app_colors.dart';
 import '../../../../presentation/providers/question_bank_form_provider.dart';
+import '../../../../utils/question_bank_translations.dart';
 
 class ShortAnswerStep extends StatelessWidget {
   const ShortAnswerStep({super.key});
@@ -50,9 +51,7 @@ class ShortAnswerStep extends StatelessWidget {
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
-                    isBangla
-                        ? 'সংক্ষিপ্ত উত্তর প্রশ্নে প্রত্যাশিত উত্তর ঐচ্ছিক। এটি শুধুমাত্র রেফারেন্সের জন্য ব্যবহৃত হয়।'
-                        : 'Expected answer is optional for short answer questions. It is used only for reference.',
+                    QuestionBankTranslations.t('qb_short_help', isBangla),
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: AppColors.info,
@@ -67,9 +66,7 @@ class ShortAnswerStep extends StatelessWidget {
 
           // Expected answer
           Text(
-            isBangla
-                ? 'প্রত্যাশিত উত্তর (ঐচ্ছিক)'
-                : 'Expected Answer (Optional)',
+            QuestionBankTranslations.t('qb_expected_optional', isBangla),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -81,9 +78,10 @@ class ShortAnswerStep extends StatelessWidget {
             initialValue: formProvider.correctAnswer,
             maxLines: 3,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'শিক্ষার্থীদের কাছ থেকে প্রত্যাশিত উত্তর...'
-                  : 'Expected answer from students...',
+              hintText: QuestionBankTranslations.t(
+                'qb_expected_hint',
+                isBangla,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -116,9 +114,7 @@ class ShortAnswerStep extends StatelessWidget {
 
           // Grading hints
           Text(
-            isBangla
-                ? 'মূল্যায়ন নির্দেশনা (ঐচ্ছিক)'
-                : 'Grading Hints (Optional)',
+            QuestionBankTranslations.t('qb_grading_hints', isBangla),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -130,9 +126,10 @@ class ShortAnswerStep extends StatelessWidget {
             initialValue: formProvider.explanation,
             maxLines: 4,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'উত্তর মূল্যায়নের জন্য মূল পয়েন্ট বা কীওয়ার্ড...'
-                  : 'Key points or keywords for evaluating answers...',
+              hintText: QuestionBankTranslations.t(
+                'qb_grading_hints_hint',
+                isBangla,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -165,7 +162,7 @@ class ShortAnswerStep extends StatelessWidget {
 
           // Character limit option
           Text(
-            isBangla ? 'উত্তরের অক্ষর সীমা' : 'Answer Character Limit',
+            QuestionBankTranslations.t('qb_char_limit', isBangla),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -178,7 +175,7 @@ class ShortAnswerStep extends StatelessWidget {
             runSpacing: 10.h,
             children: [
               _CharLimitChip(
-                label: isBangla ? 'কোন সীমা নেই' : 'No Limit',
+                label: QuestionBankTranslations.t('qb_no_limit', isBangla),
                 isSelected: formProvider.wordLimit == null,
                 onTap: () => formProvider.setWordLimit(null),
                 isDark: isDark,

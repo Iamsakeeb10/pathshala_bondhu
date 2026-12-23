@@ -189,7 +189,7 @@ void main() {
     expect(find.text('8'), findsOneWidget);
     expect(find.text('Student attendance today'), findsOneWidget);
     expect(find.text('100/110'), findsOneWidget);
-    expect(find.textContaining('90.9% present'), findsOneWidget);
+    expect(find.textContaining('90.9% Present'), findsOneWidget);
     expect(find.text('Teacher attendance today'), findsOneWidget);
     expect(find.text('7/8'), findsOneWidget);
     expect(find.text('Collected today'), findsOneWidget);
@@ -414,7 +414,7 @@ void main() {
       find.text('Monthly fees: ৳4,500 · Admission fees: ৳500 · Other fees: ৳0'),
       findsOneWidget,
     );
-    expect(find.text('Total due (all time)'), findsOneWidget);
+    expect(find.text('Total due'), findsOneWidget);
     expect(find.text('৳89,700'), findsOneWidget);
     expect(find.text('Due this month'), findsOneWidget);
     expect(find.text('৳9,900'), findsWidgets);

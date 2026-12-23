@@ -9,6 +9,7 @@ import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../app/theme/providers/theme_provider.dart';
 import '../../../../core/services/logout_service.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/animated_dialog.dart';
@@ -180,7 +181,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     children: [
                                       Text(
                                         (user?.name.trim().isNotEmpty ?? false)
-                                            ? user!.name
+                                            ? localizeFallbackName(
+                                                context,
+                                                user!.name,
+                                              )
                                             : l10n.translate('not_available'),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,

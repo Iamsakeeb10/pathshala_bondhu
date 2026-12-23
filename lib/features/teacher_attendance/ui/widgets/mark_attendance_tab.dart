@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/widgets/app_dialog_shell.dart';
@@ -92,7 +93,7 @@ class MarkAttendanceTab extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
                 child: Text(
-                  provider.sheetErrorMessage!,
+                  localizeUiMessage(context, provider.sheetErrorMessage),
                   style: TextStyle(fontSize: 13.sp, color: AppColors.error),
                 ),
               ),
@@ -320,7 +321,12 @@ class MarkAttendanceTab extends StatelessWidget {
                       provider.sheetErrorMessage != null) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text(provider.sheetErrorMessage!),
+                        content: Text(
+                          localizeUiMessage(
+                            context,
+                            provider.sheetErrorMessage,
+                          ),
+                        ),
                         backgroundColor: AppColors.error,
                         behavior: SnackBarBehavior.floating,
                       ),

@@ -450,7 +450,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Add parent'), findsOneWidget);
-    expect(find.text('Father Name'), findsOneWidget);
+    expect(find.text("Father's name"), findsOneWidget);
     expect(find.text('Parent phone'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
   });

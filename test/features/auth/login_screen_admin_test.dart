@@ -166,7 +166,7 @@ void main() {
     expect(fields, findsNWidgets(2));
     await tester.enterText(fields.at(0), 'manager@example.com');
     await tester.enterText(fields.at(1), 'this-is-a-long-admin-password');
-    await tester.tap(find.text('Sign In'));
+    await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
 
     expect(teacherAuth.teacherLoginCalls, 1);

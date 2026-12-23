@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/gradient_button.dart';
 import '../../presentation/providers/question_bank_auth_provider.dart';
@@ -105,10 +106,16 @@ class _QuestionBankAuthModalState extends State<QuestionBankAuthModal> {
     }
   }
 
+  String _localizedAuthError(String message) {
+    final labeled = QuestionBankTranslations.label(message, _isBangla);
+    if (labeled != message) return labeled;
+    return localizeUiMessage(context, message);
+  }
+
   void _showError(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(_localizedAuthError(message)),
         backgroundColor: AppColors.error,
         behavior: SnackBarBehavior.floating,
         margin: EdgeInsets.all(16.w),
@@ -279,7 +286,12 @@ class _EmailField extends StatelessWidget {
       textInputAction: TextInputAction.next,
       autocorrect: false,
       autofillHints: const [AutofillHints.email],
-      validator: QuestionBankValidators.validateEmail,
+      validator: (value) {
+        final error = QuestionBankValidators.validateEmail(value);
+        return error == null
+            ? null
+            : QuestionBankTranslations.label(error, isBangla);
+      },
       onFieldSubmitted: (_) => passwordFocusNode.requestFocus(),
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(
@@ -323,7 +335,12 @@ class _PasswordField extends StatelessWidget {
       obscureText: obscurePassword,
       textInputAction: TextInputAction.done,
       autofillHints: const [AutofillHints.password],
-      validator: QuestionBankValidators.validatePassword,
+      validator: (value) {
+        final error = QuestionBankValidators.validatePassword(value);
+        return error == null
+            ? null
+            : QuestionBankTranslations.label(error, isBangla);
+      },
       onFieldSubmitted: (_) => onSubmitted(),
       style: Theme.of(context).textTheme.bodyLarge,
       decoration: InputDecoration(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_features.dart';
 import '../../../../core/network/token_storage.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/phone_dialer.dart';
 import '../../../../shared/widgets/app_collapsible_search.dart';
@@ -104,7 +105,10 @@ class _ParentsScreenState extends State<ParentsScreen> {
             builder: (context, provider, child) {
               return CustomAppBar(
                 title: localizations.translate('parents_directory'),
-                subtitle: _schoolNameOf(provider.parents),
+                subtitle: localizeFallbackName(
+                  context,
+                  _schoolNameOf(provider.parents),
+                ),
                 showBackButton: true,
                 actions: [
                   AppBarCircleButton(
@@ -289,9 +293,10 @@ class _ParentRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final name = parent.fatherName.trim().isEmpty
-        ? parent.displayName
-        : parent.fatherName;
+    final name = localizeFallbackName(
+      context,
+      parent.fatherName.trim().isEmpty ? parent.displayName : parent.fatherName,
+    );
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
     final phone = parent.parentPhone.trim();
     final subtitle =
@@ -395,9 +400,12 @@ class _ParentDetailsDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final name = parent.fatherName;
+    final name = localizeFallbackName(context, parent.fatherName);
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
-    final schoolName = parent.school?.name.trim();
+    final schoolName = localizeFallbackName(
+      context,
+      parent.school?.name.trim(),
+    );
 
     final details = <_ParentDetailItem>[
       if (parent.motherName.isNotEmpty && parent.motherName != 'Anonymous')
@@ -501,7 +509,7 @@ class _ParentDetailsDialog extends StatelessWidget {
                     color: AppColors.inkOf(context),
                   ),
                 ),
-                if (schoolName != null && schoolName.isNotEmpty) ...[
+                if (schoolName.isNotEmpty) ...[
                   SizedBox(height: 4.h),
                   Text(
                     schoolName,
@@ -553,7 +561,10 @@ class _ParentDetailsDialog extends StatelessWidget {
                           MaterialPageRoute(
                             builder: (_) => ChatScreen(
                               otherUserId: parent.userId ?? parent.id,
-                              otherUserName: parent.fatherName,
+                              otherUserName: localizeFallbackName(
+                                context,
+                                parent.fatherName,
+                              ),
                               otherUserAvatar: null,
                             ),
                           ),

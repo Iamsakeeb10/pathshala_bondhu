@@ -127,8 +127,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
                 SizedBox(height: 8.h),
                 Text(
-                  l10n?.translate('splash_tagline') ??
-                      'আপনার স্কুলের বিশ্বস্ত সঙ্গী',
+                  l10n?.translate('splash_tagline') ?? 'সব তথ্য এক জায়গায়',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15.sp,

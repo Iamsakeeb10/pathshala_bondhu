@@ -5,6 +5,7 @@ import '../../../core/constants/app_links.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../shared/localization/app_localizations.dart';
+import '../../../shared/localization/ui_message_localizer.dart';
 import '../../../shared/utils/app_colors.dart';
 import '../../../shared/widgets/app_dialog_shell.dart';
 
@@ -17,6 +18,7 @@ Future<void> showReportDialog(
   String? messageText,
 }) async {
   final l10n = AppLocalizations.of(context);
+  final displayName = localizeFallbackName(context, reportedUserName);
   final reasonKeys = [
     'report_harassment',
     'report_inappropriate',
@@ -58,8 +60,8 @@ Future<void> showReportDialog(
                     AppDialogMessage(
                       t(
                         'reporting_user',
-                        'Reporting $reportedUserName. Select a reason:',
-                      ).replaceAll('{name}', reportedUserName),
+                        'Reporting $displayName. Select a reason:',
+                      ).replaceAll('{name}', displayName),
                       textAlign: TextAlign.start,
                     ),
                     RadioGroup<String>(
@@ -123,7 +125,11 @@ Future<void> showReportDialog(
   if (!ok && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Please email ${AppLinks.supportEmail} to report.'),
+        content: Text(
+          (l10n?.translate('report_by_email') ??
+                  'Please email {email} to report.')
+              .replaceAll('{email}', AppLinks.supportEmail),
+        ),
       ),
     );
   }

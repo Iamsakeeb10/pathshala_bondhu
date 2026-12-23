@@ -138,7 +138,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Ayesha Rahman'), findsOneWidget);
-    expect(find.text('Teacher Portal'), findsOneWidget);
+    expect(find.text('Teacher home'), findsOneWidget);
     expect(find.byIcon(Icons.notifications_outlined), findsOneWidget);
     expect(find.byType(LoadingShimmer), findsWidgets);
     await _flushPendingWork(tester);

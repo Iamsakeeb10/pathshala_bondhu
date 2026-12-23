@@ -45,6 +45,7 @@ String localizeAdminError(BuildContext context, String? message) {
         'admin_check_admission_fees',
     'Please check the student, admission date, and fee lines.':
         'admin_check_admission_fees',
+    'Invalid QR card.': 'scan_invalid_card',
   };
   if (text.isEmpty) return l10n.translate('admin_unexpected_error');
   final key = fallbacks[text];
@@ -375,7 +376,8 @@ Future<void> showAdminCredentialsSheet(
   AdminMutationResult result,
 ) async {
   if (!result.hasCredentials) return;
-  final text = result.credentialsShareText();
+  final l10n = AppLocalizations.of(context)!;
+  final text = _localizedCredentialsShareText(l10n, result);
   await guardAdminBottomSheet(
     () => showModalBottomSheet<void>(
       context: context,
@@ -425,7 +427,10 @@ Future<void> showAdminCredentialsSheet(
                   if (!credential.isEmpty) ...[
                     if (credential.title.trim().isNotEmpty) ...[
                       Text(
-                        credential.title.trim(),
+                        _localizedCredentialTitle(
+                          l10n,
+                          credential.title.trim(),
+                        ),
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w600,
@@ -450,7 +455,7 @@ Future<void> showAdminCredentialsSheet(
                             Padding(
                               padding: EdgeInsets.symmetric(vertical: 2.h),
                               child: Text(
-                                '${_humanize(entry.key)}: ${entry.value}',
+                                '${_localizedCredentialField(l10n, entry.key)}: ${entry.value}',
                                 style: TextStyle(
                                   fontSize: 13.sp,
                                   color: AppColors.inkOf(sheetContext),
@@ -520,4 +525,66 @@ String _humanize(String key) {
             : '${part[0].toUpperCase()}${part.substring(1)}',
       )
       .join(' ');
+}
+
+String _localizedCredentialTitle(AppLocalizations l10n, String title) {
+  switch (title.trim().toLowerCase()) {
+    case 'student':
+      return l10n.translate('credential_student');
+    case 'parent':
+      return l10n.translate('parent');
+    case 'teacher':
+      return l10n.translate('role_teacher');
+    case 'employee':
+      return l10n.translate('admin_employee');
+    default:
+      return title;
+  }
+}
+
+String _localizedCredentialField(AppLocalizations l10n, String key) {
+  switch (key.trim().toLowerCase()) {
+    case 'student_id':
+      return l10n.translate('admin_student_id');
+    case 'parent_id':
+      return l10n.translate('parent_id');
+    case 'name':
+      return l10n.translate('name');
+    case 'email':
+      return l10n.translate('email');
+    case 'password':
+      return l10n.translate('password');
+    case 'phone':
+    case 'parent_phone':
+      return l10n.translate('phone');
+    case 'message':
+      return l10n.translate('admin_notice_message');
+    case 'username':
+    case 'login':
+      return l10n.translate('login');
+    default:
+      return _humanize(key);
+  }
+}
+
+String _localizedCredentialsShareText(
+  AppLocalizations l10n,
+  AdminMutationResult result,
+) {
+  return result.credentials
+      .where((item) => !item.isEmpty)
+      .map((item) {
+        final lines = <String>[];
+        final title = item.title.trim();
+        if (title.isNotEmpty) {
+          lines.add(_localizedCredentialTitle(l10n, title));
+        }
+        for (final entry in item.fields.entries) {
+          lines.add(
+            '${_localizedCredentialField(l10n, entry.key)}: ${entry.value}',
+          );
+        }
+        return lines.join('\n');
+      })
+      .join('\n\n');
 }

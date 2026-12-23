@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/dashboard_widgets.dart';
 import '../../data/models/question_model.dart';
@@ -29,6 +30,7 @@ class QuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isBangla = Localizations.localeOf(context).languageCode == 'bn';
     final typeData = QuestionTypeCardData(question.questionType);
 
     return Dismissible(
@@ -173,7 +175,14 @@ class QuestionCard extends StatelessWidget {
                           child: _buildMetadataBadge(
                             context: context,
                             icon: Icons.class_outlined,
-                            label: question.className,
+                            label: localizeFallbackName(
+                              context,
+                              question.questionClass?.name ??
+                                  QuestionBankTranslations.t(
+                                    'qb_class_fallback',
+                                    isBangla,
+                                  ).replaceAll('{id}', '${question.classId}'),
+                            ),
                             isDark: isDark,
                           ),
                         ),
@@ -182,14 +191,21 @@ class QuestionCard extends StatelessWidget {
                           child: _buildMetadataBadge(
                             context: context,
                             icon: Icons.book_outlined,
-                            label: question.subjectName,
+                            label: localizeFallbackName(
+                              context,
+                              question.subject?.name ??
+                                  QuestionBankTranslations.t(
+                                    'qb_subject_fallback',
+                                    isBangla,
+                                  ).replaceAll('{id}', '${question.subjectId}'),
+                            ),
                             isDark: isDark,
                           ),
                         ),
                         if (question.createdAt != null) ...[
                           SizedBox(width: 8.w),
                           Text(
-                            _formatTime(question.createdAt!),
+                            _formatTime(question.createdAt!, isBangla),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -332,10 +348,10 @@ class QuestionCard extends StatelessWidget {
     );
   }
 
-  String _formatTime(String dateString) {
+  String _formatTime(String dateString, bool isBangla) {
     try {
       final date = DateTime.parse(dateString);
-      return timeago.format(date);
+      return timeago.format(date, locale: isBangla ? 'bn' : 'en');
     } catch (e) {
       return dateString;
     }

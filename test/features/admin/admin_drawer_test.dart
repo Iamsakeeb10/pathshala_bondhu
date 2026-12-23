@@ -520,7 +520,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
-      await tester.tap(find.text('ব্যক্তিবর্গ'));
+      await tester.tap(find.text('সদস্য'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 

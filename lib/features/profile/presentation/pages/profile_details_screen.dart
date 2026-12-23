@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/utils/image_url_helper.dart';
 import '../../../../shared/utils/phone_dialer.dart';
@@ -157,22 +158,28 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                     _InfoItem(
                       icon: Icons.person_outline,
                       label: localizations.translate('father_name'),
-                      value: user.fatherName,
+                      value: localizeFallbackName(context, user.fatherName),
                     ),
                     _InfoItem(
                       icon: Icons.person_outline,
                       label: localizations.translate('mother_name'),
-                      value: user.motherName ?? 'N/A',
+                      value:
+                          user.motherName ??
+                          localizations.translate('not_available'),
                     ),
                     _InfoItem(
                       icon: Icons.work_outline,
                       label: localizations.translate('father_job'),
-                      value: user.fatherJob ?? 'N/A',
+                      value:
+                          user.fatherJob ??
+                          localizations.translate('not_available'),
                     ),
                     _InfoItem(
                       icon: Icons.work_outline,
                       label: localizations.translate('mother_job'),
-                      value: user.motherJob ?? 'N/A',
+                      value:
+                          user.motherJob ??
+                          localizations.translate('not_available'),
                     ),
                   ]),
                   SizedBox(height: 24.h),
@@ -192,7 +199,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                     _InfoItem(
                       icon: Icons.location_on_outlined,
                       label: localizations.translate('address'),
-                      value: user.address ?? 'N/A',
+                      value:
+                          user.address ??
+                          localizations.translate('not_available'),
                     ),
                   ]),
                   SizedBox(height: 32.h),
@@ -229,7 +238,7 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                     _InfoItem(
                       icon: Icons.person_outline,
                       label: localizations.translate('name'),
-                      value: user.name,
+                      value: localizeFallbackName(context, user.name),
                     ),
                     _InfoItem(
                       icon: Icons.email_outlined,
@@ -250,7 +259,9 @@ class _ProfileDetailsScreenState extends State<ProfileDetailsScreen> {
                       _InfoItem(
                         icon: Icons.description_outlined,
                         label: localizations.translate('bio'),
-                        value: teacher.bio ?? 'N/A',
+                        value:
+                            teacher.bio ??
+                            localizations.translate('not_available'),
                       ),
                     ],
                   ]),

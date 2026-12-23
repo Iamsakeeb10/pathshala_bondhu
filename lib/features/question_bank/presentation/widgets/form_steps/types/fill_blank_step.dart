@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../../shared/utils/app_colors.dart';
 import '../../../../presentation/providers/question_bank_form_provider.dart';
+import '../../../../utils/question_bank_translations.dart';
 
 class FillBlankStep extends StatefulWidget {
   const FillBlankStep({super.key});
@@ -97,7 +98,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
                     ),
                     SizedBox(width: 10.w),
                     Text(
-                      isBangla ? 'নির্দেশনা' : 'Instructions',
+                      QuestionBankTranslations.t('qb_instructions', isBangla),
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.bold,
@@ -108,13 +109,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
                 ),
                 SizedBox(height: 12.h),
                 Text(
-                  isBangla
-                      ? '• প্রশ্নে শূন্যস্থানের জন্য ___ (তিন বা ততোধিক আন্ডারস্কোর) ব্যবহার করুন\n'
-                            '• বিকল্প হিসেবে [blank] বা [শূন্যস্থান] ব্যবহার করতে পারেন\n'
-                            '• শূন্যস্থানগুলো স্বয়ংক্রিয়ভাবে শনাক্ত হবে'
-                      : '• Use ___ (three or more underscores) for blanks in the question\n'
-                            '• Alternatively, use [blank] markers\n'
-                            '• Blanks will be auto-detected',
+                  QuestionBankTranslations.t('qb_blank_instructions', isBangla),
                   style: TextStyle(
                     fontSize: 13.sp,
                     color: AppColors.info,
@@ -128,7 +123,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
 
           // Question preview with highlighted blanks
           Text(
-            isBangla ? 'প্রশ্ন পূর্বরূপ' : 'Question Preview',
+            QuestionBankTranslations.t('qb_question_preview', isBangla),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -173,7 +168,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
               onPressed: _detectBlanks,
               icon: const Icon(Icons.refresh),
               label: Text(
-                isBangla ? 'শূন্যস্থান রিফ্রেশ করুন' : 'Refresh Blanks',
+                QuestionBankTranslations.t('qb_refresh_blanks', isBangla),
               ),
               style: TextButton.styleFrom(foregroundColor: AppColors.primary),
             ),
@@ -203,7 +198,10 @@ class _FillBlankStepState extends State<FillBlankStep> {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
-                        formProvider.validationErrors['blanks']!,
+                        QuestionBankTranslations.label(
+                          formProvider.validationErrors['blanks']!,
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: AppColors.error,
@@ -303,7 +301,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
           ),
           SizedBox(height: 16.h),
           Text(
-            isBangla ? 'কোন শূন্যস্থান পাওয়া যায়নি!' : 'No blanks detected!',
+            QuestionBankTranslations.t('qb_no_blanks', isBangla),
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.bold,
@@ -312,9 +310,7 @@ class _FillBlankStepState extends State<FillBlankStep> {
           ),
           SizedBox(height: 8.h),
           Text(
-            isBangla
-                ? 'প্রশ্নে ___ বা [blank] যোগ করুন'
-                : 'Add ___ or [blank] to your question',
+            QuestionBankTranslations.t('qb_add_blanks_hint', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               color: AppColors.mutedOf(context),
@@ -335,9 +331,10 @@ class _FillBlankStepState extends State<FillBlankStep> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          isBangla
-              ? 'শূন্যস্থানের উত্তর (${_detectedBlanks.length}টি পাওয়া গেছে)'
-              : 'Blank Answers (${_detectedBlanks.length} detected)',
+          QuestionBankTranslations.t(
+            'qb_blank_answers_count',
+            isBangla,
+          ).replaceAll('{count}', '${_detectedBlanks.length}'),
           style: TextStyle(
             fontSize: 15.sp,
             fontWeight: FontWeight.w600,
@@ -387,9 +384,10 @@ class _FillBlankStepState extends State<FillBlankStep> {
                           ? formProvider.blankAnswers[index]
                           : '',
                       decoration: InputDecoration(
-                        hintText: isBangla
-                            ? 'শূন্যস্থান ${index + 1} এর উত্তর'
-                            : 'Answer for blank ${index + 1}',
+                        hintText: QuestionBankTranslations.t(
+                          'qb_blank_answer_n',
+                          isBangla,
+                        ).replaceAll('{n}', '${index + 1}'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16.r),
                           borderSide: BorderSide(

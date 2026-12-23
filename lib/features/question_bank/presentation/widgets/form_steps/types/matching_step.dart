@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../../shared/utils/app_colors.dart';
 import '../../../../presentation/providers/question_bank_form_provider.dart';
+import '../../../../utils/question_bank_translations.dart';
 
 class MatchingStep extends StatelessWidget {
   const MatchingStep({super.key});
@@ -24,7 +25,7 @@ class MatchingStep extends StatelessWidget {
         children: [
           // Header
           Text(
-            isBangla ? 'মিলকরণ জোড়া' : 'Matching Pairs',
+            QuestionBankTranslations.t('qb_matching_pairs', isBangla),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
@@ -33,9 +34,7 @@ class MatchingStep extends StatelessWidget {
           ),
           SizedBox(height: 8.h),
           Text(
-            isBangla
-                ? 'বাম ও ডান কলামের আইটেম যোগ করুন যা মিলাতে হবে'
-                : 'Add items for left and right columns to be matched',
+            QuestionBankTranslations.t('qb_matching_help', isBangla),
             style: TextStyle(
               fontSize: 14.sp,
               color: isDark
@@ -61,7 +60,7 @@ class MatchingStep extends StatelessWidget {
                   ),
                   child: Center(
                     child: Text(
-                      isBangla ? 'বাম কলাম' : 'Left Column',
+                      QuestionBankTranslations.t('qb_left_column', isBangla),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
@@ -85,7 +84,7 @@ class MatchingStep extends StatelessWidget {
                   ),
                   child: Center(
                     child: Text(
-                      isBangla ? 'ডান কলাম' : 'Right Column',
+                      QuestionBankTranslations.t('qb_right_column', isBangla),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.bold,
@@ -136,7 +135,9 @@ class MatchingStep extends StatelessWidget {
               child: TextButton.icon(
                 onPressed: formProvider.addMatchingPair,
                 icon: const Icon(Icons.add_circle_outline),
-                label: Text(isBangla ? 'জোড়া যোগ করুন' : 'Add Pair'),
+                label: Text(
+                  QuestionBankTranslations.t('qb_add_pair', isBangla),
+                ),
                 style: TextButton.styleFrom(foregroundColor: AppColors.primary),
               ),
             ),
@@ -172,9 +173,10 @@ class MatchingStep extends StatelessWidget {
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
-                    isBangla
-                        ? 'পরীক্ষায় ডান কলামের আইটেমগুলো এলোমেলো করে দেখানো হবে। শিক্ষার্থীদের সঠিক জোড়া মিলাতে হবে।'
-                        : 'Right column items will be shuffled during the exam. Students need to match the correct pairs.',
+                    QuestionBankTranslations.t(
+                      'qb_matching_shuffle_help',
+                      isBangla,
+                    ),
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: AppColors.info,
@@ -210,7 +212,10 @@ class MatchingStep extends StatelessWidget {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
-                        formProvider.validationErrors['matching']!,
+                        QuestionBankTranslations.label(
+                          formProvider.validationErrors['matching']!,
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: AppColors.error,
@@ -283,7 +288,10 @@ class _MatchingPairRow extends StatelessWidget {
             child: TextFormField(
               initialValue: leftValue,
               decoration: InputDecoration(
-                hintText: isBangla ? 'আইটেম $label' : 'Item $label',
+                hintText: QuestionBankTranslations.t(
+                  'qb_item_label',
+                  isBangla,
+                ).replaceAll('{label}', label),
                 hintStyle: TextStyle(fontSize: 13.sp),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16.r),
@@ -337,7 +345,10 @@ class _MatchingPairRow extends StatelessWidget {
             child: TextFormField(
               initialValue: rightValue,
               decoration: InputDecoration(
-                hintText: isBangla ? 'মিল $label' : 'Match $label',
+                hintText: QuestionBankTranslations.t(
+                  'qb_match_label',
+                  isBangla,
+                ).replaceAll('{label}', label),
                 hintStyle: TextStyle(fontSize: 13.sp),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16.r),

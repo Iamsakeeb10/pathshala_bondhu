@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_button.dart';
@@ -114,7 +115,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         context: context,
         type: AlertType.error,
         title: l10n.translate('error'),
-        message: provider.errorMessage!,
+        message: localizeUiMessage(context, provider.errorMessage),
         confirmText: l10n.translate('ok'),
       );
     }

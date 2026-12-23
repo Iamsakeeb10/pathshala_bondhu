@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../data/models/filter_state_model.dart';
@@ -189,7 +191,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   Widget _buildClassChips(List<QuestionClass> classes, bool isDark) {
     if (classes.isEmpty) {
       return Text(
-        'Loading...',
+        AppLocalizations.of(context)?.translate('loading') ?? 'Loading...',
         style: TextStyle(fontSize: 13.sp, color: AppColors.mutedOf(context)),
       );
     }
@@ -212,7 +214,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         ),
         ...classes.map(
           (c) => _buildFilterChip(
-            label: c.name,
+            label: localizeFallbackName(context, c.name),
             isSelected: _localFilterState.selectedClassIds.contains(c.id),
             onTap: () {
               setState(() {
@@ -229,7 +231,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   Widget _buildSubjectChips(List<QuestionSubject> subjects, bool isDark) {
     if (subjects.isEmpty) {
       return Text(
-        'Loading...',
+        AppLocalizations.of(context)?.translate('loading') ?? 'Loading...',
         style: TextStyle(fontSize: 13.sp, color: AppColors.mutedOf(context)),
       );
     }
@@ -252,7 +254,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
         ),
         ...subjects.map(
           (s) => _buildFilterChip(
-            label: s.name,
+            label: localizeFallbackName(context, s.name),
             isSelected: _localFilterState.selectedSubjectIds.contains(s.id),
             onTap: () {
               setState(() {

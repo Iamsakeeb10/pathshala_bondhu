@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../../shared/utils/app_colors.dart';
 import '../../../data/models/question_model.dart';
+import '../../../utils/question_bank_translations.dart';
 import '../../../utils/question_type_icons.dart';
 import '../../providers/question_bank_form_provider.dart';
 
@@ -42,7 +44,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  isBangla ? 'প্রশ্ন পূর্বরূপ' : 'Question Preview',
+                  QuestionBankTranslations.t('qb_question_preview', isBangla),
                   style: TextStyle(
                     fontSize: 18.sp,
                     fontWeight: FontWeight.bold,
@@ -63,8 +65,8 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 ),
                 label: Text(
                   _showAnswers
-                      ? (isBangla ? 'উত্তর লুকান' : 'Hide Answers')
-                      : (isBangla ? 'উত্তর দেখান' : 'Show Answers'),
+                      ? QuestionBankTranslations.t('qb_hide_answers', isBangla)
+                      : QuestionBankTranslations.t('qb_show_answers', isBangla),
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),
@@ -135,7 +137,10 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 // Question text
                 Text(
                   formProvider.questionText.isEmpty
-                      ? (isBangla ? 'প্রশ্ন লেখা হয়নি' : 'No question text')
+                      ? QuestionBankTranslations.t(
+                          'qb_no_question_text',
+                          isBangla,
+                        )
                       : formProvider.questionText,
                   style: TextStyle(
                     fontSize: 15.sp,
@@ -175,9 +180,10 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        isBangla
-                            ? 'ব্যাখ্যা/নির্দেশনা'
-                            : 'Explanation/Guidelines',
+                        QuestionBankTranslations.t(
+                          'qb_explanation_guidelines',
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
@@ -222,7 +228,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        isBangla ? 'অসম্পূর্ণ তথ্য' : 'Incomplete Information',
+                        QuestionBankTranslations.t('qb_incomplete', isBangla),
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
@@ -241,7 +247,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                           Text('• ', style: TextStyle(color: AppColors.error)),
                           Expanded(
                             child: Text(
-                              error,
+                              QuestionBankTranslations.label(error, isBangla),
                               style: TextStyle(
                                 fontSize: 12.sp,
                                 color: AppColors.error,
@@ -273,19 +279,26 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
         if (formProvider.selectedClass != null)
           _MetadataChip(
             icon: Icons.school_outlined,
-            label: formProvider.selectedClass!.name,
+            label: localizeFallbackName(
+              context,
+              formProvider.selectedClass!.name,
+            ),
             isDark: isDark,
           ),
         if (formProvider.selectedSubject != null)
           _MetadataChip(
             icon: Icons.book_outlined,
-            label: formProvider.selectedSubject!.name,
+            label: localizeFallbackName(
+              context,
+              formProvider.selectedSubject!.name,
+            ),
             isDark: isDark,
           ),
         if (formProvider.marks > 0)
           _MetadataChip(
             icon: Icons.stars_outlined,
-            label: '${formProvider.marks} ${isBangla ? 'নম্বর' : 'marks'}',
+            label:
+                '${formProvider.marks} ${QuestionBankTranslations.t('qb_marks_label', isBangla)}',
             isDark: isDark,
           ),
       ],
@@ -376,7 +389,10 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
               Expanded(
                 child: Text(
                   option.text.isEmpty
-                      ? (isBangla ? 'অপশন $label' : 'Option $label')
+                      ? QuestionBankTranslations.t(
+                          'qb_option_label',
+                          isBangla,
+                        ).replaceAll('{label}', label)
                       : option.text,
                   style: TextStyle(
                     fontSize: 14.sp,
@@ -430,7 +446,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   ),
                   SizedBox(width: 8.w),
                   Text(
-                    isBangla ? 'সত্য' : 'TRUE',
+                    QuestionBankTranslations.t('qb_true', isBangla),
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
@@ -472,7 +488,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                   ),
                   SizedBox(width: 8.w),
                   Text(
-                    isBangla ? 'মিথ্যা' : 'FALSE',
+                    QuestionBankTranslations.t('qb_false', isBangla),
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
@@ -508,7 +524,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
           ),
           padding: EdgeInsets.all(12.w),
           child: Text(
-            isBangla ? 'উত্তর লিখুন...' : 'Write your answer...',
+            QuestionBankTranslations.t('qb_write_answer', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               color: AppColors.mutedOf(context),
@@ -529,7 +545,10 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isBangla ? 'প্রত্যাশিত উত্তর:' : 'Expected Answer:',
+                  QuestionBankTranslations.t(
+                    'qb_expected_answer_colon',
+                    isBangla,
+                  ),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
@@ -573,9 +592,10 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 Icon(Icons.text_fields, size: 16.sp, color: AppColors.primary),
                 SizedBox(width: 8.w),
                 Text(
-                  isBangla
-                      ? 'শব্দ সীমা: ${formProvider.wordLimit}'
-                      : 'Word Limit: ${formProvider.wordLimit}',
+                  QuestionBankTranslations.t(
+                    'qb_word_limit_value',
+                    isBangla,
+                  ).replaceAll('{count}', '${formProvider.wordLimit}'),
                   style: TextStyle(fontSize: 13.sp, color: AppColors.primary),
                 ),
               ],
@@ -592,7 +612,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
           ),
           padding: EdgeInsets.all(12.w),
           child: Text(
-            isBangla ? 'আপনার প্রবন্ধ লিখুন...' : 'Write your essay...',
+            QuestionBankTranslations.t('qb_write_essay', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               color: AppColors.mutedOf(context),
@@ -611,7 +631,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
   ) {
     if (formProvider.matchingPairs.isEmpty) {
       return Text(
-        isBangla ? 'কোন জোড়া যোগ করা হয়নি' : 'No pairs added',
+        QuestionBankTranslations.t('qb_no_pairs', isBangla),
         style: TextStyle(
           fontSize: 13.sp,
           color: isDark ? Colors.white60 : AppColors.textSecondary,
@@ -633,7 +653,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 ),
                 child: Center(
                   child: Text(
-                    isBangla ? 'বাম কলাম' : 'Column A',
+                    QuestionBankTranslations.t('qb_column_a', isBangla),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
@@ -653,7 +673,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 ),
                 child: Center(
                   child: Text(
-                    isBangla ? 'ডান কলাম' : 'Column B',
+                    QuestionBankTranslations.t('qb_column_b', isBangla),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.bold,
@@ -765,7 +785,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
       children: [
         if (_showAnswers && formProvider.blankAnswers.isNotEmpty) ...[
           Text(
-            isBangla ? 'উত্তর:' : 'Answers:',
+            QuestionBankTranslations.t('qb_answers_colon', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
@@ -797,7 +817,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
           ),
         ] else
           Text(
-            isBangla ? 'শূন্যস্থানগুলো পূরণ করুন' : 'Fill in the blanks',
+            QuestionBankTranslations.t('qb_fill_blanks', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               color: isDark ? Colors.white60 : AppColors.textSecondary,
@@ -818,7 +838,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
       children: [
         if (formProvider.solutionSteps.isNotEmpty && _showAnswers) ...[
           Text(
-            isBangla ? 'সমাধানের ধাপ:' : 'Solution Steps:',
+            QuestionBankTranslations.t('qb_solution_steps_colon', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
@@ -880,7 +900,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                 Icon(Icons.check_circle, size: 20.sp, color: AppColors.success),
                 SizedBox(width: 8.w),
                 Text(
-                  '${isBangla ? 'উত্তর' : 'Answer'}: ${formProvider.correctAnswer}',
+                  '${QuestionBankTranslations.t('qb_answer_colon', isBangla)}: ${formProvider.correctAnswer}',
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
@@ -914,7 +934,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  isBangla ? 'উদ্দীপক:' : 'Stimulus:',
+                  QuestionBankTranslations.t('qb_stimulus_colon', isBangla),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
@@ -937,7 +957,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
         ],
         if (formProvider.subQuestions.isNotEmpty) ...[
           Text(
-            isBangla ? 'উপ-প্রশ্নসমূহ:' : 'Sub-Questions:',
+            QuestionBankTranslations.t('qb_subquestions_colon', isBangla),
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
@@ -996,7 +1016,7 @@ class _QuestionPreviewStepState extends State<QuestionPreviewStep> {
                         ),
                         SizedBox(height: 4.h),
                         Text(
-                          '${subQ['marks'] ?? 0} ${isBangla ? 'নম্বর' : 'marks'}',
+                          '${subQ['marks'] ?? 0} ${QuestionBankTranslations.t('qb_marks_label', isBangla)}',
                           style: TextStyle(
                             fontSize: 11.sp,
                             color: AppColors.primary,

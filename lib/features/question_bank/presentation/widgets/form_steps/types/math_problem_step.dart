@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../../../shared/utils/app_colors.dart';
 import '../../../../presentation/providers/question_bank_form_provider.dart';
+import '../../../../utils/question_bank_translations.dart';
 
 class MathProblemStep extends StatelessWidget {
   const MathProblemStep({super.key});
@@ -24,7 +25,7 @@ class MathProblemStep extends StatelessWidget {
         children: [
           // Final answer section
           Text(
-            isBangla ? 'চূড়ান্ত উত্তর' : 'Final Answer',
+            QuestionBankTranslations.t('qb_final_answer', isBangla),
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.bold,
@@ -35,9 +36,10 @@ class MathProblemStep extends StatelessWidget {
           TextFormField(
             initialValue: formProvider.correctAnswer,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'চূড়ান্ত উত্তর লিখুন...'
-                  : 'Enter the final answer...',
+              hintText: QuestionBankTranslations.t(
+                'qb_final_answer_hint',
+                isBangla,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -74,7 +76,7 @@ class MathProblemStep extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                isBangla ? 'সমাধানের ধাপসমূহ' : 'Solution Steps',
+                QuestionBankTranslations.t('qb_solution_steps', isBangla),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
@@ -84,7 +86,9 @@ class MathProblemStep extends StatelessWidget {
               TextButton.icon(
                 onPressed: formProvider.addSolutionStep,
                 icon: Icon(Icons.add, size: 18.sp),
-                label: Text(isBangla ? 'ধাপ যোগ করুন' : 'Add Step'),
+                label: Text(
+                  QuestionBankTranslations.t('qb_add_step', isBangla),
+                ),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.primary,
                   padding: EdgeInsets.symmetric(horizontal: 8.w),
@@ -122,7 +126,10 @@ class MathProblemStep extends StatelessWidget {
                   ),
                   SizedBox(height: 8.h),
                   Text(
-                    isBangla ? 'সমাধানের ধাপ যোগ করুন' : 'Add solution steps',
+                    QuestionBankTranslations.t(
+                      'qb_add_solution_steps',
+                      isBangla,
+                    ),
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: isDark ? Colors.white60 : AppColors.textSecondary,
@@ -157,7 +164,7 @@ class MathProblemStep extends StatelessWidget {
 
           // Math symbols keyboard
           Text(
-            isBangla ? 'গাণিতিক চিহ্ন' : 'Math Symbols',
+            QuestionBankTranslations.t('qb_math_symbols', isBangla),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -171,7 +178,7 @@ class MathProblemStep extends StatelessWidget {
 
           // Explanation / Notes
           Text(
-            isBangla ? 'টীকা (ঐচ্ছিক)' : 'Notes (Optional)',
+            QuestionBankTranslations.t('qb_notes_optional', isBangla),
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w600,
@@ -183,9 +190,10 @@ class MathProblemStep extends StatelessWidget {
             initialValue: formProvider.explanation,
             maxLines: 3,
             decoration: InputDecoration(
-              hintText: isBangla
-                  ? 'সমস্যা সমাধানের জন্য অতিরিক্ত টীকা বা সূত্র...'
-                  : 'Additional notes or formulas for solving this problem...',
+              hintText: QuestionBankTranslations.t(
+                'qb_math_notes_hint',
+                isBangla,
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16.r),
                 borderSide: BorderSide(
@@ -238,7 +246,10 @@ class MathProblemStep extends StatelessWidget {
                     SizedBox(width: 12.w),
                     Expanded(
                       child: Text(
-                        formProvider.validationErrors['answer']!,
+                        QuestionBankTranslations.label(
+                          formProvider.validationErrors['answer']!,
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 14.sp,
                           color: AppColors.error,
@@ -333,9 +344,10 @@ class _SolutionStepTile extends StatelessWidget {
               child: TextFormField(
                 initialValue: value,
                 decoration: InputDecoration(
-                  hintText: isBangla
-                      ? 'ধাপ $stepNumber লিখুন...'
-                      : 'Enter step $stepNumber...',
+                  hintText: QuestionBankTranslations.t(
+                    'qb_enter_step',
+                    isBangla,
+                  ).replaceAll('{n}', '$stepNumber'),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(
                     horizontal: 8.w,
@@ -451,7 +463,12 @@ class _SymbolButton extends StatelessWidget {
           // In a real app, this would insert into the focused text field
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('$symbol copied'),
+              content: Text(
+                QuestionBankTranslations.t(
+                  'qb_symbol_copied',
+                  Localizations.localeOf(context).languageCode == 'bn',
+                ).replaceAll('{symbol}', symbol),
+              ),
               behavior: SnackBarBehavior.floating,
               margin: EdgeInsets.all(16.w),
               shape: RoundedRectangleBorder(

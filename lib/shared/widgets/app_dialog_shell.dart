@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 
 /// Shared dialog frame matching the app's detail dialogs.
@@ -166,6 +167,7 @@ class AppDialogActions extends StatelessWidget {
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(10.r),
     );
+    final l10n = AppLocalizations.of(context);
     final showCancel = cancelText != null || onCancel != null;
 
     return Row(
@@ -185,7 +187,7 @@ class AppDialogActions extends StatelessWidget {
                   shape: shape,
                 ),
                 child: Text(
-                  cancelText ?? 'Cancel',
+                  cancelText ?? l10n?.translate('cancel') ?? 'Cancel',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

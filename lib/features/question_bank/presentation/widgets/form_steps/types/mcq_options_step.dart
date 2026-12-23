@@ -93,9 +93,7 @@ class MCQOptionsStep extends StatelessWidget {
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
-                    isBangla
-                        ? 'MCQ প্রশ্নে ঠিক ৪টি অপশন থাকবে (A, B, C, D) এবং একটি সঠিক উত্তর নির্বাচন করুন'
-                        : 'MCQ must have exactly 4 options (A, B, C, D). Select one correct answer.',
+                    t('qb_mcq_hint'),
                     style: TextStyle(fontSize: 12.sp, color: AppColors.info),
                   ),
                 ),
@@ -124,9 +122,12 @@ class MCQOptionsStep extends StatelessWidget {
                     SizedBox(width: 8.w),
                     Expanded(
                       child: Text(
-                        formProvider.validationErrors['options'] ??
-                            formProvider.validationErrors['correct'] ??
-                            '',
+                        QuestionBankTranslations.label(
+                          formProvider.validationErrors['options'] ??
+                              formProvider.validationErrors['correct'] ??
+                              '',
+                          isBangla,
+                        ),
                         style: TextStyle(
                           fontSize: 13.sp,
                           color: AppColors.error,
@@ -366,7 +367,10 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
                                     ),
                                     SizedBox(width: 4.w),
                                     Text(
-                                      widget.isBangla ? 'সঠিক' : 'Correct',
+                                      QuestionBankTranslations.t(
+                                        'qb_correct',
+                                        widget.isBangla,
+                                      ),
                                       style: TextStyle(
                                         fontSize: 11.sp,
                                         fontWeight: FontWeight.w600,
@@ -384,9 +388,10 @@ class _MCQOptionTileState extends State<_MCQOptionTile> {
                           controller: _controller,
                           focusNode: _focusNode,
                           decoration: InputDecoration(
-                            hintText: widget.isBangla
-                                ? 'অপশন ${widget.label} লিখুন'
-                                : 'Enter option ${widget.label}',
+                            hintText: QuestionBankTranslations.t(
+                              'qb_enter_option',
+                              widget.isBangla,
+                            ).replaceAll('{label}', widget.label),
                             filled: true,
                             fillColor: AppColors.surfaceOf(context),
                             contentPadding: EdgeInsets.symmetric(

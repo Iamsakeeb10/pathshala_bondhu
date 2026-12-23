@@ -213,25 +213,36 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
   Future<QrCameraScanOutcome> _scanFromCamera(String code) async {
     final l10n = AppLocalizations.of(context)!;
     final result = await _submitCode(code);
+    if (!mounted) {
+      return QrCameraScanOutcome(
+        success: false,
+        title: l10n.translate('admin_scan_result'),
+        message: result == null
+            ? (_scanError ?? '')
+            : (result.message.trim().isEmpty
+                  ? adminStatusLabel(l10n, result.result)
+                  : result.message.trim()),
+      );
+    }
     if (result == null) {
       return QrCameraScanOutcome(
         success: false,
         title: l10n.translate('admin_scan_result'),
-        message: mounted
-            ? localizeAdminError(context, _scanError)
-            : (_scanError ?? ''),
+        message: localizeAdminError(context, _scanError),
       );
     }
     final name = (result.studentName ?? '').trim();
     final status = adminStatusLabel(l10n, result.result);
-    final message = result.message.trim();
+    final rawMessage = result.message.trim();
     return QrCameraScanOutcome(
       success: AudioScanFeedbackSound.isSuccess(result.result),
       title: name.isEmpty ? l10n.translate('admin_scan_result') : name,
       subtitle: (result.className ?? '').trim().isEmpty
           ? status
           : '${result.className!.trim()} · $status',
-      message: message.isEmpty ? status : message,
+      message: rawMessage.isEmpty
+          ? status
+          : localizeAdminError(context, rawMessage),
     );
   }
 
@@ -513,7 +524,10 @@ class _AdminQrScreenState extends State<AdminQrScreen> {
                               if ((_scanResult!.message).isNotEmpty) ...[
                                 SizedBox(height: 6.h),
                                 Text(
-                                  _scanResult!.message,
+                                  localizeAdminError(
+                                    context,
+                                    _scanResult!.message,
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12.sp,
                                     color: AppColors.mutedOf(context),

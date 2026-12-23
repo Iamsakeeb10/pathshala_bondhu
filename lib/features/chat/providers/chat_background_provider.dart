@@ -6,6 +6,8 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../shared/localization/app_localizations.dart';
+
 enum ChatBackgroundType { color, gradient, pattern, custom }
 
 class ChatBackgroundProvider with ChangeNotifier {
@@ -265,7 +267,10 @@ class ChatBackgroundProvider with ChangeNotifier {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to pick image: $e'),
+            content: Text(
+              AppLocalizations.of(context)?.translate('failed_pick_image') ??
+                  'Could not pick the image.',
+            ),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),

@@ -535,7 +535,9 @@ class _TeacherDiaryDetailsScreenState extends State<TeacherDiaryDetailsScreen> {
   }
 
   String _formatDate(String? dateStr) {
-    if (dateStr == null) return 'N/A';
+    if (dateStr == null) {
+      return AppLocalizations.of(context)?.translate('not_available') ?? 'N/A';
+    }
     try {
       final date = DateTime.parse(dateStr);
       return DateFormat.yMMMd(
