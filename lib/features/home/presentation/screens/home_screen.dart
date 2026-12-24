@@ -199,6 +199,37 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  /// Pick class and session on home, then open teacher student progress.
+  Future<void> _openTeacherProgress() async {
+    final provider = context.read<TeacherAttendanceProvider>();
+    if (provider.classes.isEmpty || provider.sessions.isEmpty) {
+      await provider.fetchInitialData();
+    }
+    if (!mounted) return;
+
+    if (provider.classes.length == 1 && provider.selectedSession != null) {
+      _openTeacherProgressFor(provider.classes.first);
+      return;
+    }
+
+    ClassSelectionBottomSheet.show(
+      context,
+      onConfirmed: (selectedClass, _) => _openTeacherProgressFor(selectedClass),
+    );
+  }
+
+  void _openTeacherProgressFor(TeacherClass selectedClass) {
+    context.push(
+      Uri(
+        path: '/teacher/progress',
+        queryParameters: {
+          'classId': selectedClass.id.toString(),
+          'className': selectedClass.name,
+        },
+      ).toString(),
+    );
+  }
+
   void _syncParentDiary(StudentInfo student, {bool fetch = false}) {
     final diary = context.read<ParentDiaryProvider>();
     final alreadySelected = _diaryStudentId == student.studentId;
@@ -948,7 +979,7 @@ class _HomeScreenState extends State<HomeScreen> {
           AppShortcutTile(
             icon: Icons.insights_outlined,
             label: l10n.translate('student_progress'),
-            onTap: () => context.push('/teacher/progress'),
+            onTap: () => _openTeacherProgress(),
           ),
         if (auth.isPlanFeatureAvailable(PlanFeature.leaveManagement))
           AppShortcutTile(
