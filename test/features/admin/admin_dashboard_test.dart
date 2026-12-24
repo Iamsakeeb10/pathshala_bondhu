@@ -167,6 +167,58 @@ void main() {
     expect(dashboard.recentUsers.single.joined, '1 day ago');
   });
 
+  test('parses expanded dashboard summary fields from stats', () {
+    final dashboard = AdminDashboard.fromJson({
+      'today': 'Thu, 24 Dec 2026',
+      'month': '2026-12',
+      'stats': {
+        'total_students': 28,
+        'total_teachers': 5,
+        'today_student_attendance': {
+          'present': 0,
+          'late': 0,
+          'absent': 0,
+          'leave': 0,
+          'total': 0,
+          'enrolled': 28,
+          'percentage': 0,
+        },
+        'today_teacher_attendance': {
+          'present': 1,
+          'late': 1,
+          'absent': 3,
+          'leave': 0,
+          'total': 5,
+          'enrolled': 5,
+          'percentage': 40,
+        },
+        'pending_leaves': 0,
+        'unpaid_fees_count': 27,
+        'unpaid_fees_amount': 11600,
+        'classes': [
+          {'id': 14, 'name': 'Class Three', 'students_count': 0},
+          {'id': 10, 'name': 'Class Four', 'students_count': 19},
+          {'id': 9, 'name': 'Class Five', 'students_count': 9},
+        ],
+      },
+    });
+
+    expect(dashboard.todayStudentAttendance?.present, 0);
+    expect(dashboard.todayStudentAttendance?.enrolled, 28);
+    expect(dashboard.todayStudentAttendance?.expectedTotal, 28);
+    expect(dashboard.todayStudentAttendance?.attended, 0);
+    expect(dashboard.todayStudentAttendance?.isNotTaken, isTrue);
+    expect(dashboard.todayTeacherAttendance?.attended, 2);
+    expect(dashboard.todayTeacherAttendance?.expectedTotal, 5);
+    expect(dashboard.todayTeacherAttendance?.isNotTaken, isFalse);
+    expect(dashboard.pendingLeaves, 0);
+    expect(dashboard.unpaidFeesCount, 27);
+    expect(dashboard.unpaidFeesAmount, 11600);
+    expect(dashboard.classSummaries, hasLength(3));
+    expect(dashboard.classSummaries!.last.name, 'Class Five');
+    expect(dashboard.classSummaries!.last.studentsCount, 9);
+  });
+
   test('parses all-time fee summary totals and breakdown', () {
     final dashboard = AdminDashboard.fromJson({
       'month': '2026-12',

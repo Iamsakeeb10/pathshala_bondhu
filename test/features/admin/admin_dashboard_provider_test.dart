@@ -121,8 +121,18 @@ void main() {
           monthIncome: 150000,
           monthExpense: 90000,
           pendingLeaves: 3,
+          classSummaries: [
+            AdminClassSummary(id: '1', name: 'Class Five', studentsCount: 9),
+          ],
         );
-      final provider = AdminDashboardProvider(service: service);
+      var classCalls = 0;
+      final provider = AdminDashboardProvider(
+        service: service,
+        classLoader: () async {
+          classCalls++;
+          return const [];
+        },
+      );
 
       await provider.load(session: _session());
 
@@ -131,6 +141,9 @@ void main() {
       expect(service.teacherCalls, 0);
       expect(service.leavesCalls, 0);
       expect(service.duesCalls, 0);
+      expect(classCalls, 0);
+      expect(provider.classSummaries, hasLength(1));
+      expect(provider.studentAttendanceNotTaken, isFalse);
       expect(provider.activeStudents, 120);
       expect(provider.todayFeesCollected, 5000);
       expect(provider.pendingLeaves, 3);
@@ -180,9 +193,21 @@ void main() {
         ),
       ],
     );
-    final provider = AdminDashboardProvider(service: service);
+    var classCalls = 0;
+    final provider = AdminDashboardProvider(
+      service: service,
+      classLoader: () async {
+        classCalls++;
+        return const [
+          AdminClassSummary(id: '9', name: 'Class Five', studentsCount: 9),
+        ];
+      },
+    );
 
     await provider.load(session: session);
+
+    expect(classCalls, 1);
+    expect(provider.classSummaries.single.name, 'Class Five');
 
     expect(service.studentCalls, 1);
     expect(service.teacherCalls, 0);
@@ -254,6 +279,47 @@ void main() {
     expect(provider.todayStudentAttendance, isNull);
     expect(provider.pendingLeaves, isNull);
   });
+
+  test(
+    'zero marked attendance with enrolled roster is treated as not taken',
+    () async {
+      final service = _FakeDashboardService()
+        ..dashboard = const AdminDashboard(
+          activeStudents: 28,
+          todayStudentAttendance: AdminAttendanceSummary(
+            present: 0,
+            late: 0,
+            absent: 0,
+            leave: 0,
+            total: 0,
+            enrolled: 28,
+            percentage: 0,
+          ),
+          todayTeacherAttendance: AdminAttendanceSummary(
+            present: 0,
+            late: 0,
+            absent: 0,
+            leave: 0,
+            total: 0,
+            enrolled: 5,
+            percentage: 0,
+          ),
+          pendingLeaves: 0,
+          unpaidFeesCount: 0,
+          unpaidFeesAmount: 0,
+        );
+      final provider = AdminDashboardProvider(service: service);
+
+      await provider.load(session: _session());
+
+      expect(service.studentCalls, 0);
+      expect(service.teacherCalls, 0);
+      expect(provider.todayStudentAttendance?.expectedTotal, 28);
+      expect(provider.todayStudentAttendance?.attended, 0);
+      expect(provider.studentAttendanceNotTaken, isTrue);
+      expect(provider.teacherAttendanceNotTaken, isTrue);
+    },
+  );
 }
 
 class _FallingBackService implements AdminDashboardService {

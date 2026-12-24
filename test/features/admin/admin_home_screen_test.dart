@@ -297,6 +297,43 @@ void main() {
     expect(find.text('Attendance not taken'), findsNothing);
   });
 
+  testWidgets('shows enrolled roster when attendance is not taken yet', (
+    tester,
+  ) async {
+    setViewport(tester);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        activeStudents: 28,
+        todayStudentAttendance: AdminAttendanceSummary(
+          present: 0,
+          late: 0,
+          absent: 0,
+          leave: 0,
+          total: 0,
+          enrolled: 28,
+          percentage: 0,
+        ),
+        todayTeacherAttendance: AdminAttendanceSummary(
+          present: 1,
+          late: 1,
+          total: 5,
+          enrolled: 5,
+          percentage: 40,
+        ),
+        unpaidFeesCount: 0,
+        unpaidFeesAmount: 0,
+        pendingLeaves: 0,
+      );
+    final provider = AdminDashboardProvider(service: service);
+
+    await tester.pumpWidget(_app(session: _session(), provider: provider));
+    await tester.pumpAndSettle();
+
+    expect(find.text('0/28'), findsOneWidget);
+    expect(find.text('2/5'), findsOneWidget);
+    expect(find.text('Attendance not taken yet'), findsOneWidget);
+  });
+
   testWidgets('staff home hides finance and denied modules', (tester) async {
     setViewport(tester);
     final service = _FakeDashboardService()..dashboard = _dashboard;

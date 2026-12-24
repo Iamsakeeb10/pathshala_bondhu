@@ -1,18 +1,60 @@
 class AdminAttendanceSummary {
   final int? present;
+  final int? late;
+  final int? absent;
+  final int? leave;
   final int? total;
+  final int? enrolled;
   final num? percentage;
   final int? count;
 
   const AdminAttendanceSummary({
     this.present,
+    this.late,
+    this.absent,
+    this.leave,
     this.total,
+    this.enrolled,
     this.percentage,
     this.count,
   });
 
   bool get hasValue =>
-      present != null || total != null || percentage != null || count != null;
+      present != null ||
+      late != null ||
+      total != null ||
+      enrolled != null ||
+      percentage != null ||
+      count != null;
+
+  /// Present plus late, matching the previous dashboard fallback counts.
+  int? get attended {
+    if (present == null && late == null) return count;
+    return (present ?? 0) + (late ?? 0);
+  }
+
+  /// Roster size for the attendance ratio. Prefer [enrolled] when today's
+  /// [total] is only the marked count and can be 0 before attendance is taken.
+  int? get expectedTotal {
+    if (enrolled != null && enrolled! > 0) return enrolled;
+    if (total != null && total! > 0) return total;
+    return enrolled ?? total;
+  }
+
+  /// True when the dashboard reports today's attendance with no marked rows.
+  bool get isNotTaken {
+    if (count != null && present == null && late == null) return false;
+    final marked = (present ?? 0) + (late ?? 0) + (absent ?? 0) + (leave ?? 0);
+    if (marked > 0) return false;
+    if (present == null &&
+        late == null &&
+        absent == null &&
+        leave == null &&
+        total == null) {
+      return false;
+    }
+    return total == null || total == 0;
+  }
 
   factory AdminAttendanceSummary.fromJson(dynamic raw) {
     if (raw is Map) {
@@ -31,6 +73,11 @@ class AdminAttendanceSummary {
             ],
           ),
         ),
+        late: _asInt(_pickValue([map], const ['late', 'late_count'])),
+        absent: _asInt(_pickValue([map], const ['absent', 'absent_count'])),
+        leave: _asInt(
+          _pickValue([map], const ['leave', 'leave_count', 'on_leave']),
+        ),
         total: _asInt(
           _pickValue(
             [map],
@@ -43,6 +90,12 @@ class AdminAttendanceSummary {
               'student_count',
               'teacher_count',
             ],
+          ),
+        ),
+        enrolled: _asInt(
+          _pickValue(
+            [map],
+            const ['enrolled', 'enrolled_count', 'roster', 'roster_count'],
           ),
         ),
         percentage: _asNum(
@@ -254,6 +307,9 @@ class AdminDashboard {
   final List<AdminRecentUser> recentUsers;
   final List<AdminRecentAdmission> recentAdmissions;
 
+  /// Class roster rows from the dashboard payload. Null when the API omitted them.
+  final List<AdminClassSummary>? classSummaries;
+
   const AdminDashboard({
     this.activeStudents,
     this.activeTeachers,
@@ -287,6 +343,7 @@ class AdminDashboard {
     this.admissionsTrend = const [],
     this.recentUsers = const [],
     this.recentAdmissions = const [],
+    this.classSummaries,
   });
 
   bool get hasSummaryData =>
@@ -316,7 +373,8 @@ class AdminDashboard {
       financialTrend.isNotEmpty ||
       admissionsTrend.isNotEmpty ||
       recentUsers.isNotEmpty ||
-      recentAdmissions.isNotEmpty;
+      recentAdmissions.isNotEmpty ||
+      (classSummaries != null && classSummaries!.isNotEmpty);
 
   num? get netBalance {
     if (monthIncome == null || monthExpense == null) return null;
@@ -476,6 +534,19 @@ class AdminDashboard {
         .where((item) => item.name.isNotEmpty)
         .toList(growable: false);
 
+    final classesRaw = _pickValue(maps, const [
+      'classes',
+      'class_summaries',
+      'classSummaries',
+    ]);
+    final classSummaries = classesRaw == null
+        ? null
+        : _asList(classesRaw)
+              .whereType<Map>()
+              .map((item) => AdminClassSummary.fromJson(_mapValue(item)))
+              .where((item) => item.id.isNotEmpty || item.name.isNotEmpty)
+              .toList(growable: false);
+
     final studentAttendanceRaw =
         _pickValue(maps, const [
           'today_student_attendance',
@@ -582,6 +653,7 @@ class AdminDashboard {
       admissionsTrend: admissionsTrend,
       recentUsers: recentUsers,
       recentAdmissions: recentAdmissions,
+      classSummaries: classSummaries,
     );
   }
 }
@@ -881,6 +953,7 @@ List<dynamic> _asList(dynamic value) {
       'results',
       'admissions',
       'students',
+      'classes',
     ]) {
       final list = map[key];
       if (list is List) return list;

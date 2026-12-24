@@ -88,19 +88,49 @@ class AdminDashboardProvider extends ChangeNotifier {
   List<AdminRecentAdmission> get recentAdmissions =>
       _dashboard?.recentAdmissions ?? const [];
   List<AdminClassSummary> get classSummaries =>
-      _classSummaries ?? const <AdminClassSummary>[];
+      _classSummaries ??
+      _dashboard?.classSummaries ??
+      const <AdminClassSummary>[];
 
-  /// True when today's student attendance request succeeded with no records.
-  bool get studentAttendanceNotTaken =>
-      _studentAttendanceEmpty && todayStudentAttendance == null;
+  /// True when today's student attendance has no marked records.
+  bool get studentAttendanceNotTaken {
+    final dashboardValue = _dashboard?.todayStudentAttendance;
+    if (dashboardValue != null && dashboardValue.hasValue) {
+      return dashboardValue.isNotTaken;
+    }
+    return _studentAttendanceEmpty && todayStudentAttendance == null;
+  }
 
-  /// True when today's teacher attendance request succeeded with no records.
-  bool get teacherAttendanceNotTaken =>
-      _teacherAttendanceEmpty && todayTeacherAttendance == null;
+  /// True when today's teacher attendance has no marked records.
+  bool get teacherAttendanceNotTaken {
+    final dashboardValue = _dashboard?.todayTeacherAttendance;
+    if (dashboardValue != null && dashboardValue.hasValue) {
+      return dashboardValue.isNotTaken;
+    }
+    return _teacherAttendanceEmpty && todayTeacherAttendance == null;
+  }
+
   num? get netBalance => _dashboard?.netBalance;
 
   static void _log(String message) {
     if (kDebugMode) debugPrint('[AdminDashboard] $message');
+  }
+
+  static String _parsedSummary(AdminDashboard dashboard) {
+    String attendance(AdminAttendanceSummary? value) {
+      if (value == null) return 'null';
+      return 'attended=${value.attended}/${value.expectedTotal}'
+          ' present=${value.present} late=${value.late}'
+          ' enrolled=${value.enrolled} total=${value.total}'
+          ' notTaken=${value.isNotTaken}';
+    }
+
+    return 'parsed '
+        'student={${attendance(dashboard.todayStudentAttendance)}} '
+        'teacher={${attendance(dashboard.todayTeacherAttendance)}} '
+        'leaves=${dashboard.pendingLeaves} '
+        'dues=${dashboard.unpaidFeesCount}/${dashboard.unpaidFeesAmount} '
+        'classes=${dashboard.classSummaries?.length}';
   }
 
   Future<void> load({required AdminSession session, bool force = false}) async {
@@ -148,7 +178,11 @@ class AdminDashboardProvider extends ChangeNotifier {
 
       // Show the main dashboard right away; fallback summaries update below.
       _dashboard = dashboard;
+      if (dashboard.classSummaries != null) {
+        _classSummaries = dashboard.classSummaries;
+      }
       notifyListeners();
+      _log(_parsedSummary(dashboard));
 
       final policy = AdminAccessPolicy(session);
 
@@ -184,7 +218,9 @@ class AdminDashboardProvider extends ChangeNotifier {
       final leavesRequest = _safeInt(leavesFuture);
       final duesLookup = _safeDues(duesFuture);
       final classesFuture =
-          _classLoader != null && canViewAdminClasses(policy, AdminAction.view)
+          dashboard.classSummaries == null &&
+              _classLoader != null &&
+              canViewAdminClasses(policy, AdminAction.view)
           ? _safeClasses(_classLoader())
           : null;
       _log(

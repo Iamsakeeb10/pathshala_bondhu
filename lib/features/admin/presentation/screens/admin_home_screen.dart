@@ -1504,11 +1504,13 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   }
 
   static String? _attendanceValue(AdminAttendanceSummary summary) {
-    if (summary.present != null && summary.total != null) {
-      return '${summary.present}/${summary.total}';
+    final attended = summary.attended;
+    final expected = summary.expectedTotal;
+    if (attended != null && expected != null) {
+      return '$attended/$expected';
     }
     if (summary.count != null) return _count(summary.count!);
-    if (summary.present != null) return _count(summary.present!);
+    if (attended != null) return _count(attended);
     if (summary.percentage != null) return '${_number(summary.percentage!)}%';
     return null;
   }
