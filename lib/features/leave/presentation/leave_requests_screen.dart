@@ -165,12 +165,8 @@ class _LeaveRequestsScreenState extends State<LeaveRequestsScreen> {
                 ? (selectedChildName(context) ??
                       l10n.translate('leave_apply_hint'))
                 : l10n.translate('leave_apply_hint'),
+            actions: _isChild ? childSwitchActions(context) : null,
           ),
-          if (_isChild)
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-              child: const ChildChip(),
-            ),
           Expanded(
             child: _loading && leaves.isEmpty && types.isEmpty
                 ? LoadingShimmer.alignedList(itemCount: 5)

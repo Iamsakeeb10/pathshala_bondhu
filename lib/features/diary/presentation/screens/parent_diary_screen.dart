@@ -87,10 +87,7 @@ class _ParentDiaryScreenState extends State<ParentDiaryScreen> {
           CustomAppBar(
             title: l10n.translate('diary'),
             subtitle: selectedChildName(context),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-            child: const ChildChip(),
+            actions: childSwitchActions(context),
           ),
           _dateStrip(),
           Expanded(

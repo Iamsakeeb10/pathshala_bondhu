@@ -83,6 +83,7 @@ class _ParentProgressScreenState extends State<ParentProgressScreen> {
             title: l10n.translate('student_progress'),
             subtitle: selectedChildName(context),
             actions: [
+              ...childSwitchActions(context),
               AppBarCircleButton(
                 key: const ValueKey('parent_progress_date_button'),
                 icon: Icons.calendar_today_outlined,
@@ -151,8 +152,6 @@ class _ParentProgressScreenState extends State<ParentProgressScreen> {
                     style: TextStyle(fontSize: 12.sp, color: AppColors.error),
                   ),
                 ),
-              const ChildChip(),
-              SizedBox(height: 16.h),
               AppFilterChipRow(
                 children: [
                   AppFilterChip(

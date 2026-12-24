@@ -52,16 +52,13 @@ class _FeesScreenState extends State<FeesScreen> {
           CustomAppBar(
             title: l10n.translate('fees'),
             subtitle: selectedChildName(context),
+            actions: childSwitchActions(context),
           ),
           Expanded(
             child: Consumer<FeesProvider>(
               builder: (context, provider, child) {
                 return Column(
                   children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-                      child: const ChildChip(),
-                    ),
                     _yearFilter(provider, l10n),
                     Expanded(child: _content(provider, l10n)),
                   ],

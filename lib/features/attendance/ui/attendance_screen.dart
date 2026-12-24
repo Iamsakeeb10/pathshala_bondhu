@@ -107,10 +107,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
           CustomAppBar(
             title: l10n.translate('attendance'),
             subtitle: selectedChildName(context),
-          ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-            child: const ChildChip(),
+            actions: childSwitchActions(context),
           ),
           Expanded(
             child: Consumer<AttendanceProvider>(

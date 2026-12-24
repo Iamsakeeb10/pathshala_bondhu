@@ -310,15 +310,18 @@ class _HomeScreenState extends State<HomeScreen> {
         headerTheme?.resolve() ?? dashboardHeaderPeriodFor(DateTime.now());
     final greeting = _greeting(l10n);
     final profile = context.watch<ProfileProvider>();
+    final students = isParent ? context.watch<StudentProvider>() : null;
     final schoolName = localizeFallbackName(
       context,
       isParent
           ? (profile.parentProfile?.school?.name.trim() ?? '')
           : (profile.teacherProfile?.school?.name.trim() ?? ''),
     );
-    final subtitle = schoolName.isNotEmpty
-        ? schoolName
-        : l10n.translate(isParent ? 'parent_portal' : 'teacher_portal');
+    final subtitle = isParent
+        ? _parentHeaderSubtitle(l10n, students?.selectedStudent, schoolName)
+        : (schoolName.isNotEmpty
+              ? schoolName
+              : l10n.translate('teacher_portal'));
 
     return DashboardHeader(
       greeting: greeting,
@@ -327,6 +330,8 @@ class _HomeScreenState extends State<HomeScreen> {
       subtitle: subtitle,
       period: period,
       actions: [
+        if (isParent && (students?.hasMultipleStudents ?? false))
+          const ChildSwitchAction(),
         if (AppFeatures.chatEnabled)
           IconAction(
             icon: Icons.chat_bubble_outline,
@@ -344,6 +349,23 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ],
     );
+  }
+
+  /// Child identity for the parent home header, falling back to the school.
+  String _parentHeaderSubtitle(
+    AppLocalizations l10n,
+    StudentInfo? student,
+    String schoolName,
+  ) {
+    if (student != null) {
+      final childName = student.user?.name.trim() ?? '';
+      final meta =
+          '${student.classInfo.name} · ${l10n.translate('roll')} ${student.rollNo}';
+      if (childName.isNotEmpty) return '$childName · $meta';
+      return meta;
+    }
+    if (schoolName.isNotEmpty) return schoolName;
+    return l10n.translate('parent_portal');
   }
 
   Widget _parentHomeBody(
@@ -485,12 +507,10 @@ class _HomeScreenState extends State<HomeScreen> {
         _homeErrorBanner(l10n, auth, error, isParent: true),
         SizedBox(height: 12.h),
       ],
-      const ChildChip(),
       if (auth.isPlanFeatureAvailable(PlanFeature.studentProgress)) ...[
-        SizedBox(height: 16.h),
         _parentProgressCard(l10n, progress, students.selectedStudent),
+        SizedBox(height: 24.h),
       ],
-      SizedBox(height: 24.h),
       AppSectionHeader(title: l10n.translate('admin_today_overview')),
       SizedBox(height: 12.h),
       _parentMetrics(l10n),
@@ -999,11 +1019,6 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LoadingShimmer(
-          height: 76.h,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        SizedBox(height: 24.h),
         Align(
           alignment: Alignment.centerLeft,
           child: LoadingShimmer(

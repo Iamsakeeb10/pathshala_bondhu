@@ -75,19 +75,12 @@ class _ExamRoutineScreenState extends State<ExamRoutineScreen> {
             title: l10n.translate('exam_routine'),
             subtitle: selectedChildName(context),
             showBackButton: true,
+            actions: childSwitchActions(context),
           ),
           Expanded(
             child: Consumer<ExamRoutineProvider>(
               builder: (context, provider, child) {
-                return Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-                      child: const ChildChip(),
-                    ),
-                    Expanded(child: _body(provider, l10n)),
-                  ],
-                );
+                return _body(provider, l10n);
               },
             ),
           ),

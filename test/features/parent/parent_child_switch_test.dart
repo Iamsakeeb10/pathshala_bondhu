@@ -449,21 +449,22 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('Nila Rahman'), findsOneWidget);
+      expect(find.textContaining('Nila Rahman'), findsOneWidget);
+      expect(find.byKey(ChildSwitchAction.actionKey), findsOneWidget);
       expect(find.text('95%'), findsOneWidget);
       expect(find.text('0'), findsWidgets);
       expect(find.text('5.00'), findsOneWidget);
       expect(find.text('1'), findsWidgets);
 
-      await tester.tap(find.text('Nila Rahman'));
+      await tester.tap(find.byKey(ChildSwitchAction.actionKey));
       await tester.pumpAndSettle();
       expect(find.text('Rafi Rahman'), findsOneWidget);
 
       await tester.tap(find.text('Rafi Rahman'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rafi Rahman'), findsOneWidget);
-      expect(find.text('Nila Rahman'), findsNothing);
+      expect(find.textContaining('Rafi Rahman'), findsOneWidget);
+      expect(find.textContaining('Nila Rahman'), findsNothing);
       expect(find.text('50%'), findsOneWidget);
       expect(find.text('95%'), findsNothing);
       expect(find.text('2'), findsWidgets);
@@ -491,7 +492,7 @@ void main() {
     expect(find.text('95%'), findsOneWidget);
     expect(find.text('50%'), findsNothing);
 
-    await tester.tap(find.byType(ChildChip));
+    await tester.tap(find.byKey(ChildSwitchAction.actionKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Rafi Rahman').last);
     await tester.pumpAndSettle();
@@ -555,12 +556,12 @@ void main() {
 
       expect(find.text('95%'), findsOneWidget);
 
-      await tester.tap(find.text('Nila Rahman'));
+      await tester.tap(find.byKey(ChildSwitchAction.actionKey));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Rafi Rahman'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Rafi Rahman'), findsOneWidget);
+      expect(find.textContaining('Rafi Rahman'), findsOneWidget);
       expect(find.text('50%'), findsOneWidget);
       expect(find.text('95%'), findsNothing);
 

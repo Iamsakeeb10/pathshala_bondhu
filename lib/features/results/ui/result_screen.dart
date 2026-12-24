@@ -51,19 +51,12 @@ class _ResultScreenState extends State<ResultScreen> {
             title: localizations.translate('result'),
             subtitle: selectedChildName(context),
             showBackButton: true,
+            actions: childSwitchActions(context),
           ),
           Expanded(
             child: Consumer<ResultProvider>(
               builder: (context, provider, child) {
-                return Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-                      child: const ChildChip(),
-                    ),
-                    Expanded(child: _buildContent(provider, context)),
-                  ],
-                );
+                return _buildContent(provider, context);
               },
             ),
           ),
