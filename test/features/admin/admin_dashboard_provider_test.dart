@@ -20,7 +20,7 @@ class _FakeDashboardService implements AdminDashboardService {
   int duesCalls = 0;
 
   @override
-  Future<AdminDashboard> getDashboard() async {
+  Future<AdminDashboard> getDashboard({bool refresh = false}) async {
     dashboardCalls++;
     final error = dashboardError;
     if (error != null) throw error;
@@ -328,7 +328,8 @@ class _FallingBackService implements AdminDashboardService {
   _FallingBackService(this.inner);
 
   @override
-  Future<AdminDashboard> getDashboard() => inner.getDashboard();
+  Future<AdminDashboard> getDashboard({bool refresh = false}) =>
+      inner.getDashboard(refresh: refresh);
 
   @override
   Future<int?> getStudentAttendanceCount() async =>

@@ -27,6 +27,7 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
   String? _status;
   int _page = 1;
   int? _total;
+  num? _serverTotal;
   bool _hasMore = false;
   int _generation = 0;
 
@@ -49,6 +50,13 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
   int? get total => _total;
   bool get hasMore => _hasMore;
   bool get isEmpty => _fees.isEmpty;
+
+  /// Server total for the current filters, or the loaded rows when searching.
+  num get collectedTotal {
+    final serverTotal = _serverTotal;
+    if (serverTotal != null && _search.trim().isEmpty) return serverTotal;
+    return _fees.fold<num>(0, (sum, fee) => sum + fee.payable);
+  }
 
   Future<void> initialize() {
     if (_isInitialized || _isLoading) return Future.value();
@@ -192,32 +200,60 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
     final generation = ++_generation;
     notifyListeners();
     try {
-      final page = await _service.getMonthlyFees(
-        classId: _classId,
-        month: _month,
-        year: _year,
-        status: _status,
-        search: _search,
-        page: targetPage,
-      );
-      if (generation != _generation) {
-        await _finishStaleLoad();
-        return;
+      final items = <AdminMonthlyFee>[];
+      final ids = <String>{};
+      var pageNumber = targetPage;
+      var hasMore = true;
+      AdminMonthlyFeePage? page;
+      while (hasMore && pageNumber <= 50) {
+        page = await _service.getMonthlyFees(
+          classId: _classId,
+          month: _month,
+          year: _year,
+          status: _status,
+          search: _search,
+          page: pageNumber,
+        );
+        if (generation != _generation) {
+          await _finishStaleLoad();
+          return;
+        }
+        for (final item in page.items) {
+          if (item.isBeforeAdmission && !item.isPaid) continue;
+          final key = item.id.isNotEmpty
+              ? item.id
+              : '${item.studentId}|${item.month}|${item.paymentYear}';
+          if (ids.add(key)) items.add(item);
+        }
+        hasMore =
+            !loadMore &&
+            page.hasMore &&
+            page.items.isNotEmpty &&
+            page.page >= pageNumber;
+        pageNumber++;
       }
-      final items = page.items
-          .where((item) => !item.isBeforeAdmission || item.isPaid)
-          .toList(growable: false);
+      if (page == null) return;
       if (loadMore) {
         final existing = _fees.map((item) => item.id).toSet();
         _fees.addAll(items.where((item) => existing.add(item.id)));
+        _hasMore = page.hasMore;
       } else {
         _fees
           ..clear()
           ..addAll(items);
+        _hasMore = false;
       }
       _page = page.page;
       _total = page.total ?? _fees.length;
-      _hasMore = page.hasMore;
+      _serverTotal = _status == 'paid'
+          ? (page.totalPaid ?? page.totalAmount)
+          : page.totalAmount;
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminMoney] monthly loaded status=$_status month=$_month '
+          'year=$_year rows=${_fees.length} serverTotal=$_serverTotal',
+        );
+      }
       _isLoading = false;
       _isLoadingMore = false;
       _isInitialized = true;
@@ -254,6 +290,7 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
     _isForbidden = error.isForbidden;
     if (clearData) {
       _fees.clear();
+      _serverTotal = null;
       _hasMore = false;
       _page = 1;
     }
@@ -267,6 +304,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   List<AdminMonthlyFee> _all = const [];
   List<AdminMonthlyFee> _periodItems = const [];
   bool _isLoading = false;
+  bool _isLoadingMore = false;
   bool _isInitialized = false;
   bool _isForbidden = false;
   String? _errorMessage;
@@ -274,11 +312,11 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   String? _classId;
   String? _month;
   int? _year;
+  bool _allPeriods = false;
   int _periodGeneration = 0;
   List<AdminOption> _classOptions = const [];
   num? _serverTotalDue;
   bool _reloadPending = false;
-  int _listGeneration = 0;
 
   AdminUnpaidFeesProvider({AdminFeesService? service})
     : _service = service ?? AdminFeesService();
@@ -298,8 +336,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     'December',
   ];
 
-  bool get _hasPeriodFilter => _month != null || _year != null;
-  List<AdminMonthlyFee> get _source => _hasPeriodFilter ? _periodItems : _all;
+  List<AdminMonthlyFee> get _source => _periodItems;
 
   static bool _isBeforeAdmission(AdminMonthlyFee fee) => fee.isBeforeAdmission;
 
@@ -388,6 +425,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   }
 
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
   bool get isInitialized => _isInitialized;
   bool get isForbidden => _isForbidden;
   bool get hasError => _errorMessage != null;
@@ -396,6 +434,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
   String? get classId => _classId;
   String? get month => _month;
   int? get year => _year;
+  bool get allPeriods => _allPeriods;
   List<AdminMonthlyFee> get allItems => List.unmodifiable(_source);
   bool get isEmpty => _source.isEmpty;
 
@@ -414,63 +453,29 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     return visible.fold<num>(0, (sum, fee) => sum + fee.payable);
   }
 
+  /// `/monthly-fees/unpaid` returns one month unless `scope=all`.
+  /// A missing month or year is stored as the current period so the filter
+  /// matches the rows, except when the home card asked for every unpaid month.
+  void _lockCurrentPeriod() {
+    if (_allPeriods) return;
+    final now = DateTime.now();
+    _month ??= _monthNames[now.month - 1];
+    _year ??= now.year;
+  }
+
   Future<void> initialize() {
     if (_isInitialized || _isLoading) return Future.value();
+    _lockCurrentPeriod();
     return refresh();
   }
 
   Future<void> refresh() async {
-    if (_isLoading) {
+    if (_isLoading || _isLoadingMore) {
       _reloadPending = true;
       _periodGeneration++;
       return;
     }
-    if (_hasPeriodFilter) {
-      await _reloadPeriod();
-      return;
-    }
-    _isLoading = true;
-    _errorMessage = null;
-    _isForbidden = false;
-    final generation = ++_listGeneration;
-    final requestedClass = _classId;
-    notifyListeners();
-    try {
-      final page = await _service.getUnpaidFees(classId: requestedClass);
-      if (generation != _listGeneration || requestedClass != _classId) {
-        await _finishPendingReload();
-        return;
-      }
-      _all = page.items
-          .where((fee) => !_isBeforeAdmission(fee))
-          .toList(growable: false);
-      _serverTotalDue = page.totalDue;
-      _isLoading = false;
-      _isInitialized = true;
-      notifyListeners();
-      await _finishPendingReload();
-    } on ApiException catch (error) {
-      if (generation != _listGeneration) {
-        await _finishPendingReload();
-        return;
-      }
-      _isLoading = false;
-      _isInitialized = true;
-      _errorMessage = error.message;
-      _isForbidden = error.isForbidden;
-      notifyListeners();
-      await _finishPendingReload();
-    } catch (_) {
-      if (generation != _listGeneration) {
-        await _finishPendingReload();
-        return;
-      }
-      _isLoading = false;
-      _isInitialized = true;
-      _errorMessage = _unexpectedError().message;
-      notifyListeners();
-      await _finishPendingReload();
-    }
+    await _reloadDues();
   }
 
   /// Runs a reload that was requested while an earlier dues request was active.
@@ -488,16 +493,10 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setClassFilter(String? value) {
+  Future<void> setClassFilter(String? value) async {
     final next = (value == null || value.isEmpty) ? null : value;
     if (next == _classId) return;
-    if (_hasPeriodFilter) {
-      updateFilters(classId: next, month: _month, year: _year);
-      return;
-    }
-    _classId = next;
-    notifyListeners();
-    refresh();
+    await updateFilters(classId: next, month: _month, year: _year);
   }
 
   void setMonthFilter(String? value) {
@@ -515,6 +514,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     String? classId,
     String? month,
     int? year,
+    bool? allPeriods,
   }) async {
     final nextClass = (classId == null || classId.trim().isEmpty)
         ? null
@@ -522,73 +522,126 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
     final nextMonth = (month == null || month.trim().isEmpty)
         ? null
         : month.trim();
-    if (nextClass == _classId && nextMonth == _month && year == _year) return;
-    _classId = nextClass;
-    _month = nextMonth;
-    _year = year;
-    if (!_hasPeriodFilter) {
-      _periodGeneration++;
-      _periodItems = const [];
-      notifyListeners();
-      await refresh();
+    final nextAllPeriods =
+        allPeriods ?? (nextMonth == null && year == null ? _allPeriods : false);
+    final now = DateTime.now();
+    final lockedMonth = nextAllPeriods
+        ? nextMonth
+        : (nextMonth ?? _monthNames[now.month - 1]);
+    final lockedYear = nextAllPeriods ? year : (year ?? now.year);
+    if (nextClass == _classId &&
+        lockedMonth == _month &&
+        lockedYear == _year &&
+        nextAllPeriods == _allPeriods) {
       return;
     }
+    _classId = nextClass;
+    _allPeriods = nextAllPeriods;
+    _month = lockedMonth;
+    _year = lockedYear;
     notifyListeners();
-    await _reloadPeriod();
+    await _reloadDues();
+  }
+
+  List<AdminMonthlyFee> _mapDueRows(
+    List<AdminMonthlyFee> rows, {
+    required String? month,
+    required int? year,
+  }) {
+    return rows
+        .where((fee) => !_isBeforeAdmission(fee))
+        .where((fee) => !fee.isPaid && !fee.isCancelled)
+        .map(
+          (fee) => AdminMonthlyFee(
+            id: fee.id,
+            studentId: fee.studentId,
+            studentName: fee.studentName,
+            classId: (fee.classId ?? '').trim().isNotEmpty
+                ? fee.classId
+                : _classId,
+            className: fee.className,
+            rollNo: fee.rollNo,
+            parentPhone: fee.parentPhone,
+            month: (fee.month ?? '').trim().isNotEmpty ? fee.month : month,
+            paymentYear: fee.paymentYear ?? year,
+            amount: fee.amount,
+            discount: fee.discount,
+            status: fee.status == 'unbilled' ? 'unbilled' : 'unpaid',
+            paidDate: fee.paidDate,
+            notes: fee.notes,
+            raw: fee.raw,
+          ),
+        )
+        .toList(growable: false);
   }
 
   /// Loads dues for the selected period from the unpaid endpoint.
   ///
-  /// The server applies the class, month, and year, and leaves out students
-  /// who joined after the chosen month.
-  Future<void> _reloadPeriod() async {
+  /// The first page is shown as soon as it arrives. Later pages keep loading
+  /// so the list and a student collection still cover every unpaid row.
+  Future<void> _reloadDues() async {
     final generation = ++_periodGeneration;
-    final now = DateTime.now();
-    final month = _month ?? _monthNames[now.month - 1];
-    final year = _year ?? now.year;
+    _lockCurrentPeriod();
+    final month = _month;
+    final year = _year;
     _isLoading = true;
+    _isLoadingMore = false;
     _errorMessage = null;
     _isForbidden = false;
     notifyListeners();
     try {
-      final page = await _service.getUnpaidFees(
-        classId: _classId,
-        month: month,
-        year: year,
-      );
-      final items = page.items
-          .where((fee) => !_isBeforeAdmission(fee))
-          .where((fee) => !fee.isPaid && !fee.isCancelled)
-          .map(
-            (fee) => AdminMonthlyFee(
-              id: fee.id,
-              studentId: fee.studentId,
-              studentName: fee.studentName,
-              classId: (fee.classId ?? '').trim().isNotEmpty
-                  ? fee.classId
-                  : _classId,
-              className: fee.className,
-              rollNo: fee.rollNo,
-              parentPhone: fee.parentPhone,
-              month: (fee.month ?? '').trim().isNotEmpty ? fee.month : month,
-              paymentYear: fee.paymentYear ?? year,
-              amount: fee.amount,
-              discount: fee.discount,
-              status: fee.status == 'unbilled' ? 'unbilled' : 'unpaid',
-              paidDate: fee.paidDate,
-              notes: fee.notes,
-              raw: fee.raw,
-            ),
-          )
-          .toList(growable: false);
-      if (generation != _periodGeneration) {
-        await _finishPendingReload();
-        return;
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminDues] filter class=$_classId month=$month year=$year '
+          'allPeriods=$_allPeriods',
+        );
       }
-      _periodItems = items;
-      _serverTotalDue = page.totalDue;
-      _isLoading = false;
-      _isInitialized = true;
+      final items = <AdminMonthlyFee>[];
+      final ids = <String>{};
+      var pageNumber = 1;
+      var hasMore = true;
+      num? totalDue;
+      while (hasMore && pageNumber <= 50) {
+        final page = await _service.getUnpaidFees(
+          classId: _classId,
+          month: _allPeriods ? null : month,
+          year: year,
+          scope: _allPeriods ? 'all' : null,
+          page: pageNumber,
+        );
+        if (generation != _periodGeneration) {
+          await _finishPendingReload();
+          return;
+        }
+        totalDue ??= page.totalDue;
+        var added = false;
+        for (final fee in _mapDueRows(page.items, month: month, year: year)) {
+          final key = '${fee.id}|${fee.month}|${fee.paymentYear}';
+          if (ids.add(key)) {
+            items.add(fee);
+            added = true;
+          }
+        }
+        _periodItems = List<AdminMonthlyFee>.unmodifiable(items);
+        _all = _periodItems;
+        _serverTotalDue = totalDue;
+        hasMore =
+            page.hasMore &&
+            page.items.isNotEmpty &&
+            added &&
+            page.page >= pageNumber;
+        pageNumber++;
+        _isLoading = false;
+        _isLoadingMore = hasMore;
+        _isInitialized = true;
+        notifyListeners();
+      }
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminDues] loaded rows=${items.length} totalDue=$_serverTotalDue',
+        );
+      }
+      _isLoadingMore = false;
       notifyListeners();
       await _finishPendingReload();
     } on ApiException catch (error) {
@@ -597,6 +650,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
         return;
       }
       _isLoading = false;
+      _isLoadingMore = false;
       _isInitialized = true;
       _errorMessage = error.message;
       _isForbidden = error.isForbidden;
@@ -608,6 +662,7 @@ class AdminUnpaidFeesProvider extends ChangeNotifier {
         return;
       }
       _isLoading = false;
+      _isLoadingMore = false;
       _isInitialized = true;
       _errorMessage = _unexpectedError().message;
       notifyListeners();
@@ -1775,7 +1830,6 @@ class AdminFeeReportsProvider extends ChangeNotifier {
   }
 
   Future<void> _load(Future<AdminFeeReport> Function() request) async {
-    if (_isLoading) return;
     _isLoading = true;
     _errorMessage = null;
     final generation = ++_generation;
@@ -1785,6 +1839,13 @@ class AdminFeeReportsProvider extends ChangeNotifier {
       if (generation != _generation) return;
       _report = report;
       _isLoading = false;
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminFeeReport] mode=$_mode target=$_targetId year=$_year '
+          'rows=${report.rows.length} total=${report.totalAmount} '
+          'paid=${report.paidAmount} due=${report.dueAmount}',
+        );
+      }
       notifyListeners();
     } on ApiException catch (error) {
       if (generation != _generation) return;

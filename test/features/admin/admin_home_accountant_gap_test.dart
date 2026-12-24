@@ -14,21 +14,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeDashboardService implements AdminDashboardService {
   @override
-  Future<AdminDashboard> getDashboard() async => const AdminDashboard(
-    activeStudents: 23,
-    activeTeachers: 5,
-    totalClasses: 2,
-    totalSubjects: 6,
-    upcomingExams: 0,
-    newAdmissions: 10,
-    monthIncome: 900,
-    monthExpense: 4000,
-    studentAttendanceRate: 87.5,
-    teacherAttendanceRate: 20,
-    showFinance: true,
-    month: '2026-12',
-    admissionsTrend: [AdminAdmissionsTrendPoint(month: 'Dec', count: 3)],
-  );
+  Future<AdminDashboard> getDashboard({bool refresh = false}) async =>
+      const AdminDashboard(
+        activeStudents: 23,
+        activeTeachers: 5,
+        totalClasses: 2,
+        totalSubjects: 6,
+        upcomingExams: 0,
+        newAdmissions: 10,
+        monthIncome: 900,
+        monthExpense: 4000,
+        studentAttendanceRate: 87.5,
+        teacherAttendanceRate: 20,
+        showFinance: true,
+        month: '2026-12',
+        admissionsTrend: [AdminAdmissionsTrendPoint(month: 'Dec', count: 3)],
+      );
 
   @override
   Future<int?> getStudentAttendanceCount() async => null;

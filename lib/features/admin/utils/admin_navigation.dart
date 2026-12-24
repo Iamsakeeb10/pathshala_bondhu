@@ -7,6 +7,18 @@ class AdminNavigationRequest {
   final bool refreshLists;
   final int sequence;
 
+  /// English month name, such as `December`, when the destination should
+  /// open on one billing or cash period.
+  final String? month;
+  final int? year;
+  final String? status;
+
+  /// `income` or `expenses` when opening Income & Expenses.
+  final String? accountingTab;
+
+  /// True when the home card is an all-time total rather than this month.
+  final bool allPeriods;
+
   const AdminNavigationRequest({
     required this.tab,
     required this.sequence,
@@ -14,6 +26,11 @@ class AdminNavigationRequest {
     this.admissionId,
     this.openAdmissionForm = false,
     this.refreshLists = false,
+    this.month,
+    this.year,
+    this.status,
+    this.accountingTab,
+    this.allPeriods = false,
   });
 }
 

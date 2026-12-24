@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pathshala_bondhu/features/admin/data/services/admin_fees_service.dart';
+import 'package:pathshala_bondhu/features/admin/models/admin_fees.dart';
 import 'package:pathshala_bondhu/features/admin/providers/admin_fees_providers.dart';
 
 class _Adapter implements HttpClientAdapter {
@@ -132,8 +133,26 @@ void main() {
         final classId = '${options.queryParameters['class_id'] ?? ''}';
         final month = '${options.queryParameters['month'] ?? ''}';
         final year = '${options.queryParameters['year'] ?? ''}';
+        final now = DateTime.now();
+        const monthNames = [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ];
+        final currentMonth = monthNames[now.month - 1];
+        final isCurrentPeriod =
+            month.isEmpty || (month == currentMonth && year == '${now.year}');
         final rows = <Map<String, dynamic>>[
-          if (classId.isEmpty || classId == '9')
+          if (isCurrentPeriod && (classId.isEmpty || classId == '9'))
             {
               'id': 39,
               'student_id': 47442007,
@@ -143,7 +162,7 @@ void main() {
               'status': 'unbilled',
               'monthly_fee_id': null,
             },
-          if (classId.isEmpty || classId == '10')
+          if (isCurrentPeriod && (classId.isEmpty || classId == '10'))
             {
               'id': 40,
               'student_id': 94695506,
@@ -153,15 +172,15 @@ void main() {
               'status': 'unbilled',
               'monthly_fee_id': null,
             },
-          if (classId.isEmpty || classId == '9')
+          if (isCurrentPeriod && (classId.isEmpty || classId == '9'))
             {
               'id': 41,
               'student_id': 12345678,
               'name': 'Billed due',
               'class': 'Class Five',
               'fee_amount': 500,
-              'month': 'May',
-              'payment_year': 2026,
+              'month': currentMonth,
+              'payment_year': now.year,
               'status': 'pending',
               'monthly_fee_id': 41,
             },
@@ -325,6 +344,7 @@ void main() {
               {'id': 9, 'name': 'Class Five'},
               {'id': 10, 'name': 'Class Four'},
             ],
+            'years': [DateTime.now().year],
           },
         };
       }
@@ -412,6 +432,7 @@ void main() {
             {'id': 9, 'name': 'Class Five'},
             {'id': 10, 'name': 'Class Four'},
           ],
+          'years': [DateTime.now().year],
         },
       };
     });
@@ -420,7 +441,26 @@ void main() {
     await provider.loadClasses();
 
     expect(provider.items, hasLength(3));
-    await provider.updateFilters(classId: '9');
+    final now = DateTime.now();
+    const monthNames = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    await provider.updateFilters(
+      classId: '9',
+      month: monthNames[now.month - 1],
+      year: now.year,
+    );
     expect(provider.items.map((fee) => fee.studentName), [
       'Mobile student 2',
       'Billed due',
@@ -594,6 +634,7 @@ void main() {
             'classes': [
               {'id': 9, 'name': 'Class Five'},
             ],
+            'years': [DateTime.now().year],
           },
         };
       }
@@ -754,6 +795,7 @@ void main() {
               'classes': [
                 {'id': 9, 'name': 'Class Five'},
               ],
+              'years': [DateTime.now().year],
             },
           };
         }
@@ -769,6 +811,7 @@ void main() {
             'classes': [
               {'id': 9, 'name': 'Class Five'},
             ],
+            'years': [DateTime.now().year],
           },
         };
       });
@@ -943,6 +986,7 @@ void main() {
             'classes': [
               {'id': 9, 'name': 'Class Five'},
             ],
+            'years': [DateTime.now().year],
           },
         };
       }
@@ -1106,6 +1150,7 @@ void main() {
             'classes': [
               {'id': 9, 'name': 'Class Five'},
             ],
+            'years': [DateTime.now().year],
           },
         };
       }
@@ -1289,5 +1334,149 @@ void main() {
     expect(provider.filteredReceipts.single.studentName, 'Rahim');
     provider.updateFilters(month: 'November', year: 2026);
     expect(provider.filteredReceipts.single.studentName, 'Karim');
+  });
+
+  test('unpaid dues send scope=all for every unpaid month', () async {
+    final adapter = _Adapter(
+      (_) => {
+        'success': true,
+        'data': {
+          'scope': 'all',
+          'totalDue': 1500,
+          'students': _page([
+            {
+              'id': 39,
+              'name': 'Mobile student 2',
+              'class': 'Class Five',
+              'month': 'November',
+              'year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'unbilled',
+            },
+            {
+              'id': 39,
+              'name': 'Mobile student 2',
+              'class': 'Class Five',
+              'month': 'December',
+              'year': 2026,
+              'amount': 500,
+              'discount': 0,
+              'status': 'unbilled',
+            },
+          ]),
+        },
+      },
+    );
+
+    final page = await _service(adapter).getUnpaidFees(scope: 'all');
+
+    expect(adapter.requests.single.queryParameters['scope'], 'all');
+    expect(page.items, hasLength(2));
+    expect(page.totalDue, 1500);
+  });
+
+  test('collected fees parse monthly admission and other rows', () async {
+    final adapter = _Adapter(
+      (_) => {
+        'success': true,
+        'data': {
+          'monthlyFeeCollected': 1700,
+          'admissionFees': 2200,
+          'otherFees': 400,
+          'totalCollected': 4300,
+          'items': {
+            'current_page': 1,
+            'last_page': 1,
+            'data': [
+              {
+                'id': 20,
+                'source': 'monthly',
+                'student': 'Student with progress',
+                'class': 'Class Four',
+                'month': 'December',
+                'year': 2026,
+                'amount': 400,
+                'date': '2026-12-24',
+              },
+              {
+                'id': 8,
+                'source': 'admission',
+                'student': 'New student',
+                'amount': 2200,
+                'date': '2026-12-10',
+              },
+              {
+                'id': 15,
+                'source': 'other',
+                'student': 'Mobile student 2',
+                'amount': 400,
+                'date': '2026-12-22',
+              },
+            ],
+          },
+        },
+      },
+    );
+
+    final page = await _service(
+      adapter,
+    ).getCollectedFees(month: 'December', year: 2026);
+
+    expect(adapter.requests.single.path, '/admin/fees/collected');
+    expect(adapter.requests.single.queryParameters['month'], 'December');
+    expect(adapter.requests.single.queryParameters['year'], 2026);
+    expect(page.totalCollected, 4300);
+    expect(page.monthlyFeeCollected, 1700);
+    expect(page.admissionFees, 2200);
+    expect(page.otherFees, 400);
+    expect(page.items.map((item) => item.source), [
+      'monthly',
+      'admission',
+      'other',
+    ]);
+  });
+
+  test('collected fees read pagination beside the items list', () {
+    final page = AdminCollectedFeePage.fromPayload({
+      'items': [
+        {
+          'id': 20,
+          'source': 'monthly',
+          'student': 'Student with progress',
+          'amount': 400,
+          'month': 'December',
+          'year': 2026,
+        },
+      ],
+      'totalCollected': 4300,
+      'totalCount': 12,
+      'pagination': {
+        'current_page': 1,
+        'last_page': 2,
+        'next_page_url':
+            'https://example.test/api/v1/admin/fees/collected?page=2',
+      },
+    });
+
+    expect(page.items, hasLength(1));
+    expect(page.totalCollected, 4300);
+    expect(page.page, 1);
+    expect(page.lastPage, 2);
+    expect(page.hasMore, isTrue);
+  });
+
+  test('collected fees keep paging while totalCount exceeds loaded rows', () {
+    final page = AdminCollectedFeePage.fromPayload({
+      'items': [
+        {'id': 20, 'source': 'monthly', 'amount': 400},
+      ],
+      'totalCollected': 8900,
+      'totalCount': 24,
+      'pagination': {'page': 1},
+    });
+
+    expect(page.totalCount, 24);
+    expect(page.hasMore, isTrue);
   });
 }

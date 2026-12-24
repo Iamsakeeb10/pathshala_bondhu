@@ -33,7 +33,7 @@ class _FakeDashboardService implements AdminDashboardService {
   int getDashboardCalls = 0;
 
   @override
-  Future<AdminDashboard> getDashboard() async {
+  Future<AdminDashboard> getDashboard({bool refresh = false}) async {
     getDashboardCalls++;
     final error = dashboardError;
     if (error != null) throw error;

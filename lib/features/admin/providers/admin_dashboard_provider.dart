@@ -130,6 +130,11 @@ class AdminDashboardProvider extends ChangeNotifier {
         'teacher={${attendance(dashboard.todayTeacherAttendance)}} '
         'leaves=${dashboard.pendingLeaves} '
         'dues=${dashboard.unpaidFeesCount}/${dashboard.unpaidFeesAmount} '
+        'totalCollected=${dashboard.totalCollected} '
+        'totalDue=${dashboard.totalDue} '
+        'monthFees=${dashboard.monthFeesCollected}/${dashboard.monthFeesDue} '
+        'monthIncome=${dashboard.monthIncome} '
+        'monthExpense=${dashboard.monthExpense} '
         'classes=${dashboard.classSummaries?.length}';
   }
 
@@ -172,7 +177,7 @@ class AdminDashboardProvider extends ChangeNotifier {
     _log('load start (force=$force)');
 
     try {
-      final dashboard = await _service.getDashboard();
+      final dashboard = await _service.getDashboard(refresh: force);
       if (generation != _generation) return;
       _log('dashboard ready in ${stopwatch.elapsedMilliseconds}ms');
 

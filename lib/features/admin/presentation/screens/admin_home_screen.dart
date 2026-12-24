@@ -35,10 +35,19 @@ import '../../utils/admin_drawer_menu.dart';
 import '../../utils/admin_module_access.dart';
 import '../../utils/admin_v1_access.dart';
 import '../../utils/admin_navigation.dart';
+import '../widgets/admin_fee_widgets.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   final AdminSession session;
-  final void Function(AdminHomeDestination destination)? onOpenDestination;
+  final void Function(
+    AdminHomeDestination destination, {
+    String? month,
+    int? year,
+    String? status,
+    String? accountingTab,
+    bool? allPeriods,
+  })?
+  onOpenDestination;
   final void Function(String? admissionId)? onOpenAdmission;
 
   const AdminHomeScreen({
@@ -491,8 +500,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         _AdminShortcutTile(
           icon: Icons.receipt_long_outlined,
           label: l10n.translate('admin_dues'),
-          onTap: () =>
-              widget.onOpenDestination?.call(AdminHomeDestination.dues),
+          onTap: () {
+            final now = DateTime.now();
+            widget.onOpenDestination?.call(
+              AdminHomeDestination.dues,
+              month: adminMonthFromDate(now),
+              year: now.year,
+            );
+          },
         ),
       if (policy.canViewStudents &&
           canManageStudents(policy, AdminAction.create))
@@ -874,8 +889,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           caption: unpaidAmount != null ? _money(unpaidAmount) : null,
           warning: true,
           actionLabel: l10n.translate('view_all'),
-          onTap: () =>
-              widget.onOpenDestination?.call(AdminHomeDestination.dues),
+          onTap: () {
+            final now = DateTime.now();
+            widget.onOpenDestination?.call(
+              AdminHomeDestination.dues,
+              month: adminMonthFromDate(now),
+              year: now.year,
+            );
+          },
         ),
       );
     }
@@ -1297,11 +1318,46 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       );
     }
 
-    final openFees = _canOpenFees(policy)
-        ? () => widget.onOpenDestination?.call(AdminHomeDestination.monthlyFees)
+    final now = DateTime.now();
+    final currentMonth = adminMonthFromDate(now);
+    final canOpenFinance = canViewAdminExpenses(policy, AdminAction.view);
+    final openCollected = canOpenFinance
+        ? () => widget.onOpenDestination?.call(
+            AdminHomeDestination.incomeExpenses,
+            accountingTab: 'income',
+            allPeriods: true,
+          )
+        : _canOpenFees(policy)
+        ? () => widget.onOpenDestination?.call(
+            AdminHomeDestination.monthlyFees,
+            status: 'paid',
+            allPeriods: true,
+          )
         : null;
-    void openDues() =>
-        widget.onOpenDestination?.call(AdminHomeDestination.dues);
+    final openMonthCollected = canOpenFinance
+        ? () => widget.onOpenDestination?.call(
+            AdminHomeDestination.incomeExpenses,
+            month: currentMonth,
+            year: now.year,
+            accountingTab: 'income',
+          )
+        : _canOpenFees(policy)
+        ? () => widget.onOpenDestination?.call(
+            AdminHomeDestination.monthlyFees,
+            month: currentMonth,
+            year: now.year,
+            status: 'paid',
+          )
+        : null;
+    void openAllTimeDues() => widget.onOpenDestination?.call(
+      AdminHomeDestination.dues,
+      allPeriods: true,
+    );
+    void openMonthDues() => widget.onOpenDestination?.call(
+      AdminHomeDestination.dues,
+      month: currentMonth,
+      year: now.year,
+    );
 
     final totalCollected = admin.totalCollected;
     final totalDue = admin.totalDue;
@@ -1312,7 +1368,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         value: totalCollected != null ? _money(totalCollected) : '—',
         caption: _collectedBreakdown(l10n, admin),
         badge: l10n.translate('scope_all_time'),
-        onTap: openFees,
+        onTap: openCollected,
       );
       addCard(
         icon: Icons.receipt_long_outlined,
@@ -1320,7 +1376,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         value: totalDue != null ? _money(totalDue) : '—',
         badge: l10n.translate('scope_all_time'),
         warning: (totalDue ?? 0) > 0,
-        onTap: openDues,
+        onTap: openAllTimeDues,
       );
     }
 
@@ -1333,7 +1389,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_fees_this_month'),
           value: _money(monthCollected),
           badge: l10n.translate('scope_monthly'),
-          onTap: openFees,
+          onTap: openMonthCollected,
         );
       }
       if (monthDue != null &&
@@ -1344,7 +1400,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           value: _money(monthDue),
           badge: l10n.translate('scope_monthly'),
           warning: monthDue > 0,
-          onTap: openDues,
+          onTap: openMonthDues,
         );
       }
     }
@@ -1378,17 +1434,27 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
 
     if (canShowFinance) {
-      final openFinance = canViewAdminExpenses(policy, AdminAction.view)
-          ? () => widget.onOpenDestination?.call(
-              AdminHomeDestination.incomeExpenses,
-            )
-          : null;
+      final canOpenFinance = canViewAdminExpenses(policy, AdminAction.view);
+      final now = DateTime.now();
+      final currentMonth = adminMonthFromDate(now);
+      void openFinance({required String accountingTab}) {
+        if (!canOpenFinance) return;
+        widget.onOpenDestination?.call(
+          AdminHomeDestination.incomeExpenses,
+          month: currentMonth,
+          year: now.year,
+          accountingTab: accountingTab,
+        );
+      }
+
       if (admin.monthIncome != null) {
         addCard(
           icon: Icons.trending_up_rounded,
           label: l10n.translate('admin_income_month'),
           value: _money(admin.monthIncome!),
-          onTap: openFinance,
+          onTap: canOpenFinance
+              ? () => openFinance(accountingTab: 'income')
+              : null,
         );
       }
       if (admin.monthExpense != null) {
@@ -1397,7 +1463,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_expense_month'),
           value: _money(admin.monthExpense!),
           warning: true,
-          onTap: openFinance,
+          onTap: canOpenFinance
+              ? () => openFinance(accountingTab: 'expenses')
+              : null,
         );
       }
       if (admin.netBalance != null) {
@@ -1406,7 +1474,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           label: l10n.translate('admin_net_balance'),
           value: _money(admin.netBalance!),
           warning: admin.netBalance! < 0,
-          onTap: openFinance,
+          onTap: canOpenFinance
+              ? () => openFinance(accountingTab: 'income')
+              : null,
         );
       }
     }

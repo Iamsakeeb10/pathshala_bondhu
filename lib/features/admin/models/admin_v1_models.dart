@@ -10,12 +10,16 @@ class AdminPage<T> {
   final int total;
   final bool hasMore;
 
+  /// Money total for the current filter, covering every page.
+  final num? amountTotal;
+
   const AdminPage({
     required this.items,
     this.page = 1,
     this.lastPage = 1,
     this.total = 0,
     this.hasMore = false,
+    this.amountTotal,
   });
 
   static AdminPage<T> parse<T>(
@@ -59,6 +63,18 @@ class AdminPage<T> {
       lastPage: lastPage,
       total: total,
       hasMore: current < lastPage,
+      amountTotal: AdminJson.number(
+        AdminJson.firstValue(merged, const [
+              'totalAmount',
+              'total_amount',
+              'amount_total',
+            ]) ??
+            AdminJson.firstValue(root, const [
+              'totalAmount',
+              'total_amount',
+              'amount_total',
+            ]),
+      ),
     );
   }
 

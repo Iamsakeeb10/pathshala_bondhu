@@ -75,6 +75,7 @@ class ApiInterceptor extends Interceptor {
         '✅ [RESPONSE] ${response.statusCode} ${response.requestOptions.uri}',
       );
       debugPrint('📥 Data: ${LogRedactor.redact(response.data)}');
+      _logMoneyEnvelope(response.requestOptions.uri, response.data);
     }
     super.onResponse(response, handler);
   }
@@ -193,5 +194,111 @@ class ApiInterceptor extends Interceptor {
     reset<QuestionBankListProvider>((p) => p.reset());
     reset<ConversationsProvider>((p) => p.softReset());
     reset<ChatProvider>((p) => p.softReset());
+  }
+
+  /// Short money logs that stay readable when long response bodies are cut.
+  static void _logMoneyEnvelope(Uri uri, dynamic raw) {
+    final path = uri.path;
+    final relevant =
+        path.contains('/admin/dashboard') ||
+        path.contains('/admin/fees/collected') ||
+        path.contains('/admin/monthly-fees') ||
+        path.contains('/admin/expenses');
+    if (!relevant) return;
+
+    final root = raw is Map
+        ? raw.map((key, value) => MapEntry(key.toString(), value))
+        : const <String, dynamic>{};
+    final data = root['data'];
+    final nested = data is Map
+        ? data.map((key, value) => MapEntry(key.toString(), value))
+        : const <String, dynamic>{};
+    final stats = nested['stats'] is Map
+        ? (nested['stats'] as Map).map(
+            (key, value) => MapEntry(key.toString(), value),
+          )
+        : const <String, dynamic>{};
+    final feeSummary = nested['feeSummary'] is Map
+        ? (nested['feeSummary'] as Map).map(
+            (key, value) => MapEntry(key.toString(), value),
+          )
+        : nested['fee_summary'] is Map
+        ? (nested['fee_summary'] as Map).map(
+            (key, value) => MapEntry(key.toString(), value),
+          )
+        : const <String, dynamic>{};
+    debugPrint(
+      '[AdminMoney] envelope path=${uri.path} query=${uri.query} '
+      'rootKeys=${root.keys.join(',')} '
+      'dataType=${data.runtimeType} '
+      'dataKeys=${data is Map
+          ? nested.keys.join(',')
+          : data is List
+          ? 'list:${data.length}'
+          : ''} '
+      'totals=${_moneyTotals(root)} nestedTotals=${_moneyTotals(nested)} '
+      'statsTotals=${_moneyTotals(stats)} '
+      'feeSummaryKeys=${feeSummary.keys.join(',')} '
+      'feeSummaryTotals=${_moneyTotals(feeSummary)} '
+      'rowKeys=${_firstMoneyRowKeys(data is List ? data : nested)}',
+    );
+  }
+
+  static String _moneyTotals(Map<String, dynamic> map) {
+    const keys = [
+      'total_collected',
+      'totalCollected',
+      'total_due',
+      'totalDue',
+      'total_paid',
+      'totalPaid',
+      'total_amount',
+      'totalAmount',
+      'amount_total',
+      'monthly_fee_collected',
+      'monthlyFeeCollected',
+      'admission_fees',
+      'admissionFees',
+      'other_fees',
+      'otherFees',
+      'total_income',
+      'total_expenses',
+    ];
+    final parts = <String>[];
+    for (final key in keys) {
+      final value = map[key];
+      if (value is num || value is String) {
+        parts.add('$key=$value');
+      }
+    }
+    return parts.isEmpty ? '-' : parts.join(',');
+  }
+
+  static String _firstMoneyRowKeys(dynamic rowsOrMap) {
+    if (rowsOrMap is List && rowsOrMap.isNotEmpty && rowsOrMap.first is Map) {
+      return (rowsOrMap.first as Map).keys
+          .map((key) => key.toString())
+          .join(',');
+    }
+    if (rowsOrMap is Map) {
+      for (final value in rowsOrMap.values) {
+        if (value is List && value.isNotEmpty && value.first is Map) {
+          return (value.first as Map).keys
+              .map((key) => key.toString())
+              .join(',');
+        }
+        if (value is Map) {
+          final nestedRows = value['data'];
+          if (nestedRows is List &&
+              nestedRows.isNotEmpty &&
+              nestedRows.first is Map) {
+            return (nestedRows.first as Map).keys
+                .map((key) => key.toString())
+                .join(',');
+          }
+        }
+      }
+    }
+    return '';
   }
 }

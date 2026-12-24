@@ -1,716 +1,235 @@
-Restarted application in 4,980ms.
-I/FLTFireMsgService( 4149): FlutterFirebaseMessagingBackgroundService started!
-W/FLTFireMsgService( 4149): Attempted to start a duplicate background isolate. Returning...
-I/flutter ( 4149): 📢 Created channel: General Notifications
-I/flutter ( 4149): 📢 Created channel: Fee Payment
-I/flutter ( 4149): 📢 Created channel: Attendance
-I/flutter ( 4149): 📢 Created channel: Results
-I/flutter ( 4149): 📢 Created channel: Announcements
-I/flutter ( 4149): 📢 Created channel: Reminders
-I/flutter ( 4149): 📢 Created channel: System Notifications
-I/flutter ( 4149): 🔔 [NotificationPermission] Loaded state:
-I/flutter ( 4149): hasRequestedPermission: true
-I/flutter ( 4149): denialCount: 0
-I/flutter ( 4149): status: NotificationPermissionStatus.granted
-I/flutter ( 4149): 🔔 [NotificationPermission] Android SDK: 33
-I/flutter ( 4149): 🔔 [NotificationPermission] Current status: NotificationPermissionStatus.granted
-I/flutter ( 4149): 🔔 [NotificationPermission] State saved
-[GoRouter] Full paths for routes:
-├─/ (SplashScreen)
-├─/onboarding (OnboardingScreen)
-├─/login (LoginScreen)
-├─/dashboard (DashboardScreen)
-├─/admin (AdminShellScreen)
-├─/settings (SettingsScreen)
-│ ├─/settings/contact-us (ContactUsScreen)
-│ ├─/settings/privacy-policy (PrivacyPolicyScreen)
-│ └─/settings/terms-conditions (TermsConditionsScreen)
-├─/notification-settings (NotificationSettingsScreen)
-├─/profile/details (ProfileDetailsScreen)
-│ ├─/profile/details/edit (EditProfileScreen)
-│ └─/profile/details/change-password (ChangePasswordScreen)
-├─/books (BooksScreen)
-├─/routines (ClassRoutineScreen)
-├─/exam-routines (ExamRoutineScreen)
-├─/attendance (AttendanceScreen)
-├─/fees (FeesScreen)
-├─/results (ResultScreen)
-├─/teacher-attendance (StatefulWidget)
-├─/teacher/routines (TeacherRoutineScreen)
-├─/teacher/smart-attendance (TeacherQrScreen)
-├─/teacher/leaves (LeaveRequestsScreen)
-├─/parent/leaves (LeaveRequestsScreen)
-├─/teacher/diaries (TeacherDiaryListScreen)
-│ ├─/teacher/diaries/create (CreateDiaryScreen)
-│ ├─/teacher/diaries/:id (StatefulWidget)
-│ └─/teacher/diaries/edit/:id (CreateDiaryScreen)
-├─/parent/diaries (ParentDiaryScreen)
-├─/notifications (NotificationScreen)
-├─/teachers (TeachersScreen)
-├─/parents (ParentsScreen)
-├─/conversations (ConversationsScreen)
-├─/chat-background (ChatBackgroundSelectionScreen)
-├─/teacher-attendance-management (TeacherAttendanceListScreen)
-├─/teacher-attendance/mark (MarkAttendanceScreen)
-└─/question-bank (QuestionBankListScreen)
-├─/question-bank/create (QuestionFormScreen)
-├─/question-bank/edit/:id (QuestionFormScreen)
-└─/question-bank/detail/:id (QuestionDetailScreen)
-known full paths for route names:
-splash => /
-onboarding => /onboarding
-login => /login
-dashboard => /dashboard
-admin => /admin
-settings => /settings
-contact-us => /settings/contact-us
-privacy-policy => /settings/privacy-policy
-terms-conditions => /settings/terms-conditions
-notification-settings => /notification-settings
-profile-details => /profile/details
-edit-profile => /profile/details/edit
-change-password => /profile/details/change-password
-books => /books
-routines => /routines
-exam-routines => /exam-routines
-attendance => /attendance
-fees => /fees
-results => /results
-teacher-attendance => /teacher-attendance
-teacher-routines => /teacher/routines
-teacher-smart-attendance => /teacher/smart-attendance
-teacher-leaves => /teacher/leaves
-parent-leaves => /parent/leaves
-teacher-diaries => /teacher/diaries
-create-diary => /teacher/diaries/create
-teacher-diary-details => /teacher/diaries/:id
-edit-diary => /teacher/diaries/edit/:id
-parent-diaries => /parent/diaries
-notifications => /notifications
-teachers => /teachers
-parents => /parents
-conversations => /conversations
-chat-background => /chat-background
-teacher-attendance-management => /teacher-attendance-management
-mark-teacher-attendance => /teacher-attendance/mark
-question-bank => /question-bank
-create-question => /question-bank/create
-edit-question => /question-bank/edit/:id
-question-details => /question-bank/detail/:id
-[GoRouter] setting initial location /
-[GoRouter] Using MaterialApp configuration
+I/flutter (28227): 📱 FCM token available for login
+I/flutter (28227): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/teacher/login
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Accept-Language: bn}
+I/flutter (28227): 📤 Body: {email: [redacted], password: [redacted], device_id: [redacted]}
+I/flutter (28227): ❌ [ERROR] 403 https://pathshalabondhu.top/api/v1/teacher/login
+I/flutter (28227): ⚠️ Message: This exception was thrown because the response has a status code of 403 and RequestOptions.validateStatus was configured to throw for this status code.
+I/flutter (28227): The status code of 403 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+I/flutter (28227): Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+I/flutter (28227): In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+I/flutter (28227):
+I/flutter (28227): 📝 Data: {message: Unauthorized. Only teachers can log in here.}
+I/flutter (28227): 📱 FCM token available for admin login
+I/flutter (28227): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/login
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Accept-Language: bn}
+I/flutter (28227): 📤 Body: {email: [redacted], password: [redacted], device_id: [redacted]}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/login
+I/flutter (28227): 📥 Data: {success: true, message: Signed in., data: {token: [redacted], token_type: Bearer, user: {id: 32, name: Rashed Islam, email: [redacted], avatar_url: null, roles: [school-admin]}, school: {id: 3, name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, email: [redacted], phone: [redacted], address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp, is_active: true}, features: [student_attendance, smart_attendance, teacher_attendance, leave_management, exams, admit_cards, results, question_bank, online_exam, promotion, transfer_certificate, student_progress, class_routine, diary, book_list, parents, sms, fees, expenses, invoice_customizer, employees, staff_access], access: null, menu: [{type: link, label: ড্যাশবোর্ড, icon: bi-speedometer2, children: [], api_path: /api/v1/admin/dashboard}, {type: divider, label: null}, {type: link,
+I/flutter (28227): ✅ Token saved successfully
+I/flutter (28227): ✅ User role saved: admin
+I/flutter (28227): ✅ User info saved
 [GoRouter] going to /admin
-I/flutter ( 4149): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/device-token
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): 📤 Body: {device_id: [redacted]}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/me
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/dashboard
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/notifications/unread/count
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/admissions?page=1
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees?page=1
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/profile
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/admissions?page=1
-I/flutter ( 4149): 📥 Data: {success: true, data: {admissions: {current_page: 1, data: [{id: 17, student_name: Tania Sultana, student_code: 78850987, cost: 400.00, admission_date: 22 Dec 2026}, {id: 16, student_name: Dummy, student_code: 61895135, cost: 400.00, admission_date: 22 Dec 2026}, {id: 15, student_name: Mobi student with fee, student_code: 94695506, cost: 400.00, admission_date: 22 Dec 2026}, {id: 14, student_name: Chat User, student_code: 20611437, cost: 500.00, admission_date: 21 Dec 2026}, {id: 12, student_name: আসিফ মাহমুদ, student_code: 74023085, cost: 0.00, admission_date: 01 Jan 2026}, {id: 13, student_name: নুসরাত জাহান, student_code: 37924106, cost: 0.00, admission_date: 01 Jan 2026}, {id: 11, student_name: Shuvo Das, student_code: 55672491, cost: 0.00, admission_date: 01 Feb 2026}, {id: 10, student_name: Tania Sultana, student_code: 78850987, cost: 0.00, admission_date: 01 Feb 2026}, {id: 7, student_name: Imran Hossain, student_code: 62801854, cost: 0.00, admissio
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/notifications/unread/count
-I/flutter ( 4149): 📥 Data: {success: true, unread_count: 0}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/profile
-I/flutter ( 4149): 📥 Data: {success: true, data: {status: null}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
-I/flutter ( 4149): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], feeAmounts: {9: 500, 10: 400, 14: 500}, years: [2027, 2026, 2025, 2024, 2023]}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/me
-I/flutter ( 4149): 📥 Data: {success: true, data: {user: {id: 32, name: Rashed Islam, email: [redacted], avatar_url: null, roles: [school-admin]}, school: {id: 3, name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, email: [redacted], phone: [redacted], address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp, is_active: true}, features: [student_attendance, smart_attendance, teacher_attendance, leave_management, exams, admit_cards, results, question_bank, online_exam, promotion, transfer_certificate, student_progress, class_routine, diary, book_list, parents, sms, fees, expenses, invoice_customizer, employees, staff_access], access: null, menu: [{type: link, label: Dashboard, icon: bi-speedometer2, children: [], api_path: /api/v1/admin/dashboard}, {type: divider, label: null}, {type: link, label: Student, icon: bi-people, children: [{label: All Students, icon: bi-person
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes
-I/flutter ( 4149): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/device-token
-I/flutter ( 4149): 📥 Data: {success: true, message: Device saved.}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/students?page=1&status=current
-I/flutter ( 4149): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 41, name: Dummy, student_id: 61895135, session: 2026, roll_no: 44, class: Class Four, left_on: 2026-12-22, joined_on: 2026-12-22, joined_from: admission}, {id: 40, name: Mobi student with fee, student_id: 94695506, session: 2026, roll_no: 33, class: Class Four, left_on: null, joined_on: 2026-12-22, joined_from: admission}, {id: 39, name: Mobile student 2, student_id: 47442007, session: 2026, roll_no: 22, class: Class Five, left_on: null, joined_on: 2026-12-21, joined_from: added}, {id: 38, name: Mobile student, student_id: 88781018, session: 2026, roll_no: 22, class: Class Four, left_on: null, joined_on: 2026-12-21, joined_from: added}, {id: 37, name: Chat User, student_id: 20611437, session: 2026, roll_no: 99, class: Class Five, left_on: null, joined_on: 2026-12-21, joined_from: admission}, {id: 35, name: আসিফ মাহমুদ, student_id: 74023085, session: 2026, roll_no: 107, class: Class Four, left_on: null, joined_on: 20
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees?page=1
-I/flutter ( 4149): 📥 Data: {success: true, data: {monthlyFees: {current_page: 1, data: [{id: 18, student: Mou Rani, class: Class Four, month: December, payment_year: 2026, amount: 400, discount: 0, status: paid, paid_date: 2026-12-22, before_admission: false}, {id: 17, student: Rakib Hasan, class: Class Five, month: March, payment_year: 2026, amount: 500, discount: 0, status: paid, paid_date: 2026-12-22, before_admission: false}, {id: 16, student: Rakib Hasan, class: Class Five, month: October, payment_year: 2026, amount: 500, discount: 0, status: paid, paid_date: 2026-12-17, before_admission: false}, {id: 15, student: Rakib Hasan, class: Class Five, month: November, payment_year: 2026, amount: 500, discount: 0, status: paid, paid_date: 2026-12-17, before_admission: false}, {id: 14, student: Rakib Hasan, class: Class Five, month: December, payment_year: 2026, amount: 500, discount: 100, status: paid, paid_date: 2026-12-17, before_admission: false}, {id: 11, student: Mim Akter, class: Class Four, month: January, payment_year
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/dashboard
-I/flutter ( 4149): 📥 Data: {success: true, data: {today: Tue, 22 Dec 2026, month: 2026-12, monthLabel: December 2026, stats: {total_users: 57, total_schools: 5, total_students: 28, total_teachers: 5, total_classes: 3, total_subjects: 6, upcoming_exams: 1, new_admissions: 14, total_income: 3400, total_expenses: 4000, student_attendance_rate: 94.3, teacher_attendance_rate: 63.6, financial_trend: [{month: Jul, income: 0, expense: 0}, {month: Aug, income: 0, expense: 0}, {month: Sep, income: 0, expense: 0}, {month: Oct, income: 500, expense: 0}, {month: Nov, income: 500, expense: 0}, {month: Dec, income: 3400, expense: 4000}], show_finance: true, admissions_trend: [{month: Jul, count: 0}, {month: Aug, count: 0}, {month: Sep, count: 0}, {month: Oct, count: 0}, {month: Nov, count: 0}, {month: Dec, count: 7}], is_global: false}, recentUsers: [{id: 99, name: mobile parent, role: User, joined: 13 hours ago}, {id: 98, name: Dummy, role: Student, joined: 14 hours ago}, {id: 97, name: Mobi student with fee, role: Student, joined: 14 ho
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/parents?page=1
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/leaves?status=pending
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23
-I/flutter ( 4149): 📥 Data: {success: true, data: {attendances: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/teacher-attendance, per_page: 50, prev_page_url: null, to: null, total: 0}, filters: {date: 2026-12-23}}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/parents?page=1
-I/flutter ( 4149): 📥 Data: {success: true, data: {parents: {current_page: 1, data: [{id: 31, father_name: mobile parent first, father_job: null, mother_name: null, mother_job: null, parent_unique_id: 98351072, parent_phone: 01714325526, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 29, father_name: আব্দুল মালেক, father_job: কৃষক, mother_name: রুমা বেগম, mother_job: গৃহিণী, parent_unique_id: 40612748, parent_phone: 01321000106, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 30, father_name: শফিকুল ইসলাম, father_job: দোকানদার, mother_name: ফাতেমা খাতুন, mother_job: গৃহিণী, parent_unique_id: 80262764, parent_phone: 01421000107, school: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা}, {id: 27, father_name: Gopal Das, father_job: Teacher, mother_name: Mita Rani Das, m
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/leaves?status=pending
-I/flutter ( 4149): 📥 Data: {success: true, data: {leaves: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/leaves, per_page: 20, prev_page_url: null, to: null, total: 0}, filters: {who: , status: pending, search: }, pending: 0}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23
-I/flutter ( 4149): 📥 Data: {success: true, data: {attendances: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/student-attendance, per_page: 50, prev_page_url: null, to: null, total: 0}, filters: {session_id: , class_id: , date: 2026-12-23, status: }, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}]}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid
-I/flutter ( 4149): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 39, student_id: 47442007, name: Mobile student 2, avatar: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, class: Class Five, roll_no: 22, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-21, joined_from: added}, {id: 14, student_id: 32060523, name: Nayeem Ahmed, avatar: null, class: Class Five, roll_no: 4, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 21, student_id: 61020264, name: Dummy Student, avatar: null, class: Class Five, roll_no: 55, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-10, joined_from: added}, {id: 22, student_id: 93353443, name: Rahat Sarkar, avatar: null, class: Cla
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes
-I/flutter ( 4149): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
-I/flutter ( 4149): 📥 Data: {success: true, data: {students: {current_page: 2, data: [{id: 40, student_id: 94695506, name: Mobi student with fee, avatar: https://pathshalabondhu.top/storage/avatars/g2j09xR1lgINsqITRxsFwTsZ8U1LsQJWhzGEFBG3.jpg, class: Class Four, roll_no: 33, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-22, joined_from: admission}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 41, student_id: 61895135, name: Dummy, avatar: null, class: Class Four, roll_no: 44, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-22, joined_from: admission}, {id: 17, student_id: 63671800, name: Mim Akter, avatar: null, class: Class Four, roll_no: 5, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 28, student_id: 61538933, name: Nana Khan, avatar: null, class: Class
-W/OnBackInvokedCallback( 4149): OnBackInvokedCallback is not enabled for the application.
-W/OnBackInvokedCallback( 4149): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes?page=1
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes?page=1
-I/flutter ( 4149): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/routines/class?class_id=14
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/routines/class?class_id=14
-I/flutter ( 4149): 📥 Data: {success: true, data: {routines: [], filters: {academic_session_id: 4, class_id: 14, teacher_id: }, sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], teachers: [{id: 12, name: Abdul Karim}, {id: 10, name: Abdullah}, {id: 13, name: Jasim Uddin}, {id: 11, name: Kamal Hossain}, {id: 14, name: Mir Ali}], settings: {working_days: [Sunday, Monday, Tuesday, Wednesday, Thursday], tiffin: {Sunday: {start: 10:30, end: 10:45}, Monday: {start: 10:30, end: 10:45}, Tuesday: {start: 10:30, end: 10:45}, Wednesday: {start: 10:30, end: 10:45}, Thursday: {start: 10:30, end: 10:45}, Friday: {start: 10:30, end: 10:45}, Saturday: {start: 10:30, end: 10:45}}}}}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/routines/class?class_id=10
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/routines/class?class_id=10
-I/flutter ( 4149): 📥 Data: {success: true, data: {routines: [], filters: {academic_session_id: 4, class_id: 10, teacher_id: }, sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], teachers: [{id: 12, name: Abdul Karim}, {id: 10, name: Abdullah}, {id: 13, name: Jasim Uddin}, {id: 11, name: Kamal Hossain}, {id: 14, name: Mir Ali}], settings: {working_days: [Sunday, Monday, Tuesday, Wednesday, Thursday], tiffin: {Sunday: {start: 10:30, end: 10:45}, Monday: {start: 10:30, end: 10:45}, Tuesday: {start: 10:30, end: 10:45}, Wednesday: {start: 10:30, end: 10:45}, Thursday: {start: 10:30, end: 10:45}, Friday: {start: 10:30, end: 10:45}, Saturday: {start: 10:30, end: 10:45}}}}}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/routines/class?class_id=9
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/routines/class?class_id=9
-I/flutter ( 4149): 📥 Data: {success: true, data: {routines: [{id: 12, day: Sunday, start_time: 12:56, end_time: 13:56, subject: Bangla, teacher: Abdul Karim, class: Class Five, room_number: null}, {id: 13, day: Monday, start_time: 12:56, end_time: 13:56, subject: Bangla, teacher: Abdul Karim, class: Class Five, room_number: null}, {id: 14, day: Tuesday, start_time: 12:56, end_time: 13:56, subject: Bangla, teacher: Abdul Karim, class: Class Five, room_number: null}, {id: 15, day: Wednesday, start_time: 12:56, end_time: 13:56, subject: Bangla, teacher: Abdul Karim, class: Class Five, room_number: null}, {id: 16, day: Thursday, start_time: 12:56, end_time: 13:56, subject: Bangla, teacher: Abdul Karim, class: Class Five, room_number: null}], filters: {academic_session_id: 4, class_id: 9, teacher_id: }, sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], teachers: [{id: 12, name: Abdul Karim}, {
-
-════════ Exception caught by rendering library ═════════════════════════════════
-The following assertion was thrown during performLayout():
-BoxConstraints forces an infinite height.
-These invalid constraints were provided to RenderFlex's layout() function by the following function, which probably computed the invalid constraints in question:
-RenderConstrainedBox.performLayout (package:flutter/src/rendering/proxy_box.dart:296:14)
-The offending constraints were: BoxConstraints(0.0<=w<=329.3, h=Infinity)
-
-The relevant error-causing widget was:
-ConstrainedBox ConstrainedBox:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:32:20
-
-When the exception was thrown, this was the stack:
-#0 BoxConstraints.debugAssertIsValid.<anonymous closure>.throwError (package:flutter/src/rendering/box.dart:549:9)
-#1 BoxConstraints.debugAssertIsValid.<anonymous closure> (package:flutter/src/rendering/box.dart:614:11)
-#2 BoxConstraints.debugAssertIsValid (package:flutter/src/rendering/box.dart:619:6)
-#3 RenderObject.layout (package:flutter/src/rendering/object.dart:2823:19)
-#4 RenderConstrainedBox.performLayout (package:flutter/src/rendering/proxy_box.dart:296:14)
-#5 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#6 \_RenderSingleChildViewport.performLayout (package:flutter/src/widgets/single_child_scroll_view.dart:502:14)
-#7 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#8 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#9 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#10 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#11 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#12 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#13 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#14 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#15 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#16 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#17 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#18 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#19 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#20 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#21 RenderCustomPaint.performLayout (package:flutter/src/rendering/custom_paint.dart:574:11)
-#22 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#23 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#24 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#25 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#26 \_RenderCustomClip.performLayout (package:flutter/src/rendering/proxy_box.dart:1549:11)
-#27 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#28 \_RenderLayoutBuilder.performLayout (package:flutter/src/widgets/layout_builder.dart:449:14)
-#29 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#30 ChildLayoutHelper.layoutChild (package:flutter/src/rendering/layout_helper.dart:62:11)
-#31 RenderStack.\_computeSize (package:flutter/src/rendering/stack.dart:647:43)
-#32 RenderStack.performLayout (package:flutter/src/rendering/stack.dart:682:12)
-#33 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#34 ChildLayoutHelper.layoutChild (package:flutter/src/rendering/layout_helper.dart:62:11)
-#35 RenderFlex.\_computeSizes (package:flutter/src/rendering/flex.dart:1237:28)
-#36 RenderFlex.performLayout (package:flutter/src/rendering/flex.dart:1329:32)
-#37 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#38 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#39 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#40 RenderProxyBoxMixin.performLayout (package:flutter/src/rendering/proxy_box.dart:118:18)
-#41 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#42 RenderSliverList.performLayout (package:flutter/src/rendering/sliver_list.dart:209:28)
-#43 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#44 RenderSliverEdgeInsetsPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:133:12)
-#45 RenderSliverPadding.performLayout (package:flutter/src/rendering/sliver_padding.dart:368:11)
-#46 RenderObject.layout (package:flutter/src/rendering/object.dart:2923:7)
-#47 RenderViewportBase.layoutChildSequence (package:flutter/src/rendering/viewport.dart:821:13)
-#48 RenderViewport.\_attemptLayout (package:flutter/src/rendering/viewport.dart:1831:12)
-#49 RenderViewport.performLayout (package:flutter/src/rendering/viewport.dart:1724:20)
-#50 RenderObject.\_layoutWithoutResize (package:flutter/src/rendering/object.dart:2771:7)
-#51 PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1174:18)
-#52 PipelineOwner.flushLayout (package:flutter/src/rendering/object.dart:1187:15)
-#53 RendererBinding.drawFrame (package:flutter/src/rendering/binding.dart:692:23)
-#54 WidgetsBinding.drawFrame (package:flutter/src/widgets/binding.dart:1573:13)
-#55 RendererBinding.\_handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:558:5)
-#56 SchedulerBinding.\_invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1430:15)
-#57 SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1345:9)
-#58 SchedulerBinding.\_handleDrawFrame (package:flutter/src/scheduler/binding.dart:1198:5)
-#62 \_invoke (dart:ui/hooks.dart:443:10)
-#63 PlatformDispatcher.\_drawFrame (dart:ui/platform_dispatcher.dart:450:5)
-#64 \_drawFrame (dart:ui/hooks.dart:413:31)
-(elided 3 frames from dart:async)
-
-The following RenderObject was being processed when the exception was fired: RenderConstrainedBox#6927c relayoutBoundary=up18 NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none> (can use size)
-constraints: BoxConstraints(0.0<=w<=329.3, 0.0<=h<=Infinity)
-size: MISSING
-additionalConstraints: BoxConstraints(0.0<=w<=Infinity, h=Infinity)
-child: RenderFlex#4b94b NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none>
-constraints: MISSING
-size: MISSING
-direction: vertical
-mainAxisAlignment: start
-mainAxisSize: max
-crossAxisAlignment: center
-verticalDirection: down
-spacing: 0.0
-child 1: RenderDecoratedBox#24e03 NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: offset=Offset(0.0, 0.0); flex=null; fit=null
-constraints: MISSING
-size: MISSING
-decoration: BoxDecoration
-color: Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace: ColorSpace.sRGB)
-border: Border.all(BorderSide(color: Color(alpha: 1.0000, red: 0.8941, green: 0.9137, blue: 0.8824, colorSpace: ColorSpace.sRGB)))
-borderRadius: BorderRadius.circular(14.8)
-boxShadow: BoxShadow(Color(alpha: 0.0400, red: 0.0196, green: 0.2824, blue: 0.1451, colorSpace: ColorSpace.sRGB), Offset(0.0, 1.0), 3.0, 0.0, BlurStyle.normal)
-configuration: ImageConfiguration(bundle: PlatformAssetBundle#fd3eb(), devicePixelRatio: 2.0, locale: en, textDirection: TextDirection.ltr, platform: android)
-child: RenderClipPath#aa80b NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none>
-constraints: MISSING
-size: MISSING
-child: RenderPadding#47c25 NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none>
-constraints: MISSING
-size: MISSING
-padding: EdgeInsets.all(1.0)
-textDirection: ltr
-RenderObject: RenderConstrainedBox#6927c relayoutBoundary=up18 NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none> (can use size)
-constraints: BoxConstraints(0.0<=w<=329.3, 0.0<=h<=Infinity)
-size: MISSING
-additionalConstraints: BoxConstraints(0.0<=w<=Infinity, h=Infinity)
-child: RenderFlex#4b94b NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none>
-constraints: MISSING
-size: MISSING
-direction: vertical
-mainAxisAlignment: start
-mainAxisSize: max
-crossAxisAlignment: center
-verticalDirection: down
-spacing: 0.0
-child 1: RenderDecoratedBox#24e03 NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: offset=Offset(0.0, 0.0); flex=null; fit=null
-constraints: MISSING
-size: MISSING
-decoration: BoxDecoration
-color: Color(alpha: 1.0000, red: 1.0000, green: 1.0000, blue: 1.0000, colorSpace: ColorSpace.sRGB)
-border: Border.all(BorderSide(color: Color(alpha: 1.0000, red: 0.8941, green: 0.9137, blue: 0.8824, colorSpace: ColorSpace.sRGB)))
-borderRadius: BorderRadius.circular(14.8)
-boxShadow: BoxShadow(Color(alpha: 0.0400, red: 0.0196, green: 0.2824, blue: 0.1451, colorSpace: ColorSpace.sRGB), Offset(0.0, 1.0), 3.0, 0.0, BlurStyle.normal)
-configuration: ImageConfiguration(bundle: PlatformAssetBundle#fd3eb(), devicePixelRatio: 2.0, locale: en, textDirection: TextDirection.ltr, platform: android)
-child: RenderClipPath#aa80b NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none>
-constraints: MISSING
-size: MISSING
-child: RenderPadding#47c25 NEEDS-LAYOUT NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-parentData: <none>
-constraints: MISSING
-size: MISSING
-padding: EdgeInsets.all(1.0)
-textDirection: ltr
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderConstrainedBox#6927c relayoutBoundary=up18 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderSingleChildViewport#d4ea8 relayoutBoundary=up17 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderIgnorePointer#112a8 relayoutBoundary=up16 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderSemanticsAnnotations#4c4f7 relayoutBoundary=up15 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderPointerListener#d542f relayoutBoundary=up14 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderSemanticsGestureHandler#57f92 relayoutBoundary=up13 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderPointerListener#e05c3 relayoutBoundary=up12 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderScrollSemantics#c2534 relayoutBoundary=up11 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderCustomPaint#6bbfb relayoutBoundary=up10 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_ImageFilterRenderObject#f72eb relayoutBoundary=up9 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderClipRect#e8238 relayoutBoundary=up8 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-LayoutBuilder LayoutBuilder:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:28:14
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderLayoutBuilder#08c01 relayoutBoundary=up7 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-RefreshIndicator RefreshIndicator:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:25:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderStack#ece96 relayoutBoundary=up6 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-Column Column:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/features/admin/presentation/screens/admin_routines_screen.dart:539:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderSingleChildViewport#d4ea8 relayoutBoundary=up17 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-[GoRouter] popping /admin
-[GoRouter] restoring /admin
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderClipRect#e8238 relayoutBoundary=up8
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-LayoutBuilder LayoutBuilder:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:28:14
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderLayoutBuilder#08c01 relayoutBoundary=up7 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-RefreshIndicator RefreshIndicator:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:25:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderStack#ece96 relayoutBoundary=up6 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-Column Column:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/features/admin/presentation/screens/admin_routines_screen.dart:539:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderSingleChildViewport#d4ea8 relayoutBoundary=up17 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/dashboard
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-
-════════ Exception caught by rendering library ═════════════════════════════════
-'package:flutter/src/rendering/object.dart': Failed assertion: line 2857 pos 12: '!\_debugDoingThisLayout': is not true.
-The relevant error-causing widget was:
-LayoutBuilder LayoutBuilder:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:28:14
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderLayoutBuilder#08c01 relayoutBoundary=up7 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-RefreshIndicator RefreshIndicator:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:25:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderStack#ece96 relayoutBoundary=up6 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-Column Column:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/features/admin/presentation/screens/admin_routines_screen.dart:539:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderSingleChildViewport#d4ea8 relayoutBoundary=up17 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/dashboard
-I/flutter ( 4149): 📥 Data: {success: true, data: {today: Tue, 22 Dec 2026, month: 2026-12, monthLabel: December 2026, stats: {total_users: 57, total_schools: 5, total_students: 28, total_teachers: 5, total_classes: 3, total_subjects: 6, upcoming_exams: 1, new_admissions: 14, total_income: 3400, total_expenses: 4000, student_attendance_rate: 94.3, teacher_attendance_rate: 63.6, financial_trend: [{month: Jul, income: 0, expense: 0}, {month: Aug, income: 0, expense: 0}, {month: Sep, income: 0, expense: 0}, {month: Oct, income: 500, expense: 0}, {month: Nov, income: 500, expense: 0}, {month: Dec, income: 3400, expense: 4000}], show_finance: true, admissions_trend: [{month: Jul, count: 0}, {month: Aug, count: 0}, {month: Sep, count: 0}, {month: Oct, count: 0}, {month: Nov, count: 0}, {month: Dec, count: 7}], is_global: false}, recentUsers: [{id: 99, name: mobile parent, role: User, joined: 13 hours ago}, {id: 98, name: Dummy, role: Student, joined: 14 hours ago}, {id: 97, name: Mobi student with fee, role: Student, joined: 14 ho
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/leaves?status=pending
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23
-I/flutter ( 4149): 📥 Data: {success: true, data: {attendances: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/student-attendance?date=2026-12-23&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/student-attendance, per_page: 50, prev_page_url: null, to: null, total: 0}, filters: {session_id: , class_id: , date: 2026-12-23, status: }, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}]}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/leaves?status=pending
-I/flutter ( 4149): 📥 Data: {success: true, data: {leaves: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/leaves?status=pending&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/leaves, per_page: 20, prev_page_url: null, to: null, total: 0}, filters: {who: , status: pending, search: }, pending: 0}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23
-I/flutter ( 4149): 📥 Data: {success: true, data: {attendances: {current_page: 1, data: [], first_page_url: https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23&page=1, from: null, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/teacher-attendance?date=2026-12-23&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/teacher-attendance, per_page: 50, prev_page_url: null, to: null, total: 0}, filters: {date: 2026-12-23}}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes
-I/flutter ( 4149): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid
-I/flutter ( 4149): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 39, student_id: 47442007, name: Mobile student 2, avatar: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, class: Class Five, roll_no: 22, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-21, joined_from: added}, {id: 14, student_id: 32060523, name: Nayeem Ahmed, avatar: null, class: Class Five, roll_no: 4, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 21, student_id: 61020264, name: Dummy Student, avatar: null, class: Class Five, roll_no: 55, fee_amount: 500, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-10, joined_from: added}, {id: 22, student_id: 93353443, name: Rahat Sarkar, avatar: null, class: Cla
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?page=2
-I/flutter ( 4149): 📥 Data: {success: true, data: {students: {current_page: 2, data: [{id: 40, student_id: 94695506, name: Mobi student with fee, avatar: https://pathshalabondhu.top/storage/avatars/g2j09xR1lgINsqITRxsFwTsZ8U1LsQJWhzGEFBG3.jpg, class: Class Four, roll_no: 33, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-22, joined_from: admission}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 41, student_id: 61895135, name: Dummy, avatar: null, class: Class Four, roll_no: 44, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-22, joined_from: admission}, {id: 17, student_id: 63671800, name: Mim Akter, avatar: null, class: Class Four, roll_no: 5, fee_amount: 400, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 28, student_id: 61538933, name: Nana Khan, avatar: null, class: Class
-W/OnBackInvokedCallback( 4149): OnBackInvokedCallback is not enabled for the application.
-W/OnBackInvokedCallback( 4149): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/classes?page=1
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/classes?page=1
-I/flutter ( 4149): 📥 Data: {success: true, data: {classes: {current_page: 1, data: [{id: 14, name: Class Three, numeric_value: 3, students_count: 0}, {id: 10, name: Class Four, numeric_value: 4, students_count: 19}, {id: 9, name: Class Five, numeric_value: 5, students_count: 9}], first_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/classes?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/classes, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {search: }}}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/routines/exam?class_id=14
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/routines/exam?class_id=14
-I/flutter ( 4149): 📥 Data: {success: true, data: {groups: [], filters: {academic_session_id: 4, exam_id: , class_id: 14}, sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}], exams: [{id: 5, name: ১ম সাময়িক পরীক্ষা}, {id: 8, name: Ediit}, {id: 7, name: বার্ষিক পরীক্ষা}], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}]}}
-I/flutter ( 4149): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/routines/exam?class_id=10
-I/flutter ( 4149): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
-I/flutter ( 4149): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/routines/exam?class_id=10
-I/flutter ( 4149): 📥 Data: {success: true, data: {groups: [{exam_id: 5, exam: ১ম সাময়িক পরীক্ষা, class_id: 10, class: Class Four, entries: [{id: 2, date: 2026-02-11, subject: English, subject_code: ENG, start_time: 09:00, end_time: 12:00, room_number: 100}, {id: 3, date: 2026-02-12, subject: Bangla, subject_code: BAN, start_time: 09:00, end_time: 12:00, room_number: 100}]}], filters: {academic_session_id: 4, exam_id: , class_id: 10}, sessions: [{id: 4, title: 2026, is_current: true}, {id: 5, title: 2025, is_current: false}], exams: [{id: 5, name: ১ম সাময়িক পরীক্ষা}, {id: 8, name: Ediit}, {id: 7, name: বার্ষিক পরীক্ষা}], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}]}}
-
-════════ Exception caught by rendering library ═════════════════════════════════
-BoxConstraints forces an infinite height.
-The relevant error-causing widget was:
-ConstrainedBox ConstrainedBox:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:32:20
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderConstrainedBox#ee868 relayoutBoundary=up18 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderSingleChildViewport#0c3a2 relayoutBoundary=up17 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderIgnorePointer#a844f relayoutBoundary=up16 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderSemanticsAnnotations#6a56a relayoutBoundary=up15 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderPointerListener#3a0ff relayoutBoundary=up14 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderSemanticsGestureHandler#48011 relayoutBoundary=up13 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderPointerListener#558dd relayoutBoundary=up12 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderScrollSemantics#7893c relayoutBoundary=up11 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderCustomPaint#954ff relayoutBoundary=up10 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_ImageFilterRenderObject#b8ee0 relayoutBoundary=up9 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderClipRect#45771 relayoutBoundary=up8 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-LayoutBuilder LayoutBuilder:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:28:14
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderLayoutBuilder#ef519 relayoutBoundary=up7 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-RefreshIndicator RefreshIndicator:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:25:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: RenderStack#ae5b6 relayoutBoundary=up6 NEEDS-PAINT NEEDS-COMPOSITING-BITS-UPDATE
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-Column Column:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/features/admin/presentation/screens/admin_routines_screen.dart:578:12
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by rendering library ═════════════════════════════════
-RenderBox was not laid out: \_RenderSingleChildViewport#0c3a2 relayoutBoundary=up17 NEEDS-PAINT
-'package:flutter/src/rendering/box.dart':
-Failed assertion: line 2251 pos 12: 'hasSize'
-The relevant error-causing widget was:
-SingleChildScrollView SingleChildScrollView:file:///Users/shakib/Apps/flutter_apps/pathshala_bondhu/lib/shared/widgets/app_refreshable.dart:30:18
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
-
-════════ Exception caught by gestures library ══════════════════════════════════
-Cannot hit test a render box with no size.
-════════════════════════════════════════════════════════════════════════════════
+I/flutter (28227): [AdminDashboard] load start (force=false)
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/me
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/dashboard
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/notifications/unread/count
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): 📤 Body: {device_id: [redacted]}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/me
+I/flutter (28227): 📥 Data: {success: true, data: {user: {id: 32, name: Rashed Islam, email: [redacted], avatar_url: null, roles: [school-admin]}, school: {id: 3, name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, email: [redacted], phone: [redacted], address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp, is_active: true}, features: [student_attendance, smart_attendance, teacher_attendance, leave_management, exams, admit_cards, results, question_bank, online_exam, promotion, transfer_certificate, student_progress, class_routine, diary, book_list, parents, sms, fees, expenses, invoice_customizer, employees, staff_access], access: null, menu: [{type: link, label: ড্যাশবোর্ড, icon: bi-speedometer2, children: [], api_path: /api/v1/admin/dashboard}, {type: divider, label: null}, {type: link, label: শিক্ষার্থী, icon: bi-people, chil
+D/CompatibilityChangeReporter(28227): Compat change id reported: 78294732; UID 12008; state: ENABLED
+I/flutter (28227): 🔔 [NotificationPermission] Permission result: PermissionStatus.granted
+I/flutter (28227): 🔔 [NotificationPermission] Permission GRANTED
+D/VRI[MainActivity](28227): performTraversals relayoutWindow: maybeSyncSeqId=-1 ,mSyncSeqId=0 ,relayoutResult=0
+I/flutter (28227): 🔔 [NotificationPermission] App resumed - checking permission
+I/flutter (28227): 🔔 [NotificationPermission] Current status: NotificationPermissionStatus.granted
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/me
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): 🔔 [NotificationPermission] State saved
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/notifications/unread/count
+I/flutter (28227): 📥 Data: {success: true, unread_count: 0}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (28227): 📥 Data: {success: true, message: ডিভাইস সংরক্ষণ করা হয়েছে।}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/dashboard
+I/flutter (28227): 📥 Data: {success: true, data: {today: Thu, 24 Dec 2026, month: 2026-12, monthLabel: December 2026, stats: {total_users: 58, total_schools: 5, total_students: 28, total_teachers: 5, total_classes: 3, total_subjects: 6, upcoming_exams: 0, new_admissions: 14, total_income: 4300, total_expenses: 4000, student_attendance_rate: 96.2, teacher_attendance_rate: 58.3, financial_trend: [{month: Jul, income: 0, expense: 0}, {month: Aug, income: 0, expense: 0}, {month: Sep, income: 0, expense: 0}, {month: Oct, income: 500, expense: 0}, {month: Nov, income: 500, expense: 0}, {month: Dec, income: 4300, expense: 4000}], show_finance: true, admissions_trend: [{month: Jul, count: 0}, {month: Aug, count: 0}, {month: Sep, count: 0}, {month: Oct, count: 0}, {month: Nov, count: 0}, {month: Dec, count: 7}], is_global: false, today_student_attendance: {present: 0, late: 0, absent: 0, leave: 0, total: 0, enrolled: 28, percentage: 0}, today_teacher_attendance: {present: 0, late: 0, absent: 0, leave: 0, total: 0, enrolled: 5, perce
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/dashboard query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=today,month,monthLabel,stats,recentUsers,schools,feeSummary totals=- nestedTotals=- statsTotals=total_income=4300,total_expenses=4000 feeSummaryKeys=total_collected,total_due,tuition_collected,other_collected,admission_collected,year,available_years,year_totals,months,unpriced_students feeSummaryTotals=total_collected=8900,total_due=90500 rowKeys=id,name,role,joined
+I/flutter (28227): [AdminDashboard] money refresh=false keys=today,month,monthLabel,stats,recentUsers,schools,feeSummary statsKeys=total_users,total_schools,total_students,total_teachers,total_classes,total_subjects,upcoming_exams,new_admissions,total_income,total_expenses,student_attendance_rate,teacher_attendance_rate,financial_trend,show_finance,admissions_trend,is_global,today_student_attendance,today_teacher_attendance,pending_leaves,unpaid_fees_count,unpaid_fees_amount,unpaid_fees_month,classes income=4300 expense=4000 feeSummaryKeys=total_collected,total_due,tuition_collected,other_collected,admission_collected,year,available_years,year_totals,months,unpriced_students feeTotalCollected=8900 feeTotalDue=90500 feeMonthly=null feeAdmission=null feeOther=null monthKeys=month,year,name,days,start,end,is_future,is_current,expected,tuition_collected,other_collected,admission_collected,collected,due,collection_rate,receivable,monthly_fee_collected,admission_fees,other_fees,total_collected monthCollected=4300 monthDue=11200
+I/flutter (28227): [AdminDashboard] GET /admin/dashboard (attempt 1) -> 200 network=2789ms parse=41ms
+I/flutter (28227): [AdminDashboard] dashboard ready in 2832ms
+I/flutter (28227): [AdminDashboard] parsed student={attended=0/28 present=0 late=0 enrolled=28 total=0 notTaken=true} teacher={attended=0/5 present=0 late=0 enrolled=5 total=0 notTaken=true} leaves=0 dues=26/11200 totalCollected=8900 totalDue=90500 monthFees=4300/11200 monthIncome=4300 monthExpense=4000 classes=3
+I/flutter (28227): [AdminDashboard] fallbacks started: studentAttendance=false, teacherAttendance=false, leaves=false, dues=false, classes=false
+I/flutter (28227): [AdminDashboard] studentAttendance ready in 2837ms (count=null, ok=null)
+I/flutter (28227): [AdminDashboard] teacherAttendance ready in 2838ms (count=null, ok=null)
+I/flutter (28227): [AdminDashboard] leaves ready in 2841ms (count=null)
+I/flutter (28227): [AdminDashboard] dues ready in 2842ms (count=null, amount=null)
+I/flutter (28227): [AdminDashboard] load finished in 2842ms
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/me
+I/flutter (28227): 📥 Data: {success: true, data: {user: {id: 32, name: Rashed Islam, email: [redacted], avatar_url: null, roles: [school-admin]}, school: {id: 3, name: হাফেজা ইউসুফ ক্যাডেট মাদ্রাসা, email: [redacted], phone: [redacted], address: রাণীগঞ্জ বাজার, ঘোড়াঘাট, দিনাজপুর, logo_url: https://pathshalabondhu.top/storage/school-logos/697cac5f1b886.webp, is_active: true}, features: [student_attendance, smart_attendance, teacher_attendance, leave_management, exams, admit_cards, results, question_bank, online_exam, promotion, transfer_certificate, student_progress, class_routine, diary, book_list, parents, sms, fees, expenses, invoice_customizer, employees, staff_access], access: null, menu: [{type: link, label: ড্যাশবোর্ড, icon: bi-speedometer2, children: [], api_path: /api/v1/admin/dashboard}, {type: divider, label: null}, {type: link, label: শিক্ষার্থী, icon: bi-people, chil
+I/flutter (28227): ➡️ [REQUEST] POST https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): 📤 Body: {device_id: [redacted]}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/device-token
+I/flutter (28227): 📥 Data: {success: true, message: ডিভাইস সংরক্ষণ করা হয়েছে।}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/profile
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: bn}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/profile
+I/flutter (28227): 📥 Data: {success: true, data: {status: null}}
+I/flutter (28227): 📢 Created channel: General notifications
+I/flutter (28227): 📢 Created channel: Fee payment
+I/flutter (28227): 📢 Created channel: Attendance
+I/flutter (28227): 📢 Created channel: Results
+I/flutter (28227): 📢 Created channel: Announcements
+I/flutter (28227): 📢 Created channel: Reminders
+I/flutter (28227): 📢 Created channel: System notifications
+I/flutter (28227): [AdminIncome] apply tab=income month=null year=null mounted=true
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/expenses?page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/expenses?page=1
+I/flutter (28227): 📥 Data: {success: true, data: {expenses: {current_page: 1, data: [{id: 14, date: 2026-12-17, amount: 4000, expense_type: Stuff Bill, teacher: null, description: null}, {id: 7, date: 2026-01-30, amount: 10000, expense_type: Teacher Salary, teacher: Aminul Haque, description: null}, {id: 8, date: 2026-01-30, amount: 12000, expense_type: Teacher Salary, teacher: Abdullah, description: null}, {id: 9, date: 2026-01-30, amount: 15000, expense_type: Teacher Salary, teacher: Jasim Uddin, description: null}, {id: 10, date: 2026-01-30, amount: 8000, expense_type: Teacher Salary, teacher: Kamal Hossain, description: null}, {id: 11, date: 2026-01-30, amount: 9000, expense_type: Teacher Salary, teacher: Mir Ali, description: null}, {id: 12, date: 2026-01-30, amount: 16000, expense_type: Teacher Salary, teacher: Abdul Karim, description: null}], first_page_url: https://pathshalabondhu.top/api/v1/admin/expenses?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/expenses?page=1, links:
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/expenses query=page=1 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=expenses,filters,years,expenseTypes,totalAmount,totalCount totals=- nestedTotals=totalAmount=74000 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,date,amount,expense_type,teacher,description
+I/flutter (28227): [AdminMoney] expenses month=null year=null shape=\_Map<String, dynamic> keys=expenses,filters,years,expenseTypes,totalAmount,totalCount totalAmount=74000 rows=7
+I/flutter (28227): [AdminMoney] expenses loaded month=null year=null rows=7 serverTotal=74000
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1
+I/flutter (28227): 📥 Data: {success: true, data: {items: [{id: 20, source: monthly, student_id: 42, student: Student with progress, class: Class Four, date: 2026-12-24, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 20}, {id: 19, source: monthly, student_id: 21, student: Dummy Student, class: Class Five, date: 2026-12-23, amount: 500, month: December, year: 2026, fee_type: null, receipt_id: 19}, {id: 17, source: admission, student_id: 32, student: Tania Sultana, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 17}, {id: 16, source: admission, student_id: 41, student: Dummy, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 16}, {id: 15, source: admission, student_id: 40, student: Mobi student with fee, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 15}, {id: 18, source: monthly, student_id: 34, student: Mou Rani, class: Class Fou
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/fees/collected query=page=1 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters totals=- nestedTotals=totalCollected=8900,monthlyFeeCollected=6300,admissionFees=2200,otherFees=400 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id
+I/flutter (28227): [AdminMoney] collected query={page: 1} shape=map:items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters keys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id totalCollected=8900 monthly=6300 admission=2200 other=400 rows=20
+I/flutter (28227): [AdminMoney] income collected=20/8900 filter month=null year=null tab=income
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1
+I/flutter (28227): 📥 Data: {success: true, data: {items: [{id: 20, source: monthly, student_id: 42, student: Student with progress, class: Class Four, date: 2026-12-24, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 20}, {id: 19, source: monthly, student_id: 21, student: Dummy Student, class: Class Five, date: 2026-12-23, amount: 500, month: December, year: 2026, fee_type: null, receipt_id: 19}, {id: 17, source: admission, student_id: 32, student: Tania Sultana, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 17}, {id: 16, source: admission, student_id: 41, student: Dummy, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 16}, {id: 15, source: admission, student_id: 40, student: Mobi student with fee, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 15}, {id: 18, source: monthly, student_id: 34, student: Mou Rani, class: Class Fou
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/fees/collected query=page=1 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters totals=- nestedTotals=totalCollected=8900,monthlyFeeCollected=6300,admissionFees=2200,otherFees=400 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id
+I/flutter (28227): [AdminMoney] collected query={page: 1} shape=map:items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters keys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id totalCollected=8900 monthly=6300 admission=2200 other=400 rows=20
+W/OnBackInvokedCallback(28227): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(28227): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/expenses/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], feeAmounts: {9: 500, 10: 400, 14: 500}, years: [2027, 2026, 2025, 2024, 2023]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=monthlyFee,prefill,students,classes,feeAmounts,years totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/fee-types?page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts
+I/flutter (28227): 📥 Data: {success: true, data: {feeAmounts: {current_page: 1, data: [{id: 5, class: Class Three, amount: 500, status: active, created_at: 2026-12-22}, {id: 3, class: Class Four, amount: 400, status: active, created_at: 2026-01-30}, {id: 2, class: Class Five, amount: 500, status: active, created_at: 2026-01-30}], first_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/monthly-fee-amounts, per_page: 15, prev_page_url: null, to: 3, total: 3}, filters: {class_id: , status: }, classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}]}}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], feeAmounts: {9: 500, 10: 400, 14: 500}, years: [2027, 2026, 2025, 2024, 2023]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=monthlyFee,prefill,students,classes,feeAmounts,years totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], feeAmounts: {9: 500, 10: 400, 14: 500}, years: [2027, 2026, 2025, 2024, 2023]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=monthlyFee,prefill,students,classes,feeAmounts,years totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/expenses/create
+I/flutter (28227): 📥 Data: {success: true, data: {expense: null, prefill: [], expenseTypes: [Staff Salary, Stuff Bill, Teacher Salary], teachers: [{id: 38, name: Abdul Karim}, {id: 34, name: Abdullah}, {id: 39, name: Jasim Uddin}, {id: 37, name: Kamal Hossain}, {id: 40, name: Mir Ali}], employees: [{id: 1, name: Demo Accountant, designation: Accountant, salary: 20000}]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/expenses/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=expense,prefill,expenseTypes,teachers,employees totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/fee-types?page=1
+I/flutter (28227): 📥 Data: {success: true, data: {feeTypes: {current_page: 1, data: [{id: 2, name: Session Fee, description: null, is_active: true}], first_page_url: https://pathshalabondhu.top/api/v1/admin/fee-types?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/fee-types?page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/fee-types?page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/fee-types, per_page: 15, prev_page_url: null, to: 1, total: 1}, filters: {search: , status: }}}
+I/flutter (28227): [AdminIncome] apply tab=income month=12 year=2026 mounted=true
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/expenses?page=1&month=12&year=2026
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/expenses?page=1&month=12&year=2026
+I/flutter (28227): 📥 Data: {success: true, data: {expenses: {current_page: 1, data: [{id: 14, date: 2026-12-17, amount: 4000, expense_type: Stuff Bill, teacher: null, description: null}], first_page_url: https://pathshalabondhu.top/api/v1/admin/expenses?month=12&year=2026&page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/expenses?month=12&year=2026&page=1, links: [{url: null, label: &laquo; Previous, page: null, active: false}, {url: https://pathshalabondhu.top/api/v1/admin/expenses?month=12&year=2026&page=1, label: 1, page: 1, active: true}, {url: null, label: Next &raquo;, page: null, active: false}], next_page_url: null, path: https://pathshalabondhu.top/api/v1/admin/expenses, per_page: 10, prev_page_url: null, to: 1, total: 1}, filters: {month: 12, year: 2026, expense_type: , search: }, years: [2026, 2025, 2024, 2023, 2022, 2021], expenseTypes: [Staff Salary, Stuff Bill, Teacher Salary], totalAmount: 4000, totalCount: 1}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/expenses query=page=1&month=12&year=2026 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=expenses,filters,years,expenseTypes,totalAmount,totalCount totals=- nestedTotals=totalAmount=4000 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,date,amount,expense_type,teacher,description
+I/flutter (28227): [AdminMoney] expenses month=12 year=2026 shape=\_Map<String, dynamic> keys=expenses,filters,years,expenseTypes,totalAmount,totalCount totalAmount=4000 rows=1
+I/flutter (28227): [AdminMoney] expenses loaded month=12 year=2026 rows=1 serverTotal=4000
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1&month=December&year=2026
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1&month=December&year=2026
+I/flutter (28227): 📥 Data: {success: true, data: {items: [{id: 20, source: monthly, student_id: 42, student: Student with progress, class: Class Four, date: 2026-12-24, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 20}, {id: 19, source: monthly, student_id: 21, student: Dummy Student, class: Class Five, date: 2026-12-23, amount: 500, month: December, year: 2026, fee_type: null, receipt_id: 19}, {id: 17, source: admission, student_id: 32, student: Tania Sultana, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 17}, {id: 16, source: admission, student_id: 41, student: Dummy, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 16}, {id: 15, source: admission, student_id: 40, student: Mobi student with fee, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 15}, {id: 18, source: monthly, student_id: 34, student: Mou Rani, class: Class Fou
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/fees/collected query=page=1&month=December&year=2026 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters totals=- nestedTotals=totalCollected=4300,monthlyFeeCollected=1700,admissionFees=2200,otherFees=400 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id
+I/flutter (28227): [AdminMoney] collected query={page: 1, month: December, year: 2026} shape=map:items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters keys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id totalCollected=4300 monthly=1700 admission=2200 other=400 rows=10
+I/flutter (28227): [AdminMoney] income collected=10/4300 filter month=December year=2026 tab=income
+W/OnBackInvokedCallback(28227): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(28227): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/expenses/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/expenses/create
+I/flutter (28227): 📥 Data: {success: true, data: {expense: null, prefill: [], expenseTypes: [Staff Salary, Stuff Bill, Teacher Salary], teachers: [{id: 38, name: Abdul Karim}, {id: 34, name: Abdullah}, {id: 39, name: Jasim Uddin}, {id: 37, name: Kamal Hossain}, {id: 40, name: Mir Ali}], employees: [{id: 1, name: Demo Accountant, designation: Accountant, salary: 20000}]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/expenses/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=expense,prefill,expenseTypes,teachers,employees totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name
+I/flutter (28227): [AdminIncome] apply tab=income month=null year=null mounted=true
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/expenses?page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/expenses?page=1
+I/flutter (28227): 📥 Data: {success: true, data: {expenses: {current_page: 1, data: [{id: 14, date: 2026-12-17, amount: 4000, expense_type: Stuff Bill, teacher: null, description: null}, {id: 7, date: 2026-01-30, amount: 10000, expense_type: Teacher Salary, teacher: Aminul Haque, description: null}, {id: 8, date: 2026-01-30, amount: 12000, expense_type: Teacher Salary, teacher: Abdullah, description: null}, {id: 9, date: 2026-01-30, amount: 15000, expense_type: Teacher Salary, teacher: Jasim Uddin, description: null}, {id: 10, date: 2026-01-30, amount: 8000, expense_type: Teacher Salary, teacher: Kamal Hossain, description: null}, {id: 11, date: 2026-01-30, amount: 9000, expense_type: Teacher Salary, teacher: Mir Ali, description: null}, {id: 12, date: 2026-01-30, amount: 16000, expense_type: Teacher Salary, teacher: Abdul Karim, description: null}], first_page_url: https://pathshalabondhu.top/api/v1/admin/expenses?page=1, from: 1, last_page: 1, last_page_url: https://pathshalabondhu.top/api/v1/admin/expenses?page=1, links:
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/expenses query=page=1 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=expenses,filters,years,expenseTypes,totalAmount,totalCount totals=- nestedTotals=totalAmount=74000 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,date,amount,expense_type,teacher,description
+I/flutter (28227): [AdminMoney] expenses month=null year=null shape=\_Map<String, dynamic> keys=expenses,filters,years,expenseTypes,totalAmount,totalCount totalAmount=74000 rows=7
+I/flutter (28227): [AdminMoney] expenses loaded month=null year=null rows=7 serverTotal=74000
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/fees/collected?page=1
+I/flutter (28227): 📥 Data: {success: true, data: {items: [{id: 20, source: monthly, student_id: 42, student: Student with progress, class: Class Four, date: 2026-12-24, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 20}, {id: 19, source: monthly, student_id: 21, student: Dummy Student, class: Class Five, date: 2026-12-23, amount: 500, month: December, year: 2026, fee_type: null, receipt_id: 19}, {id: 17, source: admission, student_id: 32, student: Tania Sultana, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 17}, {id: 16, source: admission, student_id: 41, student: Dummy, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 16}, {id: 15, source: admission, student_id: 40, student: Mobi student with fee, class: Class Four, date: 2026-12-22, amount: 400, month: December, year: 2026, fee_type: null, receipt_id: 15}, {id: 18, source: monthly, student_id: 34, student: Mou Rani, class: Class Fou
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/fees/collected query=page=1 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters totals=- nestedTotals=totalCollected=8900,monthlyFeeCollected=6300,admissionFees=2200,otherFees=400 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id
+I/flutter (28227): [AdminMoney] collected query={page: 1} shape=map:items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters keys=items,monthlyFeeCollected,admissionFees,otherFees,totalCollected,totalCount,pagination,filters rowKeys=id,source,student_id,student,class,date,amount,month,year,fee_type,receipt_id totalCollected=8900 monthly=6300 admission=2200 other=400 rows=20
+I/flutter (28227): [AdminMoney] income collected=20/8900 filter month=null year=null tab=income
+W/OnBackInvokedCallback(28227): OnBackInvokedCallback is not enabled for the application.
+W/OnBackInvokedCallback(28227): Set 'android:enableOnBackInvokedCallback="true"' in the application manifest.
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/expenses/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/expenses/create
+I/flutter (28227): 📥 Data: {success: true, data: {expense: null, prefill: [], expenseTypes: [Staff Salary, Stuff Bill, Teacher Salary], teachers: [{id: 38, name: Abdul Karim}, {id: 34, name: Abdullah}, {id: 39, name: Jasim Uddin}, {id: 37, name: Kamal Hossain}, {id: 40, name: Mir Ali}], employees: [{id: 1, name: Demo Accountant, designation: Accountant, salary: 20000}]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/expenses/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=expense,prefill,expenseTypes,teachers,employees totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name
+I/flutter (28227): [AdminDues] filter class=null month=null year=null allPeriods=true
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=1
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=1
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 1, data: [{id: 39, student_id: 47442007, name: Mobile student 2, avatar: https://pathshalabondhu.top/storage/avatars/1hoSS4HsVbHRW4xUQZrdRphdJLE2dchno6AHZD3L.jpg, class: Class Five, roll_no: 22, month: December, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-21, joined_from: added}, {id: 13, student_id: 63832375, name: Rakib Hasan, avatar: null, class: Class Five, roll_no: 3, month: February, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 13, student_id: 63832375, name: Rakib Hasan, avatar: null, class: Class Five, roll_no: 3, month: April, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 13, student_id: 63832375, name: Rakib Hasan, avat
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=1 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): [AdminMoney] unpaid query={scope: all} shape=map:students,filters,classes,classStudents,years,scope,totalDue,totalCount keys=students,filters,classes,classStudents,years,scope,totalDue,totalCount rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from totalDue=90500 rows=20 filters={class_id: , student_id: , scope: all, month: all, year: all, roll_no: }
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=2
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=2
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 2, data: [{id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, month: March, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, month: April, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, month: May, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 15, student_id: 79109995, name: Fahim Rahman, avatar: null, class: Class Five, roll_no: 5, month: June, year: 2026, payment_year: 2026, fee_amou
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=2 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=3
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=3
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 3, data: [{id: 19, student_id: 14096214, name: Roki Hasan, avatar: null, class: Class Five, roll_no: 7, month: September, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 19, student_id: 14096214, name: Roki Hasan, avatar: null, class: Class Five, roll_no: 7, month: October, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 19, student_id: 14096214, name: Roki Hasan, avatar: null, class: Class Five, roll_no: 7, month: November, year: 2026, payment_year: 2026, fee_amount: 500, amount: 500, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 19, student_id: 14096214, name: Roki Hasan, avatar: null, class: Class Five, roll_no: 7, month: December, year: 2026, payment_year: 2026, f
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=3 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=4
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=4
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 4, data: [{id: 11, student_id: 19337223, name: Arafat Hossain, avatar: null, class: Class Four, roll_no: 1, month: May, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 11, student_id: 19337223, name: Arafat Hossain, avatar: null, class: Class Four, roll_no: 1, month: June, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 11, student_id: 19337223, name: Arafat Hossain, avatar: null, class: Class Four, roll_no: 1, month: July, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 11, student_id: 19337223, name: Arafat Hossain, avatar: null, class: Class Four, roll_no: 1, month: August, year: 2026, payment_year: 2026,
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=4 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=5
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=5
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 5, data: [{id: 30, student_id: 27684514, name: Samia Akter, avatar: null, class: Class Four, roll_no: 102, month: January, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 30, student_id: 27684514, name: Samia Akter, avatar: null, class: Class Four, roll_no: 102, month: February, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 30, student_id: 27684514, name: Samia Akter, avatar: null, class: Class Four, roll_no: 102, month: March, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 30, student_id: 27684514, name: Samia Akter, avatar: null, class: Class Four, roll_no: 102, month: April, year: 2026, paym
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=5 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=6
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=6
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 6, data: [{id: 31, student_id: 49704846, name: Rakib Hasan, avatar: null, class: Class Four, roll_no: 103, month: September, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 31, student_id: 49704846, name: Rakib Hasan, avatar: null, class: Class Four, roll_no: 103, month: October, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 31, student_id: 49704846, name: Rakib Hasan, avatar: null, class: Class Four, roll_no: 103, month: November, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 31, student_id: 49704846, name: Rakib Hasan, avatar: null, class: Class Four, roll_no: 103, month: December, year: 202
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=6 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=7
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=7
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 7, data: [{id: 33, student_id: 55672491, name: Shuvo Das, avatar: null, class: Class Four, roll_no: 105, month: July, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-02-01, joined_from: admission}, {id: 33, student_id: 55672491, name: Shuvo Das, avatar: null, class: Class Four, roll_no: 105, month: August, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-02-01, joined_from: admission}, {id: 33, student_id: 55672491, name: Shuvo Das, avatar: null, class: Class Four, roll_no: 105, month: September, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-02-01, joined_from: admission}, {id: 33, student_id: 55672491, name: Shuvo Das, avatar: null, class: Class Four, roll_no: 105, month: October, year: 2026, payment_yea
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=7 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=8
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=8
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 8, data: [{id: 36, student_id: 37924106, name: নুসরাত জাহান, avatar: null, class: Class Four, roll_no: 108, month: March, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 36, student_id: 37924106, name: নুসরাত জাহান, avatar: null, class: Class Four, roll_no: 108, month: April, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 36, student_id: 37924106, name: নুসরাত জাহান, avatar: null, class: Class Four, roll_no: 108, month: May, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-01, joined_from: admission}, {id: 36, student_id: 37924106, name: নুসরাত জাহ
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=8 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=9
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=9
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 9, data: [{id: 10, student_id: 84008309, name: Sajib Hasan, avatar: null, class: Class Four, roll_no: 2, month: December, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 38, student_id: 88781018, name: Mobile student, avatar: null, class: Class Four, roll_no: 22, month: December, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-12-21, joined_from: added}, {id: 12, student_id: 50905304, name: Tania Akter, avatar: null, class: Class Four, roll_no: 3, month: February, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 12, student_id: 50905304, name: Tania Akter, avatar: null, class: Class Four, roll_no: 3, month: March, year: 2026, payment_year: 20
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=9 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=10
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=10
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 10, data: [{id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, month: July, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, month: August, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, month: September, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 16, student_id: 26233942, name: Rifat Hasan, avatar: null, class: Class Four, roll_no: 4, month: October, year: 2026, payment_year: 2026, fe
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=10 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=11
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/unpaid?scope=all&page=11
+I/flutter (28227): 📥 Data: {success: true, data: {students: {current_page: 11, data: [{id: 18, student_id: 81793220, name: Robi Hasan, avatar: null, class: Class Four, roll_no: 6, month: February, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 18, student_id: 81793220, name: Robi Hasan, avatar: null, class: Class Four, roll_no: 6, month: March, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 18, student_id: 81793220, name: Robi Hasan, avatar: null, class: Class Four, roll_no: 6, month: April, year: 2026, payment_year: 2026, fee_amount: 400, amount: 400, discount: 0, status: unbilled, monthly_fee_id: null, joined_on: 2026-01-30, joined_from: added}, {id: 18, student_id: 81793220, name: Robi Hasan, avatar: null, class: Class Four, roll_no: 6, month: May, year: 2026, payment_year: 2026, fee_amount:
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/unpaid query=scope=all&page=11 rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=students,filters,classes,classStudents,years,scope,totalDue,totalCount totals=- nestedTotals=totalDue=90500 statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,student_id,name,avatar,class,roll_no,month,year,payment_year,fee_amount,amount,discount,status,monthly_fee_id,joined_on,joined_from
+I/flutter (28227): [AdminDues] loaded rows=212 totalDue=90500
+I/flutter (28227): ➡️ [REQUEST] GET https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📦 Headers: {Accept: application/json, Content-Type: application/json, Authorization: [redacted], Accept-Language: en}
+I/flutter (28227): ✅ [RESPONSE] 200 https://pathshalabondhu.top/api/v1/admin/monthly-fees/create
+I/flutter (28227): 📥 Data: {success: true, data: {monthlyFee: null, prefill: {class_id: null, student_id: null, month: December, year: 2026}, students: [], classes: [{id: 9, name: Class Five}, {id: 10, name: Class Four}, {id: 14, name: Class Three}], feeAmounts: {9: 500, 10: 400, 14: 500}, years: [2027, 2026, 2025, 2024, 2023]}}
+I/flutter (28227): [AdminMoney] envelope path=/api/v1/admin/monthly-fees/create query= rootKeys=success,data dataType=\_Map<String, dynamic> dataKeys=monthlyFee,prefill,students,classes,feeAmounts,years totals=- nestedTotals=- statsTotals=- feeSummaryKeys= feeSummaryTotals=- rowKeys=id,name

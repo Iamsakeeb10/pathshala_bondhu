@@ -136,6 +136,10 @@ class ApiEndpoints {
   /// GET with Bearer token
   static const String adminUnpaidMonthlyFees = '/admin/monthly-fees/unpaid';
 
+  /// Admin collected monthly, admission, and other fees. Also the income list.
+  /// GET with Bearer token
+  static const String adminFeesCollected = '/admin/fees/collected';
+
   /// Admin students list and create
   /// GET: search, class_id, status (current | left), page
   /// POST multipart: admit a student with parent

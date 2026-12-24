@@ -471,10 +471,26 @@ void main() {
   });
 
   test('unpaid provider filters locally by search and class', () async {
+    final now = DateTime.now();
+    final currentMonth = const [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ][now.month - 1];
     final adapter = _RecordingAdapter([
       _StubResponse(200, {
         'success': true,
         'data': {
+          'years': [now.year],
           'unpaid_fees': [
             _feeJson(id: 1, status: 'pending'),
             {
@@ -489,10 +505,11 @@ void main() {
     ]);
     final provider = AdminUnpaidFeesProvider(service: _service(adapter));
     await provider.initialize();
+    await provider.updateFilters(month: currentMonth, year: now.year);
 
     expect(provider.items, hasLength(2));
     expect(provider.totalDue, 2000);
-    provider.setClassFilter('4');
+    await provider.setClassFilter('4');
     expect(provider.items.single.studentName, 'Karim');
     provider.setSearch('none');
     expect(provider.items, isEmpty);

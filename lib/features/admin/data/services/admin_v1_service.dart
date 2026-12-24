@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_exception.dart';
 
 import '../../../../core/network/api_endpoints.dart';
@@ -418,12 +419,22 @@ class AdminV1Service {
         if ((search ?? '').trim().isNotEmpty) 'search': search!.trim(),
       },
     );
-    return AdminPage.parse<AdminExpense>(
+    final result = AdminPage.parse<AdminExpense>(
       payload,
       AdminExpense.fromJson,
       page: page,
       listKeys: const ['expenses', 'items', 'records', 'data'],
     );
+    if (kDebugMode && page == 1) {
+      final root = payload is Map ? AdminJson.map(payload) : const {};
+      final nested = root['data'] is Map ? AdminJson.map(root['data']) : root;
+      debugPrint(
+        '[AdminMoney] expenses month=$month year=$year '
+        'shape=${payload.runtimeType} keys=${nested.keys.join(',')} '
+        'totalAmount=${result.amountTotal} rows=${result.items.length}',
+      );
+    }
+    return result;
   }
 
   Future<AdminExpense> getExpense(String id) async {

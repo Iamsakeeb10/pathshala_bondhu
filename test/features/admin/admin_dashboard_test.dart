@@ -250,6 +250,78 @@ void main() {
     expect(dashboard.monthFeesDue, 9900);
   });
 
+  test('live december stats do not treat income as fees collected', () {
+    final dashboard = AdminDashboard.fromJson({
+      'today': 'Thu, 24 Dec 2026',
+      'month': '2026-12',
+      'monthLabel': 'December 2026',
+      'stats': {
+        'total_income': 4300,
+        'total_expenses': 4000,
+        'financial_trend': [
+          {'month': 'Nov', 'income': 500, 'expense': 0},
+          {'month': 'Dec', 'income': 4300, 'expense': 4000},
+        ],
+      },
+    });
+
+    expect(dashboard.monthIncome, 4300);
+    expect(dashboard.monthExpense, 4000);
+    expect(dashboard.monthFeesCollected, isNot(4300));
+  });
+
+  test('this month fee cards prefer the current fee summary month', () {
+    final dashboard = AdminDashboard.fromJson({
+      'month': '2026-12',
+      'month_fees_collected': 1200,
+      'feeSummary': {
+        'total_collected': 9000,
+        'total_due': 15000,
+        'months': [
+          {'month': 12, 'is_current': true, 'collected': 3900, 'due': 11200},
+        ],
+      },
+    });
+
+    expect(dashboard.monthFeesCollected, 3900);
+    expect(dashboard.monthFeesDue, 11200);
+    expect(dashboard.totalCollected, 9000);
+    expect(dashboard.totalDue, 15000);
+  });
+
+  test('website december fee summary row uses total collected', () {
+    final dashboard = AdminDashboard.fromJson({
+      'month': '2026-12',
+      'stats': {'total_income': 4300, 'total_expenses': 4000},
+      'feeSummary': {
+        'total_collected': 8900,
+        'monthly_fee_collected': 6300,
+        'admission_fees': 2200,
+        'other_fees': 400,
+        'total_due': 90500,
+        'months': [
+          {
+            'month': 'December',
+            'is_current': true,
+            'monthly_fee_collected': 1700,
+            'admission_fees': 2200,
+            'other_fees': 400,
+            'total_collected': 4300,
+            'due': 11200,
+          },
+        ],
+      },
+    });
+
+    expect(dashboard.monthFeesCollected, 4300);
+    expect(dashboard.monthFeesDue, 11200);
+    expect(dashboard.monthIncome, 4300);
+    expect(dashboard.totalCollected, 8900);
+    expect(dashboard.tuitionCollected, 6300);
+    expect(dashboard.admissionCollected, 2200);
+    expect(dashboard.otherCollected, 400);
+  });
+
   test('fetches and unwraps the dashboard envelope', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {
@@ -270,6 +342,20 @@ void main() {
     expect(dashboard.todayFeesCollected, 750);
     expect(adapter.requests, hasLength(1));
     expect(adapter.requests.single.path, '/admin/dashboard');
+  });
+
+  test('force refresh asks the dashboard to skip the short cache', () async {
+    final adapter = _RecordingAdapter([
+      _StubResponse(200, {
+        'success': true,
+        'data': {'active_students': 42},
+      }),
+    ]);
+    final service = _service(adapter);
+
+    await service.getDashboard(refresh: true);
+
+    expect(adapter.requests.single.queryParameters['refresh'], 1);
   });
 
   test('does not retry forbidden dashboard responses', () async {

@@ -37,12 +37,57 @@ class AdminDashboardService {
     if (kDebugMode) debugPrint('[AdminDashboard] $message');
   }
 
-  Future<AdminDashboard> getDashboard() async {
+  Future<AdminDashboard> getDashboard({bool refresh = false}) async {
     final data = await _getWithRetry(
       ApiEndpoints.adminDashboard,
+      queryParameters: refresh ? const {'refresh': 1} : null,
       parse: (payload) {
         if (payload is! Map) throw _invalidResponse();
-        return AdminDashboard.fromJson(_mapValue(payload));
+        final map = _mapValue(payload);
+        if (kDebugMode) {
+          final stats = map['stats'] is Map ? _mapValue(map['stats']) : map;
+          final feeSummary = map['feeSummary'] is Map
+              ? _mapValue(map['feeSummary'])
+              : map['fee_summary'] is Map
+              ? _mapValue(map['fee_summary'])
+              : const <String, dynamic>{};
+          final months = feeSummary['months'];
+          Map<String, dynamic>? current;
+          if (months is List) {
+            for (final item in months.whereType<Map>()) {
+              final row = _mapValue(item);
+              final monthName = (row['month'] ?? row['month_name'] ?? '')
+                  .toString()
+                  .toLowerCase();
+              final monthNumber = row['month_number'] ?? row['monthNumber'];
+              if (row['is_current'] == true ||
+                  row['isCurrent'] == true ||
+                  monthName == 'december' ||
+                  monthNumber == 12 ||
+                  monthNumber == '12') {
+                current = row;
+                if (row['is_current'] == true || row['isCurrent'] == true) {
+                  break;
+                }
+              }
+            }
+          }
+          _log(
+            'money refresh=$refresh keys=${map.keys.join(',')} '
+            'statsKeys=${stats.keys.join(',')} '
+            'income=${stats['total_income']} expense=${stats['total_expenses']} '
+            'feeSummaryKeys=${feeSummary.keys.join(',')} '
+            'feeTotalCollected=${feeSummary['total_collected'] ?? feeSummary['totalCollected']} '
+            'feeTotalDue=${feeSummary['total_due'] ?? feeSummary['totalDue']} '
+            'feeMonthly=${feeSummary['monthly_fee_collected'] ?? feeSummary['monthlyFeeCollected']} '
+            'feeAdmission=${feeSummary['admission_fees'] ?? feeSummary['admissionFees']} '
+            'feeOther=${feeSummary['other_fees'] ?? feeSummary['otherFees']} '
+            'monthKeys=${current?.keys.join(',') ?? ''} '
+            'monthCollected=${current?['total_collected'] ?? current?['collected']} '
+            'monthDue=${current?['due']}',
+          );
+        }
+        return AdminDashboard.fromJson(map);
       },
     );
     return data;

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../models/admin_admission.dart';
@@ -126,6 +127,44 @@ DateTime? parseAdminFeeDate(String? value) {
 class AdminFeesService {
   final AdminApiHelper _api;
 
+  static void _logMoney(String message) {
+    if (kDebugMode) debugPrint('[AdminMoney] $message');
+  }
+
+  static Map<String, dynamic> _payloadMap(dynamic payload) {
+    if (payload is! Map) return const {};
+    final root = AdminJson.map(payload);
+    return root['data'] is Map ? AdminJson.map(root['data']) : root;
+  }
+
+  static String _payloadShape(dynamic payload) {
+    if (payload is Map) return 'map:${_keysOf(payload)}';
+    if (payload is List) return 'list:${payload.length}';
+    return payload.runtimeType.toString();
+  }
+
+  static String _keysOf(dynamic value) {
+    if (value is Map) return value.keys.map((key) => key.toString()).join(',');
+    if (value is List) return 'list:${value.length}';
+    return value.runtimeType.toString();
+  }
+
+  static String _firstRowKeys(Map<String, dynamic> data) {
+    for (final value in data.values) {
+      if (value is List && value.isNotEmpty && value.first is Map) {
+        return _keysOf(value.first);
+      }
+      if (value is Map) {
+        final nested = AdminJson.map(value);
+        final rows = nested['data'];
+        if (rows is List && rows.isNotEmpty && rows.first is Map) {
+          return _keysOf(rows.first);
+        }
+      }
+    }
+    return '';
+  }
+
   AdminFeesService({
     Dio? dio,
     List<Duration> retryDelays = const [
@@ -158,7 +197,17 @@ class AdminFeesService {
       ApiEndpoints.adminMonthlyFees,
       queryParameters: query,
     );
-    return AdminMonthlyFeePage.fromPayload(payload, page: page);
+    final pageResult = AdminMonthlyFeePage.fromPayload(payload, page: page);
+    if (page == 1) {
+      final data = _payloadMap(payload);
+      _logMoney(
+        'monthly-fees query=$query shape=${_payloadShape(payload)} '
+        'keys=${_keysOf(data)} rowKeys=${_firstRowKeys(data)} '
+        'totalPaid=${pageResult.totalPaid} totalAmount=${pageResult.totalAmount} '
+        'rows=${pageResult.items.length}',
+      );
+    }
+    return pageResult;
   }
 
   Future<AdminMonthlyFee> getMonthlyFee(String id) async {
@@ -448,19 +497,22 @@ class AdminFeesService {
 
   /// Loads unpaid monthly fees.
   ///
-  /// The endpoint accepts `class_id`, `month`, and `year`, and excludes
-  /// students who joined after the chosen month. When `month` is omitted,
-  /// the server uses the current month.
+  /// The endpoint accepts `class_id`, `month`, `year`, and `scope`. When
+  /// `month` is omitted and `scope` is not `all`, the server uses the current
+  /// month. `scope=all` returns every unpaid month in one list.
   Future<AdminMonthlyFeePage> getUnpaidFees({
     String? classId,
     String? month,
     int? year,
     String? studentId,
     String? rollNo,
+    String? scope,
+    int? page,
   }) async {
     final items = <AdminMonthlyFee>[];
     final ids = <String>{};
-    var page = 1;
+    var pageNumber = page ?? 1;
+    final singlePage = page != null;
     var hasMore = true;
     AdminMonthlyFeePage? first;
     final filters = <String, dynamic>{
@@ -469,19 +521,34 @@ class AdminFeesService {
       if (year != null) 'year': year,
       if ((studentId ?? '').trim().isNotEmpty) 'student_id': studentId!.trim(),
       if ((rollNo ?? '').trim().isNotEmpty) 'roll_no': rollNo!.trim(),
+      if ((scope ?? '').trim().isNotEmpty) 'scope': scope!.trim(),
     };
-    while (hasMore && page <= 50) {
+    while (hasMore && pageNumber <= 50) {
       final payload = await _api.get(
         ApiEndpoints.adminUnpaidMonthlyFees,
-        queryParameters: {...filters, 'page': page},
+        queryParameters: {...filters, 'page': pageNumber},
       );
-      final result = AdminMonthlyFeePage.fromPayload(payload, page: page);
+      final result = AdminMonthlyFeePage.fromPayload(payload, page: pageNumber);
       first ??= result;
+      if (pageNumber == 1) {
+        final data = _payloadMap(payload);
+        _logMoney(
+          'unpaid query=$filters shape=${_payloadShape(payload)} '
+          'keys=${_keysOf(data)} rowKeys=${_firstRowKeys(data)} '
+          'totalDue=${result.totalDue} rows=${result.items.length} '
+          'filters=${data['filters']}',
+        );
+      }
       var added = false;
       for (final item in result.items) {
-        final key = item.id.isNotEmpty
-            ? item.id
-            : '${item.studentId}|${item.month}|${item.paymentYear}';
+        final monthlyFeeId = '${item.raw['monthly_fee_id'] ?? ''}'.trim();
+        final rowMonth = item.month ?? month ?? '';
+        final rowYear = '${item.paymentYear ?? year ?? ''}';
+        final key = monthlyFeeId.isNotEmpty && monthlyFeeId != 'null'
+            ? 'fee:$monthlyFeeId'
+            : item.id.isNotEmpty
+            ? 'id:${item.id}|$rowMonth|$rowYear'
+            : '${item.studentId}|$rowMonth|$rowYear';
         if (ids.add(key)) {
           items.add(item);
           added = true;
@@ -489,11 +556,24 @@ class AdminFeesService {
       }
       // Stop when the server ignores the page and repeats the same rows.
       hasMore =
+          !singlePage &&
           result.hasMore &&
           result.items.isNotEmpty &&
           added &&
-          result.page >= page;
-      page++;
+          result.page >= pageNumber;
+      pageNumber++;
+    }
+    if (singlePage) {
+      return AdminMonthlyFeePage(
+        items: items,
+        page: first?.page ?? page,
+        total: first?.total,
+        lastPage: first?.lastPage,
+        hasMore: first?.hasMore ?? false,
+        totalDue: first?.totalDue,
+        totalPaid: first?.totalPaid,
+        totalAmount: first?.totalAmount,
+      );
     }
     return AdminMonthlyFeePage(
       items: items,
@@ -502,7 +582,46 @@ class AdminFeesService {
       lastPage: 1,
       hasMore: false,
       totalDue: first?.totalDue,
+      totalPaid: first?.totalPaid,
+      totalAmount: first?.totalAmount,
     );
+  }
+
+  /// Loads collected monthly, admission, and other fees for the income list.
+  Future<AdminCollectedFeePage> getCollectedFees({
+    String? classId,
+    String? month,
+    int? year,
+    String? source,
+    int page = 1,
+  }) async {
+    final query = <String, dynamic>{'page': page};
+    final trimmedClass = classId?.trim() ?? '';
+    if (trimmedClass.isNotEmpty) query['class_id'] = trimmedClass;
+    final trimmedMonth = month?.trim() ?? '';
+    if (trimmedMonth.isNotEmpty) query['month'] = trimmedMonth;
+    if (year != null) query['year'] = year;
+    final trimmedSource = source?.trim() ?? '';
+    if (trimmedSource.isNotEmpty) query['source'] = trimmedSource;
+    final payload = await _api.get(
+      ApiEndpoints.adminFeesCollected,
+      queryParameters: query,
+    );
+    final result = AdminCollectedFeePage.fromPayload(payload, page: page);
+    if (page == 1) {
+      final data = _payloadMap(payload);
+      _logMoney(
+        'collected query=$query shape=${_payloadShape(payload)} '
+        'keys=${_keysOf(data)} rowKeys=${_firstRowKeys(data)} '
+        'totalCollected=${result.totalCollected} '
+        'monthly=${result.monthlyFeeCollected} admission=${result.admissionFees} '
+        'other=${result.otherFees} rows=${result.items.length} '
+        'totalCount=${result.totalCount} page=${result.page} '
+        'lastPage=${result.lastPage} hasMore=${result.hasMore} '
+        'pagination=${data['pagination']}',
+      );
+    }
+    return result;
   }
 
   Future<AdminFeeReport> getClassFeeReport({
@@ -516,6 +635,13 @@ class AdminFeesService {
       queryParameters: query,
     );
     final report = AdminFeeReport.fromJson(payload);
+    final data = _payloadMap(payload);
+    _logMoney(
+      'class-report query=$query keys=${_keysOf(data)} '
+      'total=${report.totalAmount} paid=${report.paidAmount} '
+      'due=${report.dueAmount} rows=${report.rows.length} '
+      'redirect=${_isRedirectReport(payload, report)}',
+    );
     if (!_isRedirectReport(payload, report)) {
       return _excludeMonthsBeforeJoining(
         report,
@@ -539,6 +665,13 @@ class AdminFeesService {
       queryParameters: query,
     );
     final report = AdminFeeReport.fromJson(payload);
+    final data = _payloadMap(payload);
+    _logMoney(
+      'student-report query=$query keys=${_keysOf(data)} '
+      'total=${report.totalAmount} paid=${report.paidAmount} '
+      'due=${report.dueAmount} rows=${report.rows.length} '
+      'redirect=${_isRedirectReport(payload, report)}',
+    );
     if (!_isRedirectReport(payload, report)) {
       return _excludeMonthsBeforeJoining(
         report,

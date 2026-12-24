@@ -300,9 +300,12 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       _section = sections.first;
     }
     _selectRequestedSection();
+    _primeNavigationFilters();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (widget.navigationRequest != null) {
+        await _applyNavigation();
+      }
       await _initialize();
-      await _applyNavigation();
     });
   }
 
@@ -317,6 +320,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         widget.navigationRequest?.sequence) {
       // Apply the requested section before this update is painted.
       _selectRequestedSection();
+      _primeNavigationFilters();
       WidgetsBinding.instance.addPostFrameCallback((_) => _applyNavigation());
     }
   }
@@ -351,7 +355,56 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     }
     if (section != null && _sections.contains(section)) {
       if (section != _section) setState(() => _section = section);
+      await _applyNavigationFilters(request);
       await _ensureSectionLoaded(section, force: request.refreshLists);
+    }
+  }
+
+  /// Copies home-card accounting filters onto the shared controller before the
+  /// income and expenses screen mounts.
+  void _primeNavigationFilters() {
+    final request = widget.navigationRequest;
+    if (request == null || request.tab != 'fees') return;
+    if (request.section != 'accounting') return;
+    final month = request.month;
+    final index = month == null
+        ? -1
+        : AdminExpensesController.monthNames.indexOf(month);
+    _accounting
+      ..tab = request.accountingTab ?? 'expenses'
+      ..month = request.allPeriods || index < 0 ? null : index + 1
+      ..year = request.allPeriods ? null : request.year;
+  }
+
+  /// Applies the period, status, and accounting tab sent from the home cards.
+  Future<void> _applyNavigationFilters(AdminNavigationRequest request) async {
+    if (!mounted) return;
+    final now = DateTime.now();
+    final currentMonth = adminMonthFromDate(now);
+    switch (request.section) {
+      case 'dues':
+        if (request.allPeriods) {
+          await _unpaidProvider.updateFilters(allPeriods: true);
+        } else {
+          await _unpaidProvider.updateFilters(
+            month: request.month ?? currentMonth,
+            year: request.year ?? now.year,
+            allPeriods: false,
+          );
+        }
+      case 'monthly':
+        await _monthlyProvider.updateFilters(
+          classId: _monthlyProvider.classId,
+          status: request.status,
+          month: request.allPeriods ? null : request.month,
+          year: request.allPeriods ? null : request.year,
+        );
+      case 'accounting':
+        await _accounting.applyFilters(
+          tab: request.accountingTab ?? 'expenses',
+          month: request.allPeriods ? null : request.month,
+          year: request.allPeriods ? null : request.year,
+        );
     }
   }
 
@@ -512,7 +565,11 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     );
   }
 
-  void _openDueCollection(AdminMonthlyFee fee) {
+  Future<void> _openDueCollection(AdminMonthlyFee fee) async {
+    while (_unpaidProvider.isLoadingMore) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (!mounted) return;
+    }
     final records = _unpaidProvider.allItems.where((item) {
       return item.studentId == fee.studentId &&
           (fee.paymentYear == null || item.paymentYear == fee.paymentYear);
@@ -805,6 +862,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         classId: result.classId,
         month: result.month,
         year: result.year,
+        allPeriods: (result.month ?? '').trim().isEmpty,
       );
     } else if (result.section == 'other') {
       _otherProvider.updateFilters(
@@ -1214,18 +1272,37 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     if (provider.isLoading && fees.isEmpty && !provider.hasError) {
       return Center(child: LoadingShimmer.list());
     }
-    return provider.hasError && fees.isEmpty
-        ? ErrorState(
-            message: localizeAdminError(context, provider.errorMessage!),
-            onRetry: provider.retry,
-          )
-        : fees.isEmpty && provider.isInitialized
-        ? EmptyState(
-            icon: Icons.receipt_long_outlined,
-            message: l10n.translate('admin_no_fees'),
-            subMessage: l10n.translate('admin_no_fees_hint'),
-          )
-        : RefreshIndicator(
+    if (provider.hasError && fees.isEmpty) {
+      return ErrorState(
+        message: localizeAdminError(context, provider.errorMessage!),
+        onRetry: provider.retry,
+      );
+    }
+    if (fees.isEmpty && provider.isInitialized) {
+      return EmptyState(
+        icon: Icons.receipt_long_outlined,
+        message: l10n.translate('admin_no_fees'),
+        subMessage: l10n.translate('admin_no_fees_hint'),
+      );
+    }
+    return Column(
+      children: [
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${l10n.translate(provider.status == 'paid' ? 'admin_total_collected' : 'admin_total_fees')}: ${_visibleMoney(context, provider.collectedTotal)}',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
             color: AppColors.primary,
             onRefresh: provider.refresh,
             child: ListView.separated(
@@ -1255,7 +1332,10 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
                 );
               },
             ),
-          );
+          ),
+        ),
+      ],
+    );
   }
 
   void _shareMonthlyFees(
@@ -1343,9 +1423,15 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
                   onRefresh: provider.refresh,
                   child: ListView.separated(
                     padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 96.h),
-                    itemCount: items.length,
+                    itemCount: items.length + (provider.isLoadingMore ? 1 : 0),
                     separatorBuilder: (_, __) => SizedBox(height: 10.h),
                     itemBuilder: (context, index) {
+                      if (index >= items.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
                       final fee = items[index];
                       return _MonthlyFeeTile(
                         fee: fee,
@@ -1380,8 +1466,27 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
     AppLocalizations l10n,
   ) {
     final receipts = provider.filteredReceipts;
+    final otherTotal = receipts.fold<num>(
+      0,
+      (sum, item) => sum + item.totalAmount,
+    );
     return Column(
       children: [
+        if (receipts.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${l10n.translate('admin_total')}: ${_visibleMoney(context, otherTotal)}',
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.inkOf(context),
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child:
               (!provider.isInitialized || provider.isLoading) &&

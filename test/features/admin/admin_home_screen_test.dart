@@ -8,7 +8,9 @@ import 'package:pathshala_bondhu/features/admin/data/services/admin_dashboard_se
 import 'package:pathshala_bondhu/features/admin/models/admin_dashboard.dart';
 import 'package:pathshala_bondhu/features/admin/models/admin_session.dart';
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_home_screen.dart';
+import 'package:pathshala_bondhu/features/admin/presentation/widgets/admin_fee_widgets.dart';
 import 'package:pathshala_bondhu/features/admin/providers/admin_dashboard_provider.dart';
+import 'package:pathshala_bondhu/features/admin/utils/admin_navigation.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -17,7 +19,7 @@ class _FakeDashboardService implements AdminDashboardService {
   Object? dashboardError;
 
   @override
-  Future<AdminDashboard> getDashboard() async {
+  Future<AdminDashboard> getDashboard({bool refresh = false}) async {
     final error = dashboardError;
     if (error != null) throw error;
     return dashboard;
@@ -140,6 +142,15 @@ const _dashboard = AdminDashboard(
 Widget _app({
   required AdminSession session,
   required AdminDashboardProvider provider,
+  void Function(
+    AdminHomeDestination destination, {
+    String? month,
+    int? year,
+    String? status,
+    String? accountingTab,
+    bool? allPeriods,
+  })?
+  onOpenDestination,
 }) {
   return ChangeNotifierProvider.value(
     value: provider,
@@ -155,7 +166,10 @@ Widget _app({
           ...GlobalMaterialLocalizations.delegates,
         ],
         theme: AppTheme.lightTheme(const Locale('en')),
-        home: AdminHomeScreen(session: session),
+        home: AdminHomeScreen(
+          session: session,
+          onOpenDestination: onOpenDestination,
+        ),
       ),
     ),
   );
@@ -506,6 +520,71 @@ void main() {
     expect(find.text('৳11,600'), findsOneWidget);
     expect(find.text('Due this month'), findsNothing);
     expect(find.text('Collected this month'), findsOneWidget);
+  });
+
+  testWidgets('this month money cards open the matching December period', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(375, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final service = _FakeDashboardService()
+      ..dashboard = const AdminDashboard(
+        monthFeesCollected: 4300,
+        monthIncome: 4300,
+        monthExpense: 4000,
+        showFinance: true,
+      );
+    final provider = AdminDashboardProvider(service: service);
+    AdminHomeDestination? opened;
+    String? openedMonth;
+    int? openedYear;
+    String? openedTab;
+    String? openedStatus;
+
+    await tester.pumpWidget(
+      _app(
+        session: _session(),
+        provider: provider,
+        onOpenDestination:
+            (destination, {month, year, status, accountingTab, allPeriods}) {
+              opened = destination;
+              openedMonth = month;
+              openedYear = year;
+              openedTab = accountingTab;
+              openedStatus = status;
+            },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final currentMonth = adminMonthFromDate(now);
+
+    await tester.tap(find.text('Collected this month'));
+    await tester.pump();
+    expect(opened, AdminHomeDestination.incomeExpenses);
+    expect(openedMonth, currentMonth);
+    expect(openedYear, now.year);
+    expect(openedTab, 'income');
+    expect(openedStatus, isNull);
+
+    opened = null;
+    openedMonth = null;
+    openedYear = null;
+    openedTab = null;
+    await tester.scrollUntilVisible(
+      find.text('Net balance'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Net balance'));
+    await tester.pump();
+    expect(opened, AdminHomeDestination.incomeExpenses);
+    expect(openedMonth, currentMonth);
+    expect(openedYear, now.year);
+    expect(openedTab, 'income');
   });
 
   testWidgets('even metric grids keep their existing cards', (tester) async {

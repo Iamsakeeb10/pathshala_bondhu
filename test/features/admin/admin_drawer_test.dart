@@ -26,7 +26,7 @@ class _FakeDashboardService implements AdminDashboardService {
   Object? dashboardError;
 
   @override
-  Future<AdminDashboard> getDashboard() async {
+  Future<AdminDashboard> getDashboard({bool refresh = false}) async {
     final error = dashboardError;
     if (error != null) throw error;
     return const AdminDashboard(activeStudents: 20);

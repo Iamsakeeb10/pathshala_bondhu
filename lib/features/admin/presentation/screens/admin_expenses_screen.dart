@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -31,7 +32,7 @@ class AdminExpensesController extends ChangeNotifier {
   bool canViewIncome = true;
   List<AdminOption> expenseTypes = const [];
   List<AdminExpense> visibleExpenses = const [];
-  List<AdminOtherFeeReceipt> visibleIncome = const [];
+  List<AdminCollectedFee> visibleIncome = const [];
 
   static const List<String> monthNames = [
     'January',
@@ -85,6 +86,19 @@ class AdminExpensesController extends ChangeNotifier {
     String? expenseType,
   }) async {
     final index = month == null ? -1 : monthNames.indexOf(month);
+    this.tab = tab;
+    this.month = index < 0 ? null : index + 1;
+    this.year = year;
+    this.expenseType = (expenseType ?? '').trim().isEmpty
+        ? null
+        : expenseType!.trim();
+    notifyListeners();
+    if (kDebugMode) {
+      debugPrint(
+        '[AdminIncome] apply tab=$tab month=${this.month} year=$year '
+        'mounted=${_apply != null}',
+      );
+    }
     await _apply?.call(
       tab: tab,
       month: index < 0 ? null : '${index + 1}',
@@ -109,7 +123,7 @@ class AdminExpensesController extends ChangeNotifier {
             item.studentName ?? '',
             item.className ?? '',
             adminDateDisplay(item.date),
-            adminMoney(item.totalAmount),
+            adminMoney(item.amount),
           ].where((part) => part.trim().isNotEmpty).join(' · ')
       else
         for (final item in visibleExpenses)
@@ -162,16 +176,19 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   String? _expenseType;
 
   int _expensesRequest = 0;
+  int _incomeRequest = 0;
   bool _expensesLoading = true;
   bool _expensesForbidden = false;
   String? _expensesError;
   List<AdminExpense> _expenses = const [];
+  num? _expensesServerTotal;
 
   bool _incomeLoading = false;
   bool _incomeLoaded = false;
   bool _incomeForbidden = false;
   String? _incomeError;
-  List<AdminOtherFeeReceipt> _income = const [];
+  List<AdminCollectedFee> _income = const [];
+  num? _incomeServerTotal;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
   bool get _canManageExpenses =>
@@ -203,21 +220,38 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
         .toList(growable: false);
   }
 
-  List<AdminOtherFeeReceipt> get _visibleIncome {
+  List<AdminCollectedFee> get _visibleIncome {
     final query = _controller.search.toLowerCase();
     return _income
         .where((item) {
-          if (!_matchesPeriod(item.date)) return false;
           if (query.isEmpty) return true;
           return [
             item.studentName ?? '',
             item.className ?? '',
             item.date ?? '',
-            item.totalAmount.toString(),
-            for (final line in item.feeLines) line.feeTypeName ?? '',
+            item.month ?? '',
+            item.source,
+            item.amount.toString(),
           ].join(' ').toLowerCase().contains(query);
         })
         .toList(growable: false);
+  }
+
+  String _collectedSourceLabel(AppLocalizations l10n, String source) {
+    switch (source) {
+      case 'monthly':
+        return l10n.translate('admin_monthly_fees');
+      case 'admission':
+        return l10n.translate('admin_admission_fees');
+      default:
+        return l10n.translate('admin_other_fees');
+    }
+  }
+
+  String? get _monthName {
+    final month = _month;
+    if (month == null || month < 1 || month > 12) return null;
+    return AdminExpensesController.monthNames[month - 1];
   }
 
   String _expensePerson(AdminExpense expense) {
@@ -254,6 +288,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
     int? year,
     String? expenseType,
   }) async {
+    if (!mounted) return;
     final nextMonth = int.tryParse(month ?? '');
     final nextType = (expenseType ?? '').trim().isEmpty
         ? null
@@ -271,10 +306,9 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
       _expenseType = nextType;
       _syncController();
     });
-    if (tab == 'income') {
-      if (!_incomeLoaded) await _loadIncome();
-    } else if (changed) {
-      await _loadExpenses();
+    if (changed) await _loadExpenses();
+    if (tab == 'income' && (!_incomeLoaded || changed)) {
+      await _loadIncome();
     }
     if (mounted) {
       _syncController();
@@ -306,12 +340,17 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
     _feesService = widget.feesService ?? AdminFeesService();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? AdminExpensesController();
+    _tab = _controller.tab;
+    _month = _controller.month;
+    _year = _controller.year;
+    _expenseType = _controller.expenseType;
     _controller
       .._apply = _applyControllerFilters
       .._loadTypes = _loadExpenseTypes;
     _controller.addListener(_onControllerChanged);
     _syncController();
     _loadExpenses();
+    if (_tab == 'income') _loadIncome();
   }
 
   void _onControllerChanged() {
@@ -350,14 +389,19 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
       final items = <AdminExpense>[];
       var page = 1;
       var hasMore = true;
+      num? serverTotal;
+      final month = _month;
+      final year = _year;
+      final type = _expenseType;
       while (hasMore && page <= 50) {
         final result = await _service.getExpenses(
-          month: _month,
-          year: _year,
-          type: _expenseType,
+          month: month,
+          year: year,
+          type: type,
           page: page,
         );
         if (!mounted || request != _expensesRequest) return;
+        serverTotal ??= result.amountTotal;
         items.addAll(result.items);
         hasMore =
             result.hasMore && result.items.isNotEmpty && result.page >= page;
@@ -366,8 +410,15 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
       if (!mounted || request != _expensesRequest) return;
       setState(() {
         _expenses = items;
+        _expensesServerTotal = serverTotal;
         _expensesLoading = false;
       });
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminMoney] expenses loaded month=$_month year=$_year '
+          'rows=${items.length} serverTotal=$serverTotal',
+        );
+      }
     } catch (error) {
       if (!mounted || request != _expensesRequest) return;
       setState(() {
@@ -379,32 +430,57 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
   }
 
   Future<void> _loadIncome() async {
-    if (_incomeLoading) return;
+    final request = ++_incomeRequest;
+    final month = _monthName;
+    final year = _year;
     setState(() {
       _incomeLoading = true;
       _incomeError = null;
       _incomeForbidden = false;
     });
     try {
-      final items = <AdminOtherFeeReceipt>[];
+      final items = <AdminCollectedFee>[];
+      final ids = <String>{};
       var page = 1;
       var hasMore = true;
+      num? serverTotal;
       while (hasMore && page <= 50) {
-        final result = await _feesService.getFinances(page: page);
-        if (!mounted) return;
-        items.addAll(result.items);
+        final result = await _feesService.getCollectedFees(
+          month: month,
+          year: year,
+          page: page,
+        );
+        if (!mounted || request != _incomeRequest) return;
+        serverTotal ??= result.totalCollected;
+        for (final item in result.items) {
+          if (ids.add(item.rowKey)) items.add(item);
+        }
+        final loadedAll =
+            result.totalCount != null && items.length >= result.totalCount!;
         hasMore =
-            result.hasMore && result.items.isNotEmpty && result.page >= page;
+            !loadedAll &&
+            (result.hasMore ||
+                (result.totalCount != null &&
+                    items.length < result.totalCount!)) &&
+            result.items.isNotEmpty &&
+            result.page >= page;
         page++;
       }
-      if (!mounted) return;
+      if (kDebugMode) {
+        debugPrint(
+          '[AdminMoney] income collected=${items.length}/$serverTotal '
+          'filter month=$month year=$year tab=$_tab',
+        );
+      }
+      if (!mounted || request != _incomeRequest) return;
       setState(() {
         _income = items;
+        _incomeServerTotal = serverTotal;
         _incomeLoaded = true;
         _incomeLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _incomeRequest) return;
       setState(() {
         _incomeForbidden = isAdminApiForbidden(error);
         _incomeError = adminErrorText(error);
@@ -434,7 +510,7 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
       _year = result.year;
     });
     if (result.tab == 'income') {
-      if (!_incomeLoaded) await _loadIncome();
+      if (!_incomeLoaded || filtersChanged || tabChanged) await _loadIncome();
     } else if (tabChanged || filtersChanged) {
       await _loadExpenses();
     }
@@ -561,9 +637,17 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
     if (!loaded || blocked) return const SizedBox.shrink();
     final count = income ? _visibleIncome.length : _visibleExpenses.length;
     if (count == 0) return const SizedBox.shrink();
+    final searching = _controller.search.trim().isNotEmpty;
     final total = income
-        ? _visibleIncome.fold<num>(0, (sum, item) => sum + item.totalAmount)
-        : _visibleExpenses.fold<num>(0, (sum, item) => sum + item.amount);
+        ? (!searching && _incomeServerTotal != null
+              ? _incomeServerTotal!
+              : _visibleIncome.fold<num>(0, (sum, item) => sum + item.amount))
+        : (!searching && _expensesServerTotal != null
+              ? _expensesServerTotal!
+              : _visibleExpenses.fold<num>(
+                  0,
+                  (sum, item) => sum + item.amount,
+                ));
     final label = l10n.translate(
       income ? 'admin_total_income' : 'admin_total_expenses',
     );
@@ -732,12 +816,15 @@ class _AdminExpensesScreenState extends State<AdminExpensesScreen> {
                       ? l10n.translate('admin_income')
                       : items[index].studentName!.trim(),
                   subtitle: [
+                    _collectedSourceLabel(l10n, items[index].source),
                     if ((items[index].className ?? '').trim().isNotEmpty)
                       items[index].className!.trim(),
+                    if ((items[index].month ?? '').trim().isNotEmpty)
+                      items[index].month!.trim(),
                     if ((items[index].date ?? '').trim().isNotEmpty)
                       adminDateDisplay(items[index].date),
                   ].join(' · '),
-                  amount: _money(items[index].totalAmount),
+                  amount: _money(items[index].amount),
                 ),
               ],
             ],

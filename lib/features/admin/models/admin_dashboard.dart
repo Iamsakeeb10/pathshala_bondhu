@@ -407,14 +407,22 @@ class AdminDashboard {
         _pickNum(feeSummaryMaps, const [
           'tuition_collected',
           'monthly_fees_collected',
+          'monthly_fee_collected',
         ]) ??
-        _pickNum(maps, const ['tuition_collected', 'monthly_fees_collected']);
+        _pickNum(maps, const [
+          'tuition_collected',
+          'monthly_fees_collected',
+          'monthly_fee_collected',
+        ]);
     final admissionCollected =
-        _pickNum(feeSummaryMaps, const ['admission_collected']) ??
-        _pickNum(maps, const ['admission_collected']);
+        _pickNum(feeSummaryMaps, const [
+          'admission_collected',
+          'admission_fees',
+        ]) ??
+        _pickNum(maps, const ['admission_collected', 'admission_fees']);
     final otherCollected =
-        _pickNum(feeSummaryMaps, const ['other_collected']) ??
-        _pickNum(maps, const ['other_collected']);
+        _pickNum(feeSummaryMaps, const ['other_collected', 'other_fees']) ??
+        _pickNum(maps, const ['other_collected', 'other_fees']);
     final feeSummaryMonth = _feeSummaryMonthTotals(feeSummaryMaps);
 
     final todayFees =
@@ -632,7 +640,7 @@ class AdminDashboard {
       studentAttendanceRate: _pickNum(maps, const ['student_attendance_rate']),
       teacherAttendanceRate: _pickNum(maps, const ['teacher_attendance_rate']),
       todayFeesCollected: todayFees,
-      monthFeesCollected: monthFees ?? feeSummaryMonth?.collected,
+      monthFeesCollected: feeSummaryMonth?.collected ?? monthFees,
       monthFeesDue: feeSummaryMonth?.due,
       totalCollected: totalCollected,
       tuitionCollected: tuitionCollected,
@@ -775,9 +783,10 @@ List<Map<String, dynamic>> _collectContainerMaps(
     selected ??= months.first;
     return (
       collected: _asNum(
-        selected['collected'] ??
-            selected['total_collected'] ??
-            selected['tuition_collected'],
+        selected['total_collected'] ??
+            selected['collected'] ??
+            selected['tuition_collected'] ??
+            selected['monthly_fee_collected'],
       ),
       due: _asNum(selected['due'] ?? selected['due_amount']),
     );

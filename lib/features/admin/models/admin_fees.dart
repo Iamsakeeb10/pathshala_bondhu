@@ -363,6 +363,12 @@ class AdminMonthlyFeePage {
   /// Due amount reported by the unpaid endpoint for every page.
   final num? totalDue;
 
+  /// Paid amount for the current monthly-fee filters, covering every page.
+  final num? totalPaid;
+
+  /// Fee amount for the current monthly-fee filters, covering every page.
+  final num? totalAmount;
+
   const AdminMonthlyFeePage({
     this.items = const [],
     this.page = 1,
@@ -370,6 +376,8 @@ class AdminMonthlyFeePage {
     this.lastPage,
     this.hasMore = false,
     this.totalDue,
+    this.totalPaid,
+    this.totalAmount,
   });
 
   factory AdminMonthlyFeePage.fromPayload(dynamic payload, {int page = 1}) {
@@ -422,6 +430,14 @@ class AdminMonthlyFeePage {
       AdminJson.firstValue(root, const ['totalDue', 'total_due']) ??
           AdminJson.firstValue(data, const ['totalDue', 'total_due']),
     );
+    final totalPaid = AdminJson.number(
+      AdminJson.firstValue(root, const ['totalPaid', 'total_paid']) ??
+          AdminJson.firstValue(data, const ['totalPaid', 'total_paid']),
+    );
+    final totalAmount = AdminJson.number(
+      AdminJson.firstValue(root, const ['totalAmount', 'total_amount']) ??
+          AdminJson.firstValue(data, const ['totalAmount', 'total_amount']),
+    );
 
     return AdminMonthlyFeePage(
       items: items,
@@ -430,6 +446,8 @@ class AdminMonthlyFeePage {
       lastPage: lastPage,
       hasMore: hasMore,
       totalDue: totalDue,
+      totalPaid: totalPaid,
+      totalAmount: totalAmount,
     );
   }
 
@@ -1624,5 +1642,216 @@ class AdminFeeReport {
       rows: rows,
       raw: merged,
     );
+  }
+}
+
+/// One collected monthly, admission, or other-fee row.
+class AdminCollectedFee {
+  final String id;
+  final String source;
+  final String? studentId;
+  final String? studentName;
+  final String? className;
+  final String? date;
+  final num amount;
+  final String? month;
+  final int? year;
+
+  const AdminCollectedFee({
+    required this.id,
+    required this.source,
+    this.studentId,
+    this.studentName,
+    this.className,
+    this.date,
+    this.amount = 0,
+    this.month,
+    this.year,
+  });
+
+  /// Stable key because monthly, admission, and other rows can share an id.
+  String get rowKey => '$source|$id';
+
+  factory AdminCollectedFee.fromJson(dynamic value) {
+    final root = AdminJson.map(value);
+    final student = root['student'] is Map
+        ? AdminJson.map(root['student'])
+        : const <String, dynamic>{};
+    final source =
+        (AdminJson.firstString(root, const ['source', 'type']) ?? 'other')
+            .toLowerCase();
+    return AdminCollectedFee(
+      id: AdminJson.firstString(root, const ['id', 'receipt_id']) ?? '',
+      source: source,
+      studentId:
+          AdminJson.firstString(root, const ['student_id', 'studentId']) ??
+          AdminJson.firstString(student, const ['id']),
+      studentName:
+          AdminJson.firstString(root, const [
+            'student_name',
+            'studentName',
+            'student',
+            'name',
+          ]) ??
+          AdminJson.firstString(student, const ['name']),
+      className: AdminJson.firstString(root, const [
+        'class',
+        'class_name',
+        'className',
+      ]),
+      date: AdminJson.firstString(root, const [
+        'date',
+        'paid_date',
+        'collected_at',
+      ]),
+      amount:
+          AdminJson.number(
+            AdminJson.firstValue(root, const [
+              'amount',
+              'total_amount',
+              'totalAmount',
+            ]),
+          ) ??
+          0,
+      month: AdminJson.firstString(root, const ['month']),
+      year: AdminJson.integer(
+        AdminJson.firstValue(root, const ['year', 'payment_year']),
+      ),
+    );
+  }
+}
+
+/// Paginated collected-fee list with server totals for the current filters.
+class AdminCollectedFeePage {
+  final List<AdminCollectedFee> items;
+  final int page;
+  final int? lastPage;
+  final bool hasMore;
+  final num? monthlyFeeCollected;
+  final num? admissionFees;
+  final num? otherFees;
+  final num? totalCollected;
+  final int? totalCount;
+
+  const AdminCollectedFeePage({
+    this.items = const [],
+    this.page = 1,
+    this.lastPage,
+    this.hasMore = false,
+    this.monthlyFeeCollected,
+    this.admissionFees,
+    this.otherFees,
+    this.totalCollected,
+    this.totalCount,
+  });
+
+  factory AdminCollectedFeePage.fromPayload(dynamic payload, {int page = 1}) {
+    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
+    final data = root['data'] is Map ? AdminJson.map(root['data']) : root;
+    final items = _collectedItems(payload);
+    final collection = data['items'] is Map
+        ? AdminJson.map(data['items'])
+        : data['collected'] is Map
+        ? AdminJson.map(data['collected'])
+        : data;
+    final pagination = data['pagination'] is Map
+        ? AdminJson.map(data['pagination'])
+        : root['pagination'] is Map
+        ? AdminJson.map(root['pagination'])
+        : collection;
+    final currentPage =
+        AdminJson.integer(
+          AdminJson.firstValue(pagination, const ['current_page', 'page']),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(collection, const ['current_page', 'page']),
+        ) ??
+        page;
+    final lastPage =
+        AdminJson.integer(
+          AdminJson.firstValue(pagination, const [
+            'last_page',
+            'lastPage',
+            'total_pages',
+            'totalPages',
+          ]),
+        ) ??
+        AdminJson.integer(
+          AdminJson.firstValue(collection, const [
+            'last_page',
+            'lastPage',
+            'total_pages',
+            'totalPages',
+          ]),
+        );
+    final totalCount = AdminJson.integer(
+      AdminJson.firstValue(root, const ['totalCount', 'total_count']) ??
+          AdminJson.firstValue(data, const ['totalCount', 'total_count']) ??
+          AdminJson.firstValue(pagination, const ['total', 'totalCount']),
+    );
+    num? pick(List<String> keys) =>
+        AdminJson.number(AdminJson.firstValue(root, keys)) ??
+        AdminJson.number(AdminJson.firstValue(data, keys));
+    final nextPage =
+        AdminJson.firstString(pagination, const [
+          'next_page_url',
+          'nextPageUrl',
+        ]) ??
+        AdminJson.firstString(collection, const ['next_page_url']);
+    return AdminCollectedFeePage(
+      items: items,
+      page: currentPage,
+      lastPage: lastPage,
+      hasMore:
+          (lastPage != null && currentPage < lastPage) ||
+          nextPage != null ||
+          (totalCount != null && items.length < totalCount),
+      monthlyFeeCollected: pick(const [
+        'monthlyFeeCollected',
+        'monthly_fee_collected',
+      ]),
+      admissionFees: pick(const ['admissionFees', 'admission_fees']),
+      otherFees: pick(const ['otherFees', 'other_fees']),
+      totalCollected: pick(const ['totalCollected', 'total_collected']),
+      totalCount: totalCount,
+    );
+  }
+
+  static List<AdminCollectedFee> _collectedItems(dynamic payload) {
+    if (payload is List) {
+      return payload
+          .whereType<Map>()
+          .map(AdminCollectedFee.fromJson)
+          .toList(growable: false);
+    }
+    if (payload is! Map) return const [];
+    final root = AdminJson.map(payload);
+    for (final key in const [
+      'items',
+      'collected',
+      'fees',
+      'records',
+      'results',
+      'data',
+    ]) {
+      final value = root[key];
+      if (value is List) {
+        return value
+            .whereType<Map>()
+            .map(AdminCollectedFee.fromJson)
+            .toList(growable: false);
+      }
+      if (value is Map) {
+        final nested = AdminJson.map(value);
+        final rows = nested['data'] ?? nested['items'];
+        if (rows is List) {
+          return rows
+              .whereType<Map>()
+              .map(AdminCollectedFee.fromJson)
+              .toList(growable: false);
+        }
+      }
+    }
+    return const [];
   }
 }

@@ -363,6 +363,11 @@ class _AdminShellScreenState extends State<AdminShellScreen>
   void _openDestination(
     AdminHomeDestination destination, {
     String? admissionId,
+    String? month,
+    int? year,
+    String? status,
+    String? accountingTab,
+    bool allPeriods = false,
   }) {
     if (_openPushedDestination(destination, admissionId: admissionId)) return;
     setState(() => _currentDestination = destination);
@@ -443,6 +448,11 @@ class _AdminShellScreenState extends State<AdminShellScreen>
         admissionId: admissionId,
         openAdmissionForm: false,
         sequence: _navigationSequence,
+        month: month,
+        year: year,
+        status: status,
+        accountingTab: accountingTab,
+        allPeriods: allPeriods,
       );
     });
   }
@@ -822,7 +832,16 @@ class _AdminShellScreenState extends State<AdminShellScreen>
         icon: Icons.home_outlined,
         page: AdminHomeScreen(
           session: session,
-          onOpenDestination: _openDestination,
+          onOpenDestination:
+              (destination, {month, year, status, accountingTab, allPeriods}) =>
+                  _openDestination(
+                    destination,
+                    month: month,
+                    year: year,
+                    status: status,
+                    accountingTab: accountingTab,
+                    allPeriods: allPeriods ?? false,
+                  ),
           onOpenAdmission: (id) => _openDestination(
             AdminHomeDestination.admissions,
             admissionId: id,
