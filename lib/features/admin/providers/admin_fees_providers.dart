@@ -28,6 +28,7 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
   int _page = 1;
   int? _total;
   num? _serverTotal;
+  AdminMonthlyFeeMonthSummary? _monthSummary;
   bool _hasMore = false;
   int _generation = 0;
 
@@ -50,6 +51,17 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
   int? get total => _total;
   bool get hasMore => _hasMore;
   bool get isEmpty => _fees.isEmpty;
+
+  /// Current-month summary from the monthly-fees response.
+  AdminMonthlyFeeMonthSummary? get monthSummary => _monthSummary;
+
+  /// True when the list is narrowed by class, month, year, status, or search.
+  bool get hasListFilter =>
+      (_classId ?? '').isNotEmpty ||
+      (_month ?? '').isNotEmpty ||
+      _year != null ||
+      (_status ?? '').isNotEmpty ||
+      _search.trim().isNotEmpty;
 
   /// Server total for the current filters, or the loaded rows when searching.
   num get collectedTotal {
@@ -248,6 +260,9 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
       _serverTotal = _status == 'paid'
           ? (page.totalPaid ?? page.totalAmount)
           : page.totalAmount;
+      if (!loadMore || page.monthSummary != null) {
+        _monthSummary = page.monthSummary;
+      }
       if (kDebugMode) {
         debugPrint(
           '[AdminMoney] monthly loaded status=$_status month=$_month '
@@ -291,6 +306,7 @@ class AdminMonthlyFeesProvider extends ChangeNotifier {
     if (clearData) {
       _fees.clear();
       _serverTotal = null;
+      _monthSummary = null;
       _hasMore = false;
       _page = 1;
     }
