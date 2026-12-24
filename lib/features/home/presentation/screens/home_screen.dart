@@ -26,6 +26,7 @@ import '../../../attendance/provider/attendance_provider.dart';
 import '../../../auth/data/services/plan_feature_service.dart';
 import '../../../diary/provider/parent_diary_provider.dart';
 import '../../../diary/provider/teacher_diary_provider.dart';
+import '../../../fees/parent_fee_dues.dart';
 import '../../../fees/provider/fees_provider.dart';
 import '../../../notifications/providers/notification_provider.dart';
 import '../../../results/provider/result_provider.dart';
@@ -554,9 +555,13 @@ class _HomeScreenState extends State<HomeScreen> {
             studentIdOf: (child) => child.studentId,
           );
           if (matches.isNotEmpty) {
-            unpaid = matches.first.monthlyBreakdown
-                .where((m) => !m.isPaid)
-                .length;
+            final summary = summarizeParentFees(
+              child: matches.first,
+              student: selected,
+              year: fees.data!.academicYear,
+              classFees: parentClassFeesFrom(fees.data!.childrenFees),
+            );
+            unpaid = summary.unpaidCount;
             feesValue = unpaid.toString();
           }
         }
@@ -592,7 +597,6 @@ class _HomeScreenState extends State<HomeScreen> {
               label: l10n.translate('fees_due'),
               value: feesValue,
               warning: unpaid > 0,
-              badge: l10n.translate('scope_monthly'),
               onTap: () => _openParentRoute('/fees'),
             ),
             AppHomeMetricCard(

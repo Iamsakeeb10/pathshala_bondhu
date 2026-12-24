@@ -133,6 +133,12 @@ class StudentInfo {
   final AcademicSession academicSession;
   final StudentUser? user;
 
+  /// Earliest admission date, or the day the student was added.
+  /// Monthly fees are owed from this month.
+  final String? joinedOn;
+  final String? admissionDate;
+  final String? leftOn;
+
   StudentInfo({
     required this.id,
     required this.schoolId,
@@ -148,6 +154,9 @@ class StudentInfo {
     required this.classInfo,
     required this.academicSession,
     this.user,
+    this.joinedOn,
+    this.admissionDate,
+    this.leftOn,
   });
 
   factory StudentInfo.fromJson(Map<String, dynamic> json) {
@@ -170,6 +179,11 @@ class StudentInfo {
       user: json['user'] != null
           ? StudentUser.fromJson(json['user'] as Map<String, dynamic>)
           : null,
+      joinedOn: _asNullableString(json['joined_on'] ?? json['joinedOn']),
+      admissionDate: _asNullableString(
+        json['admission_date'] ?? json['admissionDate'],
+      ),
+      leftOn: _asNullableString(json['left_on'] ?? json['leftOn']),
     );
   }
 }

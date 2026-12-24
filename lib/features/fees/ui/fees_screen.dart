@@ -16,6 +16,7 @@ import '../../../../shared/widgets/error_state.dart';
 import '../../../../shared/widgets/loading_shimmer.dart';
 import '../../students/provider/student_provider.dart';
 import '../data/models/fees_models.dart';
+import '../parent_fee_dues.dart';
 import '../provider/fees_provider.dart';
 
 class FeesScreen extends StatefulWidget {
@@ -162,8 +163,8 @@ class _FeesScreenState extends State<FeesScreen> {
       );
     }
 
-    final currentYear = DateTime.now().year;
-    final currentMonth = DateTime.now().month;
+    final classFees = parentClassFeesFrom(provider.data!.childrenFees);
+    final year = provider.data!.academicYear;
 
     return Column(
       children: [
@@ -180,13 +181,19 @@ class _FeesScreenState extends State<FeesScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
               children: children.map((child) {
-                var months = child.monthlyBreakdown;
-                if (provider.data!.academicYear == currentYear) {
-                  months = months.take(currentMonth).toList();
-                } else if (provider.data!.academicYear > currentYear) {
-                  months = [];
-                }
-                return _childFees(child, months, l10n);
+                final student =
+                    studentForFeeChild(child, studentProvider.students) ??
+                    selected;
+                return _childFees(
+                  child,
+                  summarizeParentFees(
+                    child: child,
+                    student: student,
+                    year: year,
+                    classFees: classFees,
+                  ),
+                  l10n,
+                );
               }).toList(),
             ),
           ),
@@ -197,11 +204,11 @@ class _FeesScreenState extends State<FeesScreen> {
 
   Widget _childFees(
     ChildFees child,
-    List<MonthlyFee> months,
+    ParentFeeSummary summary,
     AppLocalizations l10n,
   ) {
-    final unpaid = months.where((m) => !m.isPaid).toList();
-    final paid = months.where((m) => m.isPaid).toList();
+    final unpaid = summary.unpaid;
+    final paid = summary.paid;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,7 +290,7 @@ class _FeesScreenState extends State<FeesScreen> {
   }
 
   Widget _monthList(
-    List<MonthlyFee> months,
+    List<ParentFeeMonth> months,
     AppLocalizations l10n, {
     required bool paid,
   }) {
@@ -331,16 +338,18 @@ class _FeesScreenState extends State<FeesScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(width: 12.w),
-                  Text(
-                    '৳${months[i].paidAmount}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: paid ? AppColors.primary : AppColors.error,
+                  if (paid) ...[
+                    SizedBox(width: 12.w),
+                    Text(
+                      '৳${months[i].amount}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.primary,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
