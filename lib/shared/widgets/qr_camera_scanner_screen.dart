@@ -10,6 +10,18 @@ import '../utils/app_colors.dart';
 import 'custom_appbar.dart';
 import 'custom_button.dart';
 
+/// Whether the scanner can flip between the front and back cameras.
+bool qrCameraCanSwitchFacing({
+  required bool hasError,
+  required int? availableCameras,
+  required CameraFacing cameraDirection,
+}) {
+  if (hasError) return false;
+  if (availableCameras != null && availableCameras < 2) return false;
+  return cameraDirection == CameraFacing.front ||
+      cameraDirection == CameraFacing.back;
+}
+
 /// Result shown over the camera after one QR attendance scan.
 class QrCameraScanOutcome {
   final bool success;
@@ -70,7 +82,8 @@ class QrScanDuplicateGuard {
 /// Full-screen camera scanner for student ID-card QR codes.
 ///
 /// The camera stays open after each scan so the next card can be scanned.
-/// Closing the screen returns to manual QR entry.
+/// Front and back cameras can be switched while scanning. Closing the screen
+/// returns to manual QR entry.
 class QrCameraScannerScreen extends StatefulWidget {
   final QrCameraScanHandler onScan;
   final MobileScannerController? controller;
@@ -92,6 +105,7 @@ class _QrCameraScannerScreenState extends State<QrCameraScannerScreen>
   final QrScanDuplicateGuard _guard = QrScanDuplicateGuard();
 
   bool _processing = false;
+  bool _switchingCamera = false;
   QrCameraScanOutcome? _outcome;
 
   @override
@@ -174,6 +188,26 @@ class _QrCameraScannerScreenState extends State<QrCameraScannerScreen>
       await _controller.toggleTorch();
     } catch (_) {
       // Flashlight may be unavailable on this device.
+    }
+  }
+
+  /// Flips between the front and back cameras when both are available.
+  Future<void> _switchCamera() async {
+    if (_switchingCamera) return;
+    if (!qrCameraCanSwitchFacing(
+      hasError: _controller.value.error != null,
+      availableCameras: _controller.value.availableCameras,
+      cameraDirection: _controller.value.cameraDirection,
+    )) {
+      return;
+    }
+    setState(() => _switchingCamera = true);
+    try {
+      await _controller.switchCamera();
+    } catch (_) {
+      // Camera switch may be unavailable on this device.
+    } finally {
+      if (mounted) setState(() => _switchingCamera = false);
     }
   }
 
@@ -367,6 +401,23 @@ class _QrCameraScannerScreenState extends State<QrCameraScannerScreen>
               onTap: _close,
             ),
             actions: [
+              ValueListenableBuilder<MobileScannerState>(
+                valueListenable: _controller,
+                builder: (context, state, _) {
+                  final canSwitch =
+                      !_switchingCamera &&
+                      qrCameraCanSwitchFacing(
+                        hasError: state.error != null,
+                        availableCameras: state.availableCameras,
+                        cameraDirection: state.cameraDirection,
+                      );
+                  return AppBarCircleButton(
+                    icon: Icons.cameraswitch_rounded,
+                    tooltip: l10n.translate('qr_switch_camera'),
+                    onTap: canSwitch ? _switchCamera : () {},
+                  );
+                },
+              ),
               ValueListenableBuilder<MobileScannerState>(
                 valueListenable: _controller,
                 builder: (context, state, _) {

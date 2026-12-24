@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:pathshala_bondhu/shared/utils/scan_feedback_sound.dart';
 import 'package:pathshala_bondhu/shared/widgets/qr_camera_scanner_screen.dart';
 
@@ -62,5 +63,56 @@ void main() {
         );
       },
     );
+  });
+
+  group('camera facing switch', () {
+    test('allows switching when both cameras are available', () {
+      expect(
+        qrCameraCanSwitchFacing(
+          hasError: false,
+          availableCameras: 2,
+          cameraDirection: CameraFacing.back,
+        ),
+        isTrue,
+      );
+      expect(
+        qrCameraCanSwitchFacing(
+          hasError: false,
+          availableCameras: null,
+          cameraDirection: CameraFacing.front,
+        ),
+        isTrue,
+      );
+    });
+
+    test('blocks switching when only one camera is available', () {
+      expect(
+        qrCameraCanSwitchFacing(
+          hasError: false,
+          availableCameras: 1,
+          cameraDirection: CameraFacing.back,
+        ),
+        isFalse,
+      );
+    });
+
+    test('blocks switching when the camera is unavailable', () {
+      expect(
+        qrCameraCanSwitchFacing(
+          hasError: true,
+          availableCameras: 2,
+          cameraDirection: CameraFacing.back,
+        ),
+        isFalse,
+      );
+      expect(
+        qrCameraCanSwitchFacing(
+          hasError: false,
+          availableCameras: 2,
+          cameraDirection: CameraFacing.unknown,
+        ),
+        isFalse,
+      );
+    });
   });
 }
