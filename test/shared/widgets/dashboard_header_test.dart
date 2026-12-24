@@ -53,4 +53,62 @@ void main() {
     await pumpHeader(tester, size: const Size(750, 1624));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('header collapse keeps the home list viewport size', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(750, 1624);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const listKey = Key('home_scroll');
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(375, 812),
+        minTextAdapt: true,
+        splitScreenMode: true,
+        builder: (context, child) => MaterialApp(
+          home: Scaffold(
+            body: DashboardHeaderLayout(
+              header: const DashboardHeader(
+                greeting: 'Good evening',
+                dateLabel: 'Wed, Dec 23',
+                name: 'Rashed Islam',
+                subtitle: 'Pathshala Bondhu',
+              ),
+              bodyBuilder: (context, topInset) {
+                return ListView(
+                  key: listKey,
+                  padding: EdgeInsets.only(top: topInset),
+                  children: [
+                    for (var i = 0; i < 24; i++)
+                      SizedBox(height: 80, child: Text('row $i')),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listFinder = find.byKey(listKey);
+    final sizeBefore = tester.getSize(listFinder);
+    final listTopBefore = tester.getTopLeft(listFinder).dy;
+    final headerTopBefore = tester.getTopLeft(find.byType(DashboardHeader)).dy;
+
+    await tester.drag(listFinder, const Offset(0, -240));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 420));
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(listFinder), sizeBefore);
+    expect(tester.getTopLeft(listFinder).dy, listTopBefore);
+    expect(
+      tester.getTopLeft(find.byType(DashboardHeader)).dy,
+      lessThan(headerTopBefore),
+    );
+  });
 }

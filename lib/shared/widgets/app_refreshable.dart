@@ -9,7 +9,7 @@ class AppRefreshable extends StatelessWidget {
 
   /// Distance from the top of the scroll view to the refresh indicator.
   ///
-  /// Home screens pass the header overlap so the spinner appears below the
+  /// Home screens pass the header height so the spinner appears below the
   /// curved header instead of behind it.
   final double edgeOffset;
 

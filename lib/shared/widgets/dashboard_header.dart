@@ -583,11 +583,12 @@ class _DashboardBackdropPainter extends CustomPainter {
   }
 }
 
-/// Places [header] above the body and collapses it as the body scrolls away.
+/// Places [header] over the body and collapses it as the body scrolls away.
 ///
-/// [bodyBuilder] receives the curved-edge overlap as its top inset so content
-/// scrolls under the wave. [leading] stays pinned at the top-left while the
-/// rest of the header slides off screen.
+/// The body stays full-screen so header hide/show does not resize the
+/// scroll view. [bodyBuilder] receives the header height as its top inset so
+/// content starts below the wave. [leading] stays pinned at the top-left while
+/// the rest of the header slides off screen.
 class DashboardHeaderLayout extends StatefulWidget {
   final Widget header;
   final Widget? leading;
@@ -695,7 +696,6 @@ class _DashboardHeaderLayoutState extends State<DashboardHeaderLayout>
             ? constraints.maxWidth
             : MediaQuery.sizeOf(context).width;
         final headerHeight = dashboardHeaderHeight(context, width);
-        final overlap = _headerCurveBand(width);
         final pageColor = Theme.of(context).scaffoldBackgroundColor;
         final scrimHeight =
             _headerLeadingTop(context) + _headerLeadingSize + 12.h;
@@ -704,7 +704,7 @@ class _DashboardHeaderLayoutState extends State<DashboardHeaderLayout>
           onNotification: _onScrollMetricsNotification,
           child: NotificationListener<ScrollNotification>(
             onNotification: _onScrollNotification,
-            child: widget.bodyBuilder(context, overlap),
+            child: widget.bodyBuilder(context, headerHeight),
           ),
         );
 
@@ -719,13 +719,7 @@ class _DashboardHeaderLayoutState extends State<DashboardHeaderLayout>
             return Stack(
               fit: StackFit.expand,
               children: [
-                Positioned(
-                  top: headerHeight * reveal - overlap,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: child!,
-                ),
+                Positioned.fill(child: child!),
                 if (hiddenProgress > 0.001)
                   Positioned(
                     top: 0,
