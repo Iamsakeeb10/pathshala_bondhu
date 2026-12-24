@@ -204,9 +204,6 @@ class AdminFeesService {
         'monthly-fees query=$query shape=${_payloadShape(payload)} '
         'keys=${_keysOf(data)} rowKeys=${_firstRowKeys(data)} '
         'totalPaid=${pageResult.totalPaid} totalAmount=${pageResult.totalAmount} '
-        'currentMonth=${pageResult.monthSummary?.currentMonth} '
-        'monthPaid=${pageResult.monthSummary?.paidAmount} '
-        'monthDue=${pageResult.monthSummary?.stillDue} '
         'rows=${pageResult.items.length}',
       );
     }

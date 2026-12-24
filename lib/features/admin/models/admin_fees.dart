@@ -353,105 +353,6 @@ class AdminMonthlyFee {
   }
 }
 
-/// Current-month monthly-fee summary returned beside the fee list.
-///
-/// These figures stay on the current month even when the list filters change.
-class AdminMonthlyFeeMonthSummary {
-  final String? currentMonth;
-  final int? totalCount;
-  final int? paidCount;
-  final int? pendingCount;
-  final int? unbilledCount;
-  final num? paidAmount;
-  final num? pendingAmount;
-  final num? unbilledAmount;
-  final num? discountTotal;
-
-  const AdminMonthlyFeeMonthSummary({
-    this.currentMonth,
-    this.totalCount,
-    this.paidCount,
-    this.pendingCount,
-    this.unbilledCount,
-    this.paidAmount,
-    this.pendingAmount,
-    this.unbilledAmount,
-    this.discountTotal,
-  });
-
-  bool get hasValue =>
-      paidAmount != null ||
-      pendingAmount != null ||
-      unbilledAmount != null ||
-      totalCount != null ||
-      discountTotal != null;
-
-  /// Paid monthly fees for the current month.
-  num get collected => paidAmount ?? 0;
-
-  /// Pending records plus students with no fee record yet.
-  num get stillDue => (pendingAmount ?? 0) + (unbilledAmount ?? 0);
-
-  /// Collected plus still due for the current month.
-  num get totalToCollect => collected + stillDue;
-
-  /// Saved fee records for the current month.
-  int get recordsCreated => totalCount ?? 0;
-
-  factory AdminMonthlyFeeMonthSummary.fromPayload(dynamic payload) {
-    final root = payload is Map ? AdminJson.map(payload) : <String, dynamic>{};
-    final data = root['data'] is Map
-        ? AdminJson.map(root['data'])
-        : const <String, dynamic>{};
-    final totals = AdminJson.firstMap(root, const [
-      'currentMonthTotals',
-      'current_month_totals',
-    ]);
-    final nested = totals.isNotEmpty
-        ? totals
-        : AdminJson.firstMap(data, const [
-            'currentMonthTotals',
-            'current_month_totals',
-          ]);
-    if (nested.isEmpty) return const AdminMonthlyFeeMonthSummary();
-    return AdminMonthlyFeeMonthSummary(
-      currentMonth:
-          AdminJson.firstString(root, const [
-            'currentMonth',
-            'current_month',
-          ]) ??
-          AdminJson.firstString(data, const ['currentMonth', 'current_month']),
-      totalCount: AdminJson.integer(
-        AdminJson.firstValue(nested, const ['total_count', 'totalCount']),
-      ),
-      paidCount: AdminJson.integer(
-        AdminJson.firstValue(nested, const ['paid_count', 'paidCount']),
-      ),
-      pendingCount: AdminJson.integer(
-        AdminJson.firstValue(nested, const ['pending_count', 'pendingCount']),
-      ),
-      unbilledCount: AdminJson.integer(
-        AdminJson.firstValue(nested, const ['unbilled_count', 'unbilledCount']),
-      ),
-      paidAmount: AdminJson.number(
-        AdminJson.firstValue(nested, const ['paid_amount', 'paidAmount']),
-      ),
-      pendingAmount: AdminJson.number(
-        AdminJson.firstValue(nested, const ['pending_amount', 'pendingAmount']),
-      ),
-      unbilledAmount: AdminJson.number(
-        AdminJson.firstValue(nested, const [
-          'unbilled_amount',
-          'unbilledAmount',
-        ]),
-      ),
-      discountTotal: AdminJson.number(
-        AdminJson.firstValue(nested, const ['discount_total', 'discountTotal']),
-      ),
-    );
-  }
-}
-
 class AdminMonthlyFeePage {
   final List<AdminMonthlyFee> items;
   final int page;
@@ -468,9 +369,6 @@ class AdminMonthlyFeePage {
   /// Fee amount for the current monthly-fee filters, covering every page.
   final num? totalAmount;
 
-  /// Current-month summary. Independent of the list filters.
-  final AdminMonthlyFeeMonthSummary? monthSummary;
-
   const AdminMonthlyFeePage({
     this.items = const [],
     this.page = 1,
@@ -480,7 +378,6 @@ class AdminMonthlyFeePage {
     this.totalDue,
     this.totalPaid,
     this.totalAmount,
-    this.monthSummary,
   });
 
   factory AdminMonthlyFeePage.fromPayload(dynamic payload, {int page = 1}) {
@@ -541,7 +438,6 @@ class AdminMonthlyFeePage {
       AdminJson.firstValue(root, const ['totalAmount', 'total_amount']) ??
           AdminJson.firstValue(data, const ['totalAmount', 'total_amount']),
     );
-    final monthSummary = AdminMonthlyFeeMonthSummary.fromPayload(payload);
 
     return AdminMonthlyFeePage(
       items: items,
@@ -552,7 +448,6 @@ class AdminMonthlyFeePage {
       totalDue: totalDue,
       totalPaid: totalPaid,
       totalAmount: totalAmount,
-      monthSummary: monthSummary.hasValue ? monthSummary : null,
     );
   }
 

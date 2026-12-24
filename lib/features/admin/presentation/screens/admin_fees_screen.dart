@@ -1279,22 +1279,28 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       );
     }
     if (fees.isEmpty && provider.isInitialized) {
-      return Column(
-        children: [
-          _monthlySummary(context, provider, l10n),
-          Expanded(
-            child: EmptyState(
-              icon: Icons.receipt_long_outlined,
-              message: l10n.translate('admin_no_fees'),
-              subMessage: l10n.translate('admin_no_fees_hint'),
-            ),
-          ),
-        ],
+      return EmptyState(
+        icon: Icons.receipt_long_outlined,
+        message: l10n.translate('admin_no_fees'),
+        subMessage: l10n.translate('admin_no_fees_hint'),
       );
     }
     return Column(
       children: [
-        _monthlySummary(context, provider, l10n),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '${l10n.translate(provider.status == 'paid' ? 'admin_total_collected' : 'admin_total_fees')}: ${_visibleMoney(context, provider.collectedTotal)}',
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkOf(context),
+              ),
+            ),
+          ),
+        ),
         Expanded(
           child: RefreshIndicator(
             color: AppColors.primary,
@@ -1330,230 +1336,6 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         ),
       ],
     );
-  }
-
-  /// Current-month totals above the monthly fee list.
-  Widget _monthlySummary(
-    BuildContext context,
-    AdminMonthlyFeesProvider provider,
-    AppLocalizations l10n,
-  ) {
-    final summary = provider.monthSummary;
-    final showListTotal =
-        (summary == null && provider.fees.isNotEmpty) || provider.hasListFilter;
-    if (summary == null && !showListTotal) return const SizedBox.shrink();
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (summary != null) _monthlySummaryCard(context, summary, l10n),
-          if (showListTotal) ...[
-            if (summary != null) SizedBox(height: 8.h),
-            Text(
-              '${l10n.translate(provider.status == 'paid' ? 'admin_total_collected' : 'admin_total_fees')}: ${_visibleMoney(context, provider.collectedTotal)}',
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                color: AppColors.inkOf(context),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _monthlySummaryCard(
-    BuildContext context,
-    AdminMonthlyFeeMonthSummary summary,
-    AppLocalizations l10n,
-  ) {
-    final monthLabel = _currentMonthSummaryLabel(l10n, summary.currentMonth);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(8.w, 8.h, 8.w, 8.h),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceOf(context),
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: AppColors.borderOf(context)),
-      ),
-      child: Column(
-        children: [
-          if (monthLabel.isNotEmpty) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.calendar_month_outlined,
-                  size: 14.sp,
-                  color: AppColors.inkOf(context),
-                ),
-                SizedBox(width: 4.w),
-                Text(
-                  monthLabel,
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkOf(context),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 6.h),
-          ],
-          Row(
-            children: [
-              _monthlySummaryMetric(
-                context,
-                icon: Icons.account_balance_wallet_outlined,
-                label: l10n.translate('admin_total_to_collect'),
-                value: _visibleMoney(context, summary.totalToCollect),
-                background: isDark
-                    ? const Color(0xFF1C3148)
-                    : const Color(0xFFEAF2FB),
-                border: isDark
-                    ? const Color(0xFF3D628C)
-                    : const Color(0xFFB7D0EA),
-                foreground: isDark
-                    ? const Color(0xFFD6E8FF)
-                    : const Color(0xFF1E4E86),
-              ),
-              SizedBox(width: 6.w),
-              _monthlySummaryMetric(
-                context,
-                icon: Icons.payments_outlined,
-                label: l10n.translate('admin_fee_collected'),
-                value: _visibleMoney(context, summary.collected),
-                background: isDark
-                    ? const Color(0xFF1B3322)
-                    : const Color(0xFFE7F4EA),
-                border: isDark
-                    ? const Color(0xFF3E6B48)
-                    : const Color(0xFFB7D4BC),
-                foreground: isDark
-                    ? const Color(0xFFD4F0D8)
-                    : const Color(0xFF1E5A2C),
-              ),
-              SizedBox(width: 6.w),
-              _monthlySummaryMetric(
-                context,
-                icon: Icons.event_busy_outlined,
-                label: l10n.translate('admin_still_due'),
-                value: _visibleMoney(context, summary.stillDue),
-                background: isDark
-                    ? const Color(0xFF3A2422)
-                    : const Color(0xFFFDECEA),
-                border: isDark
-                    ? const Color(0xFF8A4A44)
-                    : const Color(0xFFF0C2BE),
-                foreground: isDark
-                    ? const Color(0xFFFFD4CF)
-                    : const Color(0xFF9B2C24),
-              ),
-            ],
-          ),
-          SizedBox(height: 6.h),
-          Row(
-            children: [
-              _monthlySummaryMetric(
-                context,
-                icon: Icons.sell_outlined,
-                label: l10n.translate('admin_discount_given'),
-                value: _visibleMoney(context, summary.discountTotal ?? 0),
-                background: isDark
-                    ? AppColors.surfaceDark
-                    : AppColors.softGreenBg,
-                border: AppColors.borderOf(context),
-                foreground: AppColors.inkOf(context),
-              ),
-              SizedBox(width: 6.w),
-              _monthlySummaryMetric(
-                context,
-                icon: Icons.receipt_long_outlined,
-                label: l10n.translate('admin_fee_records_created'),
-                value: '${summary.recordsCreated}',
-                background: isDark
-                    ? AppColors.surfaceDark
-                    : AppColors.softGreenBg,
-                border: AppColors.borderOf(context),
-                foreground: AppColors.inkOf(context),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _monthlySummaryMetric(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color background,
-    required Color border,
-    required Color foreground,
-  }) {
-    return Expanded(
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 6.h),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(10.r),
-          border: Border.all(color: border),
-        ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                color: foreground,
-              ),
-            ),
-            SizedBox(height: 2.h),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 14.sp, color: foreground),
-                SizedBox(width: 4.w),
-                Flexible(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: foreground,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _currentMonthSummaryLabel(
-    AppLocalizations l10n,
-    String? currentMonth,
-  ) {
-    final raw = (currentMonth ?? '').trim();
-    if (raw.isEmpty) return '';
-    final parts = raw.split(RegExp(r'\s+'));
-    if (parts.length < 2) return raw;
-    return '${adminMonthLabel(l10n, parts.first)} ${parts.sublist(1).join(' ')}';
   }
 
   void _shareMonthlyFees(

@@ -155,23 +155,7 @@ class _StubFeesService implements AdminFeesService {
     String? search,
     int page = 1,
   }) async {
-    return AdminMonthlyFeePage(
-      items: [fee],
-      page: page,
-      total: 1,
-      totalAmount: 1100,
-      monthSummary: const AdminMonthlyFeeMonthSummary(
-        currentMonth: 'December 2026',
-        totalCount: 4,
-        paidCount: 4,
-        pendingCount: 0,
-        unbilledCount: 26,
-        paidAmount: 1700,
-        pendingAmount: 0,
-        unbilledAmount: 11200,
-        discountTotal: 100,
-      ),
-    );
+    return AdminMonthlyFeePage(items: [fee], page: page, total: 1);
   }
 
   @override
@@ -332,40 +316,6 @@ void main() {
     expect(page.items.single.payable, 1000);
     expect(page.hasMore, isTrue);
     expect(page.total, 12);
-  });
-
-  test('monthly fee page parses the current-month summary', () {
-    final page = AdminMonthlyFeePage.fromPayload({
-      'monthlyFees': {
-        'current_page': 1,
-        'last_page': 1,
-        'total': 14,
-        'data': [_feeJson()],
-      },
-      'totalPaid': 6300,
-      'totalAmount': 6300,
-      'currentMonth': 'December 2026',
-      'currentMonthTotals': {
-        'total_count': 4,
-        'paid_count': 4,
-        'pending_count': 0,
-        'paid_amount': 1700,
-        'pending_amount': 0,
-        'discount_total': 100,
-        'unbilled_count': 26,
-        'unbilled_amount': 11200,
-      },
-    });
-
-    final summary = page.monthSummary;
-    expect(summary, isNotNull);
-    expect(summary!.currentMonth, 'December 2026');
-    expect(summary.collected, 1700);
-    expect(summary.stillDue, 11200);
-    expect(summary.totalToCollect, 12900);
-    expect(summary.discountTotal, 100);
-    expect(summary.recordsCreated, 4);
-    expect(page.totalPaid, 6300);
   });
 
   test('service parses monthly fee detail wrapped in monthlyFee', () async {
@@ -580,17 +530,7 @@ void main() {
 
     expect(find.text('Monthly fees'), findsWidgets);
     expect(find.text('Rahim'), findsWidgets);
-    expect(find.text('December 2026'), findsWidgets);
-    expect(find.text('Total to collect'), findsOneWidget);
-    expect(find.text('৳12,900'), findsOneWidget);
-    expect(find.text('Collected'), findsOneWidget);
-    expect(find.text('৳1,700'), findsOneWidget);
-    expect(find.text('Still due'), findsOneWidget);
-    expect(find.text('৳11,200'), findsOneWidget);
-    expect(find.text('Discount given'), findsOneWidget);
-    expect(find.text('৳100'), findsOneWidget);
-    expect(find.text('Fee records created'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
+    expect(find.text('Total fees: ৳1,100'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('admin_fees_collect_button')),
       findsOneWidget,
