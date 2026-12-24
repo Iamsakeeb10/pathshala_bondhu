@@ -4,13 +4,18 @@ import '../../../shared/localization/app_localizations.dart';
 class LoginValidators {
   LoginValidators._();
 
-  static String? parentId(String? value, AppLocalizations l10n) {
+  static String? phone(String? value, AppLocalizations l10n) {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) {
-      return l10n.translate('parent_id_required');
+      return l10n.translate('phone_required');
     }
-    if (trimmed.length < 3) {
-      return l10n.translate('parent_id_min');
+    final normalized = trimmed.replaceAll(RegExp(r'[\s\-()]'), '');
+    if (!RegExp(r'^\+?[0-9০-৯]+$').hasMatch(normalized)) {
+      return l10n.translate('phone_invalid');
+    }
+    final digits = RegExp(r'[0-9০-৯]').allMatches(normalized).length;
+    if (digits < 6 || digits > 15) {
+      return l10n.translate('phone_invalid');
     }
     return null;
   }

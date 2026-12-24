@@ -15,7 +15,7 @@ class ApiEndpoints {
   static const String teacherLogin = '/teacher/login';
 
   /// Parent login endpoint
-  /// POST: { "parent_id": "string", "password": "string", "device_id": "string" }
+  /// POST: { "phone": "string", "parent_id"?: "string", "password": "string", "device_id"?: "string" }
   static const String parentLogin = '/parent/login';
 
   /// Register FCM device token for teacher push notifications

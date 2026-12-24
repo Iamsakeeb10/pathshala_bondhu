@@ -6,6 +6,7 @@ import '../../../core/network/token_storage.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../features/admin/data/admin_session_store.dart';
 import '../../../features/admin/data/services/admin_auth_service.dart';
+import '../../../features/auth/data/models/parent_models.dart';
 import '../../../features/auth/data/services/auth_service.dart';
 import '../../../features/auth/data/services/plan_feature_service.dart';
 import '../../constants/user_role.dart';
@@ -66,8 +67,10 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   Map<String, List<String>> _fieldErrors = const {};
+  List<ParentLoginAccount> _parentLoginAccounts = const [];
 
   Map<String, List<String>> get fieldErrors => _fieldErrors;
+  List<ParentLoginAccount> get parentLoginAccounts => _parentLoginAccounts;
   User? _currentUser;
   final Map<PlanFeature, bool> _planFeatureAvailability = {};
   final Map<PlanFeature, String?> _planFeatureMessages = {};
@@ -197,12 +200,18 @@ class AuthProvider extends ChangeNotifier {
   /// Parent login
   ///
   /// Fetches FCM token and includes it in login request for push notification registration.
+  /// When the phone and password match several accounts, [parentLoginAccounts]
+  /// is filled and the screen lets the user pick one, then calls this again
+  /// with [parentId].
   Future<bool> loginAsParent({
-    required String parentId,
+    required String phone,
     required String password,
+    String? parentId,
   }) async {
     _isLoading = true;
     _errorMessage = null;
+    _fieldErrors = const {};
+    _parentLoginAccounts = const [];
     notifyListeners();
 
     try {
@@ -220,8 +229,9 @@ class AuthProvider extends ChangeNotifier {
 
       // Call API with FCM token
       final response = await _authService.parentLogin(
-        parentId: parentId,
+        phone: phone.trim(),
         password: password,
+        parentId: parentId,
         deviceId: fcmToken,
       );
 
@@ -249,12 +259,34 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return true;
+    } on ParentLoginAmbiguousException catch (error) {
+      _parentLoginAccounts = List.unmodifiable(error.accounts);
+      _errorMessage = null;
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } on ApiException catch (error) {
+      _errorMessage = _parentLoginErrorMessage(error);
+      _fieldErrors = error.fieldErrors;
+      _isLoading = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       notifyListeners();
       return false;
     }
+  }
+
+  String _parentLoginErrorMessage(ApiException error) {
+    if (error.statusCode == 401) {
+      return 'Invalid phone number or password.';
+    }
+    if (error.statusCode == 429) {
+      return 'Too many attempts. Please wait a moment and try again.';
+    }
+    return error.message;
   }
 
   /// Teacher login
@@ -430,7 +462,7 @@ class AuthProvider extends ChangeNotifier {
   /// Generic login method (for backward compatibility with login screen)
   Future<bool> login(String identifier, String password, UserRole role) async {
     if (role == UserRole.parent) {
-      return loginAsParent(parentId: identifier, password: password);
+      return loginAsParent(phone: identifier, password: password);
     }
     if (role == UserRole.teacher) {
       return loginAsTeacher(email: identifier, password: password);
@@ -491,6 +523,15 @@ class AuthProvider extends ChangeNotifier {
   /// Clear error message
   void clearError() {
     _errorMessage = null;
+    _fieldErrors = const {};
+    _parentLoginAccounts = const [];
+    notifyListeners();
+  }
+
+  /// Clear the account picker after the user cancels it.
+  void clearParentLoginAccounts() {
+    if (_parentLoginAccounts.isEmpty) return;
+    _parentLoginAccounts = const [];
     notifyListeners();
   }
 

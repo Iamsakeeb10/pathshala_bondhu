@@ -80,6 +80,9 @@ const Map<String, String> _fallbackKeys = {
   'Access denied. You do not have permission.': 'svc_access_denied_permission',
   'An error occurred. Please try again.': 'svc_generic',
   'Invalid credentials. Please try again.': 'svc_invalid_credentials',
+  'Invalid phone number or password.': 'parent_invalid_credentials',
+  'Too many attempts. Please wait a moment and try again.':
+      'login_too_many_attempts',
   'Service not found. Please contact support.': 'svc_service_missing',
   'Validation error. Please check your input.': 'svc_validation',
   'Service unavailable. Please try again later.': 'svc_unavailable',

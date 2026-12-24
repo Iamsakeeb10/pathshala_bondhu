@@ -19,24 +19,83 @@ String? _asNullableString(dynamic value) {
 
 /// Parent login request model
 class ParentLoginRequest {
-  final String parentId;
+  final String phone;
+  final String? parentId;
   final String password;
   final String? deviceId;
 
   ParentLoginRequest({
-    required this.parentId,
+    required this.phone,
+    this.parentId,
     required this.password,
     this.deviceId,
   });
 
   Map<String, dynamic> toJson() {
-    final json = <String, dynamic>{'parent_id': parentId, 'password': password};
+    final json = <String, dynamic>{'phone': phone.trim(), 'password': password};
+    final trimmedParentId = parentId?.trim();
+    if (trimmedParentId != null && trimmedParentId.isNotEmpty) {
+      json['parent_id'] = trimmedParentId;
+    }
     // Only include device_id if available
     if (deviceId != null && deviceId!.isNotEmpty) {
       json['device_id'] = deviceId;
     }
     return json;
   }
+}
+
+/// One parent account shown when a phone number matches several accounts.
+class ParentLoginAccount {
+  final String parentId;
+  final String school;
+  final List<String> students;
+
+  const ParentLoginAccount({
+    required this.parentId,
+    required this.school,
+    required this.students,
+  });
+
+  factory ParentLoginAccount.fromJson(Map<String, dynamic> json) {
+    final rawStudents = json['students'];
+    return ParentLoginAccount(
+      parentId: _asString(json['parent_id']),
+      school: _asString(json['school']),
+      students: rawStudents is Iterable
+          ? rawStudents
+                .where((item) => item != null)
+                .map((item) => item.toString().trim())
+                .where((item) => item.isNotEmpty)
+                .toList(growable: false)
+          : const [],
+    );
+  }
+
+  static List<ParentLoginAccount> listFromJson(dynamic value) {
+    if (value is! Iterable) return const [];
+    return value
+        .whereType<Map>()
+        .map(
+          (item) =>
+              ParentLoginAccount.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList(growable: false);
+  }
+}
+
+/// Thrown when the phone and password match more than one parent account.
+class ParentLoginAmbiguousException implements Exception {
+  final String message;
+  final List<ParentLoginAccount> accounts;
+
+  const ParentLoginAmbiguousException({
+    required this.message,
+    required this.accounts,
+  });
+
+  @override
+  String toString() => message;
 }
 
 /// Parent login response model

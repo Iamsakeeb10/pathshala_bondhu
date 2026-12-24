@@ -39,11 +39,20 @@ void main() {
     });
   });
 
-  test('email and parent id validation remain role appropriate', () {
-    expect(LoginValidators.parentId('12', l10n), isNotNull);
-    expect(LoginValidators.parentId('123', l10n), isNull);
-    expect(LoginValidators.parentId('   ', l10n), isNotNull);
+  test('phone validation accepts local, international, and Bangla digits', () {
+    expect(LoginValidators.phone('', l10n), 'Phone number is required');
+    expect(LoginValidators.phone('   ', l10n), 'Phone number is required');
+    expect(LoginValidators.phone('123', l10n), 'Enter a valid phone number');
+    expect(
+      LoginValidators.phone('not-a-phone', l10n),
+      'Enter a valid phone number',
+    );
+    expect(LoginValidators.phone('01711000000', l10n), isNull);
+    expect(LoginValidators.phone('+880 1711-000000', l10n), isNull);
+    expect(LoginValidators.phone('০১৭১১০০০০০০', l10n), isNull);
+  });
 
+  test('email validation remains role appropriate', () {
     expect(LoginValidators.email('', l10n), isNotNull);
     expect(LoginValidators.email('admin@school.com', l10n), isNull);
     expect(LoginValidators.email('not-an-email', l10n), isNotNull);

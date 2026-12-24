@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_endpoints.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../../../core/network/dio_client.dart';
 import '../models/parent_models.dart';
 import '../models/teacher_models.dart';
@@ -8,36 +9,65 @@ import '../models/teacher_models.dart';
 /// Authentication service for API calls
 /// Handles parent and teacher login, profile fetching
 class AuthService {
-  final DioClient _dioClient;
+  final Dio _dio;
 
-  AuthService() : _dioClient = DioClient();
+  AuthService({Dio? dio}) : _dio = dio ?? DioClient().dio;
 
   /// Parent login
   /// Returns ParentLoginResponse with token and parent info
   ///
+  /// [parentId] is only sent after the API reports several accounts for the
+  /// same [phone] and [password] (`409`).
   /// [deviceId] - Optional FCM device token for push notifications
   Future<ParentLoginResponse> parentLogin({
-    required String parentId,
+    required String phone,
     required String password,
+    String? parentId,
     String? deviceId,
   }) async {
     try {
       final request = ParentLoginRequest(
+        phone: phone,
         parentId: parentId,
         password: password,
         deviceId: deviceId,
       );
 
-      final response = await _dioClient.post(
+      final response = await _dio.post(
         ApiEndpoints.parentLogin,
         data: request.toJson(),
       );
 
-      return ParentLoginResponse.fromJson(
-        response.data as Map<String, dynamic>,
-      );
+      final data = response.data;
+      if (data is! Map) {
+        throw const ApiException(
+          kind: ApiErrorKind.unknown,
+          message:
+              'The server returned an unexpected response. Please try again.',
+        );
+      }
+
+      return ParentLoginResponse.fromJson(Map<String, dynamic>.from(data));
     } on DioException catch (e) {
-      throw _handleDioException(e);
+      if (e.response?.statusCode == 409) {
+        final data = e.response?.data;
+        if (data is Map) {
+          final map = Map<String, dynamic>.from(data);
+          final accounts = ParentLoginAccount.listFromJson(map['accounts']);
+          if (accounts.isNotEmpty) {
+            final message = map['message']?.toString().trim() ?? '';
+            throw ParentLoginAmbiguousException(
+              message: message.isNotEmpty
+                  ? message
+                  : 'This number has more than one account. Choose one.',
+              accounts: accounts,
+            );
+          }
+        }
+      }
+      throw ApiException.fromDioException(e);
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw Exception('Unexpected error during parent login: $e');
     }
@@ -59,7 +89,7 @@ class AuthService {
         deviceId: deviceId,
       );
 
-      final response = await _dioClient.post(
+      final response = await _dio.post(
         ApiEndpoints.teacherLogin,
         data: request.toJson(),
       );
@@ -89,7 +119,7 @@ class AuthService {
     if (normalized.isEmpty) return;
 
     try {
-      await _dioClient.post(path, data: {'device_id': normalized});
+      await _dio.post(path, data: {'device_id': normalized});
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
@@ -101,7 +131,7 @@ class AuthService {
   /// Requires authentication token (handled by interceptor)
   Future<ParentUser> getParentProfile() async {
     try {
-      final response = await _dioClient.get(ApiEndpoints.parentMe);
+      final response = await _dio.get(ApiEndpoints.parentMe);
 
       final data = response.data as Map<String, dynamic>;
       return ParentUser.fromJson(data['parent'] as Map<String, dynamic>);
@@ -116,7 +146,7 @@ class AuthService {
   /// Requires authentication token (handled by interceptor)
   Future<TeacherUserWithDetails> getTeacherProfile() async {
     try {
-      final response = await _dioClient.get(ApiEndpoints.teacherMe);
+      final response = await _dio.get(ApiEndpoints.teacherMe);
 
       final data = response.data as Map<String, dynamic>;
       // API response structure: { "user": { ... } }
@@ -133,7 +163,7 @@ class AuthService {
   /// Update parent profile
   Future<void> updateParentProfile(Map<String, dynamic> data) async {
     try {
-      await _dioClient.put(ApiEndpoints.parentProfileUpdate, data: data);
+      await _dio.put(ApiEndpoints.parentProfileUpdate, data: data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
@@ -144,7 +174,7 @@ class AuthService {
   /// Update teacher profile
   Future<void> updateTeacherProfile(Map<String, dynamic> data) async {
     try {
-      await _dioClient.put(ApiEndpoints.teacherProfileUpdate, data: data);
+      await _dio.put(ApiEndpoints.teacherProfileUpdate, data: data);
     } on DioException catch (e) {
       throw _handleDioException(e);
     } catch (e) {
@@ -156,7 +186,7 @@ class AuthService {
   /// Requires authentication token (handled by interceptor)
   Future<GetStudentsResponse> getParentStudents() async {
     try {
-      final response = await _dioClient.get(ApiEndpoints.parentStudents);
+      final response = await _dio.get(ApiEndpoints.parentStudents);
 
       return GetStudentsResponse.fromJson(
         response.data as Map<String, dynamic>,

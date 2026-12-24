@@ -156,12 +156,12 @@ void main() {
     expect(find.text('Teacher / Admin'), findsOneWidget);
     expect(find.text('Teacher'), findsNothing);
     expect(find.text('Admin'), findsNothing);
-    expect(find.text('Parent ID'), findsOneWidget);
+    expect(find.text('Phone Number'), findsOneWidget);
 
     await tester.tap(find.text('Teacher / Admin'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Parent ID'), findsNothing);
+    expect(find.text('Phone Number'), findsNothing);
     final fields = find.byType(TextFormField);
     expect(fields, findsNWidgets(2));
     await tester.enterText(fields.at(0), 'manager@example.com');

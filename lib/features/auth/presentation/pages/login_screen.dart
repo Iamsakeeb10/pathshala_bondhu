@@ -14,11 +14,13 @@ import '../../../../core/providers/notification_permission_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
 import '../../../../shared/localization/ui_message_localizer.dart';
 import '../../../../shared/utils/app_colors.dart';
+import '../../../../shared/widgets/app_dialog_shell.dart';
 import '../../../../shared/widgets/custom_button.dart';
 import '../../../../shared/widgets/custom_text_field.dart';
 import '../../../../shared/widgets/modern_alert.dart';
 import '../../../admin/presentation/widgets/admin_form_widgets.dart';
 import '../../../admin/providers/admin_session_provider.dart';
+import '../../data/models/parent_models.dart';
 import '../../utils/login_validators.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -30,7 +32,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _parentIdController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -42,14 +44,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _parentIdController.dispose();
+    _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  String? _adminFieldError(AuthProvider provider, List<String> fields) {
-    if (!_isStaffTab) return null;
+  String? _serverFieldError(AuthProvider provider, List<String> fields) {
     for (final field in fields) {
       final errors = provider.fieldErrors[field];
       if (errors != null && errors.isNotEmpty) return errors.first;
@@ -62,28 +63,66 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() {
       _selectedRole = role;
       _formKey.currentState?.reset();
-      _parentIdController.clear();
+      _phoneController.clear();
       _emailController.clear();
       _passwordController.clear();
     });
   }
 
   Future<void> _handleLogin() async {
+    final authProvider = context.read<AuthProvider>();
+    if (authProvider.isLoading) return;
+    authProvider.clearError();
     if (!_formKey.currentState!.validate()) return;
 
-    final authProvider = context.read<AuthProvider>();
-    authProvider.clearError();
+    if (_selectedRole == UserRole.parent) {
+      await _handleParentLogin(authProvider);
+      return;
+    }
 
-    final success = _selectedRole == UserRole.parent
-        ? await authProvider.loginAsParent(
-            parentId: _parentIdController.text,
-            password: _passwordController.text,
-          )
-        : await authProvider.loginAsTeacherOrAdmin(
-            email: _emailController.text,
-            password: _passwordController.text,
-          );
+    final success = await authProvider.loginAsTeacherOrAdmin(
+      email: _emailController.text,
+      password: _passwordController.text,
+    );
+    if (!mounted) return;
+    await _handleLoginResult(success, authProvider);
+  }
 
+  Future<void> _handleParentLogin(AuthProvider authProvider) async {
+    final phone = _phoneController.text.trim();
+    final password = _passwordController.text;
+
+    var success = await authProvider.loginAsParent(
+      phone: phone,
+      password: password,
+    );
+    if (!mounted) return;
+
+    while (!success && authProvider.parentLoginAccounts.isNotEmpty) {
+      final account = await _showParentAccountPicker(
+        List<ParentLoginAccount>.of(authProvider.parentLoginAccounts),
+      );
+      if (!mounted) return;
+      if (account == null) {
+        authProvider.clearParentLoginAccounts();
+        return;
+      }
+
+      success = await authProvider.loginAsParent(
+        phone: phone,
+        password: password,
+        parentId: account.parentId,
+      );
+      if (!mounted) return;
+    }
+
+    await _handleLoginResult(success, authProvider);
+  }
+
+  Future<void> _handleLoginResult(
+    bool success,
+    AuthProvider authProvider,
+  ) async {
     if (!mounted) return;
 
     if (success) {
@@ -108,24 +147,57 @@ class _LoginScreenState extends State<LoginScreen> {
           notificationPermissionProvider.maybeRequestInitialPermission(),
         );
       }
-    } else if (_isStaffTab &&
-        authProvider.fieldErrors.keys.any(
-          (field) => const ['email', 'login', 'password'].contains(field),
-        )) {
+      return;
+    }
+
+    final fields = _isStaffTab
+        ? const ['email', 'login', 'password']
+        : const ['phone', 'parent_id', 'password'];
+    final hasFieldErrors = authProvider.fieldErrors.keys.any(fields.contains);
+    if (hasFieldErrors) {
       setState(() {});
       _formKey.currentState?.validate();
-    } else if (authProvider.errorMessage != null) {
-      final l10n = AppLocalizations.of(context)!;
-      ModernAlert.show(
-        context: context,
-        type: AlertType.error,
-        title: l10n.translate('login_failed'),
-        message: _isStaffTab
-            ? localizeAdminError(context, authProvider.errorMessage)
-            : localizeUiMessage(context, authProvider.errorMessage),
-        confirmText: l10n.translate('ok'),
-      );
+      return;
     }
+
+    final errorMessage = authProvider.errorMessage;
+    if (errorMessage == null || errorMessage.isEmpty) return;
+
+    final l10n = AppLocalizations.of(context)!;
+    ModernAlert.show(
+      context: context,
+      type: AlertType.error,
+      title: l10n.translate('login_failed'),
+      message: _isStaffTab
+          ? localizeAdminError(context, errorMessage)
+          : localizeUiMessage(context, errorMessage),
+      confirmText: l10n.translate('ok'),
+    );
+  }
+
+  Future<ParentLoginAccount?> _showParentAccountPicker(
+    List<ParentLoginAccount> accounts,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    return showGeneralDialog<ParentLoginAccount>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: l10n.translate('choose_parent_account'),
+      barrierColor: Colors.black.withValues(alpha: 0.5),
+      transitionDuration: const Duration(milliseconds: 200),
+      pageBuilder: (context, animation1, animation2) => const SizedBox.shrink(),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.96, end: 1).animate(
+              CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            ),
+            child: _ParentAccountPickerDialog(accounts: accounts),
+          ),
+        );
+      },
+    );
   }
 
   void _showFieldInfo({
@@ -182,21 +254,28 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 SizedBox(height: 28.h),
-                _roleSelector(localizations),
+                _roleSelector(localizations, enabled: !authProvider.isLoading),
                 SizedBox(height: 24.h),
                 if (_selectedRole == UserRole.parent) ...[
                   CustomTextField(
-                    controller: _parentIdController,
-                    label: localizations.translate('parent_id'),
-                    hint: localizations.translate('enter_parent_id'),
-                    prefixIcon: Icon(Icons.badge_outlined, size: 22.sp),
+                    controller: _phoneController,
+                    label: localizations.translate('phone_number'),
+                    hint: localizations.translate('enter_phone'),
+                    prefixIcon: Icon(Icons.phone_outlined, size: 22.sp),
+                    keyboardType: TextInputType.phone,
+                    maxLength: 20,
+                    enabled: !authProvider.isLoading,
                     onInfoPressed: () => _showFieldInfo(
-                      title: localizations.translate('parent_id'),
-                      message: localizations.translate('parent_id_help'),
+                      title: localizations.translate('phone_number'),
+                      message: localizations.translate('parent_phone_help'),
                       confirmText: localizations.translate('ok'),
                     ),
                     validator: (value) =>
-                        LoginValidators.parentId(value, localizations),
+                        _serverFieldError(authProvider, const [
+                          'phone',
+                          'parent_id',
+                        ]) ??
+                        LoginValidators.phone(value, localizations),
                   ),
                 ] else
                   CustomTextField(
@@ -205,8 +284,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     hint: localizations.translate('enter_email'),
                     prefixIcon: Icon(Icons.email_outlined, size: 22.sp),
                     keyboardType: TextInputType.emailAddress,
+                    enabled: !authProvider.isLoading,
                     validator: (value) =>
-                        _adminFieldError(authProvider, const [
+                        _serverFieldError(authProvider, const [
                           'email',
                           'login',
                         ]) ??
@@ -220,6 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   prefixIcon: Icon(Icons.lock_outline, size: 22.sp),
                   obscureText: !_isPasswordVisible,
                   maxLength: _isStaffTab ? null : 10,
+                  enabled: !authProvider.isLoading,
                   onInfoPressed: () => _showFieldInfo(
                     title: localizations.translate('password'),
                     message: localizations.translate('forgot_password_help'),
@@ -231,14 +312,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? Icons.visibility_outlined
                           : Icons.visibility_off_outlined,
                     ),
-                    onPressed: () {
-                      setState(() => _isPasswordVisible = !_isPasswordVisible);
-                    },
+                    onPressed: authProvider.isLoading
+                        ? null
+                        : () {
+                            setState(
+                              () => _isPasswordVisible = !_isPasswordVisible,
+                            );
+                          },
                   ),
                   validator: (value) =>
-                      (_isStaffTab
-                          ? _adminFieldError(authProvider, const ['password'])
-                          : null) ??
+                      _serverFieldError(authProvider, const ['password']) ??
                       LoginValidators.password(
                         value,
                         _isStaffTab ? UserRole.admin : _selectedRole,
@@ -281,7 +364,10 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _roleSelector(AppLocalizations localizations) {
+  Widget _roleSelector(
+    AppLocalizations localizations, {
+    required bool enabled,
+  }) {
     return Row(
       children: [
         Expanded(
@@ -289,6 +375,7 @@ class _LoginScreenState extends State<LoginScreen> {
             role: UserRole.parent,
             label: localizations.translate('role_parent'),
             icon: Icons.family_restroom_outlined,
+            enabled: enabled,
           ),
         ),
         SizedBox(width: 8.w),
@@ -297,6 +384,7 @@ class _LoginScreenState extends State<LoginScreen> {
             role: UserRole.teacher,
             label: localizations.translate('role_teacher_admin'),
             icon: Icons.school_outlined,
+            enabled: enabled,
           ),
         ),
       ],
@@ -307,6 +395,7 @@ class _LoginScreenState extends State<LoginScreen> {
     required UserRole role,
     required String label,
     required IconData icon,
+    required bool enabled,
   }) {
     final selected = role == UserRole.parent
         ? _selectedRole == UserRole.parent
@@ -315,7 +404,7 @@ class _LoginScreenState extends State<LoginScreen> {
       color: selected ? AppColors.lightSage : AppColors.surfaceOf(context),
       borderRadius: BorderRadius.circular(12.r),
       child: InkWell(
-        onTap: () => _switchRole(role),
+        onTap: enabled ? () => _switchRole(role) : null,
         borderRadius: BorderRadius.circular(12.r),
         child: Container(
           height: 48.h,
@@ -392,6 +481,124 @@ class _LoginScreenState extends State<LoginScreen> {
           AppLinks.privacyPolicyUrl,
         ),
       ],
+    );
+  }
+}
+
+class _ParentAccountPickerDialog extends StatelessWidget {
+  final List<ParentLoginAccount> accounts;
+
+  const _ParentAccountPickerDialog({required this.accounts});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AppDialogShell(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppDialogIcon(icon: Icons.school_outlined, color: AppColors.primary),
+          SizedBox(height: 16.h),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppDialogTitle(l10n.translate('choose_parent_account')),
+                  SizedBox(height: 8.h),
+                  AppDialogMessage(
+                    l10n.translate('choose_parent_account_message'),
+                  ),
+                  SizedBox(height: 16.h),
+                  for (var i = 0; i < accounts.length; i++) ...[
+                    if (i > 0) SizedBox(height: 10.h),
+                    _accountTile(context, l10n, accounts[i]),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SizedBox(height: 20.h),
+          CustomButton(
+            text: l10n.translate('cancel'),
+            isOutlined: true,
+            height: 48.h,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accountTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    ParentLoginAccount account,
+  ) {
+    final school = account.school.trim().isEmpty
+        ? l10n.translate('unknown_school')
+        : account.school.trim();
+    final students = account.students.join(', ');
+    return Material(
+      color: AppColors.surfaceOf(context),
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12.r),
+        onTap: () => Navigator.of(context).pop(account),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(color: AppColors.borderOf(context)),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                Icons.school_outlined,
+                size: 22.sp,
+                color: AppColors.primary,
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      school,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkOf(context),
+                      ),
+                    ),
+                    if (students.isNotEmpty) ...[
+                      SizedBox(height: 3.h),
+                      Text(
+                        students,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.mutedOf(context),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(width: 8.w),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 22.sp,
+                color: AppColors.mutedOf(context),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
