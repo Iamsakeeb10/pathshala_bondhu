@@ -280,6 +280,27 @@ Map<String, dynamic> _feeJson({int id = 10, String status = 'paid'}) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('fee type and class fee edit payloads read camelCase records', () {
+    final feeType = AdminFeeTypeFormOptions.fromJson({
+      'feeType': {
+        'id': 2,
+        'name': 'Session Fee',
+        'description': null,
+        'is_active': true,
+      },
+    });
+    expect(feeType.currentValues['name'], 'Session Fee');
+
+    final classFee = AdminMonthlyFeeAmountOptions.fromJson({
+      'feeAmount': {'id': 6, 'class_id': 15, 'amount': 500, 'status': 'active'},
+      'classes': [
+        {'id': 15, 'name': 'Class Ten'},
+      ],
+    });
+    expect(classFee.currentValues['amount'], 500);
+    expect(classFee.currentValues['class_id'], 15);
+  });
+
   test('service sends monthly fee filters and parses page', () async {
     final adapter = _RecordingAdapter([
       _StubResponse(200, {

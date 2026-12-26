@@ -129,10 +129,15 @@ class AdminPerson {
     Map<String, dynamic> json, {
     bool employee = false,
   }) {
-    final user = json['user'] is Map
-        ? AdminJson.map(json['user'])
+    final nested = AdminJson.firstMap(
+      json,
+      employee ? const ['employee'] : const ['teacher', 'employee'],
+    );
+    final source = nested.isEmpty ? json : {...json, ...nested};
+    final user = source['user'] is Map
+        ? AdminJson.map(source['user'])
         : const <String, dynamic>{};
-    final merged = {...user, ...json};
+    final merged = {...user, ...source};
     return AdminPerson(
       id: AdminJson.firstString(merged, const ['id', 'user_id']) ?? '',
       name: AdminJson.firstString(merged, const ['name']) ?? '',
@@ -602,9 +607,10 @@ class AdminSubjectRecord {
   });
 
   factory AdminSubjectRecord.fromJson(Map<String, dynamic> json) {
-    final grade = json['grade_system'] is Map
-        ? AdminJson.map(json['grade_system'])
-        : const <String, dynamic>{};
+    final grade = AdminJson.firstMap(json, const [
+      'grade_system',
+      'gradeSystem',
+    ]);
     return AdminSubjectRecord(
       id: AdminJson.idOf(json),
       name: AdminJson.firstString(json, const ['name', 'title']) ?? '',
@@ -1116,4 +1122,21 @@ class AdminReceivedNotification {
       raw: raw,
     );
   }
+}
+
+/// Exam-routine list plus the session and exam filters returned with it.
+class AdminExamRoutineIndex {
+  final List<AdminRoutinePeriod> periods;
+  final List<AdminOption> sessions;
+  final List<AdminOption> exams;
+  final String? academicSessionId;
+  final String? examId;
+
+  const AdminExamRoutineIndex({
+    this.periods = const [],
+    this.sessions = const [],
+    this.exams = const [],
+    this.academicSessionId,
+    this.examId,
+  });
 }

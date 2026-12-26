@@ -79,6 +79,34 @@ void main() {
     expect(routines.single.day, '2026-02-11');
     expect(routines.single.startTime, '09:00');
     expect(routines.single.roomNumber, '100');
+    expect(adapter.requests.single.queryParameters['class_id'], '10');
+  });
+
+  test('exam routine list sends the selected academic session', () async {
+    final adapter = _Adapter({
+      'success': true,
+      'data': {
+        'groups': [],
+        'filters': {'academic_session_id': 8, 'exam_id': '', 'class_id': 14},
+        'sessions': [
+          {'id': 8, 'title': '2027', 'is_current': true},
+        ],
+        'exams': [
+          {'id': 5, 'name': 'First term'},
+        ],
+      },
+    });
+    final service = _service(adapter.payload, adapter);
+
+    final index = await service.getExamRoutineIndex(
+      classId: '14',
+      academicSessionId: '4',
+    );
+
+    expect(index.periods, isEmpty);
+    expect(index.sessions.single.label, '2027');
+    expect(index.exams.single.label, 'First term');
+    expect(adapter.requests.single.queryParameters['academic_session_id'], '4');
   });
 
   test('class routines read string class and subject names', () async {

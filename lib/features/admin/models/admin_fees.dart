@@ -1204,9 +1204,8 @@ class AdminFeeType {
 
   factory AdminFeeType.fromJson(dynamic value) {
     final root = AdminJson.map(value);
-    final raw = root['fee_type'] is Map
-        ? AdminJson.map(root['fee_type'])
-        : root;
+    final nested = AdminJson.firstMap(root, const ['fee_type', 'feeType']);
+    final raw = nested.isEmpty ? root : nested;
     return AdminFeeType(
       id:
           AdminJson.firstString(raw, const ['id', 'fee_type_id']) ??
@@ -1236,7 +1235,12 @@ class AdminFeeType {
         }
         if (value is Map) {
           final nested = AdminJson.map(value);
-          for (final nestedKey in const ['data', 'items', 'fee_types']) {
+          for (final nestedKey in const [
+            'data',
+            'items',
+            'fee_types',
+            'feeTypes',
+          ]) {
             final list = nested[nestedKey];
             if (list is List) {
               source = list;
@@ -1272,10 +1276,13 @@ class AdminFeeTypeFormOptions {
     final current = <String, dynamic>{};
     final currentRaw = merged['current'] ?? merged['values'];
     if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
-    final nested = merged['fee_type'] ?? merged['record'];
-    if (nested is Map) {
-      final map = AdminJson.map(nested);
-      for (final entry in map.entries) {
+    final nested = AdminJson.firstMap(merged, const [
+      'fee_type',
+      'feeType',
+      'record',
+    ]);
+    if (nested.isNotEmpty) {
+      for (final entry in nested.entries) {
         current.putIfAbsent(entry.key, () => entry.value);
       }
     }
@@ -1309,9 +1316,13 @@ class AdminMonthlyFeeAmount {
 
   factory AdminMonthlyFeeAmount.fromJson(dynamic value) {
     final root = AdminJson.map(value);
-    final raw = root['monthly_fee_amount'] is Map
-        ? AdminJson.map(root['monthly_fee_amount'])
-        : root;
+    final nested = AdminJson.firstMap(root, const [
+      'monthly_fee_amount',
+      'monthlyFeeAmount',
+      'feeAmount',
+      'fee_amount',
+    ]);
+    final raw = nested.isEmpty ? root : nested;
     final classRaw = AdminJson.firstMap(raw, const [
       'class',
       'school_class',
@@ -1419,10 +1430,15 @@ class AdminMonthlyFeeAmountOptions {
     final current = <String, dynamic>{};
     final currentRaw = merged['current'] ?? merged['values'];
     if (currentRaw is Map) current.addAll(AdminJson.map(currentRaw));
-    final nested = merged['monthly_fee_amount'] ?? merged['record'];
-    if (nested is Map) {
-      final map = AdminJson.map(nested);
-      for (final entry in map.entries) {
+    final nested = AdminJson.firstMap(merged, const [
+      'monthly_fee_amount',
+      'monthlyFeeAmount',
+      'feeAmount',
+      'fee_amount',
+      'record',
+    ]);
+    if (nested.isNotEmpty) {
+      for (final entry in nested.entries) {
         current.putIfAbsent(entry.key, () => entry.value);
       }
     }

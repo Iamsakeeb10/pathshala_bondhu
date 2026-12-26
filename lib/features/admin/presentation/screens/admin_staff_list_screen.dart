@@ -56,6 +56,8 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
       : canViewAdminEmployees(_policy, AdminAction.view);
   bool get _canCreateTeacher =>
       _isTeacher && canViewAdminTeachers(_policy, AdminAction.create);
+  bool get _canEditTeacher =>
+      _isTeacher && canViewAdminTeachers(_policy, AdminAction.edit);
 
   @override
   void initState() {
@@ -171,9 +173,13 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
 
   Future<AdminPerson> _loadPersonDetail(AdminPerson person) async {
     try {
-      return _isTeacher
+      final detail = _isTeacher
           ? await _service.getTeacher(person.id)
           : await _service.getEmployee(person.id);
+      if (detail.name.trim().isEmpty && person.name.trim().isNotEmpty) {
+        return person;
+      }
+      return detail;
     } catch (_) {
       return person;
     }
@@ -198,6 +204,14 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
                 ),
               if ((detail.department ?? '').trim().isNotEmpty)
                 (l10n.translate('admin_department'), detail.department!.trim()),
+              if ((detail.raw['specialization'] ?? '')
+                  .toString()
+                  .trim()
+                  .isNotEmpty)
+                (
+                  l10n.translate('specialization'),
+                  detail.raw['specialization'].toString().trim(),
+                ),
               if ((detail.email ?? '').trim().isNotEmpty)
                 (l10n.translate('admin_email'), detail.email!.trim()),
               if ((detail.phone ?? '').trim().isNotEmpty)
@@ -206,6 +220,11 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
                 (
                   l10n.translate('admin_joining_date'),
                   adminDateDisplay(detail.joiningDate),
+                ),
+              if ((detail.raw['bio'] ?? '').toString().trim().isNotEmpty)
+                (
+                  l10n.translate('admin_bio_optional'),
+                  detail.raw['bio'].toString().trim(),
                 ),
               if (detail.salary != null && detail.salary! > 0)
                 (
@@ -276,6 +295,26 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
                       ),
                       icon: const Icon(Icons.call_outlined),
                       label: Text(l10n.translate('admin_call')),
+                    ),
+                  ],
+                  if (_canEditTeacher) ...[
+                    SizedBox(height: 12.h),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        Navigator.of(sheetContext).pop();
+                        final changed = await Navigator.of(context).push<bool>(
+                          MaterialPageRoute(
+                            builder: (_) => AdminTeacherFormScreen(
+                              session: widget.session,
+                              service: _service,
+                              teacherId: person.id,
+                            ),
+                          ),
+                        );
+                        if (changed == true && mounted) await _load();
+                      },
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(l10n.translate('admin_edit_teacher')),
                     ),
                   ],
                 ],

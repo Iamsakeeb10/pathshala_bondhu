@@ -23,11 +23,13 @@ import '../widgets/admin_form_widgets.dart';
 class AdminTeacherFormScreen extends StatefulWidget {
   final AdminSession session;
   final AdminV1Service? service;
+  final String? teacherId;
 
   const AdminTeacherFormScreen({
     super.key,
     required this.session,
     this.service,
+    this.teacherId,
   });
 
   @override
@@ -50,11 +52,15 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
   bool _forbidden = false;
   bool _saving = false;
   bool _showMore = false;
+  bool _obscurePassword = true;
   String? _error;
   Map<String, List<String>> _fieldErrors = const {};
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
+  bool get _isEditing => (widget.teacherId ?? '').trim().isNotEmpty;
   bool get _canCreate => canViewAdminTeachers(_policy, AdminAction.create);
+  bool get _canEdit => canViewAdminTeachers(_policy, AdminAction.edit);
+  bool get _canSave => _isEditing ? _canEdit : _canCreate;
 
   @override
   void initState() {
@@ -82,7 +88,7 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
   }
 
   Future<void> _load() async {
-    if (!_canCreate) {
+    if (!_canSave) {
       setState(() {
         _loading = false;
         _forbidden = true;
@@ -95,7 +101,29 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
       _forbidden = false;
     });
     try {
-      await _service.getTeacherCreateOptions();
+      if (_isEditing) {
+        final teacher = await _service.getTeacherEditOptions(
+          widget.teacherId!.trim(),
+        );
+        if (!mounted) return;
+        _name.text = teacher.name;
+        _email.text = teacher.email ?? '';
+        _department.text = teacher.department ?? '';
+        _specialization.text = teacher.raw['specialization']?.toString() ?? '';
+        _bio.text = teacher.raw['bio']?.toString() ?? '';
+        final hire = (teacher.joiningDate ?? '').trim();
+        if (hire.isNotEmpty) {
+          _hireDateValue = DateTime.tryParse(hire);
+          _hireDate.text = adminDateDisplay(hire);
+        }
+        _showMore =
+            _department.text.trim().isNotEmpty ||
+            _specialization.text.trim().isNotEmpty ||
+            _bio.text.trim().isNotEmpty ||
+            hire.isNotEmpty;
+      } else {
+        await _service.getTeacherCreateOptions();
+      }
       if (!mounted) return;
       setState(() => _loading = false);
     } catch (error) {
@@ -139,12 +167,12 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     if (_saving) return;
-    if (!_canCreate) {
+    if (!_canSave) {
       showAdminSnack(context, l10n.translate('admin_permission_denied'));
       return;
     }
+    FocusScope.of(context).unfocus();
     if (!(_formKey.currentState?.validate() ?? false)) {
-      showAdminSnack(context, l10n.translate('admin_fill_required'));
       return;
     }
     setState(() {
@@ -159,37 +187,60 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
           filename: _avatar!.name,
         );
       }
-      final result = await _service.createTeacher(
-        name: _name.text.trim(),
-        email: _email.text.trim(),
-        password: _password.text,
-        department: _department.text.trim(),
-        specialization: _specialization.text.trim(),
-        hireDate: _hireDateValue == null ? null : adminIsoDate(_hireDateValue!),
-        bio: _bio.text.trim(),
-        avatar: avatar,
-      );
-      if (!mounted) return;
-      final credentials = result.hasCredentials
-          ? result
-          : AdminMutationResult(
-              message: result.message,
-              credentials: [
-                AdminCredential(
-                  title: _name.text.trim(),
-                  fields: {
-                    'email': _email.text.trim(),
-                    if ((result.message ?? '').trim().isNotEmpty)
-                      'message': result.message!.trim(),
-                  },
-                ),
-              ],
+      final result = _isEditing
+          ? await _service.updateTeacher(
+              id: widget.teacherId!.trim(),
+              name: _name.text.trim(),
+              email: _email.text.trim(),
+              password: _password.text.trim().isEmpty
+                  ? null
+                  : _password.text.trim(),
+              department: _department.text.trim(),
+              specialization: _specialization.text.trim(),
+              hireDate: _hireDateValue == null
+                  ? null
+                  : adminIsoDate(_hireDateValue!),
+              bio: _bio.text.trim(),
+              avatar: avatar,
+            )
+          : await _service.createTeacher(
+              name: _name.text.trim(),
+              email: _email.text.trim(),
+              password: _password.text,
+              department: _department.text.trim(),
+              specialization: _specialization.text.trim(),
+              hireDate: _hireDateValue == null
+                  ? null
+                  : adminIsoDate(_hireDateValue!),
+              bio: _bio.text.trim(),
+              avatar: avatar,
             );
-      await showAdminCredentialsSheet(context, credentials);
       if (!mounted) return;
+      if (!_isEditing) {
+        final credentials = result.hasCredentials
+            ? result
+            : AdminMutationResult(
+                message: result.message,
+                credentials: [
+                  AdminCredential(
+                    title: _name.text.trim(),
+                    fields: {
+                      'email': _email.text.trim(),
+                      if ((result.message ?? '').trim().isNotEmpty)
+                        'message': result.message!.trim(),
+                    },
+                  ),
+                ],
+              );
+        await showAdminCredentialsSheet(context, credentials);
+        if (!mounted) return;
+      }
       showAdminSnack(
         context,
-        result.message ?? l10n.translate('admin_teacher_created'),
+        result.message ??
+            l10n.translate(
+              _isEditing ? 'admin_teacher_updated' : 'admin_teacher_created',
+            ),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -228,7 +279,11 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('admin_add_teacher')),
+          CustomAppBar(
+            title: l10n.translate(
+              _isEditing ? 'admin_edit_teacher' : 'admin_add_teacher',
+            ),
+          ),
           Expanded(
             child: _loading
                 ? Center(child: LoadingShimmer.list())
@@ -247,7 +302,7 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
                         AdminFormCard(
                           children: [
                             CustomTextField(
-                              label: l10n.translate('admin_name'),
+                              label: '${l10n.translate('admin_name')} *',
                               controller: _name,
                               maxLength: 255,
                               validator: (value) =>
@@ -260,7 +315,7 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
                             ),
                             SizedBox(height: 12.h),
                             CustomTextField(
-                              label: l10n.translate('admin_email'),
+                              label: '${l10n.translate('admin_email')} *',
                               controller: _email,
                               keyboardType: TextInputType.emailAddress,
                               validator: (value) {
@@ -283,16 +338,44 @@ class _AdminTeacherFormScreenState extends State<AdminTeacherFormScreen> {
                             ),
                             SizedBox(height: 12.h),
                             CustomTextField(
-                              label: l10n.translate('password'),
+                              label: _isEditing
+                                  ? l10n.translate(
+                                      'admin_teacher_password_optional',
+                                    )
+                                  : '${l10n.translate('password')} *',
                               controller: _password,
-                              obscureText: true,
-                              validator: (value) =>
-                                  _serverError('password') ??
-                                  ((value ?? '').length < 6
-                                      ? l10n.translate(
-                                          'admin_teacher_password_required',
-                                        )
-                                      : null),
+                              obscureText: _obscurePassword,
+                              suffixIcon: IconButton(
+                                onPressed: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_outlined
+                                      : Icons.visibility_off_outlined,
+                                  color: AppColors.mutedOf(context),
+                                ),
+                              ),
+                              validator: (value) {
+                                final server = _serverError('password');
+                                if (server != null) return server;
+                                final password = value ?? '';
+                                if (_isEditing && password.isEmpty) {
+                                  return null;
+                                }
+                                if (password.length < 6) {
+                                  return l10n.translate(
+                                    'admin_teacher_password_required',
+                                  );
+                                }
+                                if (_isEditing &&
+                                    !RegExp(r'^\d+$').hasMatch(password)) {
+                                  return l10n.translate(
+                                    'admin_teacher_password_digits',
+                                  );
+                                }
+                                return null;
+                              },
                             ),
                             SizedBox(height: 12.h),
                             OutlinedButton.icon(

@@ -291,6 +291,8 @@ class ApiEndpoints {
   static const String adminTeachers = '/admin/teachers';
   static const String adminTeacherCreateOptions = '/admin/teachers/create';
   static String adminTeacher(String id) => '/admin/teachers/$id';
+  static String adminTeacherEditOptions(String id) =>
+      '/admin/teachers/$id/edit';
   static const String adminEmployees = '/admin/employees';
   static String adminEmployee(String id) => '/admin/employees/$id';
 

@@ -374,11 +374,24 @@ class AdminV1Service {
 
   Future<AdminPerson> getTeacher(String id) async {
     final payload = await _api.get(ApiEndpoints.adminTeacher(id));
-    return AdminPerson.fromJson(adminPayloadMap(payload));
+    final root = adminPayloadMap(payload);
+    final nested = AdminJson.firstMap(root, const ['teacher']);
+    return AdminPerson.fromJson(nested.isEmpty ? root : nested);
   }
 
   Future<void> getTeacherCreateOptions() async {
     await _api.get(ApiEndpoints.adminTeacherCreateOptions);
+  }
+
+  Future<AdminPerson> getTeacherEditOptions(String id) async {
+    final payload = await _api.get(ApiEndpoints.adminTeacherEditOptions(id));
+    final root = adminPayloadMap(payload);
+    final nested = AdminJson.firstMap(root, const [
+      'teacher',
+      'current',
+      'record',
+    ]);
+    return AdminPerson.fromJson(nested.isEmpty ? root : nested);
   }
 
   Future<AdminMutationResult> createTeacher({
@@ -410,6 +423,37 @@ class AdminV1Service {
     return AdminMutationResult.fromJson(payload);
   }
 
+  Future<AdminMutationResult> updateTeacher({
+    required String id,
+    required String name,
+    required String email,
+    String? password,
+    String? department,
+    String? specialization,
+    String? hireDate,
+    String? bio,
+    MultipartFile? avatar,
+  }) async {
+    final fields = <String, dynamic>{
+      'name': name.trim(),
+      'email': email.trim(),
+      if ((password ?? '').isNotEmpty) 'password': password,
+      if ((department ?? '').trim().isNotEmpty)
+        'department': department!.trim(),
+      if ((specialization ?? '').trim().isNotEmpty)
+        'specialization': specialization!.trim(),
+      if ((hireDate ?? '').trim().isNotEmpty) 'hire_date': hireDate!.trim(),
+      if ((bio ?? '').trim().isNotEmpty) 'bio': bio!.trim(),
+    };
+    final payload = await _api.postForm(
+      ApiEndpoints.adminTeacher(id),
+      fields: fields,
+      files: {if (avatar != null) 'avatar': avatar},
+      methodOverride: 'PUT',
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
   Future<AdminPage<AdminPerson>> getEmployees({
     String? search,
     int page = 1,
@@ -431,7 +475,9 @@ class AdminV1Service {
 
   Future<AdminPerson> getEmployee(String id) async {
     final payload = await _api.get(ApiEndpoints.adminEmployee(id));
-    return AdminPerson.fromJson(adminPayloadMap(payload), employee: true);
+    final root = adminPayloadMap(payload);
+    final nested = AdminJson.firstMap(root, const ['employee']);
+    return AdminPerson.fromJson(nested.isEmpty ? root : nested, employee: true);
   }
 
   // ------------------------------------------------------------------- Expenses
@@ -556,12 +602,40 @@ class AdminV1Service {
 
   /// Loads one class with the subjects assigned to that batch.
   Future<AdminClassBatch?> getClassRecord(String classId) async {
+    AdminClassBatch? parsed;
     try {
       final payload = await _api.get(ApiEndpoints.adminClass(classId));
-      final parsed = _classBatchFromPayload(payload, classId);
-      if (parsed != null) return parsed;
+      parsed = _classBatchFromPayload(payload, classId);
     } catch (_) {}
-    return getClassDetails(classId);
+    if (parsed != null && _hasNamedSubjects(parsed.subjects)) {
+      return parsed;
+    }
+    final details = await getClassDetails(classId);
+    if (details != null && _hasNamedSubjects(details.subjects)) {
+      return details;
+    }
+    return details ?? parsed;
+  }
+
+  bool _hasNamedSubjects(List<AdminOption> subjects) {
+    return subjects.any(
+      (item) => item.label.trim().isNotEmpty && item.label.trim() != item.id,
+    );
+  }
+
+  List<AdminOption> _namedSubjects(
+    List<dynamic> candidates, {
+    Map<String, AdminOption> names = const {},
+  }) {
+    var idsOnly = const <AdminOption>[];
+    for (final candidate in candidates) {
+      final parsed = AdminOption.listFrom(candidate);
+      if (parsed.isEmpty) continue;
+      if (_hasNamedSubjects(parsed)) return parsed;
+      idsOnly = parsed;
+    }
+    if (idsOnly.isEmpty) return const [];
+    return [for (final item in idsOnly) names[item.id] ?? item];
   }
 
   Future<AdminClassBatch?> getClassDetails(String classId) async {
@@ -607,14 +681,11 @@ class AdminV1Service {
         root['subjects'],
         root['subject_ids'],
       ];
-      var subjects = const <AdminOption>[];
-      for (final candidate in candidates) {
-        final parsed = AdminOption.listFrom(candidate);
-        if (parsed.isNotEmpty) {
-          subjects = parsed;
-          break;
-        }
-      }
+      final names = <String, AdminOption>{
+        for (final option in AdminOption.listFrom(root['subjects']))
+          if (option.id.isNotEmpty) option.id: option,
+      };
+      final subjects = _namedSubjects(candidates, names: names);
       final id = AdminJson.idOf(raw);
       if (id.isEmpty) return null;
       return AdminClassBatch(
@@ -653,6 +724,7 @@ class AdminV1Service {
     final payload = await _api.get(ApiEndpoints.adminAcademicSessions);
     return adminOptionsFrom(payload, const [
       'academic_sessions',
+      'academicSessions',
       'sessions',
       'items',
       'data',
@@ -662,7 +734,14 @@ class AdminV1Service {
   Future<List<AdminAcademicSession>> getAcademicSessionRecords() async {
     return _pagedRecords(
       ApiEndpoints.adminAcademicSessions,
-      const ['academic_sessions', 'sessions', 'items', 'records', 'data'],
+      const [
+        'academic_sessions',
+        'academicSessions',
+        'sessions',
+        'items',
+        'records',
+        'data',
+      ],
       AdminAcademicSession.fromJson,
       (item) => item.id.isNotEmpty || item.title.isNotEmpty,
       (item) => item.id.isNotEmpty ? item.id : item.title,
@@ -723,7 +802,7 @@ class AdminV1Service {
   Future<List<AdminGradeSystem>> getGradeSystems() async {
     return _pagedRecords(
       ApiEndpoints.adminGradeSystems,
-      const ['grade_systems', 'items', 'records', 'data'],
+      const ['grade_systems', 'gradeSystems', 'items', 'records', 'data'],
       AdminGradeSystem.fromJson,
       (item) => item.id.isNotEmpty || item.name.isNotEmpty,
       (item) => item.id.isNotEmpty ? item.id : item.name,
@@ -797,8 +876,14 @@ class AdminV1Service {
     String classId,
   ) {
     final root = adminPayloadMap(payload);
-    final nested = root['monthly_fee_amount'] is Map
-        ? AdminJson.map(root['monthly_fee_amount'])
+    final nestedMap = AdminJson.firstMap(root, const [
+      'monthly_fee_amount',
+      'monthlyFeeAmount',
+      'feeAmount',
+      'fee_amount',
+    ]);
+    final nested = nestedMap.isNotEmpty
+        ? nestedMap
         : root['amount'] is Map
         ? AdminJson.map(root['amount'])
         : root;
@@ -1376,14 +1461,40 @@ class AdminV1Service {
 
   // --------------------------------------------------------------- Routines
 
-  Future<List<AdminRoutinePeriod>> getExamRoutines({String? classId}) async {
+  Future<List<AdminRoutinePeriod>> getExamRoutines({
+    String? classId,
+    String? academicSessionId,
+    String? examId,
+  }) async {
+    final index = await getExamRoutineIndex(
+      classId: classId,
+      academicSessionId: academicSessionId,
+      examId: examId,
+    );
+    return index.periods;
+  }
+
+  Future<AdminExamRoutineIndex> getExamRoutineIndex({
+    String? classId,
+    String? academicSessionId,
+    String? examId,
+  }) async {
     final payload = await _api.get(
       ApiEndpoints.adminExamRoutines,
-      queryParameters: {if ((classId ?? '').isNotEmpty) 'class_id': classId},
+      queryParameters: {
+        if ((classId ?? '').isNotEmpty) 'class_id': classId,
+        if ((academicSessionId ?? '').isNotEmpty)
+          'academic_session_id': academicSessionId,
+        if ((examId ?? '').isNotEmpty) 'exam_id': examId,
+      },
     );
+    final root = adminPayloadMap(payload);
+    final filters = root['filters'] is Map
+        ? AdminJson.map(root['filters'])
+        : const <String, dynamic>{};
     final groups = adminFindCollection(payload, const ['groups']);
+    final periods = <AdminRoutinePeriod>[];
     if (groups.isNotEmpty) {
-      final periods = <AdminRoutinePeriod>[];
       for (final group in groups) {
         final groupClass = group['class'];
         final groupClassId = AdminJson.firstString(group, const ['class_id']);
@@ -1413,17 +1524,30 @@ class AdminV1Service {
           if (period.id.isNotEmpty) periods.add(period);
         }
       }
-      return periods;
-    }
-    return adminFindCollection(payload, const [
+    } else {
+      periods.addAll(
+        adminFindCollection(payload, const [
           'routines',
           'items',
           'records',
           'data',
-        ])
-        .map(AdminRoutinePeriod.fromJson)
-        .where((item) => item.id.isNotEmpty)
-        .toList(growable: false);
+        ]).map(AdminRoutinePeriod.fromJson).where((item) => item.id.isNotEmpty),
+      );
+    }
+    return AdminExamRoutineIndex(
+      periods: periods,
+      sessions: adminOptionsFrom(root, const [
+        'sessions',
+        'academic_sessions',
+        'academicSessions',
+      ]),
+      exams: adminOptionsFrom(root, const ['exams', 'exam_list']),
+      academicSessionId: AdminJson.firstString(filters, const [
+        'academic_session_id',
+        'academicSessionId',
+      ]),
+      examId: AdminJson.firstString(filters, const ['exam_id', 'examId']),
+    );
   }
 
   Future<List<AdminRoutinePeriod>> getClassRoutines({String? classId}) async {
@@ -1457,23 +1581,42 @@ class AdminV1Service {
   Future<AdminRoutineOptions> _withExamFallback(
     AdminRoutineOptions options,
   ) async {
-    if (options.exams.isNotEmpty) return options;
-    try {
-      final exams = await getExams();
-      if (exams.isEmpty) return options;
-      return options.copyWith(
-        exams: [
-          for (final exam in exams)
-            if (exam.id.isNotEmpty)
-              AdminOption(
-                id: exam.id,
-                label: exam.name.isEmpty ? exam.id : exam.name,
-              ),
-        ],
-      );
-    } catch (_) {
-      return options;
+    var next = options;
+    if (next.exams.isEmpty) {
+      try {
+        final exams = await getExams();
+        if (exams.isNotEmpty) {
+          next = next.copyWith(
+            exams: [
+              for (final exam in exams)
+                if (exam.id.isNotEmpty)
+                  AdminOption(
+                    id: exam.id,
+                    label: exam.name.isEmpty ? exam.id : exam.name,
+                  ),
+            ],
+          );
+        }
+      } catch (_) {}
     }
+    if (next.subjects.isEmpty) {
+      try {
+        final subjects = await getSubjectRecords();
+        if (subjects.isNotEmpty) {
+          next = next.copyWith(
+            subjects: [
+              for (final subject in subjects)
+                if (subject.id.isNotEmpty)
+                  AdminOption(
+                    id: subject.id,
+                    label: subject.name.isEmpty ? subject.id : subject.name,
+                  ),
+            ],
+          );
+        }
+      } catch (_) {}
+    }
+    return next;
   }
 
   Future<AdminMutationResult> createExamRoutine(
@@ -1701,13 +1844,21 @@ class AdminV1Service {
       }
     }
     final raw = classMap ?? root;
-    final subjects = AdminOption.listFrom(
-      raw['subjects'] ??
-          raw['subject_ids'] ??
-          raw['subject_list'] ??
-          root['subjects'] ??
-          root['class_subjects'],
-    );
+    final names = <String, AdminOption>{
+      for (final option in AdminOption.listFrom(
+        raw['subjects'] ?? root['subjects'],
+      ))
+        if (option.id.isNotEmpty && option.label != option.id)
+          option.id: option,
+    };
+    final subjects = _namedSubjects([
+      raw['subjects'],
+      raw['subject_list'],
+      root['subjects'],
+      root['class_subjects'],
+      raw['subject_ids'],
+      root['subject_ids'],
+    ], names: names);
     final id = AdminJson.idOf(raw).isNotEmpty
         ? AdminJson.idOf(raw)
         : classId.trim();

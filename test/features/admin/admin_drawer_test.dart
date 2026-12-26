@@ -386,6 +386,7 @@ void main() {
         (node) => node.label == 'Academic setup',
       );
       expect(nested.children, isNotEmpty);
+      expect(nested.labelKey, 'admin_drawer_academic_setup');
       expect(
         _destinations([nested]),
         containsAll([
@@ -395,6 +396,34 @@ void main() {
         ]),
       );
     });
+
+    test(
+      'nested academic group keeps its own label when the API repeats Academics',
+      () {
+        final nodes = buildAdminDrawerMenu(
+          _session(
+            menu: [
+              AdminMenuItem(
+                type: 'group',
+                label: 'একাডেমিক',
+                children: [
+                  _link('পরীক্ষা', '/api/v1/admin/exams'),
+                  _link('ক্লাস রুটিন', '/api/v1/admin/routines/class'),
+                ],
+              ),
+            ],
+          ),
+        );
+        final academics = nodes.firstWhere(
+          (node) => node.group == AdminDrawerGroup.academics,
+        );
+        expect(academics.labelKey, 'admin_drawer_academics');
+        final nested = academics.children.firstWhere(
+          (node) => node.label == 'একাডেমিক',
+        );
+        expect(nested.labelKey, 'admin_drawer_academic_setup');
+      },
+    );
 
     test('a group with one visible child becomes a single row', () {
       final nodes = buildAdminDrawerMenu(
@@ -510,6 +539,118 @@ void main() {
 
       expect(find.text('Daily work'), findsNothing);
       expect(find.text('People'), findsNothing);
+    });
+
+    testWidgets('English drawer localizes Bangla API labels', (tester) async {
+      await _pumpShell(
+        tester,
+        _session(
+          menu: [
+            _link('শিক্ষার্থী', '/api/v1/admin/students'),
+            _link('শিক্ষক', '/api/v1/admin/teachers'),
+          ],
+        ),
+      );
+      await tester.tap(find.byTooltip('Open menu').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await tester.tap(find.text('People'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final drawer = find.byType(Drawer);
+      expect(
+        find.descendant(of: drawer, matching: find.text('Students')),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(of: drawer, matching: find.text('শিক্ষার্থী')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('English drawer localizes nested Bangla group labels', (
+      tester,
+    ) async {
+      await _pumpShell(
+        tester,
+        _session(
+          menu: [
+            AdminMenuItem(
+              type: 'group',
+              label: 'একাডেমিক সেটআপ',
+              children: [
+                _link('পরীক্ষা', '/api/v1/admin/exams'),
+                _link('ক্লাস রুটিন', '/api/v1/admin/routines/class'),
+              ],
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.byTooltip('Open menu').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await tester.tap(find.text('Academics'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final drawer = find.byType(Drawer);
+      expect(
+        find.descendant(of: drawer, matching: find.text('Academics')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawer, matching: find.text('Academic setup')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawer, matching: find.text('একাডেমিক সেটআপ')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('Bangla drawer keeps nested server Bangla labels', (
+      tester,
+    ) async {
+      await _pumpShell(
+        tester,
+        _session(
+          menu: [
+            AdminMenuItem(
+              type: 'group',
+              label: 'একাডেমিক',
+              children: [
+                _link('পরীক্ষা', '/api/v1/admin/exams'),
+                _link('ক্লাস রুটিন', '/api/v1/admin/routines/class'),
+              ],
+            ),
+          ],
+        ),
+        locale: const Locale('bn'),
+      );
+      await tester.tap(find.byTooltip('মেনু খুলুন').first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await tester.tap(find.text('একাডেমিক'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      final drawer = find.byType(Drawer);
+      expect(
+        find.descendant(of: drawer, matching: find.text('একাডেমিক')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawer, matching: find.text('একাডেমিক সেটআপ')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: drawer, matching: find.text('Academic setup')),
+        findsNothing,
+      );
     });
 
     testWidgets('Bangla drawer uses localized labels for known modules', (

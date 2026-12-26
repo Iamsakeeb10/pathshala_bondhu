@@ -551,8 +551,10 @@ String _localizedCredentialField(AppLocalizations l10n, String key) {
     case 'name':
       return l10n.translate('name');
     case 'email':
+    case 'ইমেইল':
       return l10n.translate('email');
     case 'password':
+    case 'পাসওয়ার্ড':
       return l10n.translate('password');
     case 'phone':
     case 'parent_phone':

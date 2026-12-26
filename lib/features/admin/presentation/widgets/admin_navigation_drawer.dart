@@ -50,12 +50,9 @@ class _AdminNavigationDrawerState extends State<AdminNavigationDrawer> {
 
   String _label(AppLocalizations l10n, AdminDrawerNode node) {
     final key = node.labelKey;
-    if (key != null && (node.destination != null || node.group != null)) {
-      return l10n.translate(key);
-    }
+    if (key != null && key.isNotEmpty) return l10n.translate(key);
     final label = node.label?.trim();
     if (label != null && label.isNotEmpty) return label;
-    if (key != null) return l10n.translate(key);
     return l10n.translate('not_available');
   }
 

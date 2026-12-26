@@ -263,6 +263,7 @@ class AdminMutationResult {
       AdminJson.idOf(data['parent']),
       AdminJson.idOf(data['class']),
       AdminJson.idOf(data['school_class']),
+      AdminJson.idOf(data['schoolClass']),
       AdminJson.firstString(root, const ['id']),
     ];
     return AdminMutationResult(
@@ -289,6 +290,19 @@ class AdminMutationResult {
 
     final map = AdminJson.map(raw);
     if (map.isEmpty) return const [];
+
+    final itemFields = _credentialItemFields(map['items']);
+    if (itemFields.isNotEmpty) {
+      final title =
+          AdminJson.firstString(map, const [
+            'title',
+            'role',
+            'type',
+            'account',
+          ]) ??
+          '';
+      return [AdminCredential(title: title, fields: itemFields)];
+    }
 
     final directFields = _scalarFields(map);
     if (directFields.isNotEmpty) {
@@ -336,6 +350,21 @@ class AdminMutationResult {
       }
     });
     return results;
+  }
+
+  /// Live teacher create answers send `{title, items: [{label, value}]}`.
+  static Map<String, String> _credentialItemFields(dynamic items) {
+    if (items is! List) return const {};
+    final fields = <String, String>{};
+    for (final item in items) {
+      if (item is! Map) continue;
+      final row = AdminJson.map(item);
+      final label = AdminJson.firstString(row, const ['label', 'name', 'key']);
+      final value = AdminJson.firstString(row, const ['value', 'text']);
+      if (label == null || value == null) continue;
+      fields[label] = value;
+    }
+    return fields;
   }
 
   static Map<String, String> _scalarFields(Map<String, dynamic> map) {

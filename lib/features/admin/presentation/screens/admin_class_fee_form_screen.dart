@@ -21,12 +21,16 @@ import '../widgets/admin_form_widgets.dart';
 class AdminClassFeeFormScreen extends StatefulWidget {
   final AdminSession session;
   final String? amountId;
+  final String? lockedClassId;
+  final String? lockedClassName;
   final AdminFeesService? service;
 
   const AdminClassFeeFormScreen({
     super.key,
     required this.session,
     this.amountId,
+    this.lockedClassId,
+    this.lockedClassName,
     this.service,
   });
 
@@ -54,6 +58,7 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
   bool get _isEditing => widget.amountId != null && widget.amountId!.isNotEmpty;
+  bool get _classLocked => (widget.lockedClassId ?? '').trim().isNotEmpty;
 
   @override
   void initState() {
@@ -63,6 +68,8 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
       service: _service,
       amountId: widget.amountId,
     );
+    final locked = widget.lockedClassId?.trim();
+    if (locked != null && locked.isNotEmpty) _classId = locked;
     WidgetsBinding.instance.addPostFrameCallback((_) => _initialize());
   }
 
@@ -86,7 +93,9 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
     final amount = current['amount'];
     final status = current['status']?.toString().toLowerCase();
     setState(() {
-      _classId = current['class_id']?.toString();
+      _classId = (widget.lockedClassId ?? '').trim().isNotEmpty
+          ? widget.lockedClassId!.trim()
+          : current['class_id']?.toString();
       _status = status == 'inactive' ? 'inactive' : 'active';
       if (amount is num) {
         _originalAmount = amount;
@@ -174,6 +183,9 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
                   title: l10n.translate(
                     _isEditing ? 'admin_edit_class_fee' : 'admin_new_class_fee',
                   ),
+                  subtitle: (widget.lockedClassName ?? '').trim().isEmpty
+                      ? null
+                      : widget.lockedClassName!.trim(),
                 ),
                 Expanded(
                   child: !provider.isInitialized && !provider.hasError
@@ -203,31 +215,51 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
                             children: [
                               AdminFormCard(
                                 children: [
-                                  AdminFormDropdown<String>(
-                                    label: l10n.translate('admin_class_batch'),
-                                    value: _classId,
-                                    hint: l10n.translate('admin_select_class'),
-                                    items: classes
-                                        .map(
-                                          (option) => DropdownMenuItem<String>(
-                                            value: option.id,
-                                            child: Text(
-                                              option.label,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                        )
-                                        .toList(growable: false),
-                                    onChanged: (value) =>
-                                        setState(() => _classId = value),
-                                    validator: (value) =>
-                                        _serverError('class_id') ??
-                                        (value == null || value.isEmpty
-                                            ? l10n.translate(
-                                                'admin_class_required',
-                                              )
-                                            : null),
-                                  ),
+                                  if (_classLocked)
+                                    AdminLabeledField(
+                                      label: l10n.translate(
+                                        'admin_class_batch',
+                                      ),
+                                      child: Text(
+                                        (widget.lockedClassName ?? '')
+                                                .trim()
+                                                .isEmpty
+                                            ? (_classId ?? '')
+                                            : widget.lockedClassName!.trim(),
+                                      ),
+                                    )
+                                  else
+                                    AdminFormDropdown<String>(
+                                      label: l10n.translate(
+                                        'admin_class_batch',
+                                      ),
+                                      value: _classId,
+                                      hint: l10n.translate(
+                                        'admin_select_class',
+                                      ),
+                                      items: classes
+                                          .map(
+                                            (option) =>
+                                                DropdownMenuItem<String>(
+                                                  value: option.id,
+                                                  child: Text(
+                                                    option.label,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                          )
+                                          .toList(growable: false),
+                                      onChanged: (value) =>
+                                          setState(() => _classId = value),
+                                      validator: (value) =>
+                                          _serverError('class_id') ??
+                                          (value == null || value.isEmpty
+                                              ? l10n.translate(
+                                                  'admin_class_required',
+                                                )
+                                              : null),
+                                    ),
                                   SizedBox(height: 16.h),
                                   CustomTextField(
                                     label: l10n.translate(

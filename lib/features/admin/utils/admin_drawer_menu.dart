@@ -545,9 +545,9 @@ List<AdminDrawerNode> buildAdminDrawerMenu(AdminSession session) {
     return AdminDrawerNode(
       id: id,
       label: label == null || label.isEmpty ? null : label,
-      labelKey: candidate.destination == null
-          ? null
-          : _destinationLabelKeys[candidate.destination],
+      labelKey: candidate.destination != null
+          ? _destinationLabelKeys[candidate.destination]
+          : _nestedGroupLabelKey(candidate, label),
       icon: adminDrawerIconFor(
         candidate.destination,
         '${label ?? ''} ${candidate.item.icon ?? ''}',
@@ -685,6 +685,105 @@ List<AdminDrawerNode> _withUniqueIcons(List<AdminDrawerNode> nodes) {
   }
 
   return [for (final node in nodes) visit(node)];
+}
+
+/// Maps a nested website group to its own app label. Parent group keys stay
+/// on the top-level row so Academics does not repeat as the nested title.
+String? _nestedGroupLabelKey(_MenuCandidate candidate, String? label) {
+  if (candidate.children.isEmpty) return null;
+  final mapped = _serverNestedGroupLabelKey(label);
+  if (mapped != null) return mapped;
+  if (_repeatsParentGroupLabel(label)) {
+    return _nestedKeyForGroup(_groupOfNestedCandidate(candidate));
+  }
+  return null;
+}
+
+AdminDrawerGroup? _groupOfNestedCandidate(_MenuCandidate candidate) {
+  final counts = <AdminDrawerGroup, int>{};
+  void count(_MenuCandidate node) {
+    final destination = node.destination;
+    if (destination != null) {
+      final group = adminDrawerGroupFor(destination);
+      if (group != null) counts[group] = (counts[group] ?? 0) + 1;
+    }
+    for (final child in node.children) {
+      count(child);
+    }
+  }
+
+  count(candidate);
+  if (counts.isEmpty) return null;
+  AdminDrawerGroup? best;
+  var bestCount = -1;
+  for (final group in AdminDrawerGroup.values) {
+    final value = counts[group] ?? 0;
+    if (value > bestCount) {
+      best = group;
+      bestCount = value;
+    }
+  }
+  return best;
+}
+
+String? _nestedKeyForGroup(AdminDrawerGroup? group) {
+  switch (group) {
+    case AdminDrawerGroup.academics:
+      return 'admin_drawer_academic_setup';
+    case AdminDrawerGroup.daily:
+    case AdminDrawerGroup.people:
+    case AdminDrawerGroup.fees:
+    case AdminDrawerGroup.communication:
+    case null:
+      return null;
+  }
+}
+
+bool _repeatsParentGroupLabel(String? label) {
+  final normalized = (label ?? '').trim().toLowerCase();
+  if (normalized.isEmpty) return false;
+  const aliases = {
+    'academics',
+    'academic',
+    'একাডেমিক',
+    'শিক্ষা',
+    'people',
+    'সদস্য',
+    'fees',
+    'fees and money',
+    'ফি',
+    'ফি ও হিসাব',
+    'daily work',
+    'দৈনিক কাজ',
+    'communication',
+    'যোগাযোগ',
+  };
+  return aliases.contains(normalized) || aliases.contains((label ?? '').trim());
+}
+
+String? _serverNestedGroupLabelKey(String? label) {
+  final normalized = (label ?? '').trim().toLowerCase();
+  if (normalized.isEmpty) return null;
+  const keys = <String, String>{
+    'academic setup': 'admin_drawer_academic_setup',
+    'academic': 'admin_drawer_academic_setup',
+    'academics': 'admin_drawer_academic_setup',
+    'একাডেমিক সেটআপ': 'admin_drawer_academic_setup',
+    'একাডেমিক': 'admin_drawer_academic_setup',
+    'শিক্ষা সেটআপ': 'admin_drawer_academic_setup',
+    'শিক্ষা': 'admin_drawer_academic_setup',
+    'question bank': 'admin_question_bank',
+    'প্রশ্নব্যাংক': 'admin_question_bank',
+    'প্রশ্নভাণ্ডার': 'admin_question_bank',
+    'student': 'students',
+    'students': 'students',
+    'শিক্ষার্থী': 'students',
+    'leave group': 'admin_leave_requests',
+    'leaves': 'admin_leave_requests',
+    'ছুটি': 'admin_leave_requests',
+    'ছুটির আবেদন': 'admin_leave_requests',
+  };
+  return keys[normalized] ?? keys[(label ?? '').trim()];
 }
 
 String _groupLabelKey(AdminDrawerGroup group) {

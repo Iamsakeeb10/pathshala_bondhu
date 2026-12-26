@@ -122,7 +122,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   fit: BoxFit.contain,
                 ),
                 Text(
-                  l10n?.translate('app_brand_name') ?? 'পাঠশালা বন্ধু',
+                  l10n?.translate('app_brand_name') ?? 'Pathshala Bondhu',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 28.sp,
@@ -133,7 +133,8 @@ class _SplashScreenState extends State<SplashScreen> {
                 ),
                 SizedBox(height: 8.h),
                 Text(
-                  l10n?.translate('splash_tagline') ?? 'সব তথ্য এক জায়গায়',
+                  l10n?.translate('splash_tagline') ??
+                      'All information in one place',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 15.sp,

@@ -205,6 +205,46 @@ class _AdminSubjectsScreenState extends State<AdminSubjectsScreen> {
     await _load();
   }
 
+  Future<void> _openSectionSheet(AppLocalizations l10n) async {
+    final selected = await showAdminFilterSheet<String>(
+      context: context,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.translate('admin_filters'),
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkOf(sheetContext),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                ListTile(
+                  title: Text(l10n.translate('admin_subjects_list')),
+                  selected: _tab == 'subjects',
+                  onTap: () => Navigator.of(sheetContext).pop('subjects'),
+                ),
+                ListTile(
+                  title: Text(l10n.translate('admin_grade_systems')),
+                  selected: _tab == 'grades',
+                  onTap: () => Navigator.of(sheetContext).pop('grades'),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected == null || !mounted) return;
+    setState(() => _tab = selected);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -223,26 +263,20 @@ class _AdminSubjectsScreenState extends State<AdminSubjectsScreen> {
           : null,
       body: Column(
         children: [
-          CustomAppBar(title: l10n.translate('admin_subjects_list')),
-          if (_canViewSubjects && _canViewGrades)
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 0),
-              child: Wrap(
-                spacing: 8.w,
-                children: [
-                  AppFilterChip(
-                    label: l10n.translate('admin_subjects_list'),
-                    selected: _tab == 'subjects',
-                    onTap: () => setState(() => _tab = 'subjects'),
-                  ),
-                  AppFilterChip(
-                    label: l10n.translate('admin_grade_systems'),
-                    selected: _tab == 'grades',
-                    onTap: () => setState(() => _tab = 'grades'),
-                  ),
-                ],
-              ),
+          CustomAppBar(
+            title: l10n.translate(
+              showingGrades ? 'admin_grade_systems' : 'admin_subjects_list',
             ),
+            actions: [
+              if (_canViewSubjects && _canViewGrades)
+                AdminFilterButton(
+                  key: const ValueKey('admin_subjects_section_button'),
+                  tooltip: l10n.translate('admin_filters'),
+                  active: showingGrades,
+                  onTap: () => _openSectionSheet(l10n),
+                ),
+            ],
+          ),
           Expanded(
             child: AdminAsyncBody(
               loading: _loading,
@@ -254,9 +288,9 @@ class _AdminSubjectsScreenState extends State<AdminSubjectsScreen> {
               empty: showingGrades ? _gradeSystems.isEmpty : _subjects.isEmpty,
               emptyMessage: l10n.translate(
                 showingGrades
-                    ? 'admin_no_grade_systems_hint'
-                    : ((_canViewGrades || _canAddSubjects) &&
-                              _gradeSystems.isEmpty
+                    ? 'admin_no_grade_systems'
+                    : (_gradeSystems.isEmpty &&
+                              (_canViewGrades || _canAddSubjects)
                           ? 'admin_no_grade_systems_hint'
                           : 'admin_no_subjects_hint'),
               ),

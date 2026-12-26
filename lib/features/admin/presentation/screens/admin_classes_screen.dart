@@ -11,6 +11,7 @@ import '../../../../shared/widgets/custom_button.dart';
 import '../../data/services/admin_fees_service.dart';
 import '../../data/services/admin_v1_service.dart';
 import 'admin_class_fee_form_screen.dart';
+import '../../models/admin_fees.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_v1_models.dart';
@@ -45,8 +46,6 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
   String? _error;
   List<AdminClassBatch> _classes = const [];
   List<AdminOption> _subjects = const [];
-  static final Set<String> _pendingSetupIds = <String>{};
-  final Set<String> _newClassIds = _pendingSetupIds;
 
   AdminAccessPolicy get _policy => AdminAccessPolicy(widget.session);
   bool _canEdit(AdminAction action) => canViewAdminClasses(_policy, action);
@@ -138,7 +137,9 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
           numericLabel: l10n.translate('admin_class_numeric_value'),
           subjectsLabel: l10n.translate('admin_subjects'),
           saveLabel: l10n.translate('save'),
-          showSubjects: false,
+          showSubjects: _canAssignSubjects,
+          showMonthlyFee: _canSetFee,
+          monthlyFeeLabel: l10n.translate('admin_monthly_fee_amount'),
         ),
       ),
     );
@@ -150,104 +151,40 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
         numericValue: result.numericValue,
       );
       if (!mounted) return;
-      final createdId = created.id;
-      if (createdId != null && createdId.isNotEmpty) {
-        setState(() => _newClassIds.add(createdId));
-      }
       showAdminSnack(context, l10n.translate('admin_class_created'));
       await _load();
       if (!mounted) return;
-      final addedIds = _classes
-          .map((item) => item.id)
-          .toSet()
-          .difference(beforeIds);
-      if (addedIds.isNotEmpty) {
-        setState(() => _newClassIds.addAll(addedIds));
+      var createdId = created.id?.trim() ?? '';
+      if (createdId.isEmpty) {
+        final addedIds = _classes
+            .map((item) => item.id)
+            .toSet()
+            .difference(beforeIds);
+        if (addedIds.length == 1) createdId = addedIds.first;
+      }
+      if (createdId.isEmpty) return;
+      if (_canAssignSubjects && result.subjectIds.isNotEmpty) {
+        await _service.assignClassSubjects(
+          createdId,
+          name: result.name,
+          numericValue: result.numericValue,
+          subjectIds: result.subjectIds,
+        );
+      } else if (_canAssignSubjects &&
+          _subjects.isEmpty &&
+          result.subjectIds.isEmpty) {
+        showAdminSnack(context, l10n.translate('admin_add_subject_first'));
       }
       if (!mounted) return;
-      final target = _classes
-          .where((item) => _newClassIds.contains(item.id))
-          .cast<AdminClassBatch?>()
-          .firstWhere((item) => item != null, orElse: () => null);
-      if (target != null && _canAssignSubjects) {
-        if (_subjects.isEmpty) {
-          showAdminSnack(context, l10n.translate('admin_add_subject_first'));
-        } else {
-          await _assignSubjects(target);
-        }
+      if (_canSetFee && result.monthlyFee != null) {
+        await _service.setClassMonthlyFee(
+          classId: createdId,
+          amount: result.monthlyFee!,
+        );
+        if (!mounted) return;
+        showAdminSnack(context, l10n.translate('admin_monthly_fee_updated'));
       }
-      if (!mounted || target == null || !_canSetFee) return;
-      final updated = _classes.where((item) => item.id == target.id);
-      await _setMonthlyFee(updated.isNotEmpty ? updated.first : target);
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-    }
-  }
-
-  Future<void> _assignSubjects(AdminClassBatch item) async {
-    final l10n = AppLocalizations.of(context)!;
-    final currentSubjectIds = item.subjects.map((item) => item.id).toSet();
-    final result = await guardAdminBottomSheet(
-      () => showModalBottomSheet<_ClassDraft>(
-        context: context,
-        isScrollControlled: true,
-        builder: (sheetContext) => _ClassFormSheet(
-          title: l10n.translate('admin_assign_subjects'),
-          subjects: _subjects,
-          nameLabel: l10n.translate('admin_class_name'),
-          numericLabel: l10n.translate('admin_class_numeric_value'),
-          subjectsLabel: l10n.translate('admin_subjects'),
-          saveLabel: l10n.translate('save'),
-          initialName: item.name,
-          initialNumeric: item.numericValue,
-          initialSubjectIds: currentSubjectIds,
-          showIdentityFields: false,
-          subtitle: item.name,
-        ),
-      ),
-    );
-    if (result == null || !mounted) return;
-    try {
-      await _service.assignClassSubjects(
-        item.id,
-        name: item.name,
-        numericValue: item.numericValue,
-        subjectIds: result.subjectIds,
-      );
-      if (!mounted) return;
-      showAdminSnack(context, l10n.translate('admin_subjects_updated'));
-      await _load();
-    } catch (error) {
-      if (!mounted) return;
-      showAdminSnack(
-        context,
-        localizeAdminError(context, adminErrorText(error)),
-      );
-    }
-  }
-
-  Future<void> _setMonthlyFee(AdminClassBatch item) async {
-    final l10n = AppLocalizations.of(context)!;
-    final amount = await guardAdminBottomSheet(
-      () => showModalBottomSheet<num>(
-        context: context,
-        isScrollControlled: true,
-        builder: (sheetContext) => _MonthlyFeeSheet(
-          title: '${l10n.translate('admin_set_monthly_fee')} · ${item.name}',
-          amountLabel: l10n.translate('admin_monthly_fee_amount'),
-          saveLabel: l10n.translate('save'),
-        ),
-      ),
-    );
-    if (amount == null || !mounted) return;
-    try {
-      await _service.setClassMonthlyFee(classId: item.id, amount: amount);
-      if (!mounted) return;
-      showAdminSnack(context, l10n.translate('admin_monthly_fee_updated'));
+      if (mounted) await _load();
     } catch (error) {
       if (!mounted) return;
       showAdminSnack(
@@ -380,6 +317,7 @@ class _ClassDetailScreen extends StatefulWidget {
 
 class _ClassDetailScreenState extends State<_ClassDetailScreen> {
   late AdminClassBatch _item;
+  AdminMonthlyFeeAmount? _monthlyFee;
 
   Map<String, AdminOption> get _subjectsById => {
     for (final subject in widget.subjects) subject.id: subject,
@@ -389,6 +327,16 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
   void initState() {
     super.initState();
     _item = _withResolvedSubjects(widget.item, widget.item.subjects);
+    _loadMonthlyFee();
+  }
+
+  Future<void> _loadMonthlyFee() async {
+    if (!widget.canSetFee) return;
+    try {
+      final fee = await widget.service.findMonthlyFeeAmountForClass(_item.id);
+      if (!mounted) return;
+      setState(() => _monthlyFee = fee);
+    } catch (_) {}
   }
 
   AdminClassBatch _withResolvedSubjects(
@@ -488,12 +436,15 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
             builder: (_) => AdminClassFeeFormScreen(
               session: widget.session,
               amountId: existing.id,
+              lockedClassId: _item.id,
+              lockedClassName: _item.name,
               service: widget.feesService,
             ),
           ),
         );
         if (changed == true && mounted) {
           showAdminSnack(context, l10n.translate('admin_monthly_fee_updated'));
+          await _loadMonthlyFee();
           widget.onChanged();
         }
         return;
@@ -529,6 +480,7 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
       );
       if (!mounted) return;
       showAdminSnack(context, l10n.translate('admin_monthly_fee_updated'));
+      await _loadMonthlyFee();
       widget.onChanged();
     } catch (error) {
       if (!mounted) return;
@@ -612,7 +564,11 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
                     SizedBox(height: 10.h),
                   if (widget.canSetFee)
                     CustomButton(
-                      text: l10n.translate('admin_set_monthly_fee'),
+                      text: l10n.translate(
+                        _monthlyFee == null
+                            ? 'admin_set_monthly_fee'
+                            : 'admin_edit_class_fee',
+                      ),
                       icon: Icons.payments_outlined,
                       onPressed: _setMonthlyFee,
                     ),
@@ -633,6 +589,14 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
                           _item.numericValue?.toString() ??
                           l10n.translate('not_available'),
                     ),
+                    if (widget.canSetFee)
+                      _row(
+                        icon: Icons.payments_outlined,
+                        label: l10n.translate('admin_monthly_fee_amount'),
+                        value: _monthlyFee == null
+                            ? l10n.translate('not_available')
+                            : _monthlyFee!.amount.toString(),
+                      ),
                     _row(
                       icon: Icons.people_outline_rounded,
                       label: l10n.translate('students'),
@@ -781,11 +745,13 @@ class _ClassDraft {
   final String name;
   final int? numericValue;
   final List<String> subjectIds;
+  final num? monthlyFee;
 
   const _ClassDraft({
     required this.name,
     required this.subjectIds,
     this.numericValue,
+    this.monthlyFee,
   });
 }
 
@@ -801,6 +767,8 @@ class _ClassFormSheet extends StatefulWidget {
   final Set<String> initialSubjectIds;
   final bool showIdentityFields;
   final bool showSubjects;
+  final bool showMonthlyFee;
+  final String? monthlyFeeLabel;
   final String? subtitle;
 
   const _ClassFormSheet({
@@ -815,6 +783,8 @@ class _ClassFormSheet extends StatefulWidget {
     this.initialSubjectIds = const {},
     this.showIdentityFields = true,
     this.showSubjects = true,
+    this.showMonthlyFee = false,
+    this.monthlyFeeLabel,
     this.subtitle,
   });
 
@@ -825,7 +795,9 @@ class _ClassFormSheet extends StatefulWidget {
 class _ClassFormSheetState extends State<_ClassFormSheet> {
   late final TextEditingController _name;
   late final TextEditingController _numeric;
+  late final TextEditingController _fee;
   late final Set<String> _selected;
+  String? _feeError;
 
   @override
   void initState() {
@@ -834,6 +806,7 @@ class _ClassFormSheetState extends State<_ClassFormSheet> {
     _numeric = TextEditingController(
       text: widget.initialNumeric?.toString() ?? '',
     );
+    _fee = TextEditingController();
     _selected = {...widget.initialSubjectIds};
   }
 
@@ -841,6 +814,7 @@ class _ClassFormSheetState extends State<_ClassFormSheet> {
   void dispose() {
     _name.dispose();
     _numeric.dispose();
+    _fee.dispose();
     super.dispose();
   }
 
@@ -917,6 +891,29 @@ class _ClassFormSheetState extends State<_ClassFormSheet> {
                 ],
               ),
             ],
+            if (widget.showMonthlyFee) ...[
+              SizedBox(height: 16.h),
+              TextField(
+                controller: _fee,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText:
+                      widget.monthlyFeeLabel ??
+                      AppLocalizations.of(
+                        context,
+                      )!.translate('admin_monthly_fee_amount'),
+                ),
+              ),
+              if (_feeError != null) ...[
+                SizedBox(height: 8.h),
+                Text(
+                  _feeError!,
+                  style: TextStyle(fontSize: 13.sp, color: AppColors.error),
+                ),
+              ],
+            ],
             SizedBox(height: 20.h),
             FilledButton(
               onPressed: () {
@@ -924,6 +921,21 @@ class _ClassFormSheetState extends State<_ClassFormSheet> {
                     ? _name.text.trim()
                     : widget.initialName;
                 if (widget.showIdentityFields && name.isEmpty) return;
+                num? monthlyFee;
+                if (widget.showMonthlyFee) {
+                  final raw = _fee.text.trim();
+                  if (raw.isNotEmpty) {
+                    monthlyFee = num.tryParse(raw.replaceAll(',', ''));
+                    if (monthlyFee == null || monthlyFee < 0) {
+                      setState(
+                        () => _feeError = AppLocalizations.of(
+                          context,
+                        )!.translate('admin_monthly_fee_amount_required'),
+                      );
+                      return;
+                    }
+                  }
+                }
                 Navigator.of(context).pop(
                   _ClassDraft(
                     name: name,
@@ -931,6 +943,7 @@ class _ClassFormSheetState extends State<_ClassFormSheet> {
                         ? int.tryParse(_numeric.text.trim())
                         : widget.initialNumeric,
                     subjectIds: _selected.toList(growable: false),
+                    monthlyFee: monthlyFee,
                   ),
                 );
               },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import '../localization/app_localizations.dart';
 import '../utils/app_colors.dart';
 import 'app_dialog_shell.dart';
 
@@ -99,7 +100,9 @@ class _ModernAlertDialog extends StatelessWidget {
           ),
           SizedBox(height: 24.h),
           AppDialogActions(
-            confirmText: confirmText ?? 'ঠিক আছে',
+            confirmText:
+                confirmText ??
+                (AppLocalizations.of(context)?.translate('ok') ?? 'OK'),
             confirmColor: type == AlertType.error ? AppColors.error : null,
             onConfirm: () {
               Navigator.of(context).pop();

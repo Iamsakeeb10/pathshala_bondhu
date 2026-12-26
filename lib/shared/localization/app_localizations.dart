@@ -772,6 +772,7 @@ class AppLocalizations {
       'admin_drawer_people': 'People',
       'admin_drawer_fees': 'Fees and money',
       'admin_drawer_academics': 'Academics',
+      'admin_drawer_academic_setup': 'Academic setup',
       'admin_drawer_communication': 'Communication',
       'admin_drawer_empty': 'No modules are available for this account.',
       'admin_drawer_expand': 'Expand',
@@ -1247,7 +1248,12 @@ class AppLocalizations {
       'admin_subject_code_optional': 'Subject code (optional)',
       'admin_assign_batches_optional': 'Batches (optional)',
       'admin_add_teacher': 'Add teacher',
+      'admin_edit_teacher': 'Edit teacher',
       'admin_teacher_created': 'Teacher created.',
+      'admin_teacher_updated': 'Teacher updated.',
+      'admin_teacher_password_optional': 'Password (optional)',
+      'admin_teacher_password_digits':
+          'A new password must be at least 6 digits.',
       'admin_teacher_name_required': 'Name is required.',
       'admin_teacher_email_required': 'Email is required.',
       'admin_teacher_password_required':
@@ -2435,7 +2441,8 @@ class AppLocalizations {
       'admin_drawer_daily': 'দৈনিক কাজ',
       'admin_drawer_people': 'সদস্য',
       'admin_drawer_fees': 'ফি ও হিসাব',
-      'admin_drawer_academics': 'শিক্ষা',
+      'admin_drawer_academics': 'একাডেমিক',
+      'admin_drawer_academic_setup': 'একাডেমিক সেটআপ',
       'admin_drawer_communication': 'যোগাযোগ',
       'admin_drawer_empty': 'এই অ্যাকাউন্টের জন্য কোনো সুবিধা নেই।',
       'admin_drawer_expand': 'বিস্তার করুন',
@@ -2919,7 +2926,12 @@ class AppLocalizations {
       'admin_subject_code_optional': 'বিষয়ের কোড (ঐচ্ছিক)',
       'admin_assign_batches_optional': 'ব্যাচ (ঐচ্ছিক)',
       'admin_add_teacher': 'শিক্ষক যোগ করুন',
+      'admin_edit_teacher': 'শিক্ষক সম্পাদনা করুন',
       'admin_teacher_created': 'শিক্ষক তৈরি হয়েছে।',
+      'admin_teacher_updated': 'শিক্ষকের তথ্য হালনাগাদ হয়েছে।',
+      'admin_teacher_password_optional': 'পাসওয়ার্ড (ঐচ্ছিক)',
+      'admin_teacher_password_digits':
+          'নতুন পাসওয়ার্ড কমপক্ষে ৬টি সংখ্যার হতে হবে।',
       'admin_teacher_name_required': 'নাম প্রয়োজন।',
       'admin_teacher_email_required': 'ইমেইল প্রয়োজন।',
       'admin_teacher_password_required':

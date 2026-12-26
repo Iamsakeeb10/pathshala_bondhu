@@ -452,7 +452,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         if (force || !_monthlyInitialized) {
           _monthlyInitialized = true;
           await Future.wait([
-            _monthlyProvider.initialize(),
+            force ? _monthlyProvider.refresh() : _monthlyProvider.initialize(),
             _monthlyProvider.loadClasses(),
           ]);
         }
@@ -461,7 +461,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         if (force || !_duesInitialized) {
           _duesInitialized = true;
           await Future.wait([
-            _unpaidProvider.initialize(),
+            force ? _unpaidProvider.refresh() : _unpaidProvider.initialize(),
             _unpaidProvider.loadClasses(),
           ]);
         }
@@ -470,7 +470,7 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
         if (force || !_otherInitialized) {
           _otherInitialized = true;
           await Future.wait([
-            _otherProvider.initialize(),
+            force ? _otherProvider.refresh() : _otherProvider.initialize(),
             _otherProvider.loadFilterOptions(),
           ]);
         }
@@ -480,14 +480,18 @@ class _AdminFeesScreenState extends State<AdminFeesScreen> {
       case 'types':
         if (force || !_typesInitialized) {
           _typesInitialized = true;
-          await _typesProvider.initialize();
+          await (force
+              ? _typesProvider.refresh()
+              : _typesProvider.initialize());
         }
         break;
       case 'class_fees':
         if (force || !_classFeesInitialized) {
           _classFeesInitialized = true;
           await Future.wait([
-            _classFeesProvider.initialize(),
+            force
+                ? _classFeesProvider.refresh()
+                : _classFeesProvider.initialize(),
             _classFeesProvider.loadClasses(),
           ]);
         }

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -24,6 +27,30 @@ import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_subje
 import 'package:pathshala_bondhu/features/admin/presentation/screens/admin_teacher_form_screen.dart';
 import 'package:pathshala_bondhu/features/admin/utils/admin_navigation.dart';
 import 'package:pathshala_bondhu/shared/localization/app_localizations.dart';
+
+class _JsonAdapter implements HttpClientAdapter {
+  _JsonAdapter(this.payload);
+
+  final Map<String, dynamic> payload;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    return ResponseBody.fromString(
+      jsonEncode(payload),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
 
 const _admin = AdminSession(
   user: AdminUser(id: '1', name: 'Manager', roles: ['school-admin']),
@@ -365,11 +392,33 @@ class _V1Stub extends AdminV1Service {
   }
 
   @override
-  Future<List<AdminRoutinePeriod>> getExamRoutines({String? classId}) async {
+  Future<List<AdminRoutinePeriod>> getExamRoutines({
+    String? classId,
+    String? academicSessionId,
+    String? examId,
+  }) async {
     loadCount++;
     final error = loadError;
     if (error != null) _fail(error);
     return examRoutines;
+  }
+
+  @override
+  Future<AdminExamRoutineIndex> getExamRoutineIndex({
+    String? classId,
+    String? academicSessionId,
+    String? examId,
+  }) async {
+    return AdminExamRoutineIndex(
+      periods: await getExamRoutines(
+        classId: classId,
+        academicSessionId: academicSessionId,
+        examId: examId,
+      ),
+      sessions: const [
+        AdminOption(id: '8', label: '2027', raw: {'is_current': true}),
+      ],
+    );
   }
 
   @override
@@ -506,6 +555,37 @@ void main() {
     );
   });
 
+  testWidgets('fee type list refreshes after a successful create', (
+    tester,
+  ) async {
+    await _setPhone(tester);
+    final service = _FeesStub();
+    await tester.pumpWidget(
+      _app(
+        AdminFeesScreen(
+          session: _admin,
+          service: service,
+          navigationRequest: const AdminNavigationRequest(
+            tab: 'fees',
+            section: 'types',
+            sequence: 1,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session Fee'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('admin_fees_type_button')));
+    await tester.pumpAndSettle();
+    await _enter(tester, 0, 'Session Fee');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Session Fee'), findsOneWidget);
+    expect(service.lastType?['name'], 'Session Fee');
+  });
+
   testWidgets('fee type create shows a duplicate-name field error', (
     tester,
   ) async {
@@ -613,10 +693,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Class Five'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Set monthly fee'));
+    await tester.tap(find.text('Edit class monthly fee'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit class monthly fee'), findsOneWidget);
+    expect(find.text('Edit class monthly fee'), findsWidgets);
+    expect(find.text('Class Five'), findsWidgets);
+    expect(find.text('1200'), findsWidgets);
   });
 
   testWidgets('session list shows empty, 403, and retry states', (
@@ -948,5 +1030,56 @@ void main() {
       findsNothing,
     );
     expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+  });
+
+  test('live camelCase payloads parse for coaching setup', () {
+    final credentials = AdminMutationResult.fromJson({
+      'success': true,
+      'credentials': {
+        'title': 'Teacher login',
+        'items': [
+          {'label': 'Email', 'value': 'shakib@gmail.com'},
+          {'label': 'Password', 'value': '123456'},
+        ],
+      },
+    });
+    expect(credentials.credentials.single.title, 'Teacher login');
+    expect(credentials.credentials.single.fields['Email'], 'shakib@gmail.com');
+    expect(credentials.credentials.single.fields.containsKey('value'), isFalse);
+
+    final teacher = AdminPerson.fromJson({
+      'teacher': {
+        'id': 16,
+        'name': 'Shakib',
+        'email': 'shakib@gmail.com',
+        'department': 'Science',
+      },
+    });
+    expect(teacher.name, 'Shakib');
+    expect(teacher.email, 'shakib@gmail.com');
+  });
+
+  test('grade systems list reads the live gradeSystems key', () async {
+    final adapter = _JsonAdapter({
+      'success': true,
+      'data': {
+        'gradeSystems': {
+          'data': [
+            {'id': 5, 'name': '100-Mark System', 'max_marks': 100},
+          ],
+        },
+      },
+    });
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test/api/v1'));
+    dio.httpClientAdapter = adapter;
+    final service = AdminV1Service(
+      dio: dio,
+      retryDelays: const [],
+      sleep: (_) async {},
+    );
+
+    final systems = await service.getGradeSystems();
+    expect(systems, hasLength(1));
+    expect(systems.single.name, '100-Mark System');
   });
 }

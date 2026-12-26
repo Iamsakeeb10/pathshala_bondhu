@@ -33,19 +33,41 @@ class _FakeAdminService extends AdminV1Service {
       ];
 
   @override
-  Future<List<AdminRoutinePeriod>> getExamRoutines({String? classId}) async =>
-      const [
-        AdminRoutinePeriod(
-          id: '2',
-          classId: '9',
-          className: 'Class Five',
-          subjectName: 'English',
-          day: '2026-02-11',
-          startTime: '09:00',
-          endTime: '12:00',
-          roomNumber: '100',
-        ),
-      ];
+  Future<List<AdminRoutinePeriod>> getExamRoutines({
+    String? classId,
+    String? academicSessionId,
+    String? examId,
+  }) async => const [
+    AdminRoutinePeriod(
+      id: '2',
+      classId: '9',
+      className: 'Class Five',
+      subjectName: 'English',
+      day: '2026-02-11',
+      startTime: '09:00',
+      endTime: '12:00',
+      roomNumber: '100',
+    ),
+  ];
+
+  @override
+  Future<AdminExamRoutineIndex> getExamRoutineIndex({
+    String? classId,
+    String? academicSessionId,
+    String? examId,
+  }) async {
+    return AdminExamRoutineIndex(
+      periods: await getExamRoutines(
+        classId: classId,
+        academicSessionId: academicSessionId,
+        examId: examId,
+      ),
+    );
+  }
+
+  @override
+  Future<List<AdminAcademicSession>> getAcademicSessionRecords() async =>
+      const [];
 
   @override
   Future<AdminPage<AdminDiaryEntry>> getDiaries({

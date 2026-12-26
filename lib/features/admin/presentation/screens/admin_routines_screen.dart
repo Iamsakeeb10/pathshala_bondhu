@@ -54,6 +54,11 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   bool _examForbidden = false;
   String? _examError;
   List<AdminRoutinePeriod> _examRoutines = const [];
+  List<AdminOption> _examSessions = const [];
+  List<AdminOption> _examFilters = const [];
+  String? _examSessionId;
+  String? _examFilterId;
+  int _examLoadGeneration = 0;
 
   bool _diaryLoading = false;
   bool _diaryLoaded = false;
@@ -203,7 +208,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
   }
 
   Future<void> _loadExamRoutines() async {
-    if (_examLoading) return;
+    final generation = ++_examLoadGeneration;
     setState(() {
       _examLoading = true;
       _examError = null;
@@ -211,16 +216,38 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
     });
     try {
       await _ensureClasses();
-      final routines = await _service.getExamRoutines(classId: _classId);
-      if (!mounted) return;
-      _mergeClassesFromRoutines(routines);
+      if (_examSessions.isEmpty) {
+        try {
+          final sessions = await _service.getAcademicSessionRecords();
+          if (generation != _examLoadGeneration || !mounted) return;
+          _examSessions = [
+            for (final session in sessions)
+              AdminOption(
+                id: session.id,
+                label: session.title.isEmpty ? session.id : session.title,
+                raw: {'is_current': session.isCurrent},
+              ),
+          ];
+          _examSessionId ??= _currentExamSessionId();
+        } catch (_) {}
+      }
+      final index = await _service.getExamRoutineIndex(
+        classId: _classId,
+        academicSessionId: _examSessionId,
+        examId: _examFilterId,
+      );
+      if (!mounted || generation != _examLoadGeneration) return;
+      _mergeClassesFromRoutines(index.periods);
       setState(() {
-        _examRoutines = routines;
+        if (index.sessions.isNotEmpty) _examSessions = index.sessions;
+        if (index.exams.isNotEmpty) _examFilters = index.exams;
+        _examSessionId ??= index.academicSessionId ?? _currentExamSessionId();
+        _examRoutines = index.periods;
         _examLoaded = true;
         _examLoading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _examLoadGeneration) return;
       setState(() {
         _examForbidden = isAdminApiForbidden(error);
         _examError = adminErrorText(error);
@@ -228,6 +255,16 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
         _examLoading = false;
       });
     }
+  }
+
+  String? _currentExamSessionId() {
+    for (final session in _examSessions) {
+      final current = session.raw['is_current'] ?? session.raw['isCurrent'];
+      if (current == true || current == 1 || current == '1') {
+        return session.id;
+      }
+    }
+    return _examSessions.isEmpty ? null : _examSessions.first.id;
   }
 
   Future<void> _loadDiaries({bool more = false}) async {
@@ -643,6 +680,66 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _classSelector(),
+        if (_examSessions.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(bottom: 12.h),
+            child: DropdownButtonFormField<String>(
+              value: _examSessions.any((item) => item.id == _examSessionId)
+                  ? _examSessionId
+                  : null,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.translate('academic_session'),
+              ),
+              items: [
+                for (final option in _examSessions)
+                  DropdownMenuItem(
+                    value: option.id,
+                    child: Text(
+                      option.label.isEmpty ? option.id : option.label,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value == null || value == _examSessionId) return;
+                setState(() => _examSessionId = value);
+                _loadExamRoutines();
+              },
+            ),
+          ),
+        if (_examFilters.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.only(bottom: 12.h),
+            child: DropdownButtonFormField<String>(
+              value: _examFilters.any((item) => item.id == _examFilterId)
+                  ? _examFilterId
+                  : '',
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.translate('admin_exam_routine'),
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(l10n.translate('admin_exam_routine')),
+                ),
+                for (final option in _examFilters)
+                  DropdownMenuItem(
+                    value: option.id,
+                    child: Text(
+                      option.label.isEmpty ? option.id : option.label,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (value) {
+                final next = (value ?? '').trim();
+                setState(() => _examFilterId = next.isEmpty ? null : next);
+                _loadExamRoutines();
+              },
+            ),
+          ),
         AdminAsyncBody(
           loading: _examLoading || !_examLoaded,
           hasData: routines.isNotEmpty,
@@ -1061,8 +1158,10 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
                 ],
                 onChanged: (value) => setState(() => _classId = value),
               ),
-            if (widget.options.subjects.isNotEmpty) ...[
-              SizedBox(height: 12.h),
+            SizedBox(height: 12.h),
+            if (widget.options.subjects.isEmpty)
+              Text(l10n.translate('admin_no_subjects_for_routine'))
+            else
               DropdownButtonFormField<String>(
                 value: _subjectId,
                 isExpanded: true,
@@ -1081,7 +1180,6 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
                 ],
                 onChanged: (value) => setState(() => _subjectId = value),
               ),
-            ],
             if (widget.options.teachers.isNotEmpty) ...[
               SizedBox(height: 12.h),
               DropdownButtonFormField<String>(
@@ -1281,17 +1379,39 @@ class _ExamRoutineFormSheetState extends State<_ExamRoutineFormSheet> {
   Future<void> _loadClassSubjects() async {
     final classId = _classId;
     if ((classId ?? '').isEmpty) return;
-    final record = await widget.service.getClassRecord(classId!);
-    if (!mounted || _classId != classId || record == null) return;
-    final hasSubjects =
-        record.subjects.isNotEmpty ||
-        record.raw.containsKey('subjects') ||
-        record.raw.containsKey('subject_ids') ||
-        record.raw.containsKey('subject_list');
-    if (!hasSubjects) return;
+    var subjects = const <AdminOption>[];
+    try {
+      final record = await widget.service.getClassRecord(classId!);
+      if (record != null) subjects = record.subjects;
+    } catch (_) {}
+    if (subjects.isEmpty ||
+        subjects.every(
+          (item) => item.label.trim().isEmpty || item.label.trim() == item.id,
+        )) {
+      try {
+        final records = await widget.service.getSubjectRecords();
+        final names = {
+          for (final item in records)
+            if (item.id.isNotEmpty)
+              item.id: AdminOption(
+                id: item.id,
+                label: item.name.isEmpty ? item.id : item.name,
+              ),
+        };
+        if (subjects.isEmpty) {
+          subjects = names.values.toList(growable: false);
+        } else {
+          subjects = [for (final item in subjects) names[item.id] ?? item];
+        }
+      } catch (_) {
+        if (subjects.isEmpty) subjects = _allSubjects;
+      }
+    }
+    if (!mounted || _classId != classId) return;
+    if (subjects.isEmpty) subjects = _allSubjects;
     setState(() {
-      _batchSubjects = record.subjects;
-      _batchSubjectsKnown = true;
+      _batchSubjects = subjects;
+      _batchSubjectsKnown = subjects.isNotEmpty;
       final allowed = {for (final item in _subjects) item.id};
       for (final row in _rows) {
         if ((row.subjectId ?? '').isNotEmpty &&

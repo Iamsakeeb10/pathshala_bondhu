@@ -256,6 +256,8 @@ class AdminFeesService {
       final nested = AdminJson.firstMap(root, const [
         'amount',
         'monthly_fee_amount',
+        'monthlyFeeAmount',
+        'feeAmount',
         'fee_amount',
         'data',
       ]);
@@ -263,6 +265,8 @@ class AdminFeesService {
             AdminJson.firstValue(root, const [
               'amount',
               'monthly_fee_amount',
+              'monthlyFeeAmount',
+              'feeAmount',
               'fee_amount',
               'monthly_amount',
             ]),

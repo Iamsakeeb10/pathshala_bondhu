@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../app/providers/language_provider.dart';
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/providers/auth_provider.dart';
 import '../../../../shared/localization/app_localizations.dart';
@@ -66,6 +67,8 @@ class _AdminShellScreenState extends State<AdminShellScreen>
   int _navigationSequence = 0;
   bool _pushWarningShown = false;
   AdminSessionProvider? _sessionProvider;
+  LanguageProvider? _languageProvider;
+  String? _languageCode;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   String? _expandedGroupId;
   bool _expansionChosen = false;
@@ -97,13 +100,30 @@ class _AdminShellScreenState extends State<AdminShellScreen>
       _sessionProvider = provider;
       provider.addListener(_onSessionChanged);
     }
+    final language = context.read<LanguageProvider>();
+    if (!identical(language, _languageProvider)) {
+      _languageProvider?.removeListener(_onLanguageChanged);
+      _languageProvider = language;
+      _languageCode = language.currentLocale.languageCode;
+      language.addListener(_onLanguageChanged);
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sessionProvider?.removeListener(_onSessionChanged);
+    _languageProvider?.removeListener(_onLanguageChanged);
     super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    final code = _languageProvider?.currentLocale.languageCode;
+    if (code == null || code == _languageCode) return;
+    _languageCode = code;
+    final session = _sessionProvider;
+    if (session == null || session.session == null) return;
+    session.refreshSession();
   }
 
   Future<void> _bootstrap() async {
