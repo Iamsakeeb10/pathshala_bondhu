@@ -289,6 +289,7 @@ class ApiEndpoints {
 
   /// Admin teachers and employees
   static const String adminTeachers = '/admin/teachers';
+  static const String adminTeacherCreateOptions = '/admin/teachers/create';
   static String adminTeacher(String id) => '/admin/teachers/$id';
   static const String adminEmployees = '/admin/employees';
   static String adminEmployee(String id) => '/admin/employees/$id';
@@ -306,7 +307,14 @@ class ApiEndpoints {
   static String adminClass(String id) => '/admin/classes/$id';
   static String adminClassEditOptions(String id) => '/admin/classes/$id/edit';
   static const String adminSubjects = '/admin/subjects';
+  static const String adminSubjectCreateOptions = '/admin/subjects/create';
+  static String adminSubject(String id) => '/admin/subjects/$id';
   static const String adminAcademicSessions = '/admin/academic-sessions';
+  static const String adminAcademicSessionCreateOptions =
+      '/admin/academic-sessions/create';
+  static const String adminGradeSystems = '/admin/grade-systems';
+  static const String adminGradeSystemCreateOptions =
+      '/admin/grade-systems/create';
 
   /// Admin exams and results
   static const String adminExams = '/admin/exams';
@@ -335,6 +343,11 @@ class ApiEndpoints {
 
   /// Admin routines (class and exam)
   static const String adminExamRoutines = '/admin/routines/exam';
+  static const String adminExamRoutineCreateOptions =
+      '/admin/routines/exam/create';
+  static String adminExamRoutine(String id) => '/admin/routines/exam/$id';
+  static String adminExamRoutineEditOptions(String id) =>
+      '/admin/routines/exam/$id/edit';
   static const String adminClassRoutines = '/admin/routines/class';
   static const String adminClassRoutineCreateOptions =
       '/admin/routines/class/create';

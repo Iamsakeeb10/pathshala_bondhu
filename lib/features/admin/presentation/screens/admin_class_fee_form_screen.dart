@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/localization/app_localizations.dart';
+import '../../../../shared/widgets/animated_dialog.dart';
 import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_button.dart';
@@ -41,6 +42,7 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
   final _amountController = TextEditingController();
   String? _classId;
   String _status = 'active';
+  num? _originalAmount;
   bool _prefilled = false;
   Map<String, List<String>> _fieldErrors = const {};
 
@@ -87,10 +89,12 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
       _classId = current['class_id']?.toString();
       _status = status == 'inactive' ? 'inactive' : 'active';
       if (amount is num) {
+        _originalAmount = amount;
         _amountController.text = amount == amount.roundToDouble()
             ? amount.toStringAsFixed(0)
             : amount.toString();
       } else if (amount != null) {
+        _originalAmount = num.tryParse(amount.toString());
         _amountController.text = amount.toString();
       }
     });
@@ -113,6 +117,17 @@ class _AdminClassFeeFormScreenState extends State<AdminClassFeeFormScreen> {
         l10n.translate('admin_monthly_fee_amount_required'),
       );
       return;
+    }
+    if (_isEditing && (_originalAmount == null || amount != _originalAmount)) {
+      final confirmed = await AnimatedDialog.show<bool>(
+        context: context,
+        title: l10n.translate('admin_confirm_class_fee_title'),
+        message: l10n.translate('admin_confirm_class_fee_message'),
+        icon: Icons.payments_outlined,
+        confirmText: l10n.translate('confirm'),
+        cancelText: l10n.translate('cancel'),
+      );
+      if (confirmed != true || !mounted) return;
     }
     final result = await _provider.save(
       classId: _classId!,

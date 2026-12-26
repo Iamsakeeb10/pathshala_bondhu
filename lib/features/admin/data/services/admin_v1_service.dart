@@ -4,6 +4,7 @@ import '../../../../core/network/api_exception.dart';
 
 import '../../../../core/network/api_endpoints.dart';
 import '../../models/admin_daily_work.dart';
+import '../../models/admin_fees.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_json.dart';
 import '../../models/admin_result_overview_models.dart';
@@ -376,6 +377,39 @@ class AdminV1Service {
     return AdminPerson.fromJson(adminPayloadMap(payload));
   }
 
+  Future<void> getTeacherCreateOptions() async {
+    await _api.get(ApiEndpoints.adminTeacherCreateOptions);
+  }
+
+  Future<AdminMutationResult> createTeacher({
+    required String name,
+    required String email,
+    required String password,
+    String? department,
+    String? specialization,
+    String? hireDate,
+    String? bio,
+    MultipartFile? avatar,
+  }) async {
+    final fields = <String, dynamic>{
+      'name': name.trim(),
+      'email': email.trim(),
+      'password': password,
+      if ((department ?? '').trim().isNotEmpty)
+        'department': department!.trim(),
+      if ((specialization ?? '').trim().isNotEmpty)
+        'specialization': specialization!.trim(),
+      if ((hireDate ?? '').trim().isNotEmpty) 'hire_date': hireDate!.trim(),
+      if ((bio ?? '').trim().isNotEmpty) 'bio': bio!.trim(),
+    };
+    final payload = await _api.postForm(
+      ApiEndpoints.adminTeachers,
+      fields: fields,
+      files: {if (avatar != null) 'avatar': avatar},
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
   Future<AdminPage<AdminPerson>> getEmployees({
     String? search,
     int page = 1,
@@ -520,6 +554,16 @@ class AdminV1Service {
     return items;
   }
 
+  /// Loads one class with the subjects assigned to that batch.
+  Future<AdminClassBatch?> getClassRecord(String classId) async {
+    try {
+      final payload = await _api.get(ApiEndpoints.adminClass(classId));
+      final parsed = _classBatchFromPayload(payload, classId);
+      if (parsed != null) return parsed;
+    } catch (_) {}
+    return getClassDetails(classId);
+  }
+
   Future<AdminClassBatch?> getClassDetails(String classId) async {
     try {
       final payload = await _api.get(
@@ -613,6 +657,159 @@ class AdminV1Service {
       'items',
       'data',
     ]);
+  }
+
+  Future<List<AdminAcademicSession>> getAcademicSessionRecords() async {
+    return _pagedRecords(
+      ApiEndpoints.adminAcademicSessions,
+      const ['academic_sessions', 'sessions', 'items', 'records', 'data'],
+      AdminAcademicSession.fromJson,
+      (item) => item.id.isNotEmpty || item.title.isNotEmpty,
+      (item) => item.id.isNotEmpty ? item.id : item.title,
+    );
+  }
+
+  Future<void> getAcademicSessionCreateOptions() async {
+    await _api.get(ApiEndpoints.adminAcademicSessionCreateOptions);
+  }
+
+  Future<AdminMutationResult> createAcademicSession({
+    required String title,
+    bool isCurrent = false,
+  }) async {
+    final payload = await _api.postJson(
+      ApiEndpoints.adminAcademicSessions,
+      data: {'title': title.trim(), 'is_current': isCurrent},
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
+  Future<List<AdminSubjectRecord>> getSubjectRecords() async {
+    return _pagedRecords(
+      ApiEndpoints.adminSubjects,
+      const ['subjects', 'items', 'records', 'data'],
+      AdminSubjectRecord.fromJson,
+      (item) => item.id.isNotEmpty || item.name.isNotEmpty,
+      (item) => item.id.isNotEmpty ? item.id : item.name,
+    );
+  }
+
+  Future<AdminFormOptions> getSubjectCreateOptions() async {
+    final payload = await _api.get(ApiEndpoints.adminSubjectCreateOptions);
+    return AdminFormOptions.fromJson(payload);
+  }
+
+  Future<AdminMutationResult> createSubject({
+    required String name,
+    required String gradeSystemId,
+    String? code,
+    int? maxMarks,
+    List<String> classIds = const [],
+  }) async {
+    final payload = await _api.postJson(
+      ApiEndpoints.adminSubjects,
+      data: {
+        'name': name.trim(),
+        'grade_system_id': _idValue(gradeSystemId),
+        if ((code ?? '').trim().isNotEmpty) 'code': code!.trim(),
+        if (maxMarks != null) 'max_marks': maxMarks,
+        if (classIds.isNotEmpty)
+          'classes': classIds.map<Object>(_idValue).toList(),
+      },
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
+  Future<List<AdminGradeSystem>> getGradeSystems() async {
+    return _pagedRecords(
+      ApiEndpoints.adminGradeSystems,
+      const ['grade_systems', 'items', 'records', 'data'],
+      AdminGradeSystem.fromJson,
+      (item) => item.id.isNotEmpty || item.name.isNotEmpty,
+      (item) => item.id.isNotEmpty ? item.id : item.name,
+    );
+  }
+
+  Future<void> getGradeSystemCreateOptions() async {
+    await _api.get(ApiEndpoints.adminGradeSystemCreateOptions);
+  }
+
+  Future<AdminMutationResult> createGradeSystem({
+    required String name,
+    required int maxMarks,
+    required int passMarks,
+  }) async {
+    final payload = await _api.postJson(
+      ApiEndpoints.adminGradeSystems,
+      data: {
+        'name': name.trim(),
+        'max_marks': maxMarks,
+        'min_passing_marks': passMarks,
+      },
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
+  Future<AdminMonthlyFeeAmount?> findMonthlyFeeAmountForClass(
+    String classId,
+  ) async {
+    try {
+      final payload = await _api.get(
+        ApiEndpoints.adminMonthlyFeeAmountLookup,
+        queryParameters: {'class_id': classId.trim()},
+      );
+      final lookup = _monthlyFeeFromLookup(payload, classId);
+      if (lookup != null && lookup.id.isNotEmpty) return lookup;
+    } on ApiException catch (error) {
+      if (error.kind != ApiErrorKind.notFound && !error.isForbidden) {
+        // Fall through to the class fee list when lookup is unavailable.
+      } else if (error.isForbidden) {
+        rethrow;
+      }
+    }
+
+    AdminMonthlyFeeAmount? inactiveMatch;
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(
+        ApiEndpoints.adminMonthlyFeeAmounts,
+        queryParameters: {'page': page, 'class_id': classId.trim()},
+      );
+      final current = AdminMonthlyFeeAmount.listFromPayload(payload);
+      for (final item in current) {
+        if ((item.classId ?? '').trim() != classId.trim() || item.id.isEmpty) {
+          continue;
+        }
+        if (item.isActive) return item;
+        inactiveMatch ??= item;
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty;
+      page++;
+    }
+    return inactiveMatch;
+  }
+
+  AdminMonthlyFeeAmount? _monthlyFeeFromLookup(
+    dynamic payload,
+    String classId,
+  ) {
+    final root = adminPayloadMap(payload);
+    final nested = root['monthly_fee_amount'] is Map
+        ? AdminJson.map(root['monthly_fee_amount'])
+        : root['amount'] is Map
+        ? AdminJson.map(root['amount'])
+        : root;
+    final parsed = AdminMonthlyFeeAmount.fromJson({
+      ...nested,
+      if (nested['class_id'] == null) 'class_id': classId,
+    });
+    if (parsed.id.isEmpty && parsed.amount == 0 && nested['amount'] == null) {
+      return null;
+    }
+    return parsed;
   }
 
   Future<AdminMutationResult> createClass({
@@ -1245,6 +1442,61 @@ class AdminV1Service {
         .toList(growable: false);
   }
 
+  Future<AdminRoutineOptions> getExamRoutineCreateOptions() async {
+    final payload = await _api.get(ApiEndpoints.adminExamRoutineCreateOptions);
+    return _withExamFallback(AdminRoutineOptions.fromPayload(payload));
+  }
+
+  Future<AdminRoutineOptions> getExamRoutineEditOptions(String id) async {
+    final payload = await _api.get(
+      ApiEndpoints.adminExamRoutineEditOptions(id),
+    );
+    return _withExamFallback(AdminRoutineOptions.fromPayload(payload));
+  }
+
+  Future<AdminRoutineOptions> _withExamFallback(
+    AdminRoutineOptions options,
+  ) async {
+    if (options.exams.isNotEmpty) return options;
+    try {
+      final exams = await getExams();
+      if (exams.isEmpty) return options;
+      return options.copyWith(
+        exams: [
+          for (final exam in exams)
+            if (exam.id.isNotEmpty)
+              AdminOption(
+                id: exam.id,
+                label: exam.name.isEmpty ? exam.id : exam.name,
+              ),
+        ],
+      );
+    } catch (_) {
+      return options;
+    }
+  }
+
+  Future<AdminMutationResult> createExamRoutine(
+    Map<String, dynamic> fields,
+  ) async {
+    final payload = await _api.postJson(
+      ApiEndpoints.adminExamRoutines,
+      data: fields,
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
+  Future<AdminMutationResult> updateExamRoutine(
+    String id,
+    Map<String, dynamic> fields,
+  ) async {
+    final payload = await _api.putJson(
+      ApiEndpoints.adminExamRoutine(id),
+      data: fields,
+    );
+    return AdminMutationResult.fromJson(payload);
+  }
+
   Future<AdminRoutineOptions> getClassRoutineCreateOptions() async {
     final payload = await _api.get(ApiEndpoints.adminClassRoutineCreateOptions);
     return AdminRoutineOptions.fromPayload(payload);
@@ -1399,6 +1651,78 @@ class AdminV1Service {
   }
 
   static Object _idValue(String id) => int.tryParse(id) ?? id;
+
+  Future<List<T>> _pagedRecords<T>(
+    String path,
+    List<String> keys,
+    T Function(Map<String, dynamic>) parse,
+    bool Function(T item) keep,
+    String Function(T item) keyOf,
+  ) async {
+    final items = <T>[];
+    final ids = <String>{};
+    var page = 1;
+    var hasMore = true;
+    while (hasMore && page <= 50) {
+      final payload = await _api.get(path, queryParameters: {'page': page});
+      final current = adminFindCollection(
+        payload,
+        keys,
+      ).map(parse).where(keep).toList(growable: false);
+      var added = false;
+      for (final item in current) {
+        if (ids.add(keyOf(item))) {
+          items.add(item);
+          added = true;
+        }
+      }
+      hasMore =
+          AdminJson.hasNextPage(payload, requestedPage: page) &&
+          current.isNotEmpty &&
+          added;
+      page++;
+    }
+    return items;
+  }
+
+  AdminClassBatch? _classBatchFromPayload(dynamic payload, String classId) {
+    final root = adminPayloadMap(payload);
+    Map<String, dynamic>? classMap;
+    for (final key in const [
+      'class',
+      'schoolClass',
+      'school_class',
+      'record',
+    ]) {
+      final value = root[key];
+      if (value is Map) {
+        classMap = AdminJson.map(value);
+        break;
+      }
+    }
+    final raw = classMap ?? root;
+    final subjects = AdminOption.listFrom(
+      raw['subjects'] ??
+          raw['subject_ids'] ??
+          raw['subject_list'] ??
+          root['subjects'] ??
+          root['class_subjects'],
+    );
+    final id = AdminJson.idOf(raw).isNotEmpty
+        ? AdminJson.idOf(raw)
+        : classId.trim();
+    if (id.isEmpty) return null;
+    return AdminClassBatch(
+      id: id,
+      name: AdminJson.firstString(raw, const ['name', 'title']) ?? '',
+      numericValue: AdminJson.integer(raw['numeric_value']),
+      studentsCount: AdminJson.integer(
+        raw['students_count'] ?? raw['studentsCount'] ?? raw['total_students'],
+      ),
+      subjects: subjects,
+      raw: raw,
+    );
+  }
 }
 
 class AdminResultSheet {
@@ -1444,12 +1768,14 @@ class AdminRoutineOptions {
   final List<AdminOption> classes;
   final List<AdminOption> subjects;
   final List<AdminOption> teachers;
+  final List<AdminOption> exams;
   final Map<String, dynamic> current;
 
   const AdminRoutineOptions({
     this.classes = const [],
     this.subjects = const [],
     this.teachers = const [],
+    this.exams = const [],
     this.current = const {},
   });
 
@@ -1464,7 +1790,24 @@ class AdminRoutineOptions {
       classes: adminOptionsFrom(root, const ['classes', 'class_list']),
       subjects: adminOptionsFrom(root, const ['subjects', 'subject_list']),
       teachers: adminOptionsFrom(root, const ['teachers', 'teacher_list']),
+      exams: adminOptionsFrom(root, const ['exams', 'exam_list', 'exam']),
       current: current,
+    );
+  }
+
+  AdminRoutineOptions copyWith({
+    List<AdminOption>? classes,
+    List<AdminOption>? subjects,
+    List<AdminOption>? teachers,
+    List<AdminOption>? exams,
+    Map<String, dynamic>? current,
+  }) {
+    return AdminRoutineOptions(
+      classes: classes ?? this.classes,
+      subjects: subjects ?? this.subjects,
+      teachers: teachers ?? this.teachers,
+      exams: exams ?? this.exams,
+      current: current ?? this.current,
     );
   }
 }

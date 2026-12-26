@@ -94,8 +94,10 @@ const Map<AdminHomeDestination, int> _destinationOrder = {
   AdminHomeDestination.examRoutine: 32,
   AdminHomeDestination.diary: 33,
   AdminHomeDestination.classes: 34,
-  AdminHomeDestination.questions: 35,
-  AdminHomeDestination.studentProgress: 36,
+  AdminHomeDestination.sessions: 35,
+  AdminHomeDestination.subjects: 36,
+  AdminHomeDestination.questions: 37,
+  AdminHomeDestination.studentProgress: 38,
   AdminHomeDestination.sendNotice: 40,
   AdminHomeDestination.sentHistory: 41,
   AdminHomeDestination.inbox: 42,
@@ -121,6 +123,8 @@ const Map<AdminHomeDestination, String> _destinationLabelKeys = {
   AdminHomeDestination.sentHistory: 'admin_sent_history',
   AdminHomeDestination.inbox: 'admin_inbox',
   AdminHomeDestination.classes: 'admin_drawer_classes',
+  AdminHomeDestination.sessions: 'admin_sessions',
+  AdminHomeDestination.subjects: 'admin_subjects_list',
   AdminHomeDestination.teachers: 'admin_teachers',
   AdminHomeDestination.employees: 'admin_employees',
   AdminHomeDestination.exams: 'admin_drawer_exams',
@@ -162,6 +166,8 @@ AdminDrawerGroup? adminDrawerGroupFor(AdminHomeDestination destination) {
     case AdminHomeDestination.examRoutine:
     case AdminHomeDestination.diary:
     case AdminHomeDestination.classes:
+    case AdminHomeDestination.sessions:
+    case AdminHomeDestination.subjects:
     case AdminHomeDestination.questions:
     case AdminHomeDestination.studentProgress:
       return AdminDrawerGroup.academics;
@@ -224,6 +230,10 @@ IconData adminDrawerIconFor(AdminHomeDestination? destination, String label) {
       return Icons.menu_book_outlined;
     case AdminHomeDestination.classes:
       return Icons.class_outlined;
+    case AdminHomeDestination.sessions:
+      return Icons.event_available_outlined;
+    case AdminHomeDestination.subjects:
+      return Icons.menu_book_outlined;
     case AdminHomeDestination.questions:
       return Icons.quiz_outlined;
     case AdminHomeDestination.studentProgress:
@@ -327,6 +337,10 @@ bool adminDrawerDestinationAllowed(
       return canOpenAdminInbox(policy);
     case AdminHomeDestination.classes:
       return canViewAdminClasses(policy, AdminAction.view);
+    case AdminHomeDestination.sessions:
+      return canViewAdminSessions(policy, AdminAction.view);
+    case AdminHomeDestination.subjects:
+      return canViewAdminClasses(policy, AdminAction.view);
     case AdminHomeDestination.teachers:
       return canViewAdminTeachers(policy, AdminAction.view);
     case AdminHomeDestination.employees:
@@ -361,9 +375,6 @@ bool _isExcludedModulePath(String path) {
     return true;
   }
   if (path.contains('/book-list') || path.contains('/promotion')) return true;
-  if (path.contains('/subject') || path.contains('/academic-session')) {
-    return true;
-  }
   if (path.contains('/leaves/types') ||
       path.contains('/leaves/balances') ||
       path.contains('/leave-type')) {
@@ -386,6 +397,10 @@ bool _isExcludedModulePath(String path) {
     return true;
   }
   if ((path.contains('/questions/') &&
+          (path.endsWith('/create') || path.contains('/edit'))) ||
+      ((path.contains('/academic-session') ||
+              path.contains('/subject') ||
+              path.contains('/grade-system')) &&
           (path.endsWith('/create') || path.contains('/edit'))) ||
       (path.contains('/classes/') && path.contains('/edit')) ||
       (path.contains('/students/') && path.contains('/edit')) ||

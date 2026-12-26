@@ -8,10 +8,10 @@ class AdminV1Flags {
   const AdminV1Flags._();
 
   /// Fee type add and edit in the Fee types section.
-  static const bool feeTypeForm = false;
+  static const bool feeTypeForm = true;
 
   /// Adding or editing a monthly fee amount from the class fee list.
-  static const bool classFeeForm = false;
+  static const bool classFeeForm = true;
 
   /// Editing an other-fee receipt's lines.
   static const bool otherFeeReceiptEdit = false;

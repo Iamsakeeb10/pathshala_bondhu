@@ -108,7 +108,11 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.textContaining('English'), findsWidgets);
     expect(find.textContaining('9:00 AM – 12:00 PM'), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right_rounded), findsNothing);
+    expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('admin_exam_routines_add_button')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('diary entries are laid out and visible', (tester) async {

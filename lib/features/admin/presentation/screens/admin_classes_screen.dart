@@ -8,7 +8,9 @@ import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
 import '../../../../shared/widgets/custom_button.dart';
+import '../../data/services/admin_fees_service.dart';
 import '../../data/services/admin_v1_service.dart';
+import 'admin_class_fee_form_screen.dart';
 import '../../models/admin_form_models.dart';
 import '../../models/admin_session.dart';
 import '../../models/admin_v1_models.dart';
@@ -23,8 +25,14 @@ import '../widgets/admin_list_ui.dart';
 class AdminClassesScreen extends StatefulWidget {
   final AdminSession session;
   final AdminV1Service? service;
+  final AdminFeesService? feesService;
 
-  const AdminClassesScreen({super.key, required this.session, this.service});
+  const AdminClassesScreen({
+    super.key,
+    required this.session,
+    this.service,
+    this.feesService,
+  });
 
   @override
   State<AdminClassesScreen> createState() => _AdminClassesScreenState();
@@ -44,7 +52,9 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
   bool _canEdit(AdminAction action) => canViewAdminClasses(_policy, action);
   bool get _canAssignSubjects => _canEdit(AdminAction.edit);
   bool get _canSetFee =>
-      _policy.canSeeFinance && canManageFees(_policy, AdminAction.create);
+      _policy.canSeeFinance &&
+      (canManageFees(_policy, AdminAction.create) ||
+          canManageFees(_policy, AdminAction.edit));
 
   @override
   void initState() {
@@ -159,8 +169,12 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
           .where((item) => _newClassIds.contains(item.id))
           .cast<AdminClassBatch?>()
           .firstWhere((item) => item != null, orElse: () => null);
-      if (target != null && _canAssignSubjects && _subjects.isNotEmpty) {
-        await _assignSubjects(target);
+      if (target != null && _canAssignSubjects) {
+        if (_subjects.isEmpty) {
+          showAdminSnack(context, l10n.translate('admin_add_subject_first'));
+        } else {
+          await _assignSubjects(target);
+        }
       }
       if (!mounted || target == null || !_canSetFee) return;
       final updated = _classes.where((item) => item.id == target.id);
@@ -243,19 +257,19 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
     }
   }
 
-  bool _isNewClass(AdminClassBatch item) =>
-      _newClassIds.contains(item.id) ||
-      (item.subjects.isEmpty && item.raw['is_new'] == true);
-
   Future<void> _openClassDetails(AdminClassBatch item) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => _ClassDetailScreen(
           item: item,
+          session: widget.session,
           service: _service,
+          feesService: widget.feesService,
           subjects: _subjects,
           canAssignSubjects: _canAssignSubjects,
-          canSetFee: _canSetFee && _isNewClass(item),
+          canSetFee: _canSetFee,
+          canCreateFee: canManageFees(_policy, AdminAction.create),
+          canEditFee: canManageFees(_policy, AdminAction.edit),
           onChanged: _load,
         ),
       ),
@@ -337,18 +351,26 @@ class _AdminClassesScreenState extends State<AdminClassesScreen> {
 
 class _ClassDetailScreen extends StatefulWidget {
   final AdminClassBatch item;
+  final AdminSession session;
   final AdminV1Service service;
+  final AdminFeesService? feesService;
   final List<AdminOption> subjects;
   final bool canAssignSubjects;
   final bool canSetFee;
+  final bool canCreateFee;
+  final bool canEditFee;
   final VoidCallback onChanged;
 
   const _ClassDetailScreen({
     required this.item,
+    required this.session,
     required this.service,
+    this.feesService,
     required this.subjects,
     required this.canAssignSubjects,
     required this.canSetFee,
+    required this.canCreateFee,
+    required this.canEditFee,
     required this.onChanged,
   });
 
@@ -392,6 +414,10 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
 
   Future<void> _assignSubjects() async {
     final l10n = AppLocalizations.of(context)!;
+    if (widget.subjects.isEmpty) {
+      showAdminSnack(context, l10n.translate('admin_add_subject_first'));
+      return;
+    }
     final currentSubjectIds = _item.subjects.map((item) => item.id).toSet();
     final result = await guardAdminBottomSheet(
       () => showModalBottomSheet<_ClassDraft>(
@@ -447,6 +473,43 @@ class _ClassDetailScreenState extends State<_ClassDetailScreen> {
 
   Future<void> _setMonthlyFee() async {
     final l10n = AppLocalizations.of(context)!;
+    try {
+      final existing = await widget.service.findMonthlyFeeAmountForClass(
+        _item.id,
+      );
+      if (!mounted) return;
+      if (existing != null) {
+        if (!widget.canEditFee) {
+          showAdminSnack(context, l10n.translate('admin_permission_denied'));
+          return;
+        }
+        final changed = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => AdminClassFeeFormScreen(
+              session: widget.session,
+              amountId: existing.id,
+              service: widget.feesService,
+            ),
+          ),
+        );
+        if (changed == true && mounted) {
+          showAdminSnack(context, l10n.translate('admin_monthly_fee_updated'));
+          widget.onChanged();
+        }
+        return;
+      }
+      if (!widget.canCreateFee) {
+        showAdminSnack(context, l10n.translate('admin_permission_denied'));
+        return;
+      }
+    } catch (error) {
+      if (!mounted) return;
+      showAdminSnack(
+        context,
+        localizeAdminError(context, adminErrorText(error)),
+      );
+      return;
+    }
     final amount = await guardAdminBottomSheet(
       () => showModalBottomSheet<num>(
         context: context,
@@ -648,6 +711,7 @@ class _MonthlyFeeSheet extends StatefulWidget {
 
 class _MonthlyFeeSheetState extends State<_MonthlyFeeSheet> {
   final TextEditingController _controller = TextEditingController();
+  String? _error;
 
   @override
   void dispose() {
@@ -682,11 +746,26 @@ class _MonthlyFeeSheetState extends State<_MonthlyFeeSheet> {
               ),
               decoration: InputDecoration(labelText: widget.amountLabel),
             ),
+            if (_error != null) ...[
+              SizedBox(height: 8.h),
+              Text(
+                _error!,
+                style: TextStyle(fontSize: 13.sp, color: AppColors.error),
+              ),
+            ],
             SizedBox(height: 16.h),
             FilledButton(
               onPressed: () {
+                final l10n = AppLocalizations.of(context)!;
                 final value = num.tryParse(_controller.text.trim());
-                if (value == null || value < 0) return;
+                if (value == null || value < 0) {
+                  setState(
+                    () => _error = l10n.translate(
+                      'admin_monthly_fee_amount_required',
+                    ),
+                  );
+                  return;
+                }
                 Navigator.of(context).pop(value);
               },
               child: Text(widget.saveLabel),

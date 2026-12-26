@@ -7,6 +7,7 @@ import '../../../../shared/widgets/app_filter_chip.dart';
 import '../../../../shared/widgets/app_list_row.dart';
 import '../../../../shared/widgets/app_refreshable.dart';
 import '../../../../shared/widgets/custom_appbar.dart';
+import '../../../../core/network/api_exception.dart';
 import '../../data/services/admin_v1_service.dart';
 import '../../models/admin_daily_work.dart';
 import '../../models/admin_form_models.dart';
@@ -372,6 +373,49 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
     await _loadClassRoutines();
   }
 
+  Future<void> _openExamRoutineForm([AdminRoutinePeriod? period]) async {
+    final l10n = AppLocalizations.of(context)!;
+    final saved = await guardAdminBottomSheet(
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => AdminAsyncSheet<AdminRoutineOptions>(
+          load: () => period == null
+              ? _service.getExamRoutineCreateOptions()
+              : _service.getExamRoutineEditOptions(period.id),
+          closeOnError: true,
+          onError: (error) {
+            if (!mounted) return;
+            showAdminSnack(
+              context,
+              localizeAdminError(context, adminErrorText(error)),
+            );
+          },
+          builder: (_, options) => _ExamRoutineFormSheet(
+            service: _service,
+            isEdit: period != null,
+            options: options,
+            period: period,
+            fallbackClasses: _classes,
+            selectedClassId: _classId,
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (saved == true) {
+      showAdminSnack(
+        context,
+        l10n.translate(
+          period == null
+              ? 'admin_exam_routine_saved'
+              : 'admin_exam_routine_updated',
+        ),
+      );
+    }
+    await _loadExamRoutines();
+  }
+
   Future<void> _openDiary(AdminDiaryEntry entry) async {
     final l10n = AppLocalizations.of(context)!;
     await guardAdminBottomSheet(
@@ -467,6 +511,12 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
               key: const ValueKey('admin_routines_add_button'),
               tooltip: l10n.translate('admin_new_period'),
               onPressed: () => _openRoutineForm(),
+            )
+          : _tab == 'exam' && _canExam(AdminAction.create)
+          ? AdminCircularFab(
+              key: const ValueKey('admin_exam_routines_add_button'),
+              tooltip: l10n.translate('admin_new_exam_routine'),
+              onPressed: () => _openExamRoutineForm(),
             )
           : null,
       body: Column(
@@ -588,6 +638,7 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
 
   Widget _examRoutineSection(AppLocalizations l10n) {
     final routines = _visibleRoutines(_examRoutines);
+    final canEdit = _canExam(AdminAction.edit);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -611,7 +662,12 @@ class _AdminRoutinesScreenState extends State<AdminRoutinesScreen> {
                     onRetry: _loadExamRoutines,
                   ),
                 ),
-              _routinesList(routines),
+              _routinesList(
+                routines,
+                onTap: canEdit
+                    ? (period) => _openExamRoutineForm(period)
+                    : null,
+              ),
             ],
           ),
         ),
@@ -1116,6 +1172,561 @@ class _RoutineFormSheetState extends State<_RoutineFormSheet> {
               ],
             ),
             SizedBox(height: 20.h),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(l10n.translate('save')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ExamRoutineRow {
+  String? subjectId;
+  DateTime? date;
+  final TextEditingController dateText;
+  final TextEditingController start;
+  final TextEditingController end;
+  final TextEditingController room;
+
+  _ExamRoutineRow({
+    this.subjectId,
+    this.date,
+    String start = '',
+    String end = '',
+    String room = '',
+  }) : dateText = TextEditingController(
+         text: date == null ? '' : adminDateDisplay(adminIsoDate(date)),
+       ),
+       start = TextEditingController(text: start),
+       end = TextEditingController(text: end),
+       room = TextEditingController(text: room);
+
+  void dispose() {
+    dateText.dispose();
+    start.dispose();
+    end.dispose();
+    room.dispose();
+  }
+}
+
+class _ExamRoutineFormSheet extends StatefulWidget {
+  final AdminV1Service service;
+  final bool isEdit;
+  final AdminRoutineOptions options;
+  final AdminRoutinePeriod? period;
+  final List<AdminOption> fallbackClasses;
+  final String? selectedClassId;
+
+  const _ExamRoutineFormSheet({
+    required this.service,
+    required this.isEdit,
+    required this.options,
+    this.period,
+    this.fallbackClasses = const [],
+    this.selectedClassId,
+  });
+
+  @override
+  State<_ExamRoutineFormSheet> createState() => _ExamRoutineFormSheetState();
+}
+
+class _ExamRoutineFormSheetState extends State<_ExamRoutineFormSheet> {
+  String? _examId;
+  String? _classId;
+  bool _saving = false;
+  String? _error;
+  Map<String, List<String>> _fieldErrors = const {};
+  late final List<_ExamRoutineRow> _rows;
+  late List<AdminOption> _exams;
+  late List<AdminOption> _allSubjects;
+  List<AdminOption> _batchSubjects = const [];
+  bool _batchSubjectsKnown = false;
+
+  List<AdminOption> get _classes => widget.options.classes.isNotEmpty
+      ? widget.options.classes
+      : widget.fallbackClasses;
+
+  List<AdminOption> get _subjects {
+    final source = _batchSubjectsKnown ? _batchSubjects : _allSubjects;
+    return _withCurrent(
+      source,
+      widget.period?.subjectId,
+      widget.period?.subjectName,
+    );
+  }
+
+  Map<String, dynamic> get _current => widget.options.current;
+
+  List<AdminOption> _withCurrent(
+    List<AdminOption> options,
+    String? id,
+    String? label,
+  ) {
+    final value = (id ?? '').trim();
+    if (value.isEmpty || options.any((item) => item.id == value)) {
+      return options;
+    }
+    return [
+      ...options,
+      AdminOption(
+        id: value,
+        label: (label ?? '').trim().isEmpty ? value : label!.trim(),
+      ),
+    ];
+  }
+
+  Future<void> _loadClassSubjects() async {
+    final classId = _classId;
+    if ((classId ?? '').isEmpty) return;
+    final record = await widget.service.getClassRecord(classId!);
+    if (!mounted || _classId != classId || record == null) return;
+    final hasSubjects =
+        record.subjects.isNotEmpty ||
+        record.raw.containsKey('subjects') ||
+        record.raw.containsKey('subject_ids') ||
+        record.raw.containsKey('subject_list');
+    if (!hasSubjects) return;
+    setState(() {
+      _batchSubjects = record.subjects;
+      _batchSubjectsKnown = true;
+      final allowed = {for (final item in _subjects) item.id};
+      for (final row in _rows) {
+        if ((row.subjectId ?? '').isNotEmpty &&
+            !allowed.contains(row.subjectId)) {
+          row.subjectId = null;
+        }
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final current = _current;
+    final period = widget.period;
+    _exams = _withCurrent(
+      widget.options.exams,
+      _str(current['exam_id']) ?? period?.examId,
+      period?.examName,
+    );
+    _allSubjects = widget.options.subjects;
+    _examId = _match(_exams, _str(current['exam_id']) ?? period?.examId);
+    _classId = _match(
+      _classes,
+      _str(current['class_id']) ?? period?.classId ?? widget.selectedClassId,
+    );
+    if (widget.isEdit) {
+      _rows = [
+        _ExamRoutineRow(
+          subjectId: _match(
+            _subjects,
+            _str(current['subject_id']) ?? period?.subjectId,
+          ),
+          date: DateTime.tryParse(_str(current['date']) ?? period?.day ?? ''),
+          start: adminTimeDisplay(
+            _str(current['start_time']) ?? period?.startTime ?? '',
+          ),
+          end: adminTimeDisplay(
+            _str(current['end_time']) ?? period?.endTime ?? '',
+          ),
+          room:
+              _str(current['room_number']) ??
+              _str(current['room']) ??
+              period?.roomNumber ??
+              '',
+        ),
+      ];
+    } else {
+      _rows = [_ExamRoutineRow()];
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadClassSubjects());
+  }
+
+  @override
+  void dispose() {
+    for (final row in _rows) {
+      row.dispose();
+    }
+    super.dispose();
+  }
+
+  String? _serverError(String field) {
+    final errors = _fieldErrors[field];
+    if (errors == null || errors.isEmpty) return null;
+    return errors.first;
+  }
+
+  static String? _str(dynamic value) {
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
+  }
+
+  static String? _match(List<AdminOption> options, String? value) {
+    final raw = value?.trim() ?? '';
+    if (raw.isEmpty) return null;
+    for (final option in options) {
+      if (option.id == raw || option.label == raw) return option.id;
+    }
+    return null;
+  }
+
+  static Object _idValue(String id) => int.tryParse(id) ?? id;
+
+  int? _minutes(String display) {
+    final value = adminTimeTo24Hour(display);
+    if (value == null) return null;
+    final parts = value.split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    return hour * 60 + minute;
+  }
+
+  Future<void> _pickDate(_ExamRoutineRow row) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: row.date ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      row.date = picked;
+      row.dateText.text = adminDateDisplay(adminIsoDate(picked));
+    });
+  }
+
+  Future<void> _pickTime(TextEditingController controller) async {
+    final current = adminTimeTo24Hour(controller.text);
+    final parts = (current ?? '').split(':');
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: parts.length == 2 ? int.tryParse(parts[0]) ?? 9 : 9,
+        minute: parts.length == 2 ? int.tryParse(parts[1]) ?? 0 : 0,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final value =
+        '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
+    setState(() => controller.text = adminTimeDisplay(value));
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_saving) return;
+    if (_exams.isEmpty) {
+      setState(() => _error = l10n.translate('admin_no_exams_for_routine'));
+      return;
+    }
+    if (_subjects.isEmpty) {
+      setState(() => _error = l10n.translate('admin_no_subjects_for_routine'));
+      return;
+    }
+    if (_examId == null || _classId == null) {
+      setState(() => _error = l10n.translate('admin_fill_required_fields'));
+      return;
+    }
+    for (final row in _rows) {
+      if ((row.subjectId ?? '').isEmpty || row.date == null) {
+        setState(() => _error = l10n.translate('admin_fill_required_fields'));
+        return;
+      }
+      if (row.start.text.trim().isEmpty || row.end.text.trim().isEmpty) {
+        setState(() => _error = l10n.translate('admin_exam_time_required'));
+        return;
+      }
+      final start = _minutes(row.start.text);
+      final end = _minutes(row.end.text);
+      if (start == null || end == null || end <= start) {
+        setState(() => _error = l10n.translate('admin_exam_end_after_start'));
+        return;
+      }
+    }
+    for (var i = 0; i < _rows.length; i++) {
+      final left = _rows[i];
+      final leftStart = _minutes(left.start.text);
+      final leftEnd = _minutes(left.end.text);
+      if (left.date == null || leftStart == null || leftEnd == null) continue;
+      for (var j = i + 1; j < _rows.length; j++) {
+        final right = _rows[j];
+        if (right.date == null ||
+            adminIsoDate(left.date!) != adminIsoDate(right.date!)) {
+          continue;
+        }
+        final rightStart = _minutes(right.start.text);
+        final rightEnd = _minutes(right.end.text);
+        if (rightStart == null || rightEnd == null) continue;
+        if (leftStart < rightEnd && rightStart < leftEnd) {
+          setState(() => _error = l10n.translate('admin_exam_time_overlap'));
+          return;
+        }
+      }
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+      _fieldErrors = const {};
+    });
+    try {
+      if (widget.isEdit && widget.period != null) {
+        final row = _rows.first;
+        await widget.service.updateExamRoutine(widget.period!.id, {
+          'exam_id': _idValue(_examId!),
+          'class_id': _idValue(_classId!),
+          'subject_id': _idValue(row.subjectId!),
+          'date': adminIsoDate(row.date!),
+          'start_time': adminTimeTo24Hour(row.start.text) ?? row.start.text,
+          'end_time': adminTimeTo24Hour(row.end.text) ?? row.end.text,
+          if (row.room.text.trim().isNotEmpty)
+            'room_number': row.room.text.trim(),
+        });
+      } else {
+        await widget.service.createExamRoutine({
+          'exam_id': _idValue(_examId!),
+          'class_id': _idValue(_classId!),
+          'routines': [
+            for (final row in _rows)
+              {
+                'subject_id': _idValue(row.subjectId!),
+                'date': adminIsoDate(row.date!),
+                'start_time':
+                    adminTimeTo24Hour(row.start.text) ?? row.start.text,
+                'end_time': adminTimeTo24Hour(row.end.text) ?? row.end.text,
+                if (row.room.text.trim().isNotEmpty)
+                  'room_number': row.room.text.trim(),
+              },
+          ],
+        });
+      }
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _fieldErrors = error is ApiException ? error.fieldErrors : const {};
+        _error = _fieldErrors.isEmpty ? adminErrorText(error) : null;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16.w,
+        16.h,
+        16.w,
+        MediaQuery.of(context).viewInsets.bottom + 24.h,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              l10n.translate(
+                widget.isEdit
+                    ? 'admin_edit_exam_routine'
+                    : 'admin_new_exam_routine',
+              ),
+              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: 16.h),
+            if (_exams.isEmpty)
+              Text(l10n.translate('admin_no_exams_for_routine'))
+            else
+              DropdownButtonFormField<String>(
+                value: _exams.any((item) => item.id == _examId)
+                    ? _examId
+                    : null,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_exams_results'),
+                ),
+                items: [
+                  for (final option in _exams)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(
+                        option.label,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(() => _examId = value),
+              ),
+            if (_serverError('exam_id') != null) ...[
+              SizedBox(height: 6.h),
+              Text(
+                _serverError('exam_id')!,
+                style: TextStyle(color: AppColors.error, fontSize: 12.sp),
+              ),
+            ],
+            SizedBox(height: 12.h),
+            DropdownButtonFormField<String>(
+              value: _classes.any((item) => item.id == _classId)
+                  ? _classId
+                  : null,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: l10n.translate('admin_class_batch'),
+              ),
+              items: [
+                for (final option in _classes)
+                  DropdownMenuItem(
+                    value: option.id,
+                    child: Text(option.label, overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (value) {
+                setState(() {
+                  _classId = value;
+                  _batchSubjectsKnown = false;
+                });
+                _loadClassSubjects();
+              },
+            ),
+            if (_serverError('class_id') != null) ...[
+              SizedBox(height: 6.h),
+              Text(
+                _serverError('class_id')!,
+                style: TextStyle(color: AppColors.error, fontSize: 12.sp),
+              ),
+            ],
+            if (_subjects.isEmpty) ...[
+              SizedBox(height: 12.h),
+              Text(l10n.translate('admin_no_subjects_for_routine')),
+            ],
+            for (var i = 0; i < _rows.length; i++) ...[
+              SizedBox(height: 16.h),
+              DropdownButtonFormField<String>(
+                value: _subjects.any((item) => item.id == _rows[i].subjectId)
+                    ? _rows[i].subjectId
+                    : null,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_subjects'),
+                ),
+                items: [
+                  for (final option in _subjects)
+                    DropdownMenuItem(
+                      value: option.id,
+                      child: Text(
+                        option.label,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (value) =>
+                    setState(() => _rows[i].subjectId = value),
+              ),
+              if (_serverError('subject_id') != null ||
+                  _serverError('routines.$i.subject_id') != null) ...[
+                SizedBox(height: 6.h),
+                Text(
+                  _serverError('routines.$i.subject_id') ??
+                      _serverError('subject_id')!,
+                  style: TextStyle(color: AppColors.error, fontSize: 12.sp),
+                ),
+              ],
+              SizedBox(height: 12.h),
+              TextField(
+                readOnly: true,
+                controller: _rows[i].dateText,
+                onTap: () => _pickDate(_rows[i]),
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_exam_date_required'),
+                  suffixIcon: const Icon(Icons.event_outlined),
+                  errorText:
+                      _serverError('routines.$i.date') ??
+                      (i == 0 ? _serverError('date') : null),
+                ),
+              ),
+              SizedBox(height: 12.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _rows[i].start,
+                      readOnly: true,
+                      onTap: () => _pickTime(_rows[i].start),
+                      decoration: InputDecoration(
+                        labelText: l10n.translate('admin_start_time'),
+                        errorText:
+                            _serverError('routines.$i.start_time') ??
+                            (i == 0 ? _serverError('start_time') : null),
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: TextField(
+                      controller: _rows[i].end,
+                      readOnly: true,
+                      onTap: () => _pickTime(_rows[i].end),
+                      decoration: InputDecoration(
+                        labelText: l10n.translate('admin_end_time'),
+                        errorText:
+                            _serverError('routines.$i.end_time') ??
+                            (i == 0 ? _serverError('end_time') : null),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 12.h),
+              TextField(
+                controller: _rows[i].room,
+                decoration: InputDecoration(
+                  labelText: l10n.translate('admin_room'),
+                  errorText:
+                      _serverError('routines.$i.room_number') ??
+                      (i == 0 ? _serverError('room_number') : null),
+                ),
+              ),
+            ],
+            if (!widget.isEdit) ...[
+              SizedBox(height: 8.h),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _rows.add(_ExamRoutineRow())),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.translate('admin_add_exam_row')),
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              SizedBox(height: 8.h),
+              Text(
+                localizeAdminError(context, _error),
+                style: TextStyle(color: AppColors.error, fontSize: 13.sp),
+              ),
+            ] else if (_fieldErrors.isNotEmpty) ...[
+              SizedBox(height: 8.h),
+              Text(
+                localizeAdminError(
+                  context,
+                  _fieldErrors.values
+                      .expand((items) => items)
+                      .firstWhere(
+                        (item) => item.trim().isNotEmpty,
+                        orElse: () => '',
+                      ),
+                ),
+                style: TextStyle(color: AppColors.error, fontSize: 13.sp),
+              ),
+            ],
+            SizedBox(height: 16.h),
             FilledButton(
               onPressed: _saving ? null : _save,
               child: Text(l10n.translate('save')),

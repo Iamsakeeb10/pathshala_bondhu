@@ -523,6 +523,104 @@ class AdminStudentResult {
   }
 }
 
+class AdminAcademicSession {
+  final String id;
+  final String title;
+  final bool isCurrent;
+  final Map<String, dynamic> raw;
+
+  const AdminAcademicSession({
+    required this.id,
+    required this.title,
+    this.isCurrent = false,
+    this.raw = const {},
+  });
+
+  factory AdminAcademicSession.fromJson(Map<String, dynamic> json) {
+    return AdminAcademicSession(
+      id: AdminJson.idOf(json),
+      title:
+          AdminJson.firstString(json, const [
+            'title',
+            'name',
+            'session_name',
+          ]) ??
+          '',
+      isCurrent: AdminJson.boolean(
+        json['is_current'] ?? json['current'] ?? json['isCurrent'],
+      ),
+      raw: json,
+    );
+  }
+}
+
+class AdminGradeSystem {
+  final String id;
+  final String name;
+  final int? maxMarks;
+  final int? passMarks;
+  final Map<String, dynamic> raw;
+
+  const AdminGradeSystem({
+    required this.id,
+    required this.name,
+    this.maxMarks,
+    this.passMarks,
+    this.raw = const {},
+  });
+
+  factory AdminGradeSystem.fromJson(Map<String, dynamic> json) {
+    return AdminGradeSystem(
+      id: AdminJson.idOf(json),
+      name: AdminJson.firstString(json, const ['name', 'title']) ?? '',
+      maxMarks: AdminJson.integer(json['max_marks'] ?? json['maxMarks']),
+      passMarks: AdminJson.integer(
+        json['min_passing_marks'] ?? json['pass_marks'] ?? json['passMarks'],
+      ),
+      raw: json,
+    );
+  }
+}
+
+class AdminSubjectRecord {
+  final String id;
+  final String name;
+  final String? code;
+  final String? gradeSystemId;
+  final String? gradeSystemName;
+  final int? maxMarks;
+  final Map<String, dynamic> raw;
+
+  const AdminSubjectRecord({
+    required this.id,
+    required this.name,
+    this.code,
+    this.gradeSystemId,
+    this.gradeSystemName,
+    this.maxMarks,
+    this.raw = const {},
+  });
+
+  factory AdminSubjectRecord.fromJson(Map<String, dynamic> json) {
+    final grade = json['grade_system'] is Map
+        ? AdminJson.map(json['grade_system'])
+        : const <String, dynamic>{};
+    return AdminSubjectRecord(
+      id: AdminJson.idOf(json),
+      name: AdminJson.firstString(json, const ['name', 'title']) ?? '',
+      code: AdminJson.firstString(json, const ['code']),
+      gradeSystemId:
+          AdminJson.firstString(json, const ['grade_system_id']) ??
+          AdminJson.firstString(grade, const ['id']),
+      gradeSystemName:
+          AdminJson.firstString(json, const ['grade_system_name']) ??
+          AdminJson.firstString(grade, const ['name', 'title']),
+      maxMarks: AdminJson.integer(json['max_marks'] ?? json['maxMarks']),
+      raw: json,
+    );
+  }
+}
+
 class AdminRoutinePeriod {
   final String id;
   final String? classId;
@@ -531,6 +629,8 @@ class AdminRoutinePeriod {
   final String? subjectName;
   final String? teacherId;
   final String? teacherName;
+  final String? examId;
+  final String? examName;
   final String? day;
   final String? startTime;
   final String? endTime;
@@ -545,6 +645,8 @@ class AdminRoutinePeriod {
     this.subjectName,
     this.teacherId,
     this.teacherName,
+    this.examId,
+    this.examName,
     this.day,
     this.startTime,
     this.endTime,
@@ -597,6 +699,19 @@ class AdminRoutinePeriod {
               ? AdminJson.string(json['teacher'])
               : null) ??
           AdminJson.firstString(AdminJson.map(teacher['user']), const ['name']),
+      examId:
+          AdminJson.firstString(json, const ['exam_id']) ??
+          AdminJson.idOf(json['exam']),
+      examName:
+          AdminJson.firstString(json, const ['exam_name', 'exam_title']) ??
+          (json['exam'] is Map
+              ? AdminJson.firstString(AdminJson.map(json['exam']), const [
+                  'name',
+                  'title',
+                ])
+              : json['exam'] is String
+              ? AdminJson.string(json['exam'])
+              : null),
       day: AdminJson.firstString(merged, const ['day', 'day_name', 'date']),
       startTime: AdminJson.firstString(merged, const ['start_time', 'start']),
       endTime: AdminJson.firstString(merged, const ['end_time', 'end']),

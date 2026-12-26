@@ -411,6 +411,10 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
     }
 
     final newStudent = _studentMode == 'new';
+    if (newStudent && _provider.options.sessions.isEmpty) {
+      showAdminSnack(context, l10n.translate('admin_no_session_for_admission'));
+      return;
+    }
     if (!newStudent && (_existingStudentId?.trim().isEmpty ?? true)) {
       showAdminSnack(context, l10n.translate('admin_select_student'));
       return;
@@ -849,20 +853,32 @@ class _AdminAdmissionFormScreenState extends State<AdminAdmissionFormScreen> {
                     },
                   ),
                   SizedBox(height: 16.h),
-                  AdminFormDropdown<String>(
-                    label: l10n.translate('admin_session'),
-                    value: _sessionId?.isEmpty == true ? null : _sessionId,
-                    items: sessionOptions,
-                    hint: l10n.translate('select_class_session'),
-                    onChanged: (value) => setState(() => _sessionId = value),
-                    validator: (value) {
-                      final server = _serverError('academic_session_id');
-                      if (server != null) return server;
-                      return (value?.trim().isEmpty ?? true)
-                          ? l10n.translate('admin_session_required')
-                          : null;
-                    },
-                  ),
+                  if (provider.options.sessions.isEmpty)
+                    Padding(
+                      padding: EdgeInsets.only(bottom: 8.h),
+                      child: Text(
+                        l10n.translate('admin_no_session_for_admission'),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: AppColors.error,
+                        ),
+                      ),
+                    )
+                  else
+                    AdminFormDropdown<String>(
+                      label: l10n.translate('admin_session'),
+                      value: _sessionId?.isEmpty == true ? null : _sessionId,
+                      items: sessionOptions,
+                      hint: l10n.translate('select_class_session'),
+                      onChanged: (value) => setState(() => _sessionId = value),
+                      validator: (value) {
+                        final server = _serverError('academic_session_id');
+                        if (server != null) return server;
+                        return (value?.trim().isEmpty ?? true)
+                            ? l10n.translate('admin_session_required')
+                            : null;
+                      },
+                    ),
                   SizedBox(height: 16.h),
                   AdminFormDropdown<String>(
                     label: l10n.translate('admin_gender'),

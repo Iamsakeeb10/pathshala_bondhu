@@ -13,6 +13,7 @@ import '../../utils/admin_access_policy.dart';
 import '../../utils/admin_error_utils.dart';
 import '../../utils/admin_v1_access.dart';
 import '../widgets/admin_daily_widgets.dart';
+import 'admin_teacher_form_screen.dart';
 import '../widgets/admin_form_widgets.dart';
 import '../widgets/admin_list_ui.dart';
 
@@ -53,6 +54,8 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
   bool get _canView => _isTeacher
       ? canViewAdminTeachers(_policy, AdminAction.view)
       : canViewAdminEmployees(_policy, AdminAction.view);
+  bool get _canCreateTeacher =>
+      _isTeacher && canViewAdminTeachers(_policy, AdminAction.create);
 
   @override
   void initState() {
@@ -284,6 +287,16 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
     );
   }
 
+  Future<void> _addTeacher() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            AdminTeacherFormScreen(session: widget.session, service: _service),
+      ),
+    );
+    if (created == true && mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -292,6 +305,13 @@ class _AdminStaffListScreenState extends State<AdminStaffListScreen> {
         : l10n.translate('admin_employees');
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      floatingActionButton: _canCreateTeacher
+          ? AdminCircularFab(
+              key: const ValueKey('admin_teachers_add_button'),
+              tooltip: l10n.translate('admin_add_teacher'),
+              onPressed: _addTeacher,
+            )
+          : null,
       body: Column(
         children: [
           CustomAppBar(

@@ -32,6 +32,8 @@ import 'admin_admission_receipt_screen.dart';
 import 'admin_attendance_screen.dart';
 import 'admin_fee_collect_screen.dart';
 import 'admin_classes_screen.dart';
+import 'admin_sessions_screen.dart';
+import 'admin_subjects_screen.dart';
 import 'admin_exams_screen.dart';
 import 'admin_fees_screen.dart';
 import 'admin_home_screen.dart';
@@ -204,6 +206,14 @@ class _AdminShellScreenState extends State<AdminShellScreen>
       case AdminHomeDestination.classes:
         if (!canViewAdminClasses(policy, AdminAction.view)) return false;
         _openPushed(AdminClassesScreen(session: session));
+        return true;
+      case AdminHomeDestination.sessions:
+        if (!canViewAdminSessions(policy, AdminAction.view)) return false;
+        _openPushed(AdminSessionsScreen(session: session));
+        return true;
+      case AdminHomeDestination.subjects:
+        if (!canViewAdminClasses(policy, AdminAction.view)) return false;
+        _openPushed(AdminSubjectsScreen(session: session));
         return true;
       case AdminHomeDestination.teachers:
         if (!canViewAdminTeachers(policy, AdminAction.view)) return false;
@@ -423,6 +433,8 @@ class _AdminShellScreenState extends State<AdminShellScreen>
       case AdminHomeDestination.sendNotice:
       case AdminHomeDestination.sentHistory:
       case AdminHomeDestination.classes:
+      case AdminHomeDestination.sessions:
+      case AdminHomeDestination.subjects:
       case AdminHomeDestination.teachers:
       case AdminHomeDestination.employees:
       case AdminHomeDestination.exams:

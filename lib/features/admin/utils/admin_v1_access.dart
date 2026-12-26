@@ -195,6 +195,25 @@ bool canViewAdminClasses(AdminAccessPolicy policy, AdminAction action) =>
       route: '/admin/classes',
     );
 
+const List<String> adminSessionModules = [
+  'sessions',
+  'session',
+  'academic_sessions',
+  'academic sessions',
+  'sessions_semesters',
+  'sessions & semesters',
+  'sessionssemesters',
+];
+
+bool canViewAdminSessions(AdminAccessPolicy policy, AdminAction action) =>
+    _allowed(
+      policy,
+      adminSessionModules,
+      action,
+      features: _classesFeatures,
+      route: '/admin/academic-sessions',
+    );
+
 bool canViewAdminExams(AdminAccessPolicy policy, AdminAction action) =>
     _allowed(
       policy,

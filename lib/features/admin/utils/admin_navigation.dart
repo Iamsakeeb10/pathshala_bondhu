@@ -65,6 +65,8 @@ enum AdminHomeDestination {
   questions,
   inbox,
   studentProgress,
+  sessions,
+  subjects,
 }
 
 /// Maps a menu `api_path` to a destination that already has a screen.
@@ -93,6 +95,12 @@ AdminHomeDestination? adminDestinationForPath(String path) {
   }
   if (value.contains('/employees')) return AdminHomeDestination.employees;
   if (value.contains('/teachers')) return AdminHomeDestination.teachers;
+  if (value.contains('/academic-session')) {
+    return AdminHomeDestination.sessions;
+  }
+  if (value.contains('/grade-system') || value.contains('/subject')) {
+    return AdminHomeDestination.subjects;
+  }
   if (value.contains('/classes')) return AdminHomeDestination.classes;
   if (value.contains('/student-attendance')) {
     return AdminHomeDestination.studentAttendance;
